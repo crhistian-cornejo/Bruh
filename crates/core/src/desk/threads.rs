@@ -373,6 +373,7 @@ mod tests {
         git(&repo, &["init"]);
         git(&repo, &["config", "user.email", "test@bruh.local"]);
         git(&repo, &["config", "user.name", "Bruh Test"]);
+        git(&repo, &["config", "core.autocrlf", "false"]);
         std::fs::write(repo.join("base.txt"), "hola\n").unwrap();
         git(&repo, &["add", "."]);
         git(&repo, &["commit", "-m", "init"]);

@@ -231,7 +231,7 @@ mod tests {
         std::fs::create_dir_all(&server).unwrap();
         sh(&server, &["init", "--bare", "-b", "main"]);
         sh(&base, &["clone", "-q", server.to_str().unwrap(), root.to_str().unwrap()]);
-        for (k, v) in [("user.email", "test@bruh.local"), ("user.name", "Bruh Test"), ("commit.gpgsign", "false")] { sh(&root, &["config", k, v]); }
+        for (k, v) in [("user.email", "test@bruh.local"), ("user.name", "Bruh Test"), ("commit.gpgsign", "false"), ("core.autocrlf", "false")] { sh(&root, &["config", k, v]); }
         let write = |text: &str, say: &str| { std::fs::write(root.join("a.txt"), text).unwrap(); sh(&root, &["add", "."]); sh(&root, &["commit", "-qm", say]); };
         sh(&root, &["checkout", "-qB", "main"]);
         write("uno\n", "inicio"); sh(&root, &["push", "-q", "-u", "origin", "main"]); sh(&root, &["remote", "set-head", "origin", "main"]);

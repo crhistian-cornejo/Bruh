@@ -691,7 +691,7 @@ pub(crate) mod tests {
         fs::write(folder.join("grande.bin"), &large).unwrap();
         let dir = shelf(&home).join(worktree::mark(&process::plain(&folder.canonicalize().unwrap())));
         fs::create_dir_all(&dir).unwrap();
-        for args in [&["init", "-q"][..], &["config", "gc.auto", "0"], &["add", "-A", "."]] { old(&dir, &folder, args); }
+        for args in [&["init", "-q"][..], &["config", "gc.auto", "0"], &["config", "core.autocrlf", "false"], &["add", "-A", "."]] { old(&dir, &folder, args); }
         let before = old(&dir, &folder, &["write-tree"]);
         old(&dir, &folder, &["update-ref", &format!("refs/fotos/{before}"), &before]);
         assert_eq!(objects(&dir.join("objects")).len(), 3);
@@ -915,7 +915,9 @@ pub(crate) mod tests {
         let before = album.take().unwrap();
         assert_eq!(album.take().unwrap(), before);
         fs::write(folder.join("sub/dos.txt"), "2\n2\n").unwrap();
-        fs::write(folder.join(":nueva ñ.png"), [0u8, 1, 2]).unwrap();
+        // Windows takes no colon in a name.
+        let new = if cfg!(windows) { "nueva ñ.png" } else { ":nueva ñ.png" };
+        fs::write(folder.join(new), [0u8, 1, 2]).unwrap();
         fs::write(folder.join("nada.log"), "x").unwrap();
         fs::remove_file(folder.join("adiós [1].txt")).unwrap();
         // A file whose name is now a folder.
@@ -929,7 +931,9 @@ pub(crate) mod tests {
         let mut all: Vec<_> = album.between(&before, &quick).unwrap().into_iter().map(|f| (f.path, f.kind, f.added, f.removed)).collect();
         all.sort();
         let row = |path: &str, kind: &str, added, removed| (path.to_owned(), kind.to_owned(), added, removed);
-        assert_eq!(all, [row(":nueva ñ.png", "A", 0, 0), row("adiós [1].txt", "D", 0, 1), row("carpeta", "D", 0, 1), row("carpeta/tres.txt", "A", 1, 0), row("sub/dos.txt", "M", 2, 1)]);
+        let mut wanted = [row(new, "A", 0, 0), row("adiós [1].txt", "D", 0, 1), row("carpeta", "D", 0, 1), row("carpeta/tres.txt", "A", 1, 0), row("sub/dos.txt", "M", 2, 1)];
+        wanted.sort();
+        assert_eq!(all, wanted);
         let _ = fs::remove_dir_all(base);
     }
     #[test]

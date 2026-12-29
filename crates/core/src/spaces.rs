@@ -170,7 +170,7 @@ mod tests {
     struct Disk(PathBuf);
     impl Disk {
         fn new(name: &str) -> Disk {
-            let at = std::env::temp_dir().canonicalize().unwrap().join(format!("bruh-spaces-{name}-{}", crate::model::id()));
+            let at = process::plain(&std::env::temp_dir().canonicalize().unwrap()).join(format!("bruh-spaces-{name}-{}", crate::model::id()));
             for d in ["dev/cometa/src", "dev/cometa/.git", "dev/New project 3", "dev/notas", "dev/web/packages/app", "dev/web/.git", "trabajo/x", "dev/cometa/node_modules/lib"] { std::fs::create_dir_all(at.join(d)).unwrap(); }
             for f in ["dev/New project 3/package.json", "dev/web/packages/app/package.json", "dev/cometa/src/main.rs", "dev/notas/plan.md", "dev/cometa/node_modules/lib/package.json"] { std::fs::write(at.join(f), "{}").unwrap(); }
             Disk(at)
