@@ -70,6 +70,9 @@ fn a_turn_its_changes_and_the_way_back() {
     assert!(p.desk.patch(&changes, None).unwrap().contains("+DOS"));
     let c = p.get(&id);
     assert_eq!((c.title.as_str(), c.context, c.news), ("Escribe uno.txt DOS", Some(Head { used: 90015, window: 200000 }), true));
+    // What it took is kept with the answer, and it is there after closing.
+    assert_eq!(one.spent, [10, 90_000, 5]);
+    p.until("guardado", |_| fs::read_to_string(p.base.join("casa/chats").join(format!("{id}.json"))).ok().and_then(|t| serde_json::from_str::<Chat>(&t).ok()).is_some_and(|c| c.items.last().is_some_and(|i| i.spent == one.spent)));
     let session = c.sessions[0].id.clone();
     p.run(&id, "escribe tres.txt x");
     assert_eq!(p.get(&id).sessions[0].id, session, "sigue en la misma sesión");

@@ -255,7 +255,14 @@ impl Item {
     pub fn mine(text: &str) -> Item { Item { id: id(), mine: true, text: text.into(), created: now(), ..Item::default() } }
     pub fn note(text: &str, failed: bool) -> Item { Item { id: id(), text: text.into(), created: now(), failed, ..Item::default() } }
 }
+    /// The tokens it took: sent, read from the cache and written. All zeros when its client does not count them, or it is from before.
+    #[serde(skip_serializing_if = "unspent")]
+    pub spent: [u64; 3],
+    /// Bruh says here that the conversation was summed up between two turns.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub compacted: bool,
 
+fn unspent(n: &[u64; 3]) -> bool { *n == [0; 3] }
 /// The copy of the project where a conversation works apart.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]

@@ -479,7 +479,7 @@ impl Desk {
             member.log_mut(agent).push(item.clone());
             // What went to a conversation is told there, and an automation with nothing to tell says nothing.
             if !run.task.told_elsewhere() && !(run.task.routine.is_some() && crate::routine::nothing(&item.text)) { member.news += 1; }
-            let sum = end.used.values().fold([0; 3], |a, b| [a[0] + b[0], a[1] + b[1], a[2] + b[2]]);
+            let sum = end.spent();
             let spent = if sum == [0; 3] { run.heard() } else { Spent { at: now(), sent: sum[0], cached: sum[1], written: sum[2] } };
             member.paid(spent);
             if end.ok && run.task.routine.is_none() { let client = member.profile.client; member.keep_session(agent, end.session.clone().map(|session| Session { client, id: session, last: item.id.clone(), folder: folder.into(), fork: false, account: run.flown.account.clone() })); }

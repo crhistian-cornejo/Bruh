@@ -72,6 +72,16 @@ fn handoff(client: Option<Client>, name: String, cx: &App) -> Div {
         .child(line())
 }
 
+/// What an answer took, after what can be done with it: the figure, and under the pointer what it is made of.
+fn tokens(i: &Item, l: &Look) -> Option<AnyElement> {
+    let [sent, cached, written] = i.spent.map(|n| n as i64);
+    let all = sent + cached + written;
+    if all == 0 { return None; }
+    let short = bruh_system::usage::short;
+    Some(tip(format!("t{}", i.id), tf!("{} tokens nuevos, {} en caché y {} escritos", short(sent), short(cached), short(written)))
+        .child(div().h(px(28.0)).px(px(6.0)).flex().items_center().whitespace_nowrap().text_size(text::SMALL).text_color(l.soft).font_features(crate::cards::tabular()).child(tf!("{} tokens", short(all)))).into_any_element())
+}
+
 impl Room {
     /// The ones that got the same message, one beside the other.
     pub(crate) fn rivals(&mut self, group: &str, cx: &mut Context<Self>) -> AnyElement {
@@ -426,7 +436,7 @@ impl Room {
             let (tip_read, tip_share, tip_more) = (format!("l{}", i.id), format!("s{}", i.id), format!("f{}", i.id));
             let shared = i.text.clone();
             let (tip_reply, tip_react, answered, named, felt) = (format!("r{}", i.id), format!("e{}", i.id), i.text.clone(), name.clone(), i.id.clone());
-            div().flex().gap(px(2.0)).ml(px(-6.0)).relative().top(px((1.0 - seen) * 3.0)).opacity(seen)
+            div().flex().items_center().gap(px(2.0)).ml(px(-6.0)).relative().top(px((1.0 - seen) * 3.0)).opacity(seen)
                 .child(tip(copy_mark.clone(), if copied { t!("Copiado") } else { t!("Copiar") }).edge(Edge::Leading).child(action(copy_mark.into(), if copied { "check" } else { "copy" }, copied, cx).on_click(cx.listener(move |room, _, _, cx| room.copy(&mark, &copy, cx)))))
                 .child(tip(tip_reply.clone(), t!("Responder")).child(action(tip_reply.into(), "reply", false, cx).on_click(cx.listener(move |room, _, window, cx| room.cite(answered.clone(), named.clone(), window, cx)))))
                 .child(tip(tip_react.clone(), t!("Reaccionar")).child(action(tip_react.into(), "face-slightly-smiling", false, cx).on_click(cx.listener(move |room, e: &ClickEvent, _, cx| room.react_at(&felt, e.position(), cx)))))
@@ -441,6 +451,7 @@ impl Room {
                 .child(tip(tip_more.clone(), t!("Más acciones")).child(action(tip_more.into(), "ellipsis", false, cx).on_click(cx.listener(move |room, e: &ClickEvent, _, cx| room.more(&more, e.position(), cx)))))
         });
         let (copy, cite, author, aloud, read, mark) = (i.text.clone(), i.text.clone(), name.clone(), i.text.clone(), i.id.clone(), format!("c{}", i.id));
+                .children(tokens(&i, &l))
         let rest_column = words.map(|w| div().w_full().flex().flex_col().gap(px(5.0)).children(source).child(div().w_full().when(i.failed, |d| d.text_color(l.bad)).child(w)));
         div().id(SharedString::from(format!("row {key}"))).w_full().flex().flex_col().gap(px(7.0)).px(px(4.0))
             .on_hover(move |on, _, cx| state.update(cx, |s, cx| { s.0 = *on; cx.notify(); }))

@@ -37,7 +37,7 @@ def think(parts, wait=0, whole=True):
     if whole: out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m", "model": model, "content": [{"type": "thinking", "thinking": "".join(parts)}]}})
     out({"type": "stream_event", "event": {"type": "content_block_stop"}})
 def end(t, **more):
-    out({"type": "result", "is_error": False, "subtype": "success", "num_turns": 1, "result": t, "session_id": sid, "modelUsage": {model: {"contextWindow": 200000}}, **more})
+    out({"type": "result", "is_error": False, "subtype": "success", "num_turns": 1, "result": t, "session_id": sid, "modelUsage": {model: {"contextWindow": 200000, "inputTokens": 10, "cacheReadInputTokens": 90000, "outputTokens": 5}}, **more})
 def tool(name, inp, result, bad=False):
     i = str(uuid.uuid4())
     out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m", "model": model, "content": [{"type": "tool_use", "id": i, "name": name, "input": inp}]}})

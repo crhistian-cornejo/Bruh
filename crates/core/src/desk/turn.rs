@@ -444,7 +444,7 @@ impl Desk {
         let text = if end.halted() && ran && self.read(|s| s.chat(id).is_some_and(|c| c.goal.is_none() && c.automation.is_none())) { format!("{text}\n\n{}", t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.")) } else { text };
         let answer = Item {
             id: self::id(), created: now(), client: None, model: end.model.clone(), steps: end.steps.clone(), changes, failed: !end.ok, halted: end.halted(), stopped: end.stopped,
-            plan: !proposal.is_empty(), proposal, text, ..Item::default()
+            plan: !proposal.is_empty(), proposal, text, spent: end.spent(), ..Item::default()
         };
         let key = answer.id.clone();
         let wandered = if end.ok { self.wandered(id, &end.steps) } else { None };

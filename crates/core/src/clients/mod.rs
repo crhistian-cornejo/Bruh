@@ -114,6 +114,8 @@ pub struct End {
     pub used: Bill,
 }
 impl End {
+    /// The bill of all its models together.
+    pub fn spent(&self) -> [u64; 3] { self.used.values().fold([0; 3], |a, b| [a[0] + b[0], a[1] + b[1], a[2] + b[2]]) }
     /// The client itself could not go on, whatever the task was: another one can.
     pub fn halted(&self) -> bool { !self.ok && !self.stopped && (self.quota.is_some() || self.signed_out) }
 }
