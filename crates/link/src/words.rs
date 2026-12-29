@@ -944,9 +944,10 @@ pub enum Update {
 #[serde(rename_all = "lowercase", from = "String")]
 pub enum Access {
     View,
-    /// And say things, start conversations and stop them.
+    /// And say things, start conversations and stop them. A phone that has just been paired has this one.
     Write,
-    /// And answer what a model asks leave for, and change how things are set. The phones from before there were levels have this one.
+    /// And answer what a model asks leave for, and change how things are set. The phones from before there were levels have this
+    /// one, which is why it is what a list without the word means.
     #[default]
     All,
 }

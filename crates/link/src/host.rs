@@ -410,8 +410,11 @@ impl Inner {
         let name = if name.trim().is_empty() { t!("Teléfono").into() } else { name.trim().to_string() };
         self.gate.allow(id.clone(), None);
         if let Err(why) = self.keep(|devices| {
+            // To approve is for the user to give, on the computer: a code that somebody else read is not enough. One that was
+            // already here keeps what it had.
+            let access = devices.iter().find(|device| device.id == id).map_or(Access::Write, |device| device.access);
             devices.retain(|device| device.id != id);
-            devices.push(Device { id: id.clone(), name, since: now(), seen: now(), ..Device::default() });
+            devices.push(Device { id: id.clone(), name, since: now(), seen: now(), access, ..Device::default() });
         }) {
             self.gate.take(&id);
             self.devices.lock().unwrap().list.retain(|device| device.id != id);

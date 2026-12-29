@@ -115,7 +115,7 @@ impl Room {
         let offered = suggestions.map(|list| deferred(div().absolute().left_0().bottom(relative(1.0)).pb(px(10.0)).w_full().occlude().child(rise("suggestions", div().child(list), cx))).with_priority(1));
         div().flex_none().w_full().relative().flex().justify_center().px(px(14.0)).pb(px(14.0)).pt(px(10.0))
             .child(div().w_full().max_w(px(READABLE)).flex().flex_col().gap(px(10.0)).children(notice).children(told)
-                .child(div().relative().flex().flex_col().gap(px(6.0)).children(sheets).children(self.full_warning(cx)).children(crate::spaces::card(self, wide, cx).or_else(|| crate::science::offer(self, wide, cx))).children(goal).children(helpers).child(div().relative().flex().flex_col().children(offered).children(tasks).children(tab)
+                .child(div().relative().flex().flex_col().gap(px(6.0)).children(sheets).children(self.full_warning(cx)).children(self.phone_card(wide, cx).or_else(|| crate::spaces::card(self, wide, cx)).or_else(|| crate::science::offer(self, wide, cx))).children(goal).children(helpers).child(div().relative().flex().flex_col().children(offered).children(tasks).children(tab)
                     .child(div().relative().flex().flex_col().children(apps.map(|t| t.view)).child(card).children(foot.map(|tall| div().flex_none().h(px(tall))))))))
             .into_any_element()
     }

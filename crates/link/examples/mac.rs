@@ -5,7 +5,7 @@ use bruh_link::{
     Desk, Host, Identity, Options, Page, State, Update,
     invite::Qr,
     now,
-    words::{AGENT, Agent, Archive, Automation, Quick, Skin, Stored, Approval, Changes, Choice, Engine, Family, Item, Model, Named, Project, Question, Quote, Reaction, Day, Made as Handed, Remark, Sight, Step, Stretch, Stride, Work, Setup, Sheet, Skill, Spending, Status, Talk, Theme, Todo, Tone, Usage, Changed, Diff, Files, Row},
+    words::{AGENT, Access, Agent, Archive, Automation, Quick, Skin, Stored, Approval, Changes, Choice, Engine, Family, Item, Model, Named, Project, Question, Quote, Reaction, Day, Made as Handed, Remark, Sight, Step, Stretch, Stride, Work, Setup, Sheet, Skill, Spending, Status, Talk, Theme, Todo, Tone, Usage, Changed, Diff, Files, Row},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -866,6 +866,10 @@ fn main() -> Result<(), String> {
         // Another code whenever the last one is used or runs out.
         if host.devices().len() != paired || until <= now() {
             paired = host.devices().len();
+            // The user of this one lets every phone approve, which on the real computer takes a click.
+            for phone in host.devices() {
+                host.limit(&phone.id, |phone| phone.access = Access::All)?;
+            }
             let invitation = host.invite()?;
             until = invitation.until;
             draw(&invitation.qr);

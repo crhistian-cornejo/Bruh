@@ -1,5 +1,8 @@
 use super::*;
 use bruh_core::crew::{Member, Profile};
+use bruh_system::{Done, secrets::Pretend};
+
+fn pretend() -> Option<Arc<dyn Secrets>> { Some(Arc::new(Pretend::default())) }
 #[test]
 fn what_the_phone_sees_and_touches_of_replies_reactions_and_agents() {
     let home = std::env::temp_dir().join(format!("bruh-remote-{}", bruh_core::model::id()));
@@ -13,7 +16,7 @@ fn what_the_phone_sees_and_touches_of_replies_reactions_and_agents() {
     let said = Item { model: "claude-opus-5-6".into(), client: Some(Client::Claude), ..Item::note("Las **pruebas** pasan.", false) };
     let asked = Item::mine(&Quote { text: said.text.clone(), author: "Claude Opus 5.6".into() }.wrap("¿Todas?"));
     desk.edit(&chat, |c| c.items = vec![said.clone(), asked]);
-    let remote = Remote::new(desk.clone(), "Mac".into());
+    let remote = Remote::new(desk.clone(), "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
 
     let state: State = serde_json::from_value(door.answer(json!({"op": "state"})).unwrap()).unwrap();
@@ -55,7 +58,7 @@ fn what_the_phone_sets_of_agents_models_skills_and_files() {
     let desk = Desk::open(home.clone(), programs);
     desk.add_project(&project);
     desk.know_skills(vec![bruh_core::skills::Skill { name: "diseño:revisar".into(), path: "/x".into(), enabled: true, scope: "user".into(), ..Default::default() }]);
-    let remote = Remote::new(desk.clone(), "Mac".into());
+    let remote = Remote::new(desk.clone(), "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let ask = |v: Value| door.answer(v);
 
@@ -136,7 +139,7 @@ fn what_the_phone_reads_of_changes_and_pictures() {
     let chat = desk.start(New::default());
     let done = Item { changes: Some(Changes { folder: folder.to_string_lossy().into_owned(), before, after, files, ..Changes::default() }), ..Item::note("Hecho", false) };
     desk.edit(&chat, |c| c.items = vec![done.clone()]);
-    let remote = Remote::new(desk, "Mac".into());
+    let remote = Remote::new(desk, "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
 
     for item in ["", done.id.as_str()] {
@@ -179,7 +182,7 @@ fn the_work_of_an_answer_travels_without_its_keys() {
     let step = |detail: &str, output: &str| Step { kind: bruh_core::model::Kind::Command, title: "Ejecutó un comando".into(), detail: detail.into(), output: output.into(), ..Step::default() };
     let done = Item { steps: vec![step("env", "\u{1b}[32mAPI_KEY=abcdef123456\u{1b}[0m\n10%\r100%"), step("cat .env", "CLAVE=secreta")], files: [".env", "informe.md"].map(|f| base.join(f).to_string_lossy().into_owned()).into(), ..Item::note("Hecho", false) };
     desk.edit(&chat, |c| c.items = vec![done.clone()]);
-    let remote = Remote::new(desk, "Mac".into());
+    let remote = Remote::new(desk, "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
 
     for item in ["", done.id.as_str(), "vivo-ya-acabado"] {
@@ -231,7 +234,7 @@ fn what_the_phone_is_told_of_colours_done_ones_and_tokens() {
     let (old, fresh) = (desk.start(New::default()), desk.start(New::default()));
     for chat in [&old, &fresh] { desk.edit(chat, |c| c.items = vec![Item::mine("Hola"), Item::note("Hecho", false)]); }
     desk.edit(&old, |c| c.updated = bruh_core::model::now() - 2.0 * crate::sides::marks::REST);
-    let remote = Remote::new(desk, "Mac".into());
+    let remote = Remote::new(desk, "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let told = || -> State { serde_json::from_value(door.answer(json!({"op": "state"})).unwrap()).unwrap() };
     let done = |state: &State, id: &str| state.talks.iter().find(|t| t.id == id).unwrap().done;
@@ -280,7 +283,7 @@ fn what_the_phone_puts_in_order() {
         id
     };
     let (loose, one, two, note) = (chat(None), chat(Some(&shop)), chat(Some(&shop)), chat(Some(&notes)));
-    let remote = Remote::new(desk.clone(), "Mac".into());
+    let remote = Remote::new(desk.clone(), "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let (tell, deeds) = std::sync::mpsc::channel();
     remote.on_deed(move |deed| { let _ = tell.send(deed); });
@@ -321,7 +324,7 @@ fn what_was_put_away_comes_back_and_what_was_asked_apart_is_told() {
     };
     let (one, two) = (chat("Uno"), chat("Dos"));
     desk.edit(&two, |c| c.automation = Some("rutina".into()));
-    let remote = Remote::new(desk.clone(), "Mac".into());
+    let remote = Remote::new(desk.clone(), "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let (tell, deeds) = std::sync::mpsc::channel();
     remote.on_deed(move |deed| { let _ = tell.send(deed); });
@@ -362,6 +365,166 @@ fn what_was_put_away_comes_back_and_what_was_asked_apart_is_told() {
     assert!(away().is_empty() && row(&two).is_none());
     let _ = std::fs::remove_dir_all(home);
 }
+/// A desk of a home that is not of the user, with no model to call.
+fn quiet(home: &Path) -> Arc<Desk> { Desk::open(home.to_path_buf(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect()) }
+/// A home with the file of before: the key in it, and a phone that knows it.
+fn before(name: &str) -> (std::path::PathBuf, Identity) {
+    let home = std::env::temp_dir().join(format!("bruh-remote-{name}-{}", bruh_core::model::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    let identity = Identity::new().unwrap();
+    std::fs::write(home.join("movil.json"), json!({"on": false, "identity": identity, "devices": [{"id": "a", "name": "iPhone", "since": 1, "seen": 2}]}).to_string()).unwrap();
+    (home, identity)
+}
+fn filed(home: &Path) -> Value { serde_json::from_slice(&std::fs::read(home.join("movil.json")).unwrap()).unwrap() }
+/// A keychain that does not do as it is told.
+#[derive(Default)]
+struct Stubborn { kept: Pretend, /** Does not write. */ shut: AtomicBool, /** Writes something else. */ garbles: AtomicBool, /** Has it and does not give it, as when the user says no. */ refuses: AtomicBool }
+impl Secrets for Stubborn {
+    fn has(&self, name: &str) -> bool { self.kept.has(name) }
+    fn read(&self, name: &str) -> Option<String> { self.kept.read(name).filter(|_| !self.refuses.load(Ordering::Relaxed)) }
+    fn save(&self, name: &str, value: Option<&str>) -> Done<()> {
+        if self.shut.load(Ordering::Relaxed) { return Err("cerrado".into()); }
+        self.kept.save(name, if self.garbles.load(Ordering::Relaxed) { Some("otra cosa") } else { value })
+    }
+}
+#[test]
+fn the_key_of_before_moves_to_the_keychain_as_it_is() {
+    let (home, identity) = before("muda");
+    let secrets = Arc::new(Pretend::default());
+    let open = || Remote::asleep(quiet(&home), "Mac".into(), Some(secrets.clone()));
+    let remote = open();
+    // Moved also with the access off, and the phones stay.
+    remote.wake();
+    assert_eq!(secrets.read(key::KEY).unwrap(), serde_json::to_string(&identity).unwrap(), "not a letter of it changes");
+    let on_disk = filed(&home);
+    assert!(on_disk["identity"].is_null() && !on_disk.to_string().contains(serde_json::to_value(&identity).unwrap()["key"].as_str().unwrap()));
+    assert_eq!((on_disk["devices"][0]["id"].as_str(), on_disk["devices"][0]["access"].as_str()), (Some("a"), Some("all")));
+    assert!(!remote.on() && remote.trouble().is_none());
+    // Another day it comes from there, and it is the one the phones know.
+    let again = open();
+    again.wake();
+    assert!(again.room().is_none(), "with the access off nobody asks the keychain");
+    assert_eq!(again.identity().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
+    assert!(filed(&home)["identity"].is_null());
+    // Windows keeps no more than this in one.
+    assert!(secrets.read(key::KEY).unwrap().len() < 2560);
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn a_keychain_that_fails_leaves_the_key_in_the_file_and_says_so() {
+    let (home, identity) = before("falla");
+    let secrets = Arc::new(Stubborn::default());
+    let open = || Remote::asleep(quiet(&home), "Mac".into(), Some(secrets.clone()));
+    let same = |one: &Remote| assert_eq!(one.identity().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
+    for broken in [&secrets.shut, &secrets.garbles] {
+        broken.store(true, Ordering::Relaxed);
+        let remote = open();
+        remote.wake();
+        same(&remote);
+        assert_eq!(filed(&home)["identity"], serde_json::to_value(&identity).unwrap());
+        assert!(remote.untold().is_some_and(|why| why.contains("sigue en un archivo")) && remote.untold().is_none() && remote.trouble().is_some());
+        broken.store(false, Ordering::Relaxed);
+    }
+    // Once it works, the one of the file wins over what was left there.
+    let remote = open();
+    remote.wake();
+    same(&remote);
+    assert!(filed(&home)["identity"].is_null() && remote.trouble().is_none());
+    assert_eq!(secrets.read(key::KEY).unwrap(), serde_json::to_string(&identity).unwrap());
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn a_key_that_is_not_given_is_never_replaced_and_one_that_is_gone_only_when_told() {
+    let (home, identity) = before("pierde");
+    let secrets = Arc::new(Stubborn::default());
+    let open = || Remote::asleep(quiet(&home), "Mac".into(), Some(secrets.clone()));
+    open().wake();
+    let kept = secrets.kept.read(key::KEY);
+    secrets.refuses.store(true, Ordering::Relaxed);
+    let remote = open();
+    for _ in 0..3 { assert!(remote.identity().is_err()); }
+    assert_eq!(secrets.kept.read(key::KEY), kept);
+    // The user says yes the next time.
+    secrets.refuses.store(false, Ordering::Relaxed);
+    assert_eq!(remote.identity().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
+    // Erased from outside: first it is said, and then there is a new one.
+    secrets.kept.save(key::KEY, None).unwrap();
+    let remote = open();
+    assert!(remote.identity().err().unwrap().contains("ya no está en el llavero") && !secrets.has(key::KEY));
+    assert_ne!(remote.identity().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
+    assert!(secrets.has(key::KEY) && filed(&home)["identity"].is_null());
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn a_new_key_goes_straight_to_the_keychain_and_a_home_of_its_own_keeps_it_in_the_file() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-nueva-{}", bruh_core::model::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    let secrets = pretend();
+    let remote = Remote::asleep(quiet(&home), "Mac".into(), secrets.clone());
+    remote.identity().unwrap();
+    assert!(secrets.unwrap().has(key::KEY) && filed(&home)["identity"].is_null());
+    let alone = Remote::asleep(quiet(&home), "Mac".into(), None);
+    let new = alone.identity().unwrap();
+    alone.keep().unwrap();
+    assert_eq!(filed(&home)["identity"], serde_json::to_value(&new).unwrap());
+    let _ = std::fs::remove_dir_all(home);
+}
+/// The window only says what it wants: with the keychain waiting for the user, it goes on.
+#[test]
+fn the_window_does_not_wait_for_the_keychain() {
+    struct Slow(Pretend, Mutex<()>);
+    impl Secrets for Slow {
+        fn has(&self, name: &str) -> bool { self.0.has(name) }
+        fn read(&self, name: &str) -> Option<String> { let _asked = self.1.lock().unwrap(); self.0.read(name) }
+        fn save(&self, name: &str, value: Option<&str>) -> Done<()> { self.0.save(name, value) }
+    }
+    let (home, _) = before("espera");
+    let secrets = Arc::new(Slow(Pretend::default(), Mutex::default()));
+    let asked = secrets.1.lock().unwrap();
+    let remote = Remote::new(quiet(&home), "Mac".into(), Some(secrets.clone()));
+    let (told, done) = std::sync::mpsc::channel();
+    let window = remote.clone();
+    std::thread::spawn(move || {
+        window.wish(true);
+        window.wish(false);
+        let _ = (window.wished(), window.on(), window.relay(), window.room(), window.devices(), window.offered(), window.trouble());
+        window.limit("a", |d| d.access = words::Access::View).unwrap();
+        told.send(()).unwrap();
+    });
+    done.recv_timeout(Duration::from_secs(5)).expect("the window goes on");
+    drop(asked);
+    remote.settle();
+    // The change of meanwhile is kept, and the key is gone from the file.
+    let _one = remote.turning.lock().unwrap();
+    assert!(!remote.on() && filed(&home)["devices"][0]["access"] == "view");
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn a_phone_just_paired_is_offered_to_approve_and_the_ones_before_are_not_touched() {
+    use words::Access;
+    let (home, _) = before("ofrece");
+    let remote = Remote::asleep(quiet(&home), "Mac".into(), pretend());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let old = remote.devices()[0].0.clone();
+    let phone = |id: &str| Device { id: id.into(), name: "Pixel".into(), access: Access::Write, ..Device::default() };
+    assert!(remote.offered().is_none(), "one that was here is not asked about");
+    door.devices_at(1, &[old.clone(), phone("b")]).unwrap();
+    assert_eq!(remote.offered().unwrap().id, "b");
+    // Connecting again does not take the question away; «Ahora no» does, and leaves it as it was.
+    door.devices_at(2, &[old.clone(), Device { seen: 9, ..phone("b") }]).unwrap();
+    assert!(remote.offered().is_some());
+    remote.answer_offer("b", false).unwrap();
+    assert!(remote.offered().is_none());
+    door.devices_at(3, &[old.clone(), phone("b"), phone("c")]).unwrap();
+    remote.answer_offer("c", true).unwrap();
+    assert!(remote.offered().is_none());
+    assert_eq!(remote.devices().into_iter().map(|(d, _)| (d.id, d.access)).collect::<Vec<_>>(), [("a".into(), Access::All), ("b".into(), Access::Write), ("c".into(), Access::All)]);
+    // Choosing in its row answers it too.
+    door.devices_at(4, &[old.clone(), phone("b"), phone("c"), phone("d")]).unwrap();
+    remote.limit("d", |d| d.access = Access::View).unwrap();
+    assert!(remote.offered().is_none());
+    let _ = std::fs::remove_dir_all(home);
+}
 /// What was kept before there were levels goes on as it was, and what is chosen with the access off is kept too.
 #[test]
 fn a_phone_of_before_keeps_everything_until_the_user_limits_it() {
@@ -370,7 +533,7 @@ fn a_phone_of_before_keeps_everything_until_the_user_limits_it() {
     std::fs::create_dir_all(&home).unwrap();
     let identity = Identity::new().unwrap();
     std::fs::write(home.join("movil.json"), json!({"on": false, "identity": identity, "devices": [{"id": "a", "name": "iPhone", "since": 1, "seen": 2}, {"id": "b", "name": "Pixel", "since": 1, "seen": 2}]}).to_string()).unwrap();
-    let open = || Remote::new(Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect()), "Mac".into());
+    let open = || Remote::asleep(quiet(&home), "Mac".into(), None);
     let remote = open();
     assert!(remote.devices().iter().all(|(d, _)| (d.access, d.until, d.days) == (Access::All, None, 0)));
     remote.limit("a", |d| { d.access = Access::View; d.lend(7); }).unwrap();
@@ -379,7 +542,7 @@ fn a_phone_of_before_keeps_everything_until_the_user_limits_it() {
     let again = open();
     let kept: Vec<_> = again.devices().into_iter().map(|(d, _)| (d.name.clone(), d.access, d.days, d.until.is_some())).collect();
     assert_eq!(kept, [("iPhone".into(), Access::View, 7, true), ("Pixel".into(), Access::All, 0, false)]);
-    assert_eq!(again.kept.lock().unwrap().data.identity.as_ref().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
+    assert_eq!(again.identity().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
     let _ = std::fs::remove_dir_all(home);
 }
 #[test]
@@ -387,7 +550,7 @@ fn stale_seen_revision_never_overwrites_revocation_and_errors_are_not_ignored() 
     let home = std::env::temp_dir().join(format!("bruh-remote-rev-{}", bruh_core::model::id()));
     std::fs::create_dir_all(&home).unwrap();
     let desk = Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
-    let remote = Remote::new(desk, "Mac".into());
+    let remote = Remote::new(desk, "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let phone = Device { id: "p1".into(), name: "iPhone".into(), since: 1, seen: 10, ..Device::default() };
 
@@ -449,7 +612,7 @@ fn what_an_agent_saw_travels_by_its_name_and_no_larger_than_asked() {
     let chat = desk.start(New::default());
     let done = Item { steps, ..Item::note("Hecho", false) };
     desk.edit(&chat, |c| c.items = vec![done.clone()]);
-    let remote = Remote::new(desk, "Mac".into());
+    let remote = Remote::new(desk, "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let page: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": chat})).unwrap()).unwrap();
     let sights = &page.items[0].sights;

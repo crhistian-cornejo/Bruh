@@ -38,7 +38,7 @@ class LinkTest {
 
         val room = wait(Wire.watch(pairing)) { (it as? News.Looked)?.room }
         assertEquals(9, room.talks.size); assertEquals(4, room.approvals.size)
-        assertEquals(listOf("Ana", "Rui"), room.agents.map { it.name }); assertEquals(9, room.level)
+        assertEquals(listOf("Ana", "Rui"), room.agents.map { it.name }); assertEquals(10, room.level)
         val ana = wait(Wire.watch(pairing, "agente:ana")) { (it as? News.Read)?.page }
         assertEquals("Ana", ana.items.last().agent)
         Wire.ask(pairing, Ask.React("tienda", "t4", "❤️"))
@@ -47,7 +47,7 @@ class LinkTest {
         Wire.ask(pairing, Ask.Send("agente:ana", "Publícala", "a2"))
         val quoted = wait(Wire.watch(pairing, "agente:ana")) { news -> (news as? News.Read)?.page?.items?.find { it.mine && it.text == "Publícala" }?.reply }
         assertEquals("a2", quoted.to)
-        assertEquals(3, room.usage.size); assertEquals(2, room.projects.size)
+        assertEquals(7, room.usage.size); assertEquals(2, room.projects.size)
 
         // What the computer of now adds.
         assertEquals(listOf("copia"), room.talks.filter { it.failed }.map { it.id }); assertTrue(room.talks.any { it.auto })

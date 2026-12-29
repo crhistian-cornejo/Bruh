@@ -2,18 +2,20 @@
 use crate::{crew::model_name, sides::marks::Marks, speech::{Quote, replies::brief}};
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use bruh_core::{catalog, crew::{self, ASKS}, desk::{Desk, New, Status}, files, model::{Answer, Approval, Changes, Client, Engine, Item, Step}, quick::QuickKind, reply, review::{self, Kind}, snapshot::Album, store, todo::Stage};
-use bruh_system::chime::Timbre;
+use bruh_system::{chime::Timbre, secrets::Secrets};
 use bruh_link::{Desk as Door, Host, Identity, Invitation, Options, Page, State, Update, words::{self, Device}};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::HashMap, path::Path, sync::{Arc, Mutex, Weak, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 mod door;
+mod key;
 mod strides;
 mod told;
 #[cfg(test)]
 mod tests;
 use told::*;
 use door::*;
+pub use key::keychain;
 
 /// The newest messages of a conversation that travel.
 const SHOWN: usize = 60;
@@ -47,13 +49,17 @@ const FILES: usize = 40;
 /// The tasks of an agent whose tokens travel: the bars the card of the window draws.
 const TASKS: usize = 16;
 
-/// What it remembers between one day and the next. The key is in here: the file is only of this user.
+/// What it remembers between one day and the next. The file is only of this user, and has the key only while the keychain does not (`key.rs`).
 #[derive(Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 struct Kept { on: bool, identity: Option<Identity>, devices: Vec<Device>, /** The server of the user's own that joins both ends from different networks. */ relay: String }
 #[derive(Default)]
 struct KeptState {
     data: Kept,
+    /// The key once it has been read, wherever it is kept.
+    identity: Option<Identity>,
+    /// The keychain no longer has the key, and the user knows.
+    lost: bool,
     /// Incremented whenever a new `Host` starts or stops so lingering callbacks from an older host are ignored.
     generation: u64,
     /// Highest device revision persisted for the current `generation`; out-of-order `seen` updates are ignored.
@@ -66,6 +72,16 @@ pub struct Remote { desk: Arc<Desk>, kept: Mutex<KeptState>, /// Serializes writ
     plans: Mutex<HashMap<Client, (String, Vec<(String, f64, f64)>)>>,
     /// A phone has just been paired: the window says so with its sound.
     pub joined: AtomicBool,
+    /// The last one paired, until the user says whether it may approve.
+    fresh: Mutex<Option<String>>,
+    /// Where the key is kept, if not in the file.
+    secrets: Option<Arc<dyn Secrets>>,
+    /// Turning it on may wait for the keychain, and so for the user: one at a time, and the last thing that was wanted.
+    turning: Mutex<()>,
+    wished: AtomicBool,
+    /// What went wrong, and whether the window has still to say it.
+    trouble: Mutex<Option<String>>,
+    untold: AtomicBool,
     /// The window shows every step of the work and not only what is seen, and so does the phone.
     whole: AtomicBool,
     /// What the window keeps of the list, and of its backdrop: the phone shows «Hechas» and the colours by them.
@@ -115,13 +131,19 @@ impl Bell {
 }
 impl Drop for Remote { fn drop(&mut self) { self.rung.ring(); } }
 impl Remote {
-    pub fn new(desk: Arc<Desk>, name: String) -> Arc<Remote> {
+    pub fn new(desk: Arc<Desk>, name: String, secrets: Option<Arc<dyn Secrets>>) -> Arc<Remote> {
+        let me = Self::asleep(desk, name, secrets);
+        let one = me.clone();
+        std::thread::spawn(move || one.wake());
+        me
+    }
+    /// Without what it does by itself at the start.
+    fn asleep(desk: Arc<Desk>, name: String, secrets: Option<Arc<dyn Secrets>>) -> Arc<Remote> {
         let kept: Kept = store::load(&desk.home.join("movil.json")).unwrap_or_default();
         let on = kept.on;
-        let me = Arc::new(Remote { desk: desk.clone(), kept: Mutex::new(KeptState { data: kept, generation: 0, revision: 0 }), saving: Mutex::default(), host: Mutex::default(), rung: Arc::default(), code: Mutex::default(), name, plans: Mutex::default(), joined: AtomicBool::default(), whole: AtomicBool::default(), said: Mutex::default(), place: Whereabouts::default(), marks: Mutex::new(Marks::read(&desk.home.join("barra.json"))), theme: Mutex::default(), tune: Mutex::default(), round: Mutex::default(), deeds: Mutex::default(), simulator: Simulator::default() });
+        let me = Arc::new(Remote { desk: desk.clone(), kept: Mutex::new(KeptState { data: kept, ..KeptState::default() }), saving: Mutex::default(), host: Mutex::default(), rung: Arc::default(), code: Mutex::default(), name, plans: Mutex::default(), joined: AtomicBool::default(), fresh: Mutex::default(), secrets, turning: Mutex::default(), wished: AtomicBool::new(on), trouble: Mutex::default(), untold: AtomicBool::default(), whole: AtomicBool::default(), said: Mutex::default(), place: Whereabouts::default(), marks: Mutex::new(Marks::read(&desk.home.join("barra.json"))), theme: Mutex::default(), tune: Mutex::default(), round: Mutex::default(), deeds: Mutex::default(), simulator: Simulator::default() });
         let weak = Arc::downgrade(&me);
         desk.listen(move || if let Some(me) = weak.upgrade() { me.rung.ring() });
-        if on && let Err(why) = me.turn(true) { eprintln!("bruh: no pude encender el acceso desde el teléfono: {why}"); }
         let weak = Arc::downgrade(&me);
         let rung = me.rung.clone();
         // It sleeps until something changes: with no phone around it costs nothing.
@@ -142,7 +164,13 @@ impl Remote {
             list || !open.is_empty()
         })
     }
+    /// At once. The key may have to come from the keychain: from the window, `wish` and `settle`, unless it is on already.
     pub fn turn(self: &Arc<Self>, on: bool) -> Result<(), String> {
+        let _one = self.turning.lock().unwrap();
+        self.wish(on);
+        self.flip(on).inspect_err(|_| self.wish(self.on()))
+    }
+    fn flip(self: &Arc<Self>, on: bool) -> Result<(), String> {
         // Stopped apart: the host may be waiting for an answer of this same desk.
         let old = self.host.lock().unwrap().take();
         if let Some(old) = old { old.stop(); }
@@ -154,11 +182,8 @@ impl Remote {
             state.generation
         };
         if on {
-            let (identity, devices) = {
-                let mut state = self.kept.lock().unwrap();
-                if state.data.identity.is_none() { state.data.identity = Some(Identity::new()?); }
-                (state.data.identity.clone().expect("just made"), state.data.devices.clone())
-            };
+            let identity = self.identity()?;
+            let devices = self.kept.lock().unwrap().data.devices.clone();
             // Another port only for a second copy beside the one in use, as when one is tried out.
             let port = std::env::var("BRUH_LINK_PORT").ok().and_then(|port| port.parse().ok()).unwrap_or(0);
             let relay = Some(self.relay()).filter(|r| !r.is_empty());
@@ -178,7 +203,7 @@ impl Remote {
     /// Whether a phone far away would get here now, when there is a relay.
     pub fn relayed(&self) -> Option<bool> { self.host.lock().unwrap().as_ref().and_then(Host::afar) }
     /// The name of its room, for the list of the relay.
-    pub fn room(&self) -> Option<String> { self.kept.lock().unwrap().data.identity.as_ref().and_then(|i| bruh_link::relay::room(i).ok()) }
+    pub fn room(&self) -> Option<String> { self.kept.lock().unwrap().identity.as_ref().and_then(|i| bruh_link::relay::room(i).ok()) }
     /// Empty, it is taken out. One that is not good leaves things as they were.
     pub fn set_relay(self: &Arc<Self>, text: &str) -> Result<(), String> {
         let text = bruh_link::relay::clean(text)?;
@@ -252,6 +277,7 @@ impl Remote {
             if state.data.devices.len() < devices.len() {
                 self.joined.store(true, Ordering::Relaxed);
                 *self.code.lock().unwrap() = None;
+                *self.fresh.lock().unwrap() = devices.last().map(|d| d.id.clone());
             }
             state.revision = revision;
             state.data.devices = devices.to_vec();
@@ -280,6 +306,16 @@ impl Remote {
     pub fn tidy(&self) { let mut c = self.code.lock().unwrap(); if c.as_ref().is_some_and(|c| c.until <= bruh_link::now()) { *c = None; } }
     /// Each phone, and whether it is here now.
     pub fn devices(&self) -> Vec<(Device, bool)> { let host = self.host.lock().unwrap(); match &*host { Some(h) => h.devices().into_iter().map(|d| { let here = h.connected(&d.id); (d, here) }).collect(), None => self.kept.lock().unwrap().data.devices.iter().map(|d| (d.clone(), false)).collect() } }
+    /// The phone just paired that may not approve yet. It is no longer offered once its access is chosen, here or in its row.
+    pub fn offered(&self) -> Option<Device> {
+        let id = self.fresh.lock().unwrap().clone()?;
+        self.devices().into_iter().map(|(d, _)| d).find(|d| d.id == id && d.access == words::Access::Write)
+    }
+    pub fn answer_offer(&self, id: &str, yes: bool) -> Result<(), String> {
+        if yes { self.limit(id, |d| d.access = words::Access::All)?; }
+        self.fresh.lock().unwrap().take_if(|known| known == id);
+        Ok(())
+    }
     pub fn remove(&self, id: &str) -> Result<(), String> {
         let host = self.host.lock().unwrap();
         if let Some(h) = &*host { return h.remove(id); }

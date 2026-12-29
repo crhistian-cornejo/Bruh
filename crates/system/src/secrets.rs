@@ -11,6 +11,8 @@ pub trait Secrets: Send + Sync {
     fn has(&self, name: &str) -> bool;
     /// The Mac may ask the user first, so it is called away from the thread that draws.
     fn read(&self, name: &str) -> Option<String>;
+    /// The same, asked of the system even when it is known: whoever is about to erase another copy wants to see what was kept.
+    fn read_again(&self, name: &str) -> Option<String> { self.read(name) }
     /// `None` removes it.
     fn save(&self, name: &str, value: Option<&str>) -> Done<()>;
 }
@@ -28,6 +30,10 @@ impl Secrets for Vault {
         let value = crate::os::secrets::read(&self.service, name)?;
         known.insert(name.into(), value.clone());
         Some(value)
+    }
+    fn read_again(&self, name: &str) -> Option<String> {
+        self.known.lock().unwrap().remove(name);
+        self.read(name)
     }
     fn save(&self, name: &str, value: Option<&str>) -> Done<()> {
         let mut known = self.known.lock().unwrap();
@@ -70,6 +76,8 @@ mod tests {
         assert!(again.has("prueba") && again.read("prueba").as_deref() == Some("ñ valor inventado"));
         again.save("prueba", Some("otro")).unwrap();
         assert_eq!(Vault::new(&service.0).read("prueba").as_deref(), Some("otro"));
+        // What another one wrote meanwhile is only seen by asking the system.
+        assert_eq!((vault.read("prueba").as_deref(), vault.read_again("prueba").as_deref()), (Some("ñ valor inventado"), Some("otro")));
         again.save("prueba", None).unwrap();
         assert!(!again.has("prueba") && again.read("prueba").is_none() && again.save("prueba", None).is_ok());
     }

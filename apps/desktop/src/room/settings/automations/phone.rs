@@ -12,10 +12,16 @@ impl Room {
         let l = Look::of(cx);
         self.remote.tidy();
         let (on, code) = (self.remote.on(), self.remote.code.lock().unwrap().clone());
-        let allow = kit::switch("remote", on, window, cx, |room, on, _, cx| { let done = room.remote.turn(on); room.keep_reachable(); room.say(done, cx); });
+        // It goes over at once and the rest comes behind: the keychain may ask the user first, and the window goes on drawing.
+        let allow = kit::switch("remote", self.remote.wished(), window, cx, |room, on, _, cx| {
+            room.say(Ok(()), cx);
+            room.remote.wish(on);
+            let remote = room.remote.clone();
+            cx.background_executor().spawn(async move { remote.settle() }).detach();
+        });
         let mut rows = vec![kit::row(t!("Seguir a tus agentes desde el móvil"), t!("Cifrado y directo: en la misma red o con Tailscale."), None, Some(allow), self.lit("Acceso remoto"), cx)];
         if on { rows.extend(self.relay_row(window, cx)); }
-        let mut groups = vec![kit::group(t!("iPhone y Android"), None, rows, "", cx).into_any_element()];
+        let mut groups = vec![kit::group(t!("iPhone y Android"), None, rows, &self.remote.trouble().unwrap_or_default(), cx).into_any_element()];
         let mut rows = Vec::new();
         let mut add = None;
         if on {
@@ -31,6 +37,11 @@ impl Room {
                 }
             }
         }
+        // Where the code was a moment ago.
+        rows.extend(self.phone_offer(cx).map(|(title, note, [no, yes])| {
+            let answers = div().flex().items_center().gap(px(6.0)).child(no).child(yes).into_any_element();
+            rise("phone-offer-row", div().child(kit::row(title, note, None, Some(answers), false, cx)), cx)
+        }));
         // Only on a Mac with a simulator running: whoever makes the app of the phone tries it there.
         let desk = self.desk.clone();
         if on && self.remote.simulator.booted(move || desk.prefer(|_| {})) {
@@ -55,6 +66,33 @@ impl Room {
         }
         groups.push(kit::group(t!("Dispositivos vinculados"), add, rows, "", cx).into_any_element());
         groups
+    }
+    /// What is asked of the user when a phone has just been paired: it starts without approving, and one click lets it.
+    fn phone_offer(&mut self, cx: &mut Context<Self>) -> Option<(String, &'static str, [AnyElement; 2])> {
+        let phone = self.remote.offered()?;
+        let answer = |yes: bool| { let id = phone.id.clone(); move |room: &mut Room, _: &ClickEvent, _: &mut Window, cx: &mut Context<Room>| {
+            let done = room.remote.answer_offer(&id, yes);
+            if yes && done.is_ok() { room.body.chimes.play(Chime::Allow); }
+            room.say(done, cx);
+        } };
+        let no = button("phone-offer-no", t!("Ahora no"), false, cx).on_click(cx.listener(answer(false))).into_any_element();
+        let yes = button("phone-offer-yes", t!("Permitir"), true, cx).on_click(cx.listener(answer(true))).into_any_element();
+        Some((tf!("¿Permitir que «{name}» apruebe permisos?", name = phone.name), t!("Ya puede leer y escribir. Con esto también cambia ajustes y agentes."), [no, yes]))
+    }
+    /// The same over the field, for who has left the settings by the time the phone pairs. `wide` is what the field measures.
+    pub(in crate::room) fn phone_card(&mut self, wide: f32, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let (title, note, [no, yes]) = self.phone_offer(cx)?;
+        let l = Look::of(cx);
+        let narrow = wide > 0.0 && wide < 560.0;
+        let tile = div().size(px(36.0)).flex_none().flex().items_center().justify_center().rounded(corner::ROW).bg(l.ink.opacity(0.07)).child(glyph("smartphone", 20.0, l.ink));
+        let words = div().flex_1().min_w_0().flex().flex_col()
+            .child(div().text_size(text::BODY).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).child(title))
+            .child(div().text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(note));
+        let buttons = div().flex_none().flex().items_center().justify_end().gap(px(6.0)).child(no).child(yes);
+        let head = div().flex().items_center().gap(px(10.0)).min_w_0().child(tile).child(words);
+        let card = div().p(px(10.0)).rounded(corner::PANEL).bg(crate::scenery::field(0.06, cx)).border_1().border_color(l.ink.opacity(0.10))
+            .map(|d| if narrow { d.flex().flex_col().gap(px(8.0)).child(head).child(buttons) } else { d.child(head.child(buttons)) });
+        Some(rise("phone-offer", card, cx))
     }
     /// The server of the user's own that joins the two from different networks (`relay/`).
     fn relay_row(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {

@@ -28,7 +28,7 @@ To install it on an iPhone, open `apps/ios/Bruh.xcodeproj`, choose your team and
 
 ## What it does
 
-- Answers permission requests, including sensitive ones. The card shows exactly what will run. Only a paired phone can answer, and each permission once.
+- Answers permission requests, including sensitive ones. The card shows exactly what will run. Only a paired phone that you have allowed on the computer can answer, and each permission once.
 - Creates, edits and deletes agents. In the chat, `/` offers the computer's skills and `@` offers agents, apps and project files.
 - Shows conversations by project, your plan limits, the steps of each answer and the captures an agent is looking at.
 - Pins, marks as done and deletes conversations, and unlinks or deletes projects. The folder on the computer is never touched.

@@ -3791,6 +3791,30 @@
     "Also approves and changes settings",
     "还可授予权限和更改设置"
   ],
+  "El llavero no devolvió la misma clave.": [
+    "The keychain did not return the same key.",
+    "钥匙串返回的密钥不一致。"
+  ],
+  "El llavero no dejó leer la clave del enlace con el teléfono. Enciende el acceso otra vez y permite que Bruh la use.": [
+    "The keychain didn’t let Bruh read the key for the phone link. Turn access on again and allow Bruh to use it.",
+    "钥匙串未允许读取手机连接的密钥。请重新开启访问，并允许 Bruh 使用它。"
+  ],
+  "La clave del enlace con el teléfono ya no está en el llavero. Si enciendes el acceso otra vez se crea una nueva, y tendrás que emparejar de nuevo tus teléfonos.": [
+    "The key for the phone link is no longer in the keychain. If you turn access on again, a new one is created and you’ll have to pair your phones again.",
+    "手机连接的密钥已不在钥匙串中。如果重新开启访问，将创建新密钥，你需要重新配对手机。"
+  ],
+  "La clave del enlace con el teléfono sigue en un archivo, no en el llavero. {why}": [
+    "The key for the phone link is still in a file, not in the keychain. {why}",
+    "手机连接的密钥仍保存在文件中，而不在钥匙串中。{why}"
+  ],
+  "¿Permitir que «{name}» apruebe permisos?": [
+    "Let “{name}” approve permissions?",
+    "允许“{name}”批准权限请求吗？"
+  ],
+  "Ya puede leer y escribir. Con esto también cambia ajustes y agentes.": [
+    "It can already read and write. This also lets it change settings and agents.",
+    "它已可查看和发送消息。允许后还可更改设置和智能体。"
+  ],
   "No caduca": [
     "Never expires",
     "永不过期"

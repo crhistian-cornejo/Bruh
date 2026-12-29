@@ -27,8 +27,11 @@ Only the latest version gets fixes.
 ### Phones
 
 - The link is encrypted from end to end, and each side knows the other's key after pairing.
-- **A newly paired phone starts with full access.** Lower it in **Settings → Remote access** if you want less.
-- The computer's key for the link is kept in a file only your user can read, not in the keychain.
+- A newly paired phone can read and write: see conversations, send messages, start tasks and stop them. **It cannot approve permissions or change settings until you allow it** on the computer, with one click when it pairs or later in **Settings → Remote access**. Phones paired before this change keep the access they had.
+- Writing is already a lot: a task sent from a phone works with the permissions you have chosen on the computer.
+- The computer's private key for the link is in the system keychain. The key of earlier versions is moved there without changing it, so paired phones keep working, and is taken out of its file only after reading it back.
+- If the keychain fails, the key stays in a file only your user can read, and Bruh tells you. It also stays in that file when you run Bruh with a data folder of your own (`BRUH_NATIVE_HOME`).
+- Backups of the data folder made before the move still contain the key. Delete them if you no longer need them.
 - While remote access is on, Bruh listens on a UDP port on all network interfaces. It is off until you turn it on.
 
 ### Builds

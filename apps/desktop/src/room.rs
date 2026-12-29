@@ -132,7 +132,7 @@ impl Room {
             cx.observe_window_activation(window, |room, window, _cx| { if window.is_window_active() { room.see(); crate::crew::badge::see(room, window); } }),
         ];
         let prefs = desk.read(|s| s.prefs.clone());
-        let remote = Remote::new(desk.clone(), computer());
+        let remote = Remote::new(desk.clone(), computer(), crate::remote::keychain());
 
         // The desk rings from any thread. Many rings in a moment are one drawing.
         let (ring, mut rung) = mpsc::unbounded();
@@ -293,6 +293,7 @@ impl Room {
         self.keep_reachable();
         if let Some(sound) = self.body.settle(&mut self.before) { self.body.chimes.play(sound); }
         if self.remote.joined.swap(false, std::sync::atomic::Ordering::Relaxed) { self.body.chimes.play(Chime::Link); }
+        if let Some(why) = self.remote.untold() { self.notice = Some(why); }
         self.mood(cx);
         self.sync_cursor(cx);
         crate::parts::changed(self, window, cx);

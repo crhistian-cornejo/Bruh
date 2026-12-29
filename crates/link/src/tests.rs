@@ -141,13 +141,14 @@ async fn a_removed_phone_is_cut_off_at_once() {
 }
 
 #[tokio::test]
-async fn a_paired_phone_answers_the_delicate_ones_too_and_a_stranger_answers_nothing() {
+async fn a_phone_allowed_to_answers_the_delicate_ones_too_and_a_stranger_answers_nothing() {
     let (table, host) = host();
     let line = paired(&host).await;
     let answer = |approval: &str, yes, choices: Vec<Vec<String>>| Ask::Answer { approval: approval.into(), yes, choices };
     let stranger = Line::new(Identity::new().unwrap(), line.computer.clone());
     assert_eq!(stranger.ask("0", answer("hard", true, vec![])).await.err().unwrap().kind, Kind::Stranger);
     assert!(table.done.lock().unwrap().is_empty());
+    host.limit(&host.devices()[0].id, |phone| phone.access = Access::All).unwrap();
     line.ask("1", answer("hard", true, vec![])).await.unwrap();
     assert!(line.ask("2", answer("gone", true, vec![])).await.is_err());
     assert!(line.ask("3", answer("asks", true, vec![])).await.is_err());
@@ -228,7 +229,7 @@ async fn each_access_does_its_own_and_nothing_more() {
     let (table, host) = host();
     let line = paired(&host).await;
     let id = host.devices()[0].id.clone();
-    assert_eq!((host.devices()[0].access, host.devices()[0].until), (Access::All, None), "as always until the user says so");
+    assert_eq!((host.devices()[0].access, host.devices()[0].until), (Access::Write, None), "to approve is for the user to give");
     for access in Access::EACH {
         // On the line that is already open: nothing has to connect again.
         host.limit(&id, |phone| phone.access = access).unwrap();
@@ -246,6 +247,24 @@ async fn each_access_does_its_own_and_nothing_more() {
             }
         }
     }
+}
+
+#[tokio::test]
+async fn a_new_phone_approves_only_once_the_user_lets_it() {
+    let (table, host) = host();
+    let line = paired(&host).await;
+    let id = host.devices()[0].id.clone();
+    let yes = || Ask::Answer { approval: "easy".into(), yes: true, choices: vec![] };
+    line.ask("1", send("hola")).await.unwrap();
+    let why = line.ask("2", yes()).await.unwrap_err();
+    assert_eq!((why.kind, why.error.contains("no puede aprobar")), (Kind::Refused, true), "{}", why.error);
+    assert_eq!(table.done.lock().unwrap().len(), 1, "it did not reach the desk");
+    // Allowed on the computer, the same letter goes through without pairing again.
+    host.limit(&id, |phone| phone.access = Access::All).unwrap();
+    line.ask("2", yes()).await.unwrap();
+    // The next one starts low again, and the one before keeps its own.
+    paired(&host).await;
+    assert_eq!(host.devices().iter().map(|phone| phone.access).collect::<Vec<_>>(), [Access::All, Access::Write]);
 }
 
 #[tokio::test]
