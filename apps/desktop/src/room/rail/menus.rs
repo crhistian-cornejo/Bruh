@@ -84,7 +84,7 @@ impl Room {
         let me = cx.entity().downgrade();
         more("boards-more", move |_, _| vec![does(t!("Abrir el último"), &me, |room, _, cx| room.open_canvas(cx)).sf("clock.arrow.circlepath", "rotate-ccw-clock"), does(t!("Lienzo nuevo"), &me, |room, _, cx| room.new_canvas(cx)).sf("square.on.circle", "shapes")], cx)
     }
-    /// Whose Bruh this is: the places of its settings, plus any recent inactivity auto-archive notice.
+    /// Whose Bruh this is: its settings and the places of them one goes to most, plus any recent inactivity auto-archive notice.
     pub(super) fn me_menu(&self, face: impl IntoElement, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
         let owner: SharedString = crate::owner::name().into();
@@ -101,6 +101,8 @@ impl Room {
                 all.push(does(label, &me, |room, _, cx| crate::archive::open_auto_notice(room, cx)).sf("archivebox", "archive"));
                 all.push(Item::line());
             }
+            all.push(does(t!("Ajustes…"), &me, |room, window, cx| room.configure(None, window, cx)).sf("gearshape", "settings").key(","));
+            all.push(Item::line());
             all.push(page(t!("Cuentas y modelos…"), settings::Page::Accounts).sf("person.crop.circle", "circle-user-round"));
             all.push(page(t!("Permisos y memoria…"), settings::Page::Trust).sf("checkmark.shield", "shield-check"));
             all.push(page(t!("Aspecto de Bruh…"), settings::Page::Avatar).sf("face.smiling", "face-slightly-smiling"));

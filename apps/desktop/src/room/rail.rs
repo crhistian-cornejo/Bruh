@@ -458,8 +458,7 @@ impl Room {
                 .child(div().flex_1())
                 .child(inbox).child(pulls).child(automations)
                 .child(action("rail-agents", "users", t!("Agentes"), crew, cx).on_click(cx.listener(move |room, _, window, cx| if crew { stage::open(room, Page::Chat, window, cx) } else { room.show_agents(window, cx) })))
-                .child(action("rail-music", "music", crate::speech::tip::named(t!("Música"), &hotkeys::label(Act::Music)), tunes, cx).on_click(cx.listener(move |room, _, window, cx| stage::open(room, if tunes { Page::Chat } else { Page::Music }, window, cx))))
-                .child(action("settings", "settings", crate::speech::tip::named(t!("Ajustes"), &hotkeys::label(Act::Settings)), false, cx).on_click(cx.listener(|room, _, window, cx| room.configure(None, window, cx)))))
+                .child(action("rail-music", "music", crate::speech::tip::named(t!("Música"), &hotkeys::label(Act::Music)), tunes, cx).on_click(cx.listener(move |room, _, window, cx| stage::open(room, if tunes { Page::Chat } else { Page::Music }, window, cx)))))
     }
 
     pub fn fork_from(&mut self, chat: &str, item: &str, window: &mut Window, cx: &mut Context<Self>) {
