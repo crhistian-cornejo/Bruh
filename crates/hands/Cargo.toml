@@ -1,0 +1,39 @@
+[package]
+name = "bruh_hands"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "How Bruh uses the computer: looking at a window, pointing, pressing and writing, with the user's yes. The same rules for the Mac and Windows."
+
+[dependencies]
+bruh_lang = { path = "../lang" }
+base64 = "0.22"
+jpeg-encoder = "0.6"
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization = "0.1"
+url = "2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+dispatch2 = "0.3"
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = "0.3"
+objc2-application-services = "0.3"
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-foundation = "0.3"
+objc2-screen-capture-kit = "0.3"
+objc2-vision = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+    "Foundation", "Foundation_Collections", "Globalization", "Graphics_Imaging", "Media_Ocr", "Security_Cryptography", "Storage_Streams",
+    "Win32_Devices_Properties", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints",
+    "Win32_Security", "Win32_Storage_FileSystem", "Win32_Storage_Xps", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_DataExchange", "Win32_System_Memory",
+    "Win32_System_Ole", "Win32_System_Power", "Win32_System_Registry", "Win32_System_Shutdown", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_System_Variant",
+    "Win32_UI_Accessibility", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging",
+] }

@@ -1,0 +1,282 @@
+{
+  "El archivo ya no está donde estaba.": [
+    "The file is no longer where it was.",
+    "文件已不在原来的位置。"
+  ],
+  "El documento está dañado o tiene contraseña.": [
+    "The document is damaged or password-protected.",
+    "文稿已损坏或设有密码。"
+  ],
+  "El documento está dañado.": [
+    "The document is damaged.",
+    "文稿已损坏。"
+  ],
+  "No hay ninguna diapositiva dentro.": [
+    "There are no slides in it.",
+    "其中没有任何幻灯片。"
+  ],
+  "La presentación es demasiado grande para leerla aquí.": [
+    "The presentation is too big to read here.",
+    "演示文稿过大，无法在此阅读。"
+  ],
+  "Es demasiado grande para leerlo aquí. Ábrelo en su app.": [
+    "It’s too big to read here. Open it in its app.",
+    "文件太大，无法在此阅读。请在对应的应用中打开。"
+  ],
+  "El PDF está dañado.": [
+    "The PDF is damaged.",
+    "PDF 已损坏。"
+  ],
+  "El PDF tiene contraseña. Ábrelo en su app.": [
+    "The PDF is password-protected. Open it in its app.",
+    "PDF 设有密码。请在对应的应用中打开。"
+  ],
+  "El PDF está dañado o no es un PDF.": [
+    "The PDF is damaged or isn’t a PDF.",
+    "PDF 已损坏，或并非 PDF 文件。"
+  ],
+  "El PDF no tiene páginas.": [
+    "The PDF has no pages.",
+    "PDF 没有任何页面。"
+  ],
+  "Este documento de {app} no trae vista en PDF. Expórtalo a PDF y adjúntalo.": [
+    "This {app} document has no PDF preview. Export it to PDF and attach that.",
+    "此 {app} 文稿不含 PDF 预览。请导出为 PDF 后附加。"
+  ],
+  "No es un documento de {app} que pueda abrir.": [
+    "It isn’t a {app} document I can open.",
+    "这不是我能打开的 {app} 文稿。"
+  ],
+  "La hoja tiene contraseña. Ábrela en su app.": [
+    "The spreadsheet is password-protected. Open it in its app.",
+    "表格设有密码。请在对应的应用中打开。"
+  ],
+  "No pude leer la hoja: está dañada o no es de Excel.": [
+    "I couldn’t read the spreadsheet: it’s damaged or not an Excel file.",
+    "无法读取表格：文件已损坏或不是 Excel 文件。"
+  ],
+  "No hay ninguna hoja dentro.": [
+    "There are no sheets in it.",
+    "其中没有任何工作表。"
+  ],
+  "No existe esa hoja.": [
+    "That sheet doesn’t exist.",
+    "该工作表不存在。"
+  ],
+  "No pude leer «{name}»: {e}": [
+    "I couldn’t read “{name}”: {e}",
+    "无法读取“{name}”：{e}"
+  ],
+  "No hay ninguna hoja «{name}». Están: {}.": [
+    "There’s no sheet “{name}”. The sheets are: {}.",
+    "没有名为“{name}”的工作表。现有工作表：{}。"
+  ],
+  "VERDADERO": [
+    "TRUE",
+    "TRUE"
+  ],
+  "FALSO": [
+    "FALSE",
+    "FALSE"
+  ],
+  "Es demasiado grande para leerlo aquí.": [
+    "It’s too big to read here.",
+    "文件过大，无法在此阅读。"
+  ],
+  "El libro está dañado o protegido.": [
+    "The book is damaged or protected.",
+    "电子书已损坏或受保护。"
+  ],
+  "El libro es demasiado grande para leerlo aquí.": [
+    "The book is too big to read here.",
+    "电子书过大，无法在此阅读。"
+  ],
+  "Escribe qué quieres buscar.": [
+    "Type what you want to search for.",
+    "请输入要搜索的内容。"
+  ],
+  "Ninguna fuente respondió. Revisa la conexión.": [
+    "No source answered. Check your connection.",
+    "所有来源都没有响应。请检查网络连接。"
+  ],
+  "Demasiadas peticiones: prueba más tarde.": [
+    "Too many requests: try again later.",
+    "请求过多，请稍后再试。"
+  ],
+  "No se pudo leer su respuesta.": [
+    "Its answer couldn’t be read.",
+    "无法读取其响应。"
+  ],
+  "No hay una copia gratuita que descargar.": [
+    "There’s no free copy to download.",
+    "没有可下载的免费版本。"
+  ],
+  "No se pudo guardar el archivo: {error}": [
+    "The file couldn’t be saved: {error}",
+    "无法保存文件：{error}"
+  ],
+  "Dirección no permitida: solo enlaces https a sitios públicos. Enlace: {url}": [
+    "Address not allowed: only https links to public sites. Link: {url}",
+    "不允许的地址：仅支持指向公共网站的 https 链接。链接：{url}"
+  ],
+  "El PDF pesa más de 80 MB. Queda el enlace: {url}": [
+    "The PDF is over 80 MB. Here’s the link: {url}",
+    "PDF 超过 80 MB。链接：{url}"
+  ],
+  "No se pudo descargar: la página no entrega el PDF. Queda el enlace: {url}": [
+    "Couldn’t download it: the page doesn’t hand over the PDF. Here’s the link: {url}",
+    "无法下载：该页面不提供 PDF。链接：{url}"
+  ],
+  "No se pudo descargar. Queda el enlace: {url}": [
+    "Couldn’t download it. Here’s the link: {url}",
+    "无法下载。链接：{url}"
+  ],
+  "Bruh no sabe leer ese documento.": [
+    "Bruh can’t read that document.",
+    "Bruh 无法读取该文稿。"
+  ],
+  "Es un PDF escaneado, sin texto que comparar.": [
+    "It’s a scanned PDF with no text to compare.",
+    "这是扫描版 PDF，没有可比对的文本。"
+  ],
+  "Esa frase no está en el documento.": [
+    "That phrase isn’t in the document.",
+    "文稿中没有这句话。"
+  ],
+  "El documento solo tiene {count} páginas.": [
+    "The document only has {count} pages.",
+    "该文稿只有 {count} 页。"
+  ],
+  "Esa frase está en la página {}, no en la {page}.": [
+    "That phrase is on page {}, not on {page}.",
+    "这句话在第 {} 页，而不是第 {page} 页。"
+  ],
+  "Esa hoja está vacía.": [
+    "That sheet is empty.",
+    "该工作表为空。"
+  ],
+  "En {} no hay nada.": [
+    "There’s nothing in {}.",
+    "{} 中没有内容。"
+  ],
+  "Esa frase no está en esas celdas.": [
+    "That phrase isn’t in those cells.",
+    "这些单元格中没有这句话。"
+  ],
+  "Ese trabajo no salió de una búsqueda de Bruh. Ábrelo para comprobarlo.": [
+    "That work didn’t come from a Bruh search. Open it to check.",
+    "该文献不是 Bruh 搜索到的，请打开核实。"
+  ],
+  "Es un trabajo retractado: no sirve como prueba.": [
+    "This work was retracted: it can’t be used as evidence.",
+    "该文献已被撤稿，不能作为依据。"
+  ],
+  "Ese DOI es de otro trabajo: «{}».": [
+    "That DOI belongs to another work: “{}”.",
+    "该 DOI 属于另一篇文献：“{}”。"
+  ],
+  "Según su fuente, el primer autor es {}.": [
+    "According to its source, the first author is {}.",
+    "来源显示第一作者是 {}。"
+  ],
+  "Según su fuente, es de {year}.": [
+    "According to its source, it’s from {year}.",
+    "来源显示发表于 {year} 年。"
+  ],
+  "La cifra {} no aparece ahí. Puede estar calculada: compruébala.": [
+    "The figure {} doesn’t appear there. It may be calculated: check it.",
+    "该处没有数字 {}。它可能是计算得出的，请核实。"
+  ],
+  "Las cifras {} no aparecen ahí. Pueden estar calculadas: compruébalas.": [
+    "The figures {} don’t appear there. They may be calculated: check them.",
+    "该处没有数字 {}。它们可能是计算得出的，请核实。"
+  ],
+  "Tiene más de {} filas: usa una parte con range.": [
+    "It has more than {} rows: use part of it with range.",
+    "超过 {} 行：请用 range 选取一部分。"
+  ],
+  "La hoja tiene {} filas y solo puedo calcular con {}: usa una parte con range.": [
+    "The sheet has {} rows and I can only work with {}: use part of it with range.",
+    "工作表有 {} 行，最多只能计算 {} 行：请用 range 选取一部分。"
+  ],
+  "Las figuras se hacen con un Excel, un OpenDocument o un CSV.": [
+    "Figures are made from an Excel, OpenDocument or CSV file.",
+    "图表需要 Excel、OpenDocument 或 CSV 文件。"
+  ],
+  "No entiendo el rango «{}». Escríbelo como B2:D40.": [
+    "I don’t understand the range “{}”. Write it like B2:D40.",
+    "无法识别范围“{}”。请写成 B2:D40 的形式。"
+  ],
+  "«{said}» no vale en {name}. Usa: {}.": [
+    "“{said}” isn’t valid for {name}. Use: {}.",
+    "“{said}”不能用于 {name}。可用：{}。"
+  ],
+  "Una figura de puntos muestra cada fila: no lleva operación.": [
+    "A scatter figure shows every row: it takes no operation.",
+    "散点图显示每一行，不需要运算。"
+  ],
+  "Una sola cifra necesita una operación, como mean o sum.": [
+    "A single figure needs an operation, such as mean or sum.",
+    "单个数值需要一种运算，例如 mean 或 sum。"
+  ],
+  "Falta x: la columna de los nombres o del eje.": [
+    "x is missing: the column for names or the axis.",
+    "缺少 x：名称或坐标轴所用的列。"
+  ],
+  "Falta y: la columna de los números.": [
+    "y is missing: the column of numbers.",
+    "缺少 y：数字所在的列。"
+  ],
+  "Con by, puntos o una sola cifra solo cabe una columna en y.": [
+    "With by, scatter or a single figure, y takes only one column.",
+    "使用 by、散点图或单个数值时，y 只能有一列。"
+  ],
+  "No encuentro todas las columnas {}. Las que hay: {}.": [
+    "I can’t find all the columns {}. Available: {}.",
+    "找不到全部列 {}。现有的列：{}。"
+  ],
+  "Ninguna fila cumple lo que pides.": [
+    "No row matches what you ask for.",
+    "没有符合条件的行。"
+  ],
+  "«{}» no tiene fechas que juntar con every.": [
+    "“{}” has no dates to group with every.",
+    "“{}”中没有可用 every 分组的日期。"
+  ],
+  "No hay números en {}.": [
+    "There are no numbers in {}.",
+    "{} 中没有数字。"
+  ],
+  "«{}» daría {n} series y caben {SERIES}: usa filters u otra columna.": [
+    "“{}” would give {n} series and only {SERIES} fit: use filters or another column.",
+    "“{}”会产生 {n} 个系列，最多 {SERIES} 个：请使用 filters 或其他列。"
+  ],
+  "No hay bastantes números para calcularla.": [
+    "There aren’t enough numbers to calculate it.",
+    "数字不足，无法计算。"
+  ],
+  "Son {} puntos y caben {POINTS}: usa filters o range.": [
+    "That’s {} points and only {POINTS} fit: use filters or range.",
+    "共有 {} 个点，最多 {POINTS} 个：请使用 filters 或 range。"
+  ],
+  "{} según {}": [
+    "{} by {}",
+    "{} 与 {}"
+  ],
+  "Filas": [
+    "Rows",
+    "行"
+  ],
+  "«{}» sale en varias filas: elige una operación, como mean o sum.": [
+    "“{}” appears in several rows: choose an operation, such as mean or sum.",
+    "“{}”出现在多行中：请选择一种运算，例如 mean 或 sum。"
+  ],
+  "Un reparto lleva una sola serie.": [
+    "A pie takes a single series.",
+    "饼图只能有一个系列。"
+  ],
+  "Esa ficha no salió de una consulta de Bruh. Ábrela para comprobarla.": [
+    "That entry didn’t come from a Bruh search. Open it to check it.",
+    "该条目不是由 Bruh 查询得到的。请打开核对。"
+  ]
+}

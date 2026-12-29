@@ -1,0 +1,40 @@
+[package]
+name = "bruh_voice"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Bruh's calls and voice: Phonic and Gemini Live, the microphone and the speaker without echo, dictation, «Hey Bro» and reading aloud. The same for the Mac and Windows."
+[dependencies]
+bruh_lang = { path = "../lang" }
+base64 = "0.22"
+earshot = "=2.0.0"
+fancy-regex = "0.17"
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-native-certs = "0.8"
+serde.workspace = true
+serde_json.workspace = true
+# The echo canceller of WebRTC, all in Rust. macOS brings its own.
+sonora = "0.3"
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "macros"] }
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect", "handshake", "rustls-tls-native-roots"] }
+uuid = { version = "1", features = ["v4"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = { version = "0.6", features = ["exception"] }
+objc2-audio-toolbox = "0.3"
+objc2-avf-audio = "0.3"
+objc2-core-audio = "0.3"
+objc2-core-audio-types = "0.3"
+objc2-core-foundation = "0.3"
+objc2-foundation = "0.3"
+objc2-speech = "0.3"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+cpal = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = ["Foundation", "Globalization", "Media", "Media_Core", "Media_Playback", "Media_SpeechRecognition", "Media_SpeechSynthesis", "Storage_Streams", "Win32_System_WinRT"] }
+windows-collections = "0.3"

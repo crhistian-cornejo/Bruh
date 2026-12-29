@@ -1,0 +1,26 @@
+# The Android door to the link. It is a workspace of its own, so the desktop's `cargo test --workspace` and Windows never see it.
+[workspace]
+
+[package]
+name = "bruh_link_android"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+bruh_lang = { path = "../../crates/lang" }
+bruh_link = { path = "../../crates/link" }
+jni = "0.21"
+
+[dev-dependencies]
+serde_json = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = true

@@ -1,0 +1,9 @@
+# tema: oscuro
+agents demo
+agents talk
+wait 0.6
+graba 500
+agents helpers
+graba 2600
+agents done
+graba 2200

@@ -1,0 +1,4714 @@
+{
+  "Buscar GIF": [
+    "Search GIFs",
+    "搜索 GIF"
+  ],
+  "No hay GIF para esa búsqueda.": [
+    "No GIFs found.",
+    "未找到相关 GIF。"
+  ],
+  "Pensando…": [
+    "Thinking…",
+    "正在思考…"
+  ],
+  "Escribe a Bruh": [
+    "Message Bruh",
+    "给 Bruh 发消息"
+  ],
+  "Qué tiene que ser verdad al terminar": [
+    "What has to be true when it’s done",
+    "完成时必须满足什么"
+  ],
+  "Orden que lo comprueba, como «cargo test» (opcional)": [
+    "Command that checks it, like “cargo test” (optional)",
+    "用于检查的命令，例如“cargo test”（可选）"
+  ],
+  "Qué cambia": [
+    "What changes",
+    "改了什么"
+  ],
+  "Título de la pull request": [
+    "Pull request title",
+    "拉取请求标题"
+  ],
+  "Descripción": [
+    "Description",
+    "描述"
+  ],
+  "Pega la clave": [
+    "Paste the key",
+    "粘贴密钥"
+  ],
+  "Noticias de IA": [
+    "AI news",
+    "AI 新闻"
+  ],
+  "Busca las 5 noticias más importantes de inteligencia artificial y resume cada una en una línea.": [
+    "Find the 5 most important artificial intelligence news stories and sum up each one in a line.",
+    "查找 5 条最重要的人工智能新闻，并各用一行概括。"
+  ],
+  "Elige un proyecto para comparar.": [
+    "Choose a project to compare.",
+    "请选择要比较的项目。"
+  ],
+  "Puedes adjuntar hasta 10 archivos.": [
+    "You can attach up to 10 files.",
+    "最多可附加 10 个文件。"
+  ],
+  "Adjuntar": [
+    "Attach",
+    "附加"
+  ],
+  "⏰ {label}: terminó el tiempo.": [
+    "⏰ {label}: time’s up.",
+    "⏰ {label}：时间到。"
+  ],
+  "Mi ordenador": [
+    "My computer",
+    "我的电脑"
+  ],
+  "Cuentas": [
+    "Accounts",
+    "账户"
+  ],
+  "Iconos": [
+    "Icons",
+    "图标"
+  ],
+  "estilo phosphor duotone normal regular trazos apariencia": [
+    "style phosphor duotone regular normal outline appearance",
+    "图标 风格 双色 常规 线条 外观"
+  ],
+  "General": [
+    "General",
+    "通用"
+  ],
+  "Avatar": [
+    "Avatar",
+    "头像"
+  ],
+  "Fondo": [
+    "Background",
+    "背景"
+  ],
+  "Voz y sonidos": [
+    "Voice & Sounds",
+    "语音与声音"
+  ],
+  "Permisos": [
+    "Permissions",
+    "权限"
+  ],
+  "Memoria": [
+    "Memory",
+    "记忆"
+  ],
+  "Proyectos": [
+    "Projects",
+    "项目"
+  ],
+  "Compañía": [
+    "Companion",
+    "陪伴"
+  ],
+  "Conectores": [
+    "Connectors",
+    "连接器"
+  ],
+  "Automatizaciones": [
+    "Automations",
+    "自动化"
+  ],
+  "En vivo": [
+    "Live",
+    "实时通话"
+  ],
+  "Atajos": [
+    "Shortcuts",
+    "快捷键"
+  ],
+  "Sesiones": [
+    "Sessions",
+    "会话登录"
+  ],
+  "cuenta iniciar sesión modelo claude chatgpt límite uso": [
+    "account sign in model claude chatgpt limit usage",
+    "账户 账号 登录 模型 claude chatgpt 限额 用量"
+  ],
+  "Tema": [
+    "Theme",
+    "主题"
+  ],
+  "apariencia claro oscuro color": [
+    "appearance light dark color",
+    "外观 浅色 深色 颜色"
+  ],
+  "Fondo del chat": [
+    "Chat background",
+    "聊天背景"
+  ],
+  "aspecto apariencia paisaje": [
+    "look appearance scenery landscape wallpaper",
+    "外观 风景 壁纸"
+  ],
+  "Idioma": [
+    "Language",
+    "语言"
+  ],
+  "lengua language español english inglés chino 语言 中文": [
+    "tongue language spanish english chinese español 语言 中文",
+    "language 语言 中文 英文 西班牙语 español english"
+  ],
+  "Abrir al iniciar sesión": [
+    "Open at login",
+    "登录时打开"
+  ],
+  "arranque encender inicio": [
+    "startup boot launch",
+    "启动 开机 自启动"
+  ],
+  "Avisarme cuando termine": [
+    "Notify me when it’s done",
+    "完成时通知我"
+  ],
+  "notificaciones aviso": [
+    "notifications alert",
+    "通知 提醒"
+  ],
+  "Mostrar el proceso": [
+    "Show the process",
+    "显示过程"
+  ],
+  "razonamiento comandos cambios detalle pensamiento": [
+    "reasoning commands changes detail thinking",
+    "推理 命令 更改 详情 思考"
+  ],
+  "Archivos en el notch": [
+    "Files in the notch",
+    "刘海里的文件"
+  ],
+  "bandeja arrastrar soltar archivos guardar": [
+    "tray drag drop files keep shelf",
+    "托盘 拖放 文件 暂存"
+  ],
+  "Arrástralos arriba para tenerlos a mano. No se copian ni se mueven.": [
+    "Drag them up to keep them handy. They aren’t copied or moved.",
+    "拖到顶部即可随手取用，不会复制或移动文件。"
+  ],
+  "Suelta archivos aquí": [
+    "Drop files here",
+    "把文件拖到这里"
+  ],
+  "Vaciar": [
+    "Clear",
+    "清空"
+  ],
+  "Lo que suena": [
+    "Now playing",
+    "正在播放"
+  ],
+  "Se quedan aquí hasta que los uses": [
+    "They stay here until you use them",
+    "用到之前一直留在这里"
+  ],
+  "Música en el notch": [
+    "Music in the notch",
+    "在刘海显示音乐"
+  ],
+  "canción reproductor cámara spotify": [
+    "song player camera spotify",
+    "歌曲 播放器 摄像头 spotify"
+  ],
+  "Porcentaje de uso": [
+    "Usage percentage",
+    "用量百分比"
+  ],
+  "barra de menús límite cuota": [
+    "menu bar limit quota",
+    "菜单栏 限额 配额"
+  ],
+  "Zoom": [
+    "Zoom",
+    "缩放"
+  ],
+  "tamaño escala letra texto grande pequeño agrandar porcentaje apariencia": [
+    "size scale font text large small enlarge percentage appearance",
+    "大小 比例 字体 文字 放大 缩小 百分比 外观"
+  ],
+  "Icono vivo en el Dock": [
+    "Live Dock icon",
+    "程序坞动态图标"
+  ],
+  "Muestra si trabaja, te necesita, terminó o duerme.": [
+    "Shows whether it’s working, needs you, finished or asleep.",
+    "显示它在工作、需要你、已完成还是休眠。"
+  ],
+  "dock icono animado dinámico progreso aviso": [
+    "dock icon animated dynamic progress badge",
+    "程序坞 图标 动画 动态 进度 提醒"
+  ],
+  "Puntero de Bruh": [
+    "Bruh's pointer",
+    "Bruh 的指针"
+  ],
+  "La flecha con su cara dentro de la app.": [
+    "The arrow with its face inside the app.",
+    "在应用内显示带有它表情的箭头。"
+  ],
+  "ratón cursor flecha mouse apariencia": [
+    "mouse cursor arrow pointer appearance",
+    "鼠标 光标 箭头 指针 外观"
+  ],
+  "Icono en color": [
+    "Color icon",
+    "彩色图标"
+  ],
+  "barra de menús": [
+    "menu bar",
+    "菜单栏"
+  ],
+  "Crédito de Claude Duet": [
+    "Claude Duet credit",
+    "Claude Duet 额度"
+  ],
+  "barra de menús promoción uso": [
+    "menu bar promotion usage",
+    "菜单栏 优惠 用量"
+  ],
+  "Bienvenida": [
+    "Welcome",
+    "欢迎"
+  ],
+  "primeros pasos tutorial configurar": [
+    "getting started tutorial set up",
+    "入门 教程 设置"
+  ],
+  "Forma": [
+    "Shape",
+    "外形"
+  ],
+  "figura silueta aspecto cara": [
+    "figure silhouette look face",
+    "形象 轮廓 外观 脸"
+  ],
+  "Estilo": [
+    "Style",
+    "样式"
+  ],
+  "colorido blanco y negro color": [
+    "colorful black and white color",
+    "彩色 黑白 颜色"
+  ],
+  "Cambiar con su expresión": [
+    "Change with expression",
+    "随表情变化"
+  ],
+  "colores ánimo": [
+    "colors mood",
+    "颜色 心情"
+  ],
+  "Paleta": [
+    "Palette",
+    "配色"
+  ],
+  "colores": [
+    "colors",
+    "颜色"
+  ],
+  "Textura": [
+    "Texture",
+    "纹理"
+  ],
+  "puntos ascii lisa": [
+    "dots ascii smooth",
+    "点 ascii 平滑"
+  ],
+  "Mostrar busto": [
+    "Show shoulders",
+    "显示半身"
+  ],
+  "cuerpo cabeza hombros": [
+    "body head shoulders",
+    "身体 头 肩膀"
+  ],
+  "Tamaño": [
+    "Size",
+    "大小"
+  ],
+  "grande pequeño": [
+    "big large small",
+    "大 小"
+  ],
+  "Posición": [
+    "Position",
+    "位置"
+  ],
+  "borde sitio esquina pantalla mover": [
+    "edge place corner screen move",
+    "边缘 角落 屏幕 移动"
+  ],
+  "Se esconde en": [
+    "Hides in",
+    "隐藏到"
+  ],
+  "esconder ocultar pestaña": [
+    "hide tab",
+    "隐藏 收起 标签"
+  ],
+  "Paisajes": [
+    "Scenes",
+    "风景"
+  ],
+  "Material": [
+    "Material",
+    "材质"
+  ],
+  "cristal transparente sólido liquid glass": [
+    "glass transparent solid liquid glass",
+    "玻璃 透明 实色 liquid glass"
+  ],
+  "Imagen propia": [
+    "Your own picture",
+    "自定义图片"
+  ],
+  "foto fondo pantalla": [
+    "photo background wallpaper screen",
+    "照片 背景 壁纸"
+  ],
+  "Escuchar «Hey Bro»": [
+    "Listen for “Hey Bro”",
+    "聆听“Hey Bro”"
+  ],
+  "micrófono hablar dictado frase": [
+    "microphone talk dictation phrase",
+    "麦克风 说话 听写 唤醒词"
+  ],
+  "Leer respuestas en voz alta": [
+    "Read replies aloud",
+    "朗读回复"
+  ],
+  "voz hablar altavoz": [
+    "voice speak speaker",
+    "语音 说话 扬声器"
+  ],
+  "Micrófono": [
+    "Microphone",
+    "麦克风"
+  ],
+  "audífonos bluetooth entrada": [
+    "headphones bluetooth input",
+    "耳机 蓝牙 输入"
+  ],
+  "Sonidos del chat": [
+    "Chat sounds",
+    "聊天声音"
+  ],
+  "efectos silencio ruido interfaz": [
+    "effects mute silence noise interface",
+    "音效 静音 噪音 界面"
+  ],
+  "Toques de la interfaz": [
+    "Interface taps",
+    "界面轻触声"
+  ],
+  "sonidos pulsar clic": [
+    "sounds press click",
+    "声音 按下 点击"
+  ],
+  "Teclado al escribir": [
+    "Typing sounds",
+    "打字声音"
+  ],
+  "Estilo de los sonidos": [
+    "Sound style",
+    "声音风格"
+  ],
+  "Creación terminada": [
+    "Creation finished",
+    "创作完成"
+  ],
+  "Restaurar": [
+    "Restore",
+    "恢复"
+  ],
+  "Fijar": [
+    "Pin",
+    "固定"
+  ],
+  "Soltar": [
+    "Unpin",
+    "取消固定"
+  ],
+  "Mostrar panel": [
+    "Show panel",
+    "显示面板"
+  ],
+  "Ocultar panel": [
+    "Hide panel",
+    "隐藏面板"
+  ],
+  "El teclado y los agentes conservan el suyo.": [
+    "The keyboard and the agents keep their own.",
+    "键盘和智能体保留各自的声音。"
+  ],
+  "papel fieltro latón gota retro paquete tema": [
+    "paper felt brass drop retro pack theme",
+    "纸张 毛毡 黄铜 水滴 复古 声音包 主题"
+  ],
+  "teclas mecanico asmr sonido": [
+    "keys mechanical asmr sound",
+    "按键 机械键盘 asmr 声音"
+  ],
+  "Oír los sonidos": [
+    "Hear the sounds",
+    "试听声音"
+  ],
+  "agentes timbre": [
+    "agents tone",
+    "智能体 音色"
+  ],
+  "Volumen": [
+    "Volume",
+    "音量"
+  ],
+  "sonidos bajo alto": [
+    "sounds low loud",
+    "声音 低 高"
+  ],
+  "Cuánto hace sin preguntar": [
+    "How much it does without asking",
+    "无需询问的操作范围"
+  ],
+  "acceso completo automático preguntar autorizar comandos": [
+    "full access automatic ask allow commands",
+    "完全访问 自动 询问 授权 命令"
+  ],
+  "Plan rápido": [
+    "Quick plan",
+    "快速规划"
+  ],
+  "tareas cortas modelo pequeño": [
+    "short tasks small model",
+    "短任务 小模型"
+  ],
+  "Permitido para siempre": [
+    "Always allowed",
+    "始终允许"
+  ],
+  "siempre apps comandos olvidar": [
+    "always apps commands forget",
+    "始终 应用 命令 忘记"
+  ],
+  "Permisos de macOS": [
+    "macOS permissions",
+    "macOS 权限"
+  ],
+  "accesibilidad pantalla micrófono disco privacidad autorizar": [
+    "accessibility screen microphone disk privacy allow",
+    "辅助功能 屏幕 麦克风 磁盘 隐私 授权"
+  ],
+  "Lo que recuerda de ti": [
+    "What it remembers about you",
+    "它记住的关于你的事"
+  ],
+  "recuerdos datos borrar olvidar": [
+    "memories data delete forget",
+    "记忆 数据 删除 忘记"
+  ],
+  "Caminos aprendidos": [
+    "Learned routes",
+    "学会的步骤"
+  ],
+  "rutinas pasos apps olvidar": [
+    "routines steps apps forget",
+    "例程 步骤 应用 忘记"
+  ],
+  "Proyecto activo": [
+    "Active project",
+    "当前项目"
+  ],
+  "carpeta repositorio finder": [
+    "folder repository finder",
+    "文件夹 仓库 访达"
+  ],
+  "Dónde buscar": [
+    "Where to look",
+    "查找位置"
+  ],
+  "carpeta raíz developer icloud": [
+    "root folder developer icloud",
+    "根文件夹 developer icloud"
+  ],
+  "Avisar de errores en pantalla": [
+    "Warn about on-screen errors",
+    "屏幕错误提醒"
+  ],
+  "mirar ventana ayuda": [
+    "watch window help",
+    "查看 窗口 帮助"
+  ],
+  "Modelo que mira": [
+    "Model that watches",
+    "观察模型"
+  ],
+  "haiku apple intelligence privacidad": [
+    "haiku apple intelligence privacy",
+    "haiku apple intelligence 隐私"
+  ],
+  "Cada cuánto revisa": [
+    "How often it checks",
+    "检查频率"
+  ],
+  "frecuencia minutos": [
+    "frequency minutes",
+    "频率 分钟"
+  ],
+  "Leer avisos en voz alta": [
+    "Read warnings aloud",
+    "朗读提醒"
+  ],
+  "voz": [
+    "voice",
+    "语音"
+  ],
+  "Ventana activa": [
+    "Active window",
+    "当前窗口"
+  ],
+  "revisar ahora": [
+    "check now",
+    "立即检查"
+  ],
+  "Google Flow": [
+    "Google Flow",
+    "Google Flow"
+  ],
+  "imágenes vídeos google": [
+    "images videos google",
+    "图片 视频 google"
+  ],
+  "Conectados": [
+    "Connected",
+    "已连接"
+  ],
+  "apps gmail drive mcp servidores": [
+    "apps gmail drive mcp servers",
+    "应用 gmail drive mcp 服务器"
+  ],
+  "Skills": [
+    "Skills",
+    "技能"
+  ],
+  "habilidades instaladas": [
+    "abilities installed",
+    "能力 已安装 skills"
+  ],
+  "Programadas": [
+    "Scheduled",
+    "定时任务"
+  ],
+  "agentes rutinas horario tareas": [
+    "agents routines schedule tasks",
+    "智能体 例程 时间表 任务"
+  ],
+  "Mensajes": [
+    "Messages",
+    "信息"
+  ],
+  "imessage número avisos": [
+    "imessage number alerts",
+    "imessage 号码 通知"
+  ],
+  "Teléfono": [
+    "Phone",
+    "手机"
+  ],
+  "móvil emparejar iphone": [
+    "mobile pair iphone",
+    "移动设备 配对 iphone"
+  ],
+  "Mantener la Mac despierta": [
+    "Keep the Mac awake",
+    "让 Mac 保持唤醒"
+  ],
+  "dormir suspender cargador": [
+    "sleep suspend charger",
+    "睡眠 休眠 电源适配器"
+  ],
+  "Seguir con la tapa cerrada": [
+    "Keep going with the lid closed",
+    "合盖后继续运行"
+  ],
+  "tapa batería": [
+    "lid battery",
+    "盖子 电池"
+  ],
+  "Entorno en la nube": [
+    "Cloud environment",
+    "云端环境"
+  ],
+  "claude cloud": [
+    "claude cloud",
+    "claude 云"
+  ],
+  "Clave de Phonic": [
+    "Phonic key",
+    "Phonic 密钥"
+  ],
+  "api llavero charla llamada": [
+    "api keychain talk call",
+    "api 钥匙串 对话 通话"
+  ],
+  "Quién contesta": [
+    "Who answers",
+    "由谁应答"
+  ],
+  "llamada claude sonnet modelo chat voz": [
+    "call claude sonnet model chat voice",
+    "通话 claude sonnet 模型 聊天 语音"
+  ],
+  "Saldo de Phonic": [
+    "Phonic balance",
+    "Phonic 余额"
+  ],
+  "dinero crédito minutos": [
+    "money credit minutes",
+    "钱 额度 分钟"
+  ],
+  "Voz en Phonic": [
+    "Voice in Phonic",
+    "Phonic 语音"
+  ],
+  "valeria eduardo timbre": [
+    "valeria eduardo tone",
+    "valeria eduardo 音色"
+  ],
+  "Clave de Gemini": [
+    "Gemini key",
+    "Gemini 密钥"
+  ],
+  "api llavero charla": [
+    "api keychain talk",
+    "api 钥匙串 对话"
+  ],
+  "Dónde se habla": [
+    "Where you talk",
+    "在哪里对话"
+  ],
+  "llamada charla general global chat centro mascota hablar voz": [
+    "call talk general global chat center mascot speak voice",
+    "通话 对话 全局 聊天 中央 吉祥物 语音"
+  ],
+  "Con Bruh, para todo": [
+    "With Bruh, about anything",
+    "与 Bruh 畅聊一切"
+  ],
+  "Se traga la ventana, sube al centro y habla de toda la app en un chat propio.": [
+    "He swallows the window, goes up to the center and talks about the whole app in a chat of his own.",
+    "他会吞下窗口、移到顶部中央，并在自己的对话中谈论整个应用。"
+  ],
+  "En el chat abierto": [
+    "In the open chat",
+    "在当前聊天中"
+  ],
+  "Escucha y contesta dentro de esa conversación.": [
+    "He listens and answers inside that conversation.",
+    "在该对话内聆听并回答。"
+  ],
+  "Empieza con el botón de la onda, junto al mensaje.": [
+    "Start with the wave button, next to the message.",
+    "点击消息旁的声波按钮开始。"
+  ],
+  "Empieza con el botón de la onda o con {keys} desde cualquier app, y termina igual.": [
+    "Start with the wave button or with {keys} from any app, and end it the same way.",
+    "点击声波按钮或在任意应用中按 {keys} 开始，结束方式相同。"
+  ],
+  "Subir bajo el notch": [
+    "Move up under the notch",
+    "移到刘海下方"
+  ],
+  "llamada arriba subtítulos": [
+    "call top captions subtitles",
+    "通话 顶部 字幕"
+  ],
+  "Desde cualquier app": [
+    "From any app",
+    "在任意应用中"
+  ],
+  "teclado teclas atajos globales": [
+    "keyboard keys shortcuts global",
+    "键盘 按键 快捷键 全局"
+  ],
+  "En el chat": [
+    "In the chat",
+    "在聊天中"
+  ],
+  "teclado teclas atajos": [
+    "keyboard keys shortcuts",
+    "键盘 按键 快捷键"
+  ],
+  "Buscar ajustes…": [
+    "Search settings…",
+    "搜索设置…"
+  ],
+  "La está usando otra app.": [
+    "Another app is using it.",
+    "其他应用正在使用。"
+  ],
+  "Atrás": [
+    "Back",
+    "返回"
+  ],
+  "Adelante": [
+    "Forward",
+    "前进"
+  ],
+  "Abrir": [
+    "Open",
+    "打开"
+  ],
+  "Falta permitirlo en los ajustes del sistema.": [
+    "It still needs to be allowed in System Settings.",
+    "还需在系统设置中允许。"
+  ],
+  "Apariencia": [
+    "Appearance",
+    "外观"
+  ],
+  "Comportamiento": [
+    "Behavior",
+    "行为"
+  ],
+  "Con una notificación si no ves el chat. Apagado, con su burbuja.": [
+    "With a notification when the chat isn’t in view. When off, with its bubble.",
+    "看不到聊天时发送通知；关闭后改用气泡提醒。"
+  ],
+  "Razonamiento, comandos y cambios de código.": [
+    "Reasoning, commands and code changes.",
+    "推理、命令和代码更改。"
+  ],
+  "Barra de menús": [
+    "Menu bar",
+    "菜单栏"
+  ],
+  "Del modelo que usarás en el próximo mensaje.": [
+    "For the model your next message will use.",
+    "针对下一条消息所用的模型。"
+  ],
+  "En el panel de uso.": [
+    "In the usage panel.",
+    "显示在用量面板中。"
+  ],
+  "Cuentas, permisos y cómo actúa.": [
+    "Accounts, permissions and how it acts.",
+    "账户、权限和行为方式。"
+  ],
+  "Windows convierte la voz en texto en los servidores de Microsoft.": [
+    "Windows turns speech into text on Microsoft’s servers.",
+    "Windows 在 Microsoft 服务器上将语音转为文字。"
+  ],
+  "Mantiene el micrófono activo.": [
+    "Keeps the microphone on.",
+    "麦克风保持开启。"
+  ],
+  "Del Mac": [
+    "The Mac’s",
+    "Mac 麦克风"
+  ],
+  "El de macOS": [
+    "The macOS default",
+    "macOS 默认"
+  ],
+  "Mecánico": [
+    "Mechanical",
+    "机械键盘"
+  ],
+  "Sin sonido": [
+    "No sound",
+    "无声音"
+  ],
+  "Oír…": [
+    "Hear…",
+    "试听…"
+  ],
+  "Voz": [
+    "Voice",
+    "语音"
+  ],
+  "También las de tus agentes.": [
+    "Your agents’ too.",
+    "也包括智能体的回复。"
+  ],
+  "El de unos audífonos Bluetooth empeora el sonido de tu música.": [
+    "Using a Bluetooth headset’s mic makes your music sound worse.",
+    "使用蓝牙耳机的麦克风会降低音乐音质。"
+  ],
+  "Sonidos": [
+    "Sounds",
+    "声音"
+  ],
+  "Callan durante una llamada o un dictado.": [
+    "Silent during a call or dictation.",
+    "通话或听写时静音。"
+  ],
+  "El de cada agente se elige al editarlo.": [
+    "Each agent’s is chosen when you edit it.",
+    "每个智能体的声音在编辑时选择。"
+  ],
+  "Quedan {}. ": [
+    "{} left. ",
+    "剩余 {}。"
+  ],
+  "Cópialo de phonic.ai/usage. ": [
+    "Copy it from phonic.ai/usage. ",
+    "请从 phonic.ai/usage 复制。"
+  ],
+  "Bruh cuenta cada minuto a $0.07. Si usas Phonic en otro sitio, vuelve a escribirlo.": [
+    "Bruh counts each minute at $0.07. If you use Phonic elsewhere, enter it again.",
+    "Bruh 按每分钟 $0.07 计算。如果你在别处使用 Phonic，请重新填写。"
+  ],
+  "Guardar": [
+    "Save",
+    "保存"
+  ],
+  "Voz en vivo": [
+    "Live voice",
+    "实时语音"
+  ],
+  "El modelo del chat": [
+    "The chat model",
+    "聊天模型"
+  ],
+  "Llamada": [
+    "Call",
+    "通话"
+  ],
+  "La voz en vivo necesita una clave. El modelo del chat, no.": [
+    "Live voice needs a key. The chat model doesn’t.",
+    "实时语音需要密钥，聊天模型不需要。"
+  ],
+  "Si la voz en vivo no puede, contesta el modelo del chat.": [
+    "If live voice can’t, the chat model answers.",
+    "实时语音不可用时，由聊天模型应答。"
+  ],
+  "Es la que se usa primero. Phonic guarda las charlas.": [
+    "This is the one used first. Phonic keeps the conversations.",
+    "优先使用。Phonic 会保存对话。"
+  ],
+  "Entra cuando a Phonic le quedan $2. Google puede usar y revisar lo que recibe gratis, así que Gemini no busca en tus archivos.": [
+    "Takes over when Phonic has $2 left. Google may use and review what it gets for free, so Gemini doesn’t search your files.",
+    "当 Phonic 余额剩 $2 时启用。Google 可能使用并审查免费接收的内容，因此 Gemini 不会搜索你的文件。"
+  ],
+  "En pantalla": [
+    "On screen",
+    "屏幕显示"
+  ],
+  "Bruh se pone arriba al centro y escribe debajo.": [
+    "Bruh goes to the top center and writes below.",
+    "Bruh 移到顶部中央，并在下方书写。"
+  ],
+  "Quitar": [
+    "Remove",
+    "移除"
+  ],
+  "Crear…": [
+    "Create…",
+    "创建…"
+  ],
+  "Crear una clave": [
+    "Create a key",
+    "创建密钥"
+  ],
+  "Guardada en el llavero.": [
+    "Saved in the keychain.",
+    "已存储在钥匙串中。"
+  ],
+  "Se guarda en el llavero y no se vuelve a mostrar.": [
+    "Saved in the keychain and never shown again.",
+    "存储在钥匙串中，之后不再显示。"
+  ],
+  "Pulsa unas teclas para cambiarlas. ⌫ las quita y Esc lo deja como estaba.": [
+    "Press new keys to change them. ⌫ removes them and Esc leaves them as they were.",
+    "按下新按键即可更改。⌫ 移除，Esc 保持原样。"
+  ],
+  "Pulsa las teclas…": [
+    "Press the keys…",
+    "请按下按键…"
+  ],
+  "Añadir": [
+    "Add",
+    "添加"
+  ],
+  "Cancelar": [
+    "Cancel",
+    "取消"
+  ],
+  "Cambiar": [
+    "Change",
+    "更改"
+  ],
+  "Volver a la original": [
+    "Restore the original",
+    "恢复默认"
+  ],
+  "Enviar": [
+    "Send",
+    "发送"
+  ],
+  "Respuesta lista": [
+    "Reply ready",
+    "回复就绪"
+  ],
+  "Un agente terminó": [
+    "An agent finished",
+    "智能体已完成"
+  ],
+  "Salen los subagentes": [
+    "Subagents head out",
+    "子智能体出动"
+  ],
+  "Un subagente respondió": [
+    "A subagent replied",
+    "子智能体已回复"
+  ],
+  "Necesita tu permiso": [
+    "Needs your permission",
+    "需要你的许可"
+  ],
+  "Aviso de Bruh": [
+    "Bruh notice",
+    "Bruh 提醒"
+  ],
+  "Algo falló": [
+    "Something failed",
+    "出错了"
+  ],
+  "Comando ejecutado": [
+    "Command run",
+    "命令已执行"
+  ],
+  "Bruh se oculta": [
+    "Bruh hides",
+    "Bruh 隐藏"
+  ],
+  "Bruh vuelve": [
+    "Bruh returns",
+    "Bruh 回来了"
+  ],
+  "Borrar": [
+    "Delete",
+    "删除"
+  ],
+  "Temporizador": [
+    "Timer",
+    "计时器"
+  ],
+  "Tecla mecánica": [
+    "Mechanical key",
+    "机械按键"
+  ],
+  "Tecla del Mac": [
+    "Mac key",
+    "Mac 按键"
+  ],
+  "El nombre y la foto son los de tu cuenta de Windows, y no salen de este PC.": [
+    "The name and picture are from your Windows account, and never leave this PC.",
+    "名称和照片来自你的 Windows 账户，不会离开这台电脑。"
+  ],
+  "El nombre y la foto son los de tu Mac, y no salen de él.": [
+    "The name and picture are from your Mac, and never leave it.",
+    "名称和照片来自你的 Mac，不会离开它。"
+  ],
+  "Entrar en {}": [
+    "Sign in to {}",
+    "登录 {}"
+  ],
+  "Iniciar sesión…": [
+    "Sign in…",
+    "登录…"
+  ],
+  "Ver instrucciones": [
+    "See instructions",
+    "查看说明"
+  ],
+  "Cómo instalar…": [
+    "How to install…",
+    "如何安装…"
+  ],
+  "Disponible": [
+    "Available",
+    "可用"
+  ],
+  "Pendiente": [
+    "Pending",
+    "待检查"
+  ],
+  "Verificando sesión": [
+    "Checking sign-in",
+    "正在验证登录"
+  ],
+  "Volver a comprobar": [
+    "Check again",
+    "重新检查"
+  ],
+  "Verificar": [
+    "Verify",
+    "验证"
+  ],
+  "Escribe /comando en el chat para elegir una. En automático responde GPT-6.3 Astra y, si no tiene cupo, Claude Fable.": [
+    "Type /command in the chat to choose one. In automatic mode GPT-6.3 Astra replies and, if it’s out of quota, Claude Fable.",
+    "在聊天中输入 /命令 即可选择。自动模式下由 GPT-6.3 Astra 回复；如其额度用尽，则由 Claude Fable 回复。"
+  ],
+  "Volver al chat": [
+    "Back to chat",
+    "返回聊天"
+  ],
+  "Sin coincidencias": [
+    "No matches",
+    "无匹配结果"
+  ],
+  "Prueba con otra palabra": [
+    "Try another word",
+    "换个词试试"
+  ],
+  "{help} Hoy, {sent} de {limit}.": [
+    "{help} Today, {sent} of {limit}.",
+    "{help}今日已用 {sent}/{limit}。"
+  ],
+  "Revisando…": [
+    "Checking…",
+    "正在检查…"
+  ],
+  "Revisar ahora": [
+    "Check now",
+    "立即检查"
+  ],
+  "Mira la ventana activa y avisa solo si sabe cómo resolverlo.": [
+    "Watches the active window and only speaks up if it knows the fix.",
+    "查看当前窗口，仅在知道如何解决时提醒。"
+  ],
+  "Espera a que dejes de escribir.": [
+    "Waits until you stop typing.",
+    "等你停止输入后再检查。"
+  ],
+  "Grabación de pantalla": [
+    "Screen Recording",
+    "屏幕录制"
+  ],
+  "No guarda imágenes.": [
+    "It doesn’t save images.",
+    "不保存图像。"
+  ],
+  "Autorizado": [
+    "Allowed",
+    "已授权"
+  ],
+  "Autorizar…": [
+    "Allow…",
+    "授权…"
+  ],
+  "Volver a mirar": [
+    "Watch again",
+    "恢复观察"
+  ],
+  "No la mira.": [
+    "Not watched.",
+    "不会观察。"
+  ],
+  "Privacidad": [
+    "Privacy",
+    "隐私"
+  ],
+  "No mira gestores de contraseñas, ventanas privadas, bancos ni pagos que reconozca por su título. Con Claude Haiku tampoco mira correo, mensajes, notas ni fotos.": [
+    "It doesn’t watch password managers, private windows, banks or payments it recognizes by their title. With Claude Haiku it doesn’t watch mail, messages, notes or photos either.",
+    "不会观察密码管理器、无痕窗口，以及根据标题识别出的银行和支付页面。使用 Claude Haiku 时，也不会观察邮件、信息、备忘录和照片。"
+  ],
+  "Comprobar": [
+    "Check",
+    "检查"
+  ],
+  "Activado": [
+    "On",
+    "已启用"
+  ],
+  "Experimental: imágenes y vídeos con tu cuenta de Google. Google no ofrece una vía oficial, así que puede dejar de funcionar.": [
+    "Experimental: images and videos with your Google account. Google offers no official way, so it may stop working.",
+    "实验功能：用你的 Google 账户生成图片和视频。Google 未提供官方接口，因此可能随时失效。"
+  ],
+  "Solo en Claude": [
+    "Claude only",
+    "仅限 Claude"
+  ],
+  "Servidor de Codex": [
+    "Codex server",
+    "Codex 服务器"
+  ],
+  "Buscando…": [
+    "Searching…",
+    "正在搜索…"
+  ],
+  "Todavía no hay ninguno": [
+    "There are none yet",
+    "暂无"
+  ],
+  "Actualizar": [
+    "Refresh",
+    "刷新"
+  ],
+  "Se conectan en claude.ai → Ajustes → Conectores, o como apps en ChatGPT.": [
+    "Connect them at claude.ai → Settings → Connectors, or as apps in ChatGPT.",
+    "在 claude.ai → 设置 → 连接器中连接，或在 ChatGPT 中作为应用连接。"
+  ],
+  "1 instalada": [
+    "1 installed",
+    "已安装 1 个"
+  ],
+  "{skills} instaladas": [
+    "{skills} installed",
+    "已安装 {skills} 个"
+  ],
+  "No se pudieron consultar las skills de Codex.": [
+    "Couldn’t check Codex skills.",
+    "无法查询 Codex 技能。"
+  ],
+  "Escribe / en el chat para usar una.": [
+    "Type / in the chat to use one.",
+    "在聊天中输入 / 即可使用。"
+  ],
+  "Olvidar todo": [
+    "Forget all",
+    "全部忘记"
+  ],
+  "Olvidar": [
+    "Forget",
+    "忘记"
+  ],
+  "Todavía nada": [
+    "Nothing yet",
+    "暂无内容"
+  ],
+  "Dile «recuerda que…» y aparecerá aquí.": [
+    "Say “remember that…” and it will show up here.",
+    "对它说“记住……”，内容就会显示在这里。"
+  ],
+  "Aún no hay.": [
+    "None yet.",
+    "暂无。"
+  ],
+  "Hay 1.": [
+    "There is 1.",
+    "共 1 条。"
+  ],
+  "Hay {n}.": [
+    "There are {n}.",
+    "共 {n} 条。"
+  ],
+  "Se guarda sin cifrar en tu Mac, solo para tu usuario. Va al modelo del chat cuando lo consulta, y a Phonic al empezar una charla. Gemini gratis no lo recibe.": [
+    "Stored unencrypted on your Mac, for your user only. It goes to the chat model when it looks it up, and to Phonic when a conversation starts. Free Gemini doesn’t get it.",
+    "以未加密形式存储在你的 Mac 上，仅限你的用户访问。聊天模型查询时会发送给它，开始对话时会发送给 Phonic。免费版 Gemini 不会收到。"
+  ],
+  "Los pasos que ya funcionaron en cada app. {learned}": [
+    "The steps that already worked in each app. {learned}",
+    "在各应用中已验证可行的步骤。{learned}"
+  ],
+  "Usar como raíz": [
+    "Use as root",
+    "用作根文件夹"
+  ],
+  "El chat no trabaja en ninguna carpeta.": [
+    "The chat isn’t working in any folder.",
+    "聊天未在任何文件夹中工作。"
+  ],
+  "Sin proyecto": [
+    "No project",
+    "无项目"
+  ],
+  "Ver en el Explorador": [
+    "Show in Explorer",
+    "在文件资源管理器中显示"
+  ],
+  "Ver en Finder": [
+    "Show in Finder",
+    "在访达中显示"
+  ],
+  "Tus carpetas de proyectos, como ~\\Developer, y las de OneDrive con un repositorio": [
+    "Your project folders, like ~\\Developer, and OneDrive ones with a repository",
+    "你的项目文件夹（例如 ~\\Developer），以及 OneDrive 中带仓库的文件夹"
+  ],
+  "Tus carpetas de proyectos, como ~/Developer, y las de iCloud Drive con un repositorio": [
+    "Your project folders, like ~/Developer, and iCloud Drive ones with a repository",
+    "你的项目文件夹（例如 ~/Developer），以及 iCloud 云盘中带仓库的文件夹"
+  ],
+  "Usar las habituales": [
+    "Use the usual ones",
+    "使用默认位置"
+  ],
+  "Elegir carpeta…": [
+    "Choose folder…",
+    "选取文件夹…"
+  ],
+  "También puedes cambiarlo desde el chat con #.": [
+    "You can also change it from the chat with #.",
+    "也可以在聊天中用 # 更改。"
+  ],
+  "Audio del sistema": [
+    "System audio",
+    "系统音频"
+  ],
+  "Para bailar con lo que suena.": [
+    "So it can dance to what’s playing.",
+    "用于跟着播放内容跳舞。"
+  ],
+  "Reproductores": [
+    "Players",
+    "播放器"
+  ],
+  "Para manejar Música, Spotify y otras apps.": [
+    "To control Music, Spotify and other apps.",
+    "用于控制“音乐”、Spotify 等应用。"
+  ],
+  "Para que me hables.": [
+    "So you can talk to me.",
+    "让你能和我说话。"
+  ],
+  "Reconocimiento de voz": [
+    "Speech Recognition",
+    "语音识别"
+  ],
+  "Para entender «Hey Bro» y el dictado.": [
+    "To understand “Hey Bro” and dictation.",
+    "用于识别“Hey Bro”和听写。"
+  ],
+  "Acceso total al disco": [
+    "Full Disk Access",
+    "完全磁盘访问权限"
+  ],
+  "Opcional. Para buscar también en carpetas protegidas.": [
+    "Optional. To search protected folders too.",
+    "可选。用于同时搜索受保护的文件夹。"
+  ],
+  "{}.": [
+    "{}.",
+    "{}。"
+  ],
+  "Un modelo pequeño planifica las tareas cortas.": [
+    "A small model plans short tasks.",
+    "由小模型规划简短任务。"
+  ],
+  "Con «Siempre» no vuelve a preguntar lo mismo.": [
+    "With “Always” it won’t ask the same thing again.",
+    "选择“始终”后，不会再询问同样的事。"
+  ],
+  "Los clientes trabajan sin zona segura.": [
+    "Clients work without a sandbox.",
+    "客户端在无沙盒的环境中工作。"
+  ],
+  "También pregunta antes de usar sudo y, si en la conversación ya leyó tu correo, antes de ir a internet.": [
+    "It also asks before using sudo and, if it has read your mail in the conversation, before going online.",
+    "使用 sudo 前也会询问；如果本次对话中已读过你的邮件，联网前也会询问。"
+  ],
+  "Usar el ratón y el teclado.": [
+    "Use the mouse and keyboard.",
+    "使用鼠标和键盘。"
+  ],
+  "Ejecutar este comando.": [
+    "Run this command.",
+    "运行此命令。"
+  ],
+  "Leer lo copiado": [
+    "Read the clipboard",
+    "读取剪贴板"
+  ],
+  "Atajo «{name}»": [
+    "Shortcut “{name}”",
+    "快捷指令“{name}”"
+  ],
+  "Volver a preguntar": [
+    "Ask again",
+    "重新询问"
+  ],
+  "Nada todavía": [
+    "Nothing yet",
+    "暂无记录"
+  ],
+  "Lo que apruebes con «Siempre» aparecerá aquí.": [
+    "What you approve with “Always” will show up here.",
+    "用“始终”批准的内容会显示在这里。"
+  ],
+  "Volver a preguntar todo": [
+    "Ask again for everything",
+    "全部重新询问"
+  ],
+  "Vale para todos los clientes, tus agentes y las llamadas. {detail}": [
+    "Applies to all clients, your agents and calls. {detail}",
+    "适用于所有客户端、你的智能体和通话。{detail}"
+  ],
+  "Para señalar, pulsar controles y mover ventanas.": [
+    "To point, press controls and move windows.",
+    "用于指示、按控件和移动窗口。"
+  ],
+  "Para leer la ventana que tienes delante.": [
+    "To read the window in front of you.",
+    "用于读取你面前的窗口。"
+  ],
+  "Ajustes del Sistema": [
+    "System Settings",
+    "系统设置"
+  ],
+  "Abrir…": [
+    "Open…",
+    "打开…"
+  ],
+  "Crear un agente": [
+    "Create an agent",
+    "创建智能体"
+  ],
+  "Nueva": [
+    "New",
+    "新建"
+  ],
+  "Solo consultan: no cambian ni borran nada, y Bruh envía el resultado únicamente a la dirección que guardes en Ajustes.": [
+    "They only look things up: they change and delete nothing, and Bruh sends the result only to the address you save in Settings.",
+    "它们只做查询：不会更改或删除任何内容，Bruh 只会把结果发送到你在设置中保存的地址。"
+  ],
+  "En claude.ai queda apagada. Bórrala allí si no la quieres ver.": [
+    "In claude.ai it stays turned off. Delete it there if you don’t want to see it.",
+    "它在 claude.ai 上会保持关闭状态。如不想看到，请在那里删除。"
+  ],
+  "Eliminar": [
+    "Delete",
+    "删除"
+  ],
+  "¿Eliminar «{}»?": [
+    "Delete “{}”?",
+    "删除“{}”？"
+  ],
+  "Detener": [
+    "Stop",
+    "停止"
+  ],
+  "Ejecutar ahora": [
+    "Run now",
+    "立即运行"
+  ],
+  "Ver en claude.ai": [
+    "View on claude.ai",
+    "在 claude.ai 查看"
+  ],
+  "Editar…": [
+    "Edit…",
+    "编辑…"
+  ],
+  "Eliminar…": [
+    "Delete…",
+    "删除…"
+  ],
+  "Una conversación": [
+    "A conversation",
+    "一个对话"
+  ],
+  "Sin agente": [
+    "No agent",
+    "无智能体"
+  ],
+  "En la nube": [
+    "In the cloud",
+    "云端"
+  ],
+  "{date}, {time}: ": [
+    "{date}, {time}: ",
+    "{date} {time}："
+  ],
+  "Solo en claude.ai": [
+    "Only on claude.ai",
+    "仅在 claude.ai"
+  ],
+  "Seguir a tus agentes desde el móvil": [
+    "Follow your agents from your phone",
+    "在手机上跟进你的智能体"
+  ],
+  "Cifrado y directo: en la misma red o con Tailscale.": [
+    "Encrypted and direct: on the same network or with Tailscale.",
+    "加密直连：同一网络或通过 Tailscale。"
+  ],
+  "Fuera de casa": [
+    "Away from home",
+    "外出时"
+  ],
+  "Sin la misma red ni Tailscale, a través de tu propio relevo en Cloudflare. Solo pasa datos cifrados que no puede leer.": [
+    "Without the same network or Tailscale, through your own relay on Cloudflare. It only passes encrypted data it can’t read.",
+    "无需同一网络或 Tailscale，通过你自己的 Cloudflare 中继。它只转发无法读取的加密数据。"
+  ],
+  "Listo en {}. El teléfono llega desde cualquier red.": [
+    "Ready at {}. Your phone gets through from any network.",
+    "已在 {} 就绪。手机可从任何网络连接。"
+  ],
+  "Conectando con {}… Si no responde, comprueba que tu sala está en su lista.": [
+    "Connecting to {}… If it doesn’t answer, check that your room is on its list.",
+    "正在连接 {}… 如无响应，请确认你的房间已加入其列表。"
+  ],
+  "Copiar la sala": [
+    "Copy the room",
+    "复制房间号"
+  ],
+  "Copiar el código": [
+    "Copy code",
+    "拷贝代码"
+  ],
+  "Léelo con la app Bruh. Vale una vez, cinco minutos.": [
+    "Scan it with the Bruh app. Works once, for five minutes.",
+    "用 Bruh 应用扫描。仅限一次，五分钟内有效。"
+  ],
+  "Emparejar…": [
+    "Pair…",
+    "配对…"
+  ],
+  "Un teléfono nuevo": [
+    "A new phone",
+    "新手机"
+  ],
+  "Conectar el simulador": [
+    "Connect the simulator",
+    "连接模拟器"
+  ],
+  "Simulador de iPhone": [
+    "iPhone Simulator",
+    "iPhone 模拟器"
+  ],
+  "Conectado": [
+    "Connected",
+    "已连接"
+  ],
+  "Lejos": [
+    "Away",
+    "不在线"
+  ],
+  "Vale para todo el sistema y también con batería: gasta y se calienta dentro de una mochila. macOS te pedirá la contraseña y sigue así hasta que lo apagues aquí.": [
+    "Applies to the whole system, on battery too: it drains power and heats up inside a backpack. macOS will ask for your password, and it stays on until you turn it off here.",
+    "对整个系统生效，使用电池时也一样：在背包里会耗电并发热。macOS 会要求输入密码，并一直保持开启，直到你在此关闭。"
+  ],
+  "Vale para el plan de energía, con el cargador puesto: se calienta dentro de una mochila. Sigue así hasta que lo apagues aquí.": [
+    "Applies to the power plan, while plugged in: it heats up inside a backpack. It stays on until you turn it off here.",
+    "对电源计划生效（接通电源时）：在背包里会发热。一直保持开启，直到你在此关闭。"
+  ],
+  "Activado. La Mac no duerme ni cerrada, tampoco con batería. Apágalo antes de guardarla.": [
+    "On. The Mac doesn’t sleep even when closed, or on battery. Turn it off before putting it away.",
+    "已启用。Mac 合盖或使用电池时都不会睡眠。收起前请关闭。"
+  ],
+  "Activado. El PC no duerme con la tapa cerrada. Apágalo antes de guardarlo.": [
+    "On. The PC doesn’t sleep with the lid closed. Turn it off before putting it away.",
+    "已启用。合盖时电脑不会睡眠。收起前请关闭。"
+  ],
+  "Al cerrarla, la Mac duerme y nada se ejecuta. Es mejor usar la nube.": [
+    "When closed, the Mac sleeps and nothing runs. The cloud is better for this.",
+    "合盖后 Mac 会睡眠，任务不会运行。建议使用云端。"
+  ],
+  "Al cerrarla, el PC duerme y nada se ejecuta. Es mejor usar la nube.": [
+    "When closed, the PC sleeps and nothing runs. The cloud is better for this.",
+    "合盖后电脑会睡眠，任务不会运行。建议使用云端。"
+  ],
+  "Activar": [
+    "Turn On",
+    "开启"
+  ],
+  "Esperando…": [
+    "Waiting…",
+    "等待中…"
+  ],
+  "Desactivar": [
+    "Turn Off",
+    "关闭"
+  ],
+  "Activar…": [
+    "Turn On…",
+    "开启…"
+  ],
+  "Con el cargador puesto, si hay automatizaciones activas o el teléfono está encendido. La pantalla sí se apaga.": [
+    "While charging, with automations or the phone turned on. The screen still turns off.",
+    "接通电源且启用自动化或手机连接时有效。屏幕仍会关闭。"
+  ],
+  "Mantener el PC despierto": [
+    "Keep the PC awake",
+    "让电脑保持唤醒"
+  ],
+  "Tu número o el correo de tu cuenta de Apple. Sale de la app Mensajes de esta Mac.": [
+    "Your number or your Apple Account email. It’s sent from the Messages app on this Mac.",
+    "你的号码或 Apple 账户邮箱。通过这台 Mac 上的“信息”应用发送。"
+  ],
+  "Enviar prueba": [
+    "Send test",
+    "发送测试"
+  ],
+  "Enviando…": [
+    "Sending…",
+    "正在发送…"
+  ],
+  "Escribe un número con su país, como +34 600 000 000, o el correo de tu cuenta de Apple.": [
+    "Enter a number with its country code, like +34 600 000 000, or your Apple Account email.",
+    "请输入带国家/地区代码的号码（如 +34 600 000 000），或你的 Apple 账户邮箱。"
+  ],
+  "Prueba de Bruh: los avisos de tus automatizaciones llegarán aquí.": [
+    "Bruh test: your automation alerts will arrive here.",
+    "Bruh 测试：自动化通知将发送到这里。"
+  ],
+  "Mensajes lo aceptó. Mira si llegó y si sonó: como sale de tu propia cuenta, el iPhone puede no sonar, y lo verás dos veces, enviado y recibido.": [
+    "Messages accepted it. Check that it arrived and made a sound: since it comes from your own account, the iPhone may stay silent, and you’ll see it twice, sent and received.",
+    "“信息”已接受。请确认是否送达并有提示音：由于来自你自己的账户，iPhone 可能不响铃，且会看到两次（已发送和已接收）。"
+  ],
+  "Conectar": [
+    "Connect",
+    "连接"
+  ],
+  "No cambió: este PC no lo permite.": [
+    "Nothing changed: this PC doesn’t allow it.",
+    "未更改：这台电脑不允许。"
+  ],
+  "No cambió: macOS no aceptó la contraseña o este Mac no lo permite.": [
+    "Nothing changed: macOS didn’t accept the password or this Mac doesn’t allow it.",
+    "未更改：macOS 未接受密码，或这台 Mac 不允许。"
+  ],
+  "Buscar": [
+    "Search",
+    "搜索"
+  ],
+  "Donde corren las tareas programadas de tu cuenta de Claude.": [
+    "Where your Claude account’s scheduled tasks run.",
+    "运行你 Claude 账户定时任务的环境。"
+  ],
+  "Falla una comprobación": [
+    "A check fails",
+    "检查失败时"
+  ],
+  "Llega una pull request": [
+    "A pull request arrives",
+    "收到拉取请求时"
+  ],
+  "Llega una incidencia": [
+    "An issue arrives",
+    "收到议题时"
+  ],
+  "Una vez al día": [
+    "Once a day",
+    "每天一次"
+  ],
+  "Cada hora": [
+    "Every hour",
+    "每小时"
+  ],
+  "Cada 2 horas": [
+    "Every 2 hours",
+    "每 2 小时"
+  ],
+  "Cada 3 horas": [
+    "Every 3 hours",
+    "每 3 小时"
+  ],
+  "Cada 4 horas": [
+    "Every 4 hours",
+    "每 4 小时"
+  ],
+  "Cada 6 horas": [
+    "Every 6 hours",
+    "每 6 小时"
+  ],
+  "Elige un proyecto de GitHub.": [
+    "Choose a GitHub project.",
+    "请选择一个 GitHub 项目。"
+  ],
+  "Espera a que la nube responda al cambio anterior.": [
+    "Wait for the cloud to answer the previous change.",
+    "请等待云端响应上一次更改。"
+  ],
+  "Nombre": [
+    "Name",
+    "名称"
+  ],
+  "Qué tiene que hacer": [
+    "What it has to do",
+    "任务内容"
+  ],
+  "Una conversación aparte": [
+    "A separate conversation",
+    "单独的对话"
+  ],
+  "Agente": [
+    "Agent",
+    "智能体"
+  ],
+  "Usa su modelo, su función y las apps que le diste.": [
+    "Uses its model, its role and the apps you gave it.",
+    "使用它的模型、职责以及你授予的应用。"
+  ],
+  "Con sus apps. Necesita la Mac despierta y Bruh abierto; si dormía a esa hora, lo hace al despertar.": [
+    "With its apps. Needs the Mac awake and Bruh open; if it was asleep then, it runs on waking.",
+    "可使用其应用。需要 Mac 处于唤醒状态且 Bruh 已打开；如果当时在睡眠，唤醒后执行。"
+  ],
+  "Con sus apps. Necesita el PC despierto y Bruh abierto; si dormía a esa hora, lo hace al despertar.": [
+    "With its apps. Needs the PC awake and Bruh open; if it was asleep then, it runs on waking.",
+    "可使用其应用。需要电脑处于唤醒状态且 Bruh 已打开；如果当时在睡眠，唤醒后执行。"
+  ],
+  "Funciona con la Mac cerrada o apagada. Solo busca en internet: no lleva tus apps ni tus archivos, y gasta tu plan de Claude. Al guardarla, Claude te pide permiso.": [
+    "Works with the Mac closed or off. It only searches the web: none of your apps or files, and it uses your Claude plan. When you save it, Claude asks for permission.",
+    "Mac 合盖或关机时也能运行。仅联网搜索：不使用你的应用或文件，且消耗你的 Claude 套餐额度。存储时 Claude 会请求许可。"
+  ],
+  "Funciona con el PC cerrado o apagado. Solo busca en internet: no lleva tus apps ni tus archivos, y gasta tu plan de Claude. Al guardarla, Claude te pide permiso.": [
+    "Works with the PC closed or off. It only searches the web: none of your apps or files, and it uses your Claude plan. When you save it, Claude asks for permission.",
+    "电脑合盖或关机时也能运行。仅联网搜索：不使用你的应用或文件，且消耗你的 Claude 套餐额度。存储时 Claude 会请求许可。"
+  ],
+  "En este PC": [
+    "On this PC",
+    "在这台电脑上"
+  ],
+  "En esta Mac": [
+    "On this Mac",
+    "在这台 Mac 上"
+  ],
+  "Dónde trabaja": [
+    "Where it works",
+    "运行位置"
+  ],
+  "Hora": [
+    "Time",
+    "时间"
+  ],
+  "Hasta": [
+    "Until",
+    "截止"
+  ],
+  "Días": [
+    "Days",
+    "日期"
+  ],
+  "Avisar por": [
+    "Notify via",
+    "通知渠道"
+  ],
+  "Callar si no hay nada nuevo": [
+    "Stay quiet if there’s nothing new",
+    "无新内容时保持安静"
+  ],
+  "Proyecto": [
+    "Project",
+    "项目"
+  ],
+  "Trabaja en una copia aparte, con el permiso «{}». Lo delicado te lo pregunta igual.": [
+    "Works in a separate copy, with the “{}” permission. It still asks you about anything sensitive.",
+    "在单独的副本中工作，权限为“{}”。敏感操作仍会询问你。"
+  ],
+  "Crear": [
+    "Create",
+    "创建"
+  ],
+  "Editar automatización": [
+    "Edit automation",
+    "编辑自动化"
+  ],
+  "Nueva automatización": [
+    "New automation",
+    "新建自动化"
+  ],
+  "Nueva conversación  ⌘N": [
+    "New chat  ⌘N",
+    "新对话  ⌘N"
+  ],
+  "Nueva conversación  Ctrl+N": [
+    "New chat  Ctrl+N",
+    "新对话  Ctrl+N"
+  ],
+  "Ocultar la barra  ⌘B": [
+    "Hide sidebar  ⌘B",
+    "隐藏边栏  ⌘B"
+  ],
+  "Ocultar la barra  Ctrl+B": [
+    "Hide sidebar  Ctrl+B",
+    "隐藏边栏  Ctrl+B"
+  ],
+  "Y {cut} más. Escribe algo más para afinar.": [
+    "And {cut} more. Type a bit more to narrow it down.",
+    "还有 {cut} 项。多输入几个字以缩小范围。"
+  ],
+  "Conversación": [
+    "Conversation",
+    "对话"
+  ],
+  "Nueva conversación": [
+    "New chat",
+    "新对话"
+  ],
+  "Hilos": [
+    "Threads",
+    "会话"
+  ],
+  "Conversaciones": [
+    "Conversations",
+    "对话"
+  ],
+  "Ancladas": [
+    "Pinned",
+    "已置顶"
+  ],
+  "Activas": [
+    "Active",
+    "进行中"
+  ],
+  "Aún no hay conversaciones": [
+    "No conversations yet",
+    "暂无对话"
+  ],
+  "Nada pendiente": [
+    "Nothing pending",
+    "没有待办"
+  ],
+  "Hechas": [
+    "Done",
+    "已完成"
+  ],
+  "Pasan aquí solas tras una hora sin usarse": [
+    "They move here by themselves after an hour unused",
+    "闲置一小时后会自动移到这里"
+  ],
+  "Lienzo": [
+    "Canvas",
+    "画布"
+  ],
+  "Agentes": [
+    "Agents",
+    "智能体"
+  ],
+  "Música": [
+    "Music",
+    "音乐"
+  ],
+  "Ajustes": [
+    "Settings",
+    "设置"
+  ],
+  "Más": [
+    "More",
+    "更多"
+  ],
+  "Recientes": [
+    "Recent",
+    "最近"
+  ],
+  "Por proyecto": [
+    "By project",
+    "按项目"
+  ],
+  "Ver todos": [
+    "Show all",
+    "显示全部"
+  ],
+  "Nuevo agente…": [
+    "New agent…",
+    "新建智能体…"
+  ],
+  "Abrir el último": [
+    "Open the latest",
+    "打开最近的画布"
+  ],
+  "Lienzo nuevo": [
+    "New canvas",
+    "新建画布"
+  ],
+  "Cuentas y modelos…": [
+    "Accounts & models…",
+    "账户与模型…"
+  ],
+  "Permisos y memoria…": [
+    "Permissions & memory…",
+    "权限与记忆…"
+  ],
+  "Aspecto de Bruh…": [
+    "Bruh’s look…",
+    "Bruh 外观…"
+  ],
+  "Chat nuevo": [
+    "New chat",
+    "新聊天"
+  ],
+  "Hilo nuevo en {name}": [
+    "New thread in {name}",
+    "在 {name} 中新建会话"
+  ],
+  "Lienzo nuevo en {name}": [
+    "New canvas in {name}",
+    "在 {name} 中新建画布"
+  ],
+  "Mostrar en el Explorador": [
+    "Show in Explorer",
+    "在文件资源管理器中显示"
+  ],
+  "Mostrar en Finder": [
+    "Show in Finder",
+    "在访达中显示"
+  ],
+  "Volver a activas": [
+    "Move back to active",
+    "移回进行中"
+  ],
+  "Marcar como hecha": [
+    "Mark as done",
+    "标记为已完成"
+  ],
+  "Cambiar nombre": [
+    "Rename",
+    "重新命名"
+  ],
+  "Desanclar": [
+    "Unpin",
+    "取消置顶"
+  ],
+  "Anclar arriba": [
+    "Pin to top",
+    "置顶"
+  ],
+  "Mover a": [
+    "Move to",
+    "移到"
+  ],
+  "Borrar…": [
+    "Delete…",
+    "删除…"
+  ],
+  "Borrar conversación": [
+    "Delete conversation",
+    "删除对话"
+  ],
+  "Su copia tiene cambios que no están en ningún otro sitio.": [
+    "Its copy has changes that aren’t anywhere else.",
+    "它的副本中有别处没有的更改。"
+  ],
+  "Borrar también los cambios": [
+    "Delete the changes too",
+    "同时删除更改"
+  ],
+  "Ver menos": [
+    "Show less",
+    "收起"
+  ],
+  "Ver más ({more})": [
+    "Show more ({more})",
+    "显示更多（{more}）"
+  ],
+  "Buscar en tus conversaciones": [
+    "Search your conversations",
+    "搜索你的对话"
+  ],
+  "Conversaciones sin carpeta de trabajo": [
+    "Conversations with no working folder",
+    "没有工作文件夹的对话"
+  ],
+  "Está trabajando. Detén la tarea para borrarla": [
+    "It’s working. Stop the task to delete it",
+    "正在运行。请先停止任务再删除"
+  ],
+  "Las conversaciones pasan aquí solas cuando Bruh termina": [
+    "Conversations move here by themselves when Bruh finishes",
+    "Bruh 完成后，对话会自动移到这里"
+  ],
+  "Un archivo": [
+    "A file",
+    "一个文件"
+  ],
+  "Mensaje para Bruh": [
+    "Message for Bruh",
+    "发给 Bruh 的消息"
+  ],
+  "Añadir a la tarea": [
+    "Add to the task",
+    "添加到任务"
+  ],
+  "Lo leerá en el siguiente paso": [
+    "It will read this at the next step",
+    "它会在下一步读到"
+  ],
+  "Poner en cola": [
+    "Queue",
+    "加入队列"
+  ],
+  "Intro": [
+    "Enter",
+    "回车"
+  ],
+  "Dictar": [
+    "Dictate",
+    "听写"
+  ],
+  "Hablar en vivo": [
+    "Talk live",
+    "实时对话"
+  ],
+  "Quitar {words}": [
+    "Remove {words}",
+    "移除{words}"
+  ],
+  "Objetivo": [
+    "Goal",
+    "目标"
+  ],
+  "Comparar": [
+    "Compare",
+    "比较"
+  ],
+  "En marcha": [
+    "Running",
+    "进行中"
+  ],
+  "Vuelta {} de {}": [
+    "Round {} of {}",
+    "第 {} 轮，共 {} 轮"
+  ],
+  "Cumplido": [
+    "Achieved",
+    "已达成"
+  ],
+  "Espero a que vuelva la cuota": [
+    "Waiting for the quota to come back",
+    "等待额度恢复"
+  ],
+  "Espero a que vuelva la cuota, a las {hour}": [
+    "Waiting for the quota to come back, at {hour}",
+    "等待额度于 {hour} 恢复"
+  ],
+  "En pausa": [
+    "Paused",
+    "已暂停"
+  ],
+  "Seguir": [
+    "Continue",
+    "继续"
+  ],
+  "Quitar el objetivo": [
+    "Remove the goal",
+    "移除目标"
+  ],
+  "{} · Automático": [
+    "{} · Automatic",
+    "{} · 自动"
+  ],
+  "Quedarme con esta": [
+    "Keep this one",
+    "保留这个"
+  ],
+  "Traje {} al proyecto y quité las otras copias.": [
+    "Brought {} into the project and removed the other copies.",
+    "已将{}带回项目，并移除了其他副本。"
+  ],
+  "Ir al final": [
+    "Go to the end",
+    "跳到末尾"
+  ],
+  "Quitar la cita": [
+    "Remove quote",
+    "移除引用"
+  ],
+  "Tú": [
+    "You",
+    "你"
+  ],
+  "Responder": [
+    "Reply",
+    "回复"
+  ],
+  "Copiado": [
+    "Copied",
+    "已拷贝"
+  ],
+  "Copiar": [
+    "Copy",
+    "拷贝"
+  ],
+  "Detener lectura": [
+    "Stop reading",
+    "停止朗读"
+  ],
+  "Escuchar": [
+    "Listen",
+    "朗读"
+  ],
+  "Volver aquí": [
+    "Go back here",
+    "回到这里"
+  ],
+  "Vuelvo a justo antes de este mensaje.": [
+    "Going back to just before this message.",
+    "将回到这条消息之前。"
+  ],
+  "Solo la conversación": [
+    "Conversation only",
+    "仅对话"
+  ],
+  "Sí, con los archivos": [
+    "Yes, with the files",
+    "是，连同文件"
+  ],
+  "Añadido a la tarea": [
+    "Added to the task",
+    "已添加到任务"
+  ],
+  "Editar pregunta": [
+    "Edit question",
+    "编辑提问"
+  ],
+  "Copiar modelo": [
+    "Copy model",
+    "拷贝模型"
+  ],
+  "Seguir por otra vía desde aquí": [
+    "Fork from here",
+    "从这里另开分支"
+  ],
+  "Rehacer los cambios": [
+    "Redo changes",
+    "重做更改"
+  ],
+  "Reaccionar": [
+    "React",
+    "添加回应"
+  ],
+  "Compartir": [
+    "Share",
+    "共享"
+  ],
+  "Más acciones": [
+    "More actions",
+    "更多操作"
+  ],
+  "1 archivo modificado": [
+    "1 file changed",
+    "已更改 1 个文件"
+  ],
+  "{files} archivos modificados": [
+    "{files} files changed",
+    "已更改 {files} 个文件"
+  ],
+  "Deshecho": [
+    "Undone",
+    "已撤销"
+  ],
+  "Sí, deshacer": [
+    "Yes, undo",
+    "是，撤销"
+  ],
+  "Revisar": [
+    "Review",
+    "审查"
+  ],
+  "Tarea en curso": [
+    "Task in progress",
+    "任务进行中"
+  ],
+  "Deshacer estos cambios": [
+    "Undo these changes",
+    "撤销这些更改"
+  ],
+  "Ver los cambios": [
+    "View the changes",
+    "查看更改"
+  ],
+  "Nuevo": [
+    "New",
+    "新增"
+  ],
+  "Borrado": [
+    "Deleted",
+    "已删除"
+  ],
+  "Ver los cambios de {}": [
+    "View the changes to {}",
+    "查看 {} 的更改"
+  ],
+  "Ver {rest} más": [
+    "Show {rest} more",
+    "再显示 {rest} 个"
+  ],
+  "Otra conversación trabajó a la vez aquí, así que no sé de quién es cada cambio.": [
+    "Another conversation worked here at the same time, so I don’t know which change is whose.",
+    "另一个对话同时在这里工作过，因此无法区分各项更改的来源。"
+  ],
+  "Esperando tu respuesta": [
+    "Waiting for your answer",
+    "正在等待你回复"
+  ],
+  "Pensando": [
+    "Thinking",
+    "正在思考"
+  ],
+  "Escribiendo la respuesta": [
+    "Writing the answer",
+    "正在撰写回答"
+  ],
+  "Quitar de la cola": [
+    "Remove from queue",
+    "从队列中移除"
+  ],
+  "Se envía cuando haya un modelo con cuota": [
+    "Sends once a model with quota is chosen",
+    "有可用额度的模型时发送"
+  ],
+  "Se envía al terminar": [
+    "Sends when done",
+    "完成后发送"
+  ],
+  "Este chat trabaja solo en ": [
+    "This chat works only in ",
+    "此聊天仅在以下文件夹中工作："
+  ],
+  "Aplicar el plan": [
+    "Apply the plan",
+    "执行此计划"
+  ],
+  "o escribe qué cambiarías": [
+    "or write what you’d change",
+    "或写下你想修改的内容"
+  ],
+  "Cambiar el ancho": [
+    "Change width",
+    "调整宽度"
+  ],
+  "Inicio del panel": [
+    "Panel home",
+    "面板主页"
+  ],
+  "Resultados": [
+    "Results",
+    "成果"
+  ],
+  "Terminal": [
+    "Terminal",
+    "终端"
+  ],
+  "Navegador": [
+    "Browser",
+    "浏览器"
+  ],
+  "Aquí sale lo que produzca la conversación": [
+    "What the conversation produces shows up here",
+    "对话生成的内容会显示在这里"
+  ],
+  "Abre una conversación con un proyecto y aquí verás lo que cambia, su rama y su pull request.": [
+    "Open a conversation with a project and you’ll see what changes here, its branch and its pull request.",
+    "打开一个带项目的对话，即可在此查看更改内容、分支和拉取请求。"
+  ],
+  "Sin git no hay ramas ni pull request, pero puedes deshacer los cambios de cada respuesta.": [
+    "Without git there are no branches or pull requests, but you can undo each answer’s changes.",
+    "没有 git 就没有分支和拉取请求，但仍可撤销每次回答的更改。"
+  ],
+  "Sin cambios por confirmar": [
+    "No uncommitted changes",
+    "没有待提交的更改"
+  ],
+  "{} por confirmar": [
+    "{} to commit",
+    "{}待提交"
+  ],
+  "Trabaja en una copia aparte. Tu proyecto sigue como lo tenías.": [
+    "It works in a separate copy. Your project stays as you had it.",
+    "它在单独的副本中工作。你的项目保持原样。"
+  ],
+  "Traer al proyecto": [
+    "Bring into project",
+    "带回项目"
+  ],
+  "No hay nada nuevo que traer.": [
+    "There’s nothing new to bring.",
+    "没有可带回的新内容。"
+  ],
+  "Traje {}.": [
+    "Brought {}.",
+    "已带回{}。"
+  ],
+  "Descartar de verdad": [
+    "Really discard",
+    "确认丢弃"
+  ],
+  "Descartar la copia": [
+    "Discard the copy",
+    "丢弃副本"
+  ],
+  "Quité la copia. El proyecto no cambió.": [
+    "I removed the copy. The project didn’t change.",
+    "副本已移除。项目未更改。"
+  ],
+  "Subir a la pull request": [
+    "Push to the pull request",
+    "推送到拉取请求"
+  ],
+  "Confirmar y abrir una pull request": [
+    "Commit and open a pull request",
+    "提交并创建拉取请求"
+  ],
+  "Confirmar": [
+    "Commit",
+    "提交"
+  ],
+  "Escribe qué cambia.": [
+    "Write what changes.",
+    "请填写更改内容。"
+  ],
+  "Abrir pull request": [
+    "Open pull request",
+    "创建拉取请求"
+  ],
+  "Como borrador": [
+    "As draft",
+    "存为草稿"
+  ],
+  "Confirmar y subir": [
+    "Commit and push",
+    "提交并推送"
+  ],
+  "No sale nada de este equipo hasta que pulses.": [
+    "Nothing leaves this computer until you press.",
+    "在你点按之前，任何内容都不会离开这台电脑。"
+  ],
+  "Las comprobaciones pasaron": [
+    "Checks passed",
+    "检查已通过"
+  ],
+  "Fallan comprobaciones": [
+    "Checks are failing",
+    "检查失败"
+  ],
+  "Comprobando…": [
+    "Checking…",
+    "正在检查…"
+  ],
+  "Sin comprobaciones": [
+    "No checks",
+    "无检查"
+  ],
+  "Choca con la rama principal.": [
+    "It conflicts with the main branch.",
+    "与主分支冲突。"
+  ],
+  "Arreglar lo que falla": [
+    "Fix what’s failing",
+    "修复失败项"
+  ],
+  "Recargar": [
+    "Reload",
+    "重新载入"
+  ],
+  "Cerrar la página": [
+    "Close the page",
+    "关闭页面"
+  ],
+  "Cambios": [
+    "Changes",
+    "更改"
+  ],
+  "Asociar a {name}": [
+    "Link to {name}",
+    "关联到 {name}"
+  ],
+  "Desvincular de {name}": [
+    "Unlink from {name}",
+    "取消与 {name} 的关联"
+  ],
+  "Ajustes…": [
+    "Settings…",
+    "设置…"
+  ],
+  "Salir de Bruh": [
+    "Quit Bruh",
+    "退出 Bruh"
+  ],
+  "Edición": [
+    "Edit",
+    "编辑"
+  ],
+  "Deshacer": [
+    "Undo",
+    "撤销"
+  ],
+  "Rehacer": [
+    "Redo",
+    "重做"
+  ],
+  "Cortar": [
+    "Cut",
+    "剪切"
+  ],
+  "Pegar": [
+    "Paste",
+    "粘贴"
+  ],
+  "Seleccionar todo": [
+    "Select All",
+    "全选"
+  ],
+  "Ventana": [
+    "Window",
+    "窗口"
+  ],
+  "Cerrar": [
+    "Close",
+    "关闭"
+  ],
+  "Minimizar": [
+    "Minimize",
+    "最小化"
+  ],
+  "Ampliar": [
+    "Zoom",
+    "缩放"
+  ],
+  "Abrir o cerrar el chat": [
+    "Open or close the chat",
+    "打开或关闭聊天"
+  ],
+  "Abrir o cerrar Música": [
+    "Open or close Music",
+    "打开或关闭音乐"
+  ],
+  "Hablar": [
+    "Talk",
+    "对话"
+  ],
+  "Traer o esconder a Bruh": [
+    "Show or hide Bruh",
+    "显示或隐藏 Bruh"
+  ],
+  "Reproducir o pausar": [
+    "Play or pause",
+    "播放或暂停"
+  ],
+  "Canción anterior": [
+    "Previous song",
+    "上一首"
+  ],
+  "Canción siguiente": [
+    "Next song",
+    "下一首"
+  ],
+  "Conversación nueva": [
+    "New chat",
+    "新对话"
+  ],
+  "Terminar o reabrir": [
+    "Finish or reopen",
+    "完成或重新打开"
+  ],
+  "Barra lateral": [
+    "Sidebar",
+    "边栏"
+  ],
+  "Panel derecho": [
+    "Right panel",
+    "右侧面板"
+  ],
+  "Bandeja": [
+    "Inbox",
+    "收件箱"
+  ],
+  "Mayús": [
+    "Shift",
+    "Shift"
+  ],
+  "Espacio": [
+    "Space",
+    "空格"
+  ],
+  "Añade ⌘, ⌥ o ⌃.": [
+    "Add ⌘, ⌥ or ⌃.",
+    "请加上 ⌘、⌥ 或 ⌃。"
+  ],
+  "Añade Ctrl o Alt.": [
+    "Add Ctrl or Alt.",
+    "请加上 Ctrl 或 Alt。"
+  ],
+  "Esas escriben signos. Añade otra tecla.": [
+    "Those type symbols. Add another key.",
+    "该组合会输入符号。请再加一个按键。"
+  ],
+  "Esa tecla no sirve desde otras apps.": [
+    "That key doesn’t work from other apps.",
+    "该按键无法在其他应用中使用。"
+  ],
+  "Esas ya tienen un uso fijo.": [
+    "Those already have a fixed use.",
+    "该组合已有固定用途。"
+  ],
+  "Ya es de «{}».": [
+    "Already used by “{}”.",
+    "已被“{}”使用。"
+  ],
+  "Automático": [
+    "Automatic",
+    "自动"
+  ],
+  "No": [
+    "No",
+    "否"
+  ],
+  "Continúa con": [
+    "Continues with",
+    "接下来使用"
+  ],
+  "Cambiar de página": [
+    "Change page",
+    "切换页面"
+  ],
+  "Dictado listo": [
+    "Dictation ready",
+    "听写完成"
+  ],
+  "Elegir": [
+    "Pick",
+    "选择"
+  ],
+  "Empieza la llamada": [
+    "Call starts",
+    "通话开始"
+  ],
+  "En cola": [
+    "Queued",
+    "已排队"
+  ],
+  "Micrófono abierto": [
+    "Microphone on",
+    "麦克风已打开"
+  ],
+  "Teléfono conectado": [
+    "Phone connected",
+    "手机已连接"
+  ],
+  "Termina la llamada": [
+    "Call ends",
+    "通话结束"
+  ],
+  "Tocar": [
+    "Tap",
+    "轻点"
+  ],
+  "Simulador": [
+    "Simulator",
+    "模拟器"
+  ],
+  "Hace falta Android Studio": [
+    "Android Studio is needed",
+    "需要 Android Studio"
+  ],
+  "El emulador viene con él.": [
+    "The emulator comes with it.",
+    "模拟器随它一起安装。"
+  ],
+  "Ver Android Studio": [
+    "See Android Studio",
+    "查看 Android Studio"
+  ],
+  "No hay teléfonos Android": [
+    "No Android phones",
+    "没有 Android 手机"
+  ],
+  "Crea uno en Android Studio, en Device Manager.": [
+    "Create one in Android Studio, in Device Manager.",
+    "在 Android Studio 的 Device Manager 中创建一个。"
+  ],
+  "Lo tiene abierto Android Studio": [
+    "Android Studio has it open",
+    "Android Studio 正在使用它"
+  ],
+  "Ciérralo allí y enciéndelo aquí.": [
+    "Close it there and turn it on here.",
+    "请在那里关闭，再在这里开机。"
+  ],
+  "Elige con # un proyecto de Android para abrirlo aquí": [
+    "Choose an Android project with # to open it here",
+    "用 # 选择一个 Android 项目，在这里打开"
+  ],
+  "Ver solo uno": [
+    "Show only one",
+    "只看一个"
+  ],
+  "Ver iPhone y Android a la par": [
+    "Show iPhone and Android side by side",
+    "并排显示 iPhone 和 Android"
+  ],
+  "Instalar un APK…": [
+    "Install an APK…",
+    "安装 APK…"
+  ],
+  "Apps recientes": [
+    "Recent apps",
+    "最近使用的应用"
+  ],
+  "Ver iPhone": [
+    "Show iPhone",
+    "查看 iPhone"
+  ],
+  "Ver Android": [
+    "Show Android",
+    "查看 Android"
+  ],
+  "Ábrelo una vez en Android Studio para ver qué le falta.": [
+    "Open it once in Android Studio to see what’s missing.",
+    "请在 Android Studio 中打开一次，看看缺少什么。"
+  ],
+  "Ver los archivos": [
+    "Show the files",
+    "显示文件"
+  ],
+  "Plegar los archivos": [
+    "Hide the files",
+    "收起文件"
+  ],
+  "Abrir también en iPhone": [
+    "Open on iPhone too",
+    "同时在 iPhone 上打开"
+  ],
+  "Abrir también en Android": [
+    "Open on Android too",
+    "同时在 Android 上打开"
+  ],
+  "Este proyecto no tiene app de iPhone": [
+    "This project has no iPhone app",
+    "此项目没有 iPhone 应用"
+  ],
+  "Este proyecto no tiene app de Android": [
+    "This project has no Android app",
+    "此项目没有 Android 应用"
+  ],
+  "Abrir como conversación": [
+    "Open as conversation",
+    "作为对话打开"
+  ],
+  "Al margen": [
+    "Side chat",
+    "旁聊"
+  ],
+  "Otra pregunta": [
+    "New question",
+    "新问题"
+  ],
+  "Pregunta al margen…": [
+    "Ask on the side…",
+    "在旁边提问…"
+  ],
+  "Pregunta al margen": [
+    "Side question",
+    "旁边提问"
+  ],
+  "Pregunta algo sin parar la tarea ni dejar nada en ella.": [
+    "Ask anything without stopping the task or adding to it.",
+    "随时提问，不会打断任务，也不会写入其中。"
+  ],
+  "Primero empieza la conversación.": [
+    "Start the conversation first.",
+    "请先开始对话。"
+  ],
+  "Sigue preguntando…": [
+    "Ask a follow-up…",
+    "继续提问…"
+  ],
+  "Conversación anterior": [
+    "Previous conversation",
+    "上一个对话"
+  ],
+  "Detener la respuesta": [
+    "Stop the response",
+    "停止回答"
+  ],
+  "Unir al proyecto": [
+    "Merge into project",
+    "合并到项目"
+  ],
+  "No había nada nuevo. Quité la copia.": [
+    "There was nothing new. I removed the copy.",
+    "没有新内容，已删除副本。"
+  ],
+  "Uní {} y quité la copia.": [
+    "I merged {} and removed the copy.",
+    "已合并 {} 并删除副本。"
+  ],
+  "Buscar en todo": [
+    "Search everything",
+    "搜索全部"
+  ],
+  "Cerrar las demás": [
+    "Close others",
+    "关闭其他"
+  ],
+  "Cerrar todas": [
+    "Close all",
+    "全部关闭"
+  ],
+  "Más resultados": [
+    "More results",
+    "更多结果"
+  ],
+  "Ajustar las líneas": [
+    "Wrap lines",
+    "自动换行"
+  ],
+  "No ajustar las líneas": [
+    "Don’t wrap lines",
+    "不自动换行"
+  ],
+  "Busca conversaciones, archivos o acciones": [
+    "Search conversations, files or actions",
+    "搜索对话、文件或操作"
+  ],
+  "Conversación nueva en el proyecto": [
+    "New conversation in the project",
+    "在项目中新建对话"
+  ],
+  "Nada con ese nombre": [
+    "Nothing with that name",
+    "没有匹配的结果"
+  ],
+  "Contexto": [
+    "Context",
+    "上下文"
+  ],
+  "Copia aparte": [
+    "Separate copy",
+    "独立副本"
+  ],
+  "Entorno": [
+    "Environment",
+    "环境"
+  ],
+  "Instrucciones": [
+    "Instructions",
+    "说明"
+  ],
+  "Rama": [
+    "Branch",
+    "分支"
+  ],
+  "Archivado": [
+    "Archived",
+    "已归档"
+  ],
+  "{n} archivados": [
+    "{n} archived",
+    "已归档 {n} 条"
+  ],
+  "Archivar": [
+    "Archive",
+    "归档"
+  ],
+  "Archivar todos": [
+    "Archive all",
+    "全部归档"
+  ],
+  "Archivados": [
+    "Archived",
+    "已归档"
+  ],
+  "Devolver a Entrada": [
+    "Move to Inbox",
+    "移回收件箱"
+  ],
+  "Entrada": [
+    "Inbox",
+    "收件箱"
+  ],
+  "Ver después": [
+    "Later",
+    "稍后查看"
+  ],
+  "Archivado · {age}": [
+    "Archived · {age}",
+    "已归档 · {age}"
+  ],
+  "Para después · {age}": [
+    "For later · {age}",
+    "稍后 · {age}"
+  ],
+  "Archivar es opcional: lo que abres ya queda leído.": [
+    "Archiving is optional: what you open is already read.",
+    "归档是可选的：打开过的就算已读。"
+  ],
+  "Lo que dejes para después espera aquí y vuelve mañana.": [
+    "What you leave for later waits here and comes back tomorrow.",
+    "留到稍后的内容会在这里等待，明天再回来。"
+  ],
+  "Nada archivado.": [
+    "Nothing archived.",
+    "没有归档内容。"
+  ],
+  "Nada para después.": [
+    "Nothing for later.",
+    "没有稍后要看的。"
+  ],
+  "Trabajando ahora": [
+    "Working now",
+    "正在工作"
+  ],
+  "Sin abrir su app ni un navegador.": [
+    "Without opening its app or a browser.",
+    "无需打开它的应用或浏览器。"
+  ],
+  "Vinculado, en pausa": [
+    "Linked, paused",
+    "已关联，已暂停"
+  ],
+  "Vincular con el teléfono": [
+    "Link with your phone",
+    "用手机关联"
+  ],
+  "Vincular": [
+    "Link",
+    "关联"
+  ],
+  "Desvincular": [
+    "Unlink",
+    "取消关联"
+  ],
+  "Vincúlalo con tu teléfono: recibe y envía desde aquí.": [
+    "Link it with your phone: receive and send from here.",
+    "用手机关联：在这里收发消息。"
+  ],
+  "WhatsApp sin abrir su app.": [
+    "WhatsApp without opening its app.",
+    "无需打开应用即可使用 WhatsApp。"
+  ],
+  "¿Prefieres su app para Mac? En «Acceso total al disco», activa {app}.": [
+    "Prefer its Mac app? In “Full Disk Access”, turn on {app}.",
+    "更想用它的 Mac 应用？在“完全磁盘访问权限”中启用 {app}。"
+  ],
+  "¿Prefieres su app para Mac? Ábrela y comprueba.": [
+    "Prefer its Mac app? Open it and check.",
+    "更想用它的 Mac 应用？打开它再检查。"
+  ],
+  "Al abrir una conversación, quien te escribe ve que la leíste.": [
+    "When you open a conversation, the other person sees that you read it.",
+    "打开对话时，对方会看到你已读。"
+  ],
+  "Bruh deja de recibir y enviar, y borra de este equipo los mensajes que trajo. En tu teléfono no cambia nada.": [
+    "Bruh stops receiving and sending, and deletes the messages it brought to this computer. Nothing changes on your phone.",
+    "Bruh 将停止收发，并从这台电脑删除它带来的消息。手机上不会有任何变化。"
+  ],
+  "Descargando…": [
+    "Downloading…",
+    "正在下载…"
+  ],
+  "El código caducó": [
+    "The code expired",
+    "二维码已过期"
+  ],
+  "En WhatsApp: Ajustes › Dispositivos vinculados › Vincular un dispositivo. El código cambia solo.": [
+    "In WhatsApp: Settings › Linked Devices › Link a Device. The code changes by itself.",
+    "在 WhatsApp 中：设置 › 已关联的设备 › 关联设备。二维码会自动更换。"
+  ],
+  "Entendido, vincular": [
+    "Got it, link",
+    "明白，关联"
+  ],
+  "Lee el código con tu teléfono": [
+    "Scan the code with your phone",
+    "用手机扫描二维码"
+  ],
+  "Nadie lo leyó a tiempo.": [
+    "Nobody scanned it in time.",
+    "没有及时扫描。"
+  ],
+  "No es un programa oficial. WhatsApp no lo permite en sus condiciones y podría bloquear tu número.": [
+    "This is not an official program. WhatsApp’s terms do not allow it and it could block your number.",
+    "这不是官方程序。WhatsApp 的条款不允许这样做，可能会封禁你的号码。"
+  ],
+  "No se pudo vincular": [
+    "Couldn’t link",
+    "无法关联"
+  ],
+  "Otro código": [
+    "Another code",
+    "换一个二维码"
+  ],
+  "Pidiendo el código…": [
+    "Asking for the code…",
+    "正在获取二维码…"
+  ],
+  "Descargando lo necesario…": [
+    "Downloading what’s needed…",
+    "正在下载所需内容…"
+  ],
+  "Descargando lo necesario… {n} %": [
+    "Downloading what’s needed… {n}%",
+    "正在下载所需内容… {n}%"
+  ],
+  "Al abrir una conversación, quien te escribe ve que la leíste. Al vincular se descarga lo que falta, una sola vez: {n} MB.": [
+    "When you open a conversation, whoever wrote to you sees that you read it. Linking downloads what’s missing, just once: {n} MB.",
+    "打开对话后，对方会看到你已读。关联时会下载所需内容，仅一次：{n} MB。"
+  ],
+  "Recibe y envía desde aquí, con fotos, vídeos y documentos. Sin abrir WhatsApp ni un navegador.": [
+    "Receive and send from here, with photos, videos and documents. Without opening WhatsApp or a browser.",
+    "在这里收发消息、照片、视频和文档。无需打开 WhatsApp 或浏览器。"
+  ],
+  "Trayendo tus conversaciones… {n} %": [
+    "Bringing your conversations… {n}%",
+    "正在获取你的对话… {n}%"
+  ],
+  "Trayendo tus conversaciones…": [
+    "Bringing your conversations…",
+    "正在获取你的对话…"
+  ],
+  "Tus conversaciones ya están aquí.": [
+    "Your conversations are here.",
+    "你的对话已经在这里了。"
+  ],
+  "WhatsApp en Bruh": [
+    "WhatsApp in Bruh",
+    "Bruh 中的 WhatsApp"
+  ],
+  "WhatsApp no está conectado.": [
+    "WhatsApp is not connected.",
+    "WhatsApp 未连接。"
+  ],
+  "WhatsApp vinculado": [
+    "WhatsApp linked",
+    "WhatsApp 已关联"
+  ],
+  "Ya no está en WhatsApp": [
+    "No longer on WhatsApp",
+    "WhatsApp 上已不存在"
+  ],
+  "¿Desvincular WhatsApp?": [
+    "Unlink WhatsApp?",
+    "取消关联 WhatsApp？"
+  ],
+  "Elegir entre {n} archivos": [
+    "Choose among {n} files",
+    "从 {n} 个文件中选择"
+  ],
+  "Como nota": [
+    "As a note",
+    "作为备注"
+  ],
+  "Enviar al chat": [
+    "Send to chat",
+    "发送到聊天"
+  ],
+  "Pregunta y responde aquí mismo": [
+    "Ask and get the answer right here",
+    "在这里提问并直接得到回答"
+  ],
+  "Que responda en la conversación": [
+    "Answer in the conversation",
+    "在对话中回答"
+  ],
+  "Columnas": [
+    "Columns",
+    "列"
+  ],
+  "Una": [
+    "One",
+    "一列"
+  ],
+  "Dos": [
+    "Two",
+    "两列"
+  ],
+  "Según el ancho": [
+    "By width",
+    "按宽度"
+  ],
+  "Ver en dos columnas": [
+    "View in two columns",
+    "以两列查看"
+  ],
+  "Ver en una columna": [
+    "View in one column",
+    "以一列查看"
+  ],
+  "Leyendo el código…": [
+    "Reading the code…",
+    "正在阅读代码…"
+  ],
+  "No pude responder. Vuelve a intentarlo.": [
+    "I couldn’t answer. Try again.",
+    "无法回答。请重试。"
+  ],
+  "Sigue en la conversación con estas líneas y la respuesta": [
+    "Continue in the conversation with these lines and the answer",
+    "带着这些代码行和回答在对话中继续"
+  ],
+  "Prefiero respuestas cortas": [
+    "I prefer short answers",
+    "我喜欢简短的回答"
+  ],
+  "Bruh guarda solo lo que le cuentas de ti. También puedes decirle «recuerda que…».": [
+    "Bruh saves on its own what you tell it about you. You can also say “remember that…”.",
+    "Bruh 会自动保存你告诉它的关于你的事。你也可以说“记住……”。"
+  ],
+  "Se guarda sin cifrar en tu equipo y va al modelo de cada conversación, y a Phonic al empezar una charla.": [
+    "Stored unencrypted on your computer and sent to each conversation’s model, and to Phonic when a call starts.",
+    "以未加密形式保存在你的电脑上，并会发送给每个对话的模型，通话开始时也会发送给 Phonic。"
+  ],
+  "1 archivo": [
+    "1 file",
+    "1 个文件"
+  ],
+  "{n} archivos": [
+    "{n} files",
+    "{n} 个文件"
+  ],
+  "Ocultar el entorno": [
+    "Hide the environment",
+    "隐藏环境"
+  ],
+  "Abrir en": [
+    "Open in",
+    "打开方式"
+  ],
+  "Finder": [
+    "Finder",
+    "访达"
+  ],
+  "Explorador": [
+    "Explorer",
+    "资源管理器"
+  ],
+  "Bifurcar": [
+    "Fork",
+    "分叉"
+  ],
+  "Modo de permisos": [
+    "Permission mode",
+    "权限模式"
+  ],
+  "Resumir la conversación": [
+    "Summarize chat",
+    "总结对话"
+  ],
+  "No se puede deshacer": [
+    "This can't be undone",
+    "无法撤销"
+  ],
+  "Marcar como no leída": [
+    "Mark as unread",
+    "标为未读"
+  ],
+  "1 recuerdo": [
+    "1 memory",
+    "1 条记忆"
+  ],
+  "{n} recuerdos": [
+    "{n} memories",
+    "{n} 条记忆"
+  ],
+  "Todavía no ha escrito nada.": [
+    "No output yet.",
+    "还没有输出。"
+  ],
+  "No escribió nada.": [
+    "No output.",
+    "没有输出。"
+  ],
+  "Tareas en segundo plano": [
+    "Background tasks",
+    "后台任务"
+  ],
+  "Finalizadas: {}": [
+    "Finished: {}",
+    "已完成：{}"
+  ],
+  "Finalizadas {}": [
+    "Finished {}",
+    "已完成 {}"
+  ],
+  "En ejecución {}": [
+    "Running {}",
+    "运行中 {}"
+  ],
+  "Detener todas": [
+    "Stop all",
+    "全部停止"
+  ],
+  "Detener {}": [
+    "Stop {}",
+    "停止 {}"
+  ],
+  "Mostrar más": [
+    "Show more",
+    "显示更多"
+  ],
+  "Quitar las finalizadas": [
+    "Clear finished",
+    "清除已完成"
+  ],
+  "Detenido": [
+    "Stopped",
+    "已停止"
+  ],
+  "Aquí verás los comandos que sigan en segundo plano.": [
+    "Commands still running in the background will show here.",
+    "仍在后台运行的命令会显示在这里。"
+  ],
+  "Tareas": [
+    "Tasks",
+    "任务"
+  ],
+  "Avisos de reinicio y reserva": [
+    "Reset and reserve alerts",
+    "重置与余量提醒"
+  ],
+  "Cuando se renueva una cuota o hay reserva disponible.": [
+    "When a quota resets or reserve is available.",
+    "配额重置或有备用额度时提醒。"
+  ],
+  "barra de menús reset reinicio cuota reserva créditos aviso": [
+    "menu bar reset renewal quota reserve credits alert notification",
+    "菜单栏 重置 刷新 配额 余量 储备 额度 提醒"
+  ],
+  "Copias para deshacer": [
+    "Undo copies",
+    "撤销副本"
+  ],
+  "espacio disco almacenamiento ocupa liberar limpiar cambios instantáneas": [
+    "space disk storage size free clean up changes snapshots undo",
+    "空间 磁盘 存储 占用 释放 清理 更改 快照 撤销"
+  ],
+  "Liberar espacio": [
+    "Free up space",
+    "释放空间"
+  ],
+  "Lo que cambió cada respuesta, para verlo y deshacerlo. {now}": [
+    "What each answer changed, to see it and undo it. {now}",
+    "每次回答所做的更改，可查看和撤销。{now}"
+  ],
+  "Se limpian solas una vez al día. Solo se va lo que ninguna conversación puede ya deshacer; tus archivos no se tocan.": [
+    "They are cleaned up on their own once a day. Only what no conversation can undo any more goes; your files are never touched.",
+    "每天自动清理一次。只删除任何对话都已无法撤销的内容，不会改动你的文件。"
+  ],
+  "Limpiando…": [
+    "Cleaning up…",
+    "正在清理…"
+  ],
+  "Ocupan {size}.": [
+    "They take up {size}.",
+    "占用 {size}。"
+  ],
+  "No había nada que liberar. Ocupan {size}.": [
+    "There was nothing to free. They take up {size}.",
+    "没有可释放的空间。占用 {size}。"
+  ],
+  "Liberé {freed}. Quedan {size}.": [
+    "Freed {freed}. {size} left.",
+    "已释放 {freed}，剩余 {size}。"
+  ],
+  "-{pct}% · {saved}": [
+    "-{pct}% · {saved}",
+    "-{pct}% · 节省 {saved}"
+  ],
+  "1 conversación archivada · ahorrados {saved}": [
+    "1 conversation archived · saved {saved}",
+    "已归档 1 个对话 · 节省 {saved}"
+  ],
+  "1 conversación": [
+    "1 conversation",
+    "1 个对话"
+  ],
+  "Las que archives se guardan comprimidas y puedes restaurarlas cuando quieras.": [
+    "Archived ones are kept compressed and can be restored any time.",
+    "归档后会压缩保存，随时可以恢复。"
+  ],
+  "Archivada · {before} → {after} (-{pct}%)": [
+    "Archived · {before} → {after} (-{pct}%)",
+    "已归档 · {before} → {after} (-{pct}%)"
+  ],
+  "Archivadas": [
+    "Archived",
+    "已归档"
+  ],
+  "Archivar 1 hecha": [
+    "Archive 1 done",
+    "归档 1 个已完成"
+  ],
+  "Archivar {n} hechas": [
+    "Archive {n} done",
+    "归档 {n} 个已完成"
+  ],
+  "Archivar conversación": [
+    "Archive conversation",
+    "归档对话"
+  ],
+  "Archivar hechas": [
+    "Archive done",
+    "归档已完成"
+  ],
+  "Archivar también los cambios": [
+    "Archive changes too",
+    "连同更改一起归档"
+  ],
+  "Borrar para siempre": [
+    "Delete permanently",
+    "永久删除"
+  ],
+  "Buscar en archivadas": [
+    "Search archived",
+    "搜索已归档"
+  ],
+  "Cerrar vista previa": [
+    "Close preview",
+    "关闭预览"
+  ],
+  "Conversación archivada": [
+    "Conversation archived",
+    "对话已归档"
+  ],
+  "Desarchivar y abrir": [
+    "Unarchive and open",
+    "取消归档并打开"
+  ],
+  "Desarchivar": [
+    "Unarchive",
+    "取消归档"
+  ],
+  "Espacio optimizado": [
+    "Optimized storage",
+    "空间已优化"
+  ],
+  "Espera respuesta": [
+    "Waiting for reply",
+    "等待回复"
+  ],
+  "Está trabajando. Detén la tarea para archivarla": [
+    "It’s working. Stop the task to archive it",
+    "正在运行中，请先停止任务再归档"
+  ],
+  "Las conversaciones hechas tienen cambios sin guardar en sus copias.": [
+    "Done conversations have unsaved changes in their copies.",
+    "已完成的对话副本中仍有未保存的更改。"
+  ],
+  "No hay conversaciones archivadas": [
+    "No archived conversations",
+    "暂无已归档对话"
+  ],
+  "Optimizadas y comprimidas": [
+    "Optimized and compressed",
+    "已优化并压缩"
+  ],
+  "Ver archivadas": [
+    "View archived",
+    "查看已归档"
+  ],
+  "Vista previa de solo lectura · Desarchiva para continuar la conversación.": [
+    "Read-only preview · Unarchive to continue the conversation.",
+    "只读预览 · 取消归档以继续对话。"
+  ],
+  "Volver a archivadas": [
+    "Back to archived",
+    "返回已归档"
+  ],
+  "{before} → {after} comprimidos": [
+    "{before} → {after} compressed",
+    "{before} → {after} 已压缩"
+  ],
+  "{n} conversaciones archivadas · ahorrados {saved}": [
+    "{n} conversations archived · saved {saved}",
+    "已归档 {n} 个对话 · 节省 {saved}"
+  ],
+  "{n} conversaciones": [
+    "{n} conversations",
+    "{n} 个对话"
+  ],
+  "{place} · en curso": [
+    "{place} · running",
+    "{place} · 进行中"
+  ],
+  "{place} · espera": [
+    "{place} · waiting",
+    "{place} · 等待中"
+  ],
+  "¿Borrar esta conversación para siempre?": [
+    "Delete this conversation permanently?",
+    "要永久删除此对话吗？"
+  ],
+  "1 conversación archivada": [
+    "1 conversation archived",
+    "已归档 1 个对话"
+  ],
+  "{n} conversaciones archivadas": [
+    "{n} conversations archived",
+    "已归档 {n} 个对话"
+  ],
+  "1 hora": [
+    "1 hour",
+    "1 小时"
+  ],
+  "2 horas": [
+    "2 hours",
+    "2 小时"
+  ],
+  "6 horas": [
+    "6 hours",
+    "6 小时"
+  ],
+  "12 horas": [
+    "12 hours",
+    "12 小时"
+  ],
+  "3 días": [
+    "3 days",
+    "3 天"
+  ],
+  "{h} horas": [
+    "{h} hours",
+    "{h} 小时"
+  ],
+  "Autoarchivo: nunca": [
+    "Auto-archive: never",
+    "自动归档：从不"
+  ],
+  "Autoarchivo: {time}": [
+    "Auto-archive: {time}",
+    "自动归档：{time}"
+  ],
+  "Cambiar tiempo en Ajustes": [
+    "Change time in Settings",
+    "在设置中更改时间"
+  ],
+  "Cambiar tiempo": [
+    "Change time",
+    "更改时间"
+  ],
+  "Tras {time} sin actividad, las conversaciones se archivan y comprimen aquí.": [
+    "After {time} without activity, conversations are archived and compressed here.",
+    "对话在 {time} 无活动后会归档并压缩到这里。"
+  ],
+  "Y {n} más…": [
+    "And {n} more…",
+    "还有 {n} 个…"
+  ],
+  "Archivar por inactividad": [
+    "Archive after inactivity",
+    "无活动自动归档"
+  ],
+  "archivar autoarchivar inactividad horas tiempo automatico conversaciones comprimidas": [
+    "archive auto archive inactivity hours time automatic conversations compressed idle",
+    "归档 自动归档 无活动 小时 时间 自动 对话 压缩 闲置"
+  ],
+  "Las conversaciones de tus carpetas. Las ancladas se quedan.": [
+    "The conversations in your folders. Pinned ones stay.",
+    "你文件夹中的对话。已置顶的会保留。"
+  ],
+  "Archivar también los chats": [
+    "Archive chats too",
+    "也归档聊天"
+  ],
+  "Apagado, los chats sin carpeta solo los archivas tú.": [
+    "When off, only you archive chats without a folder.",
+    "关闭时，没有文件夹的聊天只由你手动归档。"
+  ],
+  "archivar autoarchivar chats sueltos sin carpeta manual automatico": [
+    "archive auto archive loose chats no folder manual automatic",
+    "归档 自动归档 聊天 无文件夹 手动 自动"
+  ],
+  "Tras {time} sin actividad, las conversaciones de tus carpetas se archivan aquí. Los chats sueltos, solo si tú los archivas.": [
+    "After {time} without activity, conversations in your folders are archived here. Loose chats, only if you archive them.",
+    "你文件夹中的对话在 {time} 无活动后会归档到这里。没有文件夹的聊天只由你手动归档。"
+  ],
+  "En ejecución": [
+    "Running",
+    "运行中"
+  ],
+  "Ver líneas anteriores": [
+    "Show earlier lines",
+    "查看更早的行"
+  ],
+  "No hay tareas": [
+    "No tasks",
+    "暂无任务"
+  ],
+  "Sin código de salida": [
+    "No exit code",
+    "无退出码"
+  ],
+  "Requieren atención · {}": [
+    "Needs attention · {}",
+    "需要处理 · {}"
+  ],
+  "Mostrar {} más": [
+    "Show {} more",
+    "再显示 {} 项"
+  ],
+  "Código {}": [
+    "Exit code {}",
+    "退出码 {}"
+  ],
+  "Aquí verás los comandos en curso y sus resultados.": [
+    "Running commands and their results will appear here.",
+    "正在运行的命令及其结果会显示在这里。"
+  ],
+  "Copiar salida": [
+    "Copy output",
+    "复制输出"
+  ],
+  "Del turno": [
+    "Current turn",
+    "当前轮次"
+  ],
+  "¿Volver a ejecutar este comando?": [
+    "Run this command again?",
+    "重新运行这条命令？"
+  ],
+  "Deteniendo…": [
+    "Stopping…",
+    "正在停止…"
+  ],
+  "Reintentada": [
+    "Retried",
+    "已重试"
+  ],
+  "Finalizadas": [
+    "Finished",
+    "已结束"
+  ],
+  "Limpiar búsqueda": [
+    "Clear search",
+    "清除搜索"
+  ],
+  "Buscar en la salida": [
+    "Search output",
+    "搜索输出"
+  ],
+  "Requieren atención": [
+    "Needs attention",
+    "需要处理"
+  ],
+  "compactando": [
+    "compacting",
+    "压缩中"
+  ],
+  "de {}": [
+    "of {}",
+    "/ {}"
+  ],
+  "Resumiendo mensajes anteriores para liberar espacio": [
+    "Summarizing older chat to free up space",
+    "正在总结较早对话以释放空间"
+  ],
+  "Auto al {pct} %": [
+    "Auto at {pct}%",
+    "{pct}% 自动压缩"
+  ],
+  "Auto desactivada": [
+    "Auto off",
+    "已关闭自动压缩"
+  ],
+  "Compactar": [
+    "Compact",
+    "压缩"
+  ],
+  "Mostrar detalle del contexto": [
+    "Show context details",
+    "展开上下文详情"
+  ],
+  "Plegar detalle del contexto": [
+    "Collapse context details",
+    "收起上下文详情"
+  ],
+  "Clic para activar la compactación automática": [
+    "Click to enable auto-compaction",
+    "点击启用自动压缩"
+  ],
+  "Clic para cambiar el umbral de compactación automática": [
+    "Click to change auto-compaction threshold",
+    "点击更改自动压缩阈值"
+  ],
+  "Clic para ver detalle": [
+    "Click for details",
+    "点击查看详情"
+  ],
+  "Clic para ver resumen": [
+    "Click to view summary",
+    "点击查看摘要"
+  ],
+  "Decisiones conservadas, {n} liberados": [
+    "Kept the decisions, freed {n}",
+    "已保留关键决策，释放 {n}"
+  ],
+  "Decisiones conservadas, {n} liberados.": [
+    "Kept the decisions, freed {n}.",
+    "已保留关键决策，释放 {n}。"
+  ],
+  "Instrucciones base e historial del hilo.": [
+    "Base instructions and thread history.",
+    "基础指令与对话历史。"
+  ],
+  "Ocupa el {pct} % de la ventana.": [
+    "Uses {pct}% of the context window.",
+    "占用上下文窗口的 {pct}%。"
+  ],
+  "Resumen activo de la conversación anterior.": [
+    "Active summary of earlier conversation.",
+    "早期对话的当前摘要。"
+  ],
+  "Resumen copiado": [
+    "Summary copied",
+    "已复制摘要"
+  ],
+  "{n} elementos en contexto.": [
+    "{n} items in context.",
+    "上下文中有 {n} 项。"
+  ],
+  "{n} mensajes en la ventana activa.": [
+    "{n} messages in the active window.",
+    "当前窗口中有 {n} 条消息。"
+  ],
+  "Puedes adjuntar hasta 4 publicaciones por mensaje.": [
+    "You can attach up to 4 posts per message.",
+    "每条消息最多可附加 4 条帖子。"
+  ],
+  "Abrir en X": [
+    "Open on X",
+    "在 X 中打开"
+  ],
+  "Abrir en Instagram": [
+    "Open on Instagram",
+    "在 Instagram 中打开"
+  ],
+  "Abrir en Facebook": [
+    "Open on Facebook",
+    "在 Facebook 中打开"
+  ],
+  "Cargando publicación…": [
+    "Loading post…",
+    "正在加载帖子…"
+  ],
+  "Quitar publicación": [
+    "Remove post",
+    "移除帖子"
+  ],
+  "En caché": [
+    "Cached",
+    "已缓存"
+  ],
+  "Respuesta": [
+    "Answer",
+    "回答"
+  ],
+  "Razonamiento": [
+    "Reasoning",
+    "推理"
+  ],
+  "En uso": [
+    "In use",
+    "已使用"
+  ],
+  "Herramientas propias": [
+    "Built-in tools",
+    "内置工具"
+  ],
+  "Los demás": [
+    "The rest",
+    "其余"
+  ],
+  "Resumen de lo anterior": [
+    "Summary of what came before",
+    "此前内容的摘要"
+  ],
+  "Otra herramienta espera sin cargar y no ocupa.": [
+    "One more tool waits unloaded and takes no space.",
+    "另有 1 个工具未加载，不占空间。"
+  ],
+  "Otras {n} herramientas esperan sin cargar y no ocupan.": [
+    "{n} more tools wait unloaded and take no space.",
+    "另有 {n} 个工具未加载，不占空间。"
+  ],
+  "Contando qué lo ocupa…": [
+    "Counting what fills it…",
+    "正在统计占用情况…"
+  ],
+  "El detalle llega con su próxima respuesta.": [
+    "The breakdown comes with its next reply.",
+    "明细将随下一次回复显示。"
+  ],
+  "{client} solo da el total.": [
+    "{client} only gives the total.",
+    "{client} 只提供总量。"
+  ],
+  "Hasta compactar": [
+    "Until compacting",
+    "距离压缩"
+  ],
+  "Compactando…": [
+    "Compacting…",
+    "正在压缩…"
+  ],
+  "Liberó {n}": [
+    "Freed {n}",
+    "释放了 {n}"
+  ],
+  "Compacta sola en {n}": [
+    "Compacts itself at {n}",
+    "达到 {n} 时自动压缩"
+  ],
+  "No compacta sola": [
+    "Doesn’t compact itself",
+    "不自动压缩"
+  ],
+  "Compactar el contexto": [
+    "Compact the context",
+    "压缩上下文"
+  ],
+  "Al {pct} %": [
+    "At {pct}%",
+    "达到 {pct}%"
+  ],
+  "{} de {} · compacta en {}": [
+    "{} of {} · compacts at {}",
+    "{} / {} · 达到 {} 时压缩"
+  ],
+  "Resume lo anterior al llegar a esa parte de la memoria del modelo.": [
+    "Summarizes earlier messages once that much of the model’s memory is used.",
+    "占用模型记忆达到该比例时，总结之前的内容。"
+  ],
+  "autocompactar compactación automática resumir tokens ventana memoria porcentaje límite": [
+    "autocompact automatic compaction summarize tokens window memory percentage limit",
+    "自动压缩 总结 令牌 窗口 记忆 百分比 上限"
+  ],
+  "Escribe el encargo después de /hilo.": [
+    "Write the task after /hilo.",
+    "请在 /hilo 后写下任务。"
+  ],
+  "Este hilo ya no está": [
+    "This thread is gone",
+    "该线程已不存在"
+  ],
+  "Te necesita": [
+    "Needs you",
+    "需要你处理"
+  ],
+  "Sin informe todavía": [
+    "No report yet",
+    "尚无报告"
+  ],
+  "Abrir el hilo": [
+    "Open the thread",
+    "打开线程"
+  ],
+  "Abrir hilo": [
+    "Open thread",
+    "打开线程"
+  ],
+  "Hilo de «{}»": [
+    "Thread of “{}”",
+    "“{}”的子线程"
+  ],
+  "Volver a la conversación": [
+    "Back to the conversation",
+    "返回对话"
+  ],
+  "Hilo aparte, con lo hablado aquí": [
+    "Separate thread that knows this chat",
+    "独立线程，了解此处对话"
+  ],
+  "Bruh se cerró a mitad de esta tarea.": [
+    "Bruh closed halfway through this task.",
+    "Bruh 在这项任务进行到一半时关闭了。"
+  ],
+  "Bruh se cerró y la tarea siguió desde aquí.": [
+    "Bruh closed and the task went on from here.",
+    "Bruh 曾关闭，任务从这里继续。"
+  ],
+  "Retomar": [
+    "Resume",
+    "继续"
+  ],
+  "Retomar al abrir": [
+    "Resume on launch",
+    "启动时继续任务"
+  ],
+  "Sigue solo las tareas que quedaron a medias.": [
+    "Picks up unfinished tasks on its own.",
+    "自动继续未完成的任务。"
+  ],
+  "reanudar continuar seguir tareas interrumpidas cierre fallo reinicio": [
+    "resume continue interrupted tasks crash restart quit",
+    "继续 恢复 中断 任务 崩溃 重启 退出"
+  ],
+  "Primero, un agente": [
+    "First, an agent",
+    "先创建一个智能体"
+  ],
+  "Hace el trabajo a la hora que elijas.": [
+    "It does the work at the time you choose.",
+    "它会在你选定的时间工作。"
+  ],
+  "Trabajando ahora…": [
+    "Working now…",
+    "正在工作…"
+  ],
+  "Próxima: hoy a las {time}": [
+    "Next: today at {time}",
+    "下次：今天 {time}"
+  ],
+  "Próxima: mañana a las {time}": [
+    "Next: tomorrow at {time}",
+    "下次：明天 {time}"
+  ],
+  "Próxima: {day} a las {time}": [
+    "Next: {day} at {time}",
+    "下次：{day} {time}"
+  ],
+  "La semana que viene": [
+    "The week ahead",
+    "下周安排"
+  ],
+  "Mira mi calendario de la semana que viene y dime lo importante de cada día.": [
+    "Look at my calendar for next week and tell me what matters each day.",
+    "查看我下周的日历，告诉我每天的重点。"
+  ],
+  "Mira por qué falló la comprobación y dime cómo se arregla.": [
+    "Find out why the check failed and tell me how to fix it.",
+    "查明检查失败的原因，并告诉我如何修复。"
+  ],
+  "Escribe a qué número te avisa, o elige «Solo en Bruh».": [
+    "Enter the number to alert, or choose “Only in Bruh”.",
+    "请输入接收通知的号码，或选择“仅在 Bruh 中”。"
+  ],
+  "A una hora": [
+    "At a set time",
+    "定时"
+  ],
+  "Cuando pasa algo en GitHub": [
+    "On a GitHub event",
+    "GitHub 有动态时"
+  ],
+  "Empieza cuando": [
+    "Starts when",
+    "触发条件"
+  ],
+  "Cuándo": [
+    "When",
+    "何时"
+  ],
+  "Quién lo hace": [
+    "Who does it",
+    "由谁执行"
+  ],
+  "Cómo te avisa": [
+    "How it tells you",
+    "如何通知你"
+  ],
+  "Preferencias": [
+    "Preferences",
+    "偏好设置"
+  ],
+  "Envía a {saved}. Como te escribes a ti mismo, Mensajes muestra cada aviso dos veces: enviado y recibido.": [
+    "Sends to {saved}. Since you’re texting yourself, Messages shows each alert twice: sent and received.",
+    "发送至 {saved}。由于是发给自己，“信息”会将每条通知显示两次：已发送和已接收。"
+  ],
+  "Fallos en GitHub": [
+    "GitHub failures",
+    "GitHub 失败项"
+  ],
+  "Tu número": [
+    "Your number",
+    "你的号码"
+  ],
+  "Ideas para empezar": [
+    "Ideas to get started",
+    "入门灵感"
+  ],
+  "Por ejemplo: busca las 5 noticias de IA más importantes": [
+    "For example: find the 5 most important AI stories",
+    "例如：查找 5 条最重要的 AI 新闻"
+  ],
+  "relevo cloudflare teléfono remoto wifi internet": [
+    "relay cloudflare phone remote wifi internet",
+    "中继 cloudflare 手机 远程 wifi 互联网"
+  ],
+  "Tipo de letra": [
+    "Font",
+    "字体"
+  ],
+  "La del código no cambia.": [
+    "Code keeps its own.",
+    "代码字体不变。"
+  ],
+  "Esquinas": [
+    "Corners",
+    "圆角"
+  ],
+  "Del sistema": [
+    "System",
+    "系统"
+  ],
+  "Redondeada": [
+    "Rounded",
+    "圆体"
+  ],
+  "Con serifa": [
+    "Serif",
+    "衬线"
+  ],
+  "Instaladas": [
+    "Installed",
+    "已安装"
+  ],
+  "Rectas": [
+    "Square",
+    "直角"
+  ],
+  "Discretas": [
+    "Subtle",
+    "轻微"
+  ],
+  "Normales": [
+    "Normal",
+    "标准"
+  ],
+  "Amplias": [
+    "Generous",
+    "宽大"
+  ],
+  "Muy redondas": [
+    "Very round",
+    "非常圆"
+  ],
+  "fuente tipografía font inter geist letra apariencia": [
+    "font typeface typography inter geist letter appearance",
+    "字体 排版 外观 inter geist"
+  ],
+  "bordes redondos radio radius cuadrado curvas apariencia": [
+    "rounded border radius square curves appearance",
+    "圆角 边框 半径 直角 外观"
+  ],
+  "Solo ver": [
+    "View only",
+    "仅查看"
+  ],
+  "Lee las conversaciones y sus cambios": [
+    "Reads conversations and changes",
+    "查看对话及其更改"
+  ],
+  "Escribir": [
+    "Write",
+    "可写入"
+  ],
+  "También escribe y para tareas": [
+    "Also writes and stops tasks",
+    "还可发送消息和停止任务"
+  ],
+  "También da permisos y cambia ajustes": [
+    "Also approves and changes settings",
+    "还可授予权限和更改设置"
+  ],
+  "No caduca": [
+    "Never expires",
+    "永不过期"
+  ],
+  "1 día": [
+    "1 day",
+    "1 天"
+  ],
+  "Caducado. Elige un plazo para renovarlo.": [
+    "Expired. Choose a period to renew it.",
+    "已过期。选择期限即可续期。"
+  ],
+  "{place} · Hasta el {date}, {time}": [
+    "{place} · Until {date}, {time}",
+    "{place} · 有效期至 {date} {time}"
+  ],
+  "Preparar las copias": [
+    "Prepare the copies",
+    "准备副本"
+  ],
+  "Tope de los subagentes": [
+    "Subagent limit",
+    "子智能体上限"
+  ],
+  "Varias cuentas": [
+    "Multiple accounts",
+    "多个账户"
+  ],
+  "cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt": [
+    "account work personal another second switch take turns quota claude chatgpt",
+    "账户 工作 个人 另一个 第二个 切换 轮流 额度 claude chatgpt"
+  ],
+  "gasto límite tokens cupo agentes presupuesto": [
+    "spending limit tokens quota agents budget",
+    "用量 上限 令牌 额度 智能体 预算"
+  ],
+  "worktree script instalar dependencias npm setup copia apartada": [
+    "worktree script install dependencies npm setup separate copy",
+    "worktree 脚本 安装 依赖 npm setup 独立副本"
+  ],
+  "Al añadirla se abre su inicio de sesión.": [
+    "Adding one opens its sign-in.",
+    "添加后会打开登录。"
+  ],
+  "Añadir…": [
+    "Add…",
+    "添加…"
+  ],
+  "La de siempre": [
+    "The usual one",
+    "默认账户"
+  ],
+  "Cada una con su sesión y su cupo. Tus reglas y skills son las mismas en todas.": [
+    "Each with its own session and quota. Your rules and skills are shared by all.",
+    "每个账户有各自的会话和配额，规则和技能共用。"
+  ],
+  "Quitar…": [
+    "Remove…",
+    "移除…"
+  ],
+  "Si una se queda sin cupo, sigue la otra con lo que faltaba.": [
+    "If one runs out of quota, the other carries on with what was left.",
+    "一个账户额度用完时，由另一个继续完成。"
+  ],
+  "Trabajo": [
+    "Work",
+    "工作"
+  ],
+  "Turnarse": [
+    "Take turns",
+    "轮流使用"
+  ],
+  "200 mil tokens": [
+    "200K tokens",
+    "20 万令牌"
+  ],
+  "500 mil tokens": [
+    "500K tokens",
+    "50 万令牌"
+  ],
+  "1 millón de tokens": [
+    "1M tokens",
+    "100 万令牌"
+  ],
+  "3 millones de tokens": [
+    "3M tokens",
+    "300 万令牌"
+  ],
+  "Lo que gastan entre todos en una tarea. Al llegar, se detienen.": [
+    "What they can spend together on a task. At the cap, they stop.",
+    "它们在一项任务中的总用量。达到上限即停止。"
+  ],
+  "Sin tope": [
+    "No limit",
+    "无上限"
+  ],
+  "Cambiar…": [
+    "Change…",
+    "更改…"
+  ],
+  "Un comando que instala lo que falta, como npm ci. También sirve .bruh/preparar.sh en el proyecto.": [
+    "A command that installs what is missing, such as npm ci. A .bruh/preparar.sh file in the project also works.",
+    "用于安装缺失内容的命令，例如 npm ci。也可在项目中放置 .bruh/preparar.sh。"
+  ],
+  "Ya no es basura": [
+    "No longer junk",
+    "不再是垃圾信息"
+  ],
+  "{n} ya no son basura": [
+    "{n} no longer junk",
+    "{n} 项不再是垃圾信息"
+  ],
+  "Limpiar": [
+    "Clean up",
+    "清理"
+  ],
+  "Limpiar en su app": [
+    "Clean up in its app",
+    "在原应用中清理"
+  ],
+  "No es basura": [
+    "Not junk",
+    "不是垃圾信息"
+  ],
+  "Limpiar · {n}": [
+    "Clean up · {n}",
+    "清理 · {n}"
+  ],
+  "Código temporal": [
+    "Temporary code",
+    "临时验证码"
+  ],
+  "Limpiar bandeja": [
+    "Clean up inbox",
+    "清理收件箱"
+  ],
+  "¿Limpiar 1 elemento?": [
+    "Clean up 1 item?",
+    "清理 1 项？"
+  ],
+  "¿Limpiar {n} elementos?": [
+    "Clean up {n} items?",
+    "清理 {n} 项？"
+  ],
+  "1 no se pudo limpiar": [
+    "1 couldn't be cleaned",
+    "有 1 项未能清理"
+  ],
+  "{n} no se pudieron limpiar": [
+    "{n} couldn't be cleaned",
+    "有 {n} 项未能清理"
+  ],
+  "{n} sin limpiar": [
+    "{n} not cleaned",
+    "有 {n} 项未清理"
+  ],
+  "Actúa directo en tus apps reales. Nada se toca hasta confirmar.": [
+    "Acts directly in your real apps. Nothing changes until you confirm.",
+    "直接在原应用中执行。确认前不会改动任何内容。"
+  ],
+  "Solo se ocultan en Bruh. En sus apps no cambia nada.": [
+    "Hidden in Bruh only. Nothing changes in their apps.",
+    "仅在 Bruh 中隐藏。原应用中不会有任何更改。"
+  ],
+  "Correo:": [
+    "Mail:",
+    "邮件："
+  ],
+  "Papelera": [
+    "Trash",
+    "回收站"
+  ],
+  "Nada elegido": [
+    "Nothing selected",
+    "未选择任何项"
+  ],
+  "Otro importante no se toca.": [
+    "1 other important item won't be touched.",
+    "另外 1 项重要内容不会被改动。"
+  ],
+  "Otros {n} importantes no se tocan.": [
+    "{n} other important items won't be touched.",
+    "另外 {n} 项重要内容不会被改动。"
+  ],
+  "Continuar": [
+    "Continue",
+    "继续"
+  ],
+  "Vincular WhatsApp": [
+    "Link WhatsApp",
+    "关联 WhatsApp"
+  ],
+  "Lo que se elimina en WhatsApp no se recupera.": [
+    "Deleted WhatsApp chats can't be recovered.",
+    "在 WhatsApp 中删除的聊天无法恢复。"
+  ],
+  "Silenciar también a los remitentes de basura en Bruh": [
+    "Also mute junk senders in Bruh",
+    "同时在 Bruh 中静音垃圾信息发件人"
+  ],
+  "Limpiar en apps": [
+    "Clean up in apps",
+    "在应用中清理"
+  ],
+  "Ocultar en Bruh": [
+    "Hide in Bruh",
+    "在 Bruh 中隐藏"
+  ],
+  "{done} de {total} · {step}": [
+    "{done} of {total} · {step}",
+    "{done} / {total} · {step}"
+  ],
+  "Termina lo que está en curso y se detiene.": [
+    "Finishes the current step and stops.",
+    "完成当前步骤后停止。"
+  ],
+  "Detenido. No se limpió nada.": [
+    "Stopped. Nothing was cleaned.",
+    "已停止。未清理任何内容。"
+  ],
+  "Detenido. {done}": [
+    "Stopped. {done}",
+    "已停止。{done}"
+  ],
+  "Reintentar fallidos": [
+    "Retry failed",
+    "重试失败项"
+  ],
+  "Gmail no confirmó que lo hiciera.": [
+    "Gmail didn't confirm the action.",
+    "Gmail 未确认操作已完成。"
+  ],
+  "Llegó algo nuevo y no se tocó.": [
+    "Something new arrived, so it was skipped.",
+    "有新消息到达，已跳过未改动。"
+  ],
+  "Introducción de inicio": [
+    "Start splash",
+    "启动画面"
+  ],
+  "splash inicio presentacion seda animacion intro": [
+    "splash intro start silk animation opening",
+    "启动 画面 丝绸 动画 开场 介绍"
+  ],
+  "Splash y bienvenida": [
+    "Splash & onboarding",
+    "启动画面与引导"
+  ],
+  "Las dos seguidas, como el primer día.": [
+    "Both in a row, like the first day.",
+    "像第一天那样连续播放两者。"
+  ],
+  "Ver de nuevo": [
+    "Watch again",
+    "再次观看"
+  ],
+  "splash again ver de nuevo inicio onboarding bienvenida apariencia intro seda": [
+    "splash again replay watch onboarding welcome appearance intro silk",
+    "再次 观看 启动 画面 引导 欢迎 外观 丝绸"
+  ],
+  "Dividir hacia abajo": [
+    "Split down",
+    "向下拆分"
+  ],
+  "Dividir a la derecha": [
+    "Split right",
+    "向右拆分"
+  ],
+  "Dividir hacia arriba": [
+    "Split up",
+    "向上拆分"
+  ],
+  "Dividir a la izquierda": [
+    "Split left",
+    "向左拆分"
+  ],
+  "Elige otro hilo": [
+    "Choose another thread",
+    "选择另一个对话"
+  ],
+  "Cerrar división": [
+    "Close split",
+    "关闭分屏"
+  ],
+  "Novedades": [
+    "What’s new",
+    "更新内容"
+  ],
+  "Cerrar este lado": [
+    "Close this side",
+    "关闭这一侧"
+  ],
+  "Resumen en vivo": [
+    "Live summary",
+    "实时摘要"
+  ],
+  "Respondiendo…": [
+    "Replying…",
+    "正在回复…"
+  ],
+  "Anotando…": [
+    "Noting…",
+    "正在记录…"
+  ],
+  "Pasar a la tarea": [
+    "Send to task",
+    "转交给当前任务"
+  ],
+  "Preguntar sin interrumpir": [
+    "Ask without interrupting",
+    "提问而不打断任务"
+  ],
+  "1 consulta rápida durante el turno": [
+    "1 quick check during this turn",
+    "本轮中的 1 次快速询问"
+  ],
+  "{} consultas rápidas durante el turno": [
+    "{} quick checks during this turn",
+    "本轮中的 {} 次快速询问"
+  ],
+  "Por fecha": [
+    "By date",
+    "按日期"
+  ],
+  "Por estado": [
+    "By status",
+    "按状态"
+  ],
+  "Esperan tu respuesta": [
+    "Waiting for you",
+    "等待你的回复"
+  ],
+  "Sin leer": [
+    "Unread",
+    "未读"
+  ],
+  "Con error": [
+    "Failed",
+    "出错"
+  ],
+  "Terminadas": [
+    "Done",
+    "已完成"
+  ],
+  "Volver a las automatizaciones": [
+    "Back to automations",
+    "返回自动化"
+  ],
+  "Conversaciones que abrieron": [
+    "Chats they opened",
+    "它们开启的对话"
+  ],
+  "Ver el chat del agente": [
+    "View the agent's chat",
+    "查看智能体的聊天"
+  ],
+  "Lo que nunca debe hacer (anti-jobs)": [
+    "What it must never do (anti-jobs)",
+    "它绝不能做的事（禁做清单）"
+  ],
+  "Límites (no hacer)": [
+    "Limits (don't do)",
+    "限制（不要做）"
+  ],
+  "Límites": [
+    "Limits",
+    "限制"
+  ],
+  "Qué NO debe hacer. Por ejemplo: no envíes correos, no toques producción, no borres archivos.": [
+    "What it must NOT do. For example: don't send emails, don't touch production, don't delete files.",
+    "它不能做什么。例如：不要发送邮件，不要改动生产环境，不要删除文件。"
+  ],
+  "Escribe una hora válida, de 0:00 a 23:59.": [
+    "Enter a valid time, from 0:00 to 23:59.",
+    "请输入有效时间，0:00 到 23:59。"
+  ],
+  "Chat nuevo, sin carpeta": [
+    "New chat, no folder",
+    "新聊天（无文件夹）"
+  ],
+  "Aún no hay proyectos": [
+    "No projects yet",
+    "还没有项目"
+  ],
+  "Usar como proyecto": [
+    "Use as project",
+    "用作项目"
+  ],
+  "Organizar": [
+    "Organize",
+    "整理"
+  ],
+  "Ordenar": [
+    "Sort",
+    "排序"
+  ],
+  "En secciones": [
+    "In sections",
+    "分区显示"
+  ],
+  "Todo en una lista": [
+    "Everything in one list",
+    "全部放在一个列表"
+  ],
+  "Añadir proyecto": [
+    "Add project",
+    "添加项目"
+  ],
+  "Quitar de la barra": [
+    "Remove from sidebar",
+    "从边栏移除"
+  ],
+  "Crear uno con sus archivos": [
+    "Create one with its files",
+    "用它的文件新建一个"
+  ],
+  "Convertir en proyecto": [
+    "Turn into project",
+    "转为项目"
+  ],
+  "Ver sus archivos": [
+    "Show its files",
+    "显示其文件"
+  ],
+  "¿Usar «{name}» como proyecto?": [
+    "Use “{name}” as a project?",
+    "将“{name}”用作项目？"
+  ],
+  "Proyecto nuevo: «{name}»": [
+    "New project: “{name}”",
+    "新项目：“{name}”"
+  ],
+  "Ahora trabajo en «{name}»": [
+    "Now working in “{name}”",
+    "现在在“{name}”中工作"
+  ],
+  "Encontré ahí lo que buscabas.": [
+    "I found what you were looking for there.",
+    "你要找的内容在那里。"
+  ],
+  "Lo encontré ahí, rama {branch}": [
+    "Found it there, branch {branch}",
+    "在那里找到了，分支 {branch}"
+  ],
+  "En un worktree nuevo, rama {branch}": [
+    "In a new worktree, branch {branch}",
+    "在新的 worktree 中，分支 {branch}"
+  ],
+  "Lo que haga se guarda en esa carpeta.": [
+    "What I make is saved in that folder.",
+    "我生成的内容会保存在该文件夹中。"
+  ],
+  "En tu carpeta, rama {branch}": [
+    "In your folder, branch {branch}",
+    "在你的文件夹中，分支 {branch}"
+  ],
+  "En un worktree": [
+    "In a worktree",
+    "在 worktree 中"
+  ],
+  "Esa carpeta ya no se ofrece.": [
+    "That folder is no longer offered.",
+    "该文件夹已不再提供。"
+  ],
+  "Proyecto nuevo": [
+    "New project",
+    "新项目"
+  ],
+  "Entendido": [
+    "Got it",
+    "知道了"
+  ],
+  "Avisos, tapa y nube": [
+    "Alerts, lid and cloud",
+    "通知、合盖与云端"
+  ],
+  "Cuando no estás": [
+    "When you’re away",
+    "当你不在时"
+  ],
+  "Todavía no hay ninguna": [
+    "None yet",
+    "还没有"
+  ],
+  "1 activa": [
+    "1 on",
+    "1 个已启用"
+  ],
+  "{n} activas": [
+    "{n} on",
+    "{n} 个已启用"
+  ],
+  "Volver a ver": [
+    "See again",
+    "重新观看"
+  ],
+  "Comparar en grande": [
+    "Compare full size",
+    "放大比较"
+  ],
+  "Experimental": [
+    "Experimental",
+    "实验性"
+  ],
+  "Imágenes y vídeos con tu cuenta de Google. Google no ofrece una vía oficial, así que puede dejar de funcionar.": [
+    "Images and videos with your Google account. Google offers no official way, so it may stop working.",
+    "使用你的 Google 账号生成图片和视频。Google 没有提供官方途径，因此可能会失效。"
+  ],
+  "Cómo revisa": [
+    "How it checks",
+    "检查方式"
+  ],
+  "Bruh y teclado": [
+    "Bruh and keyboard",
+    "Bruh 与键盘"
+  ],
+  "Habla al momento. Necesita una clave.": [
+    "Speaks right away. Needs a key.",
+    "即时说话。需要密钥。"
+  ],
+  "El que ya usas al escribir. No necesita clave.": [
+    "The one you already use when you type. No key needed.",
+    "你打字时已在使用的模型。无需密钥。"
+  ],
+  "fondo chat escenas animadas aurora dunas": [
+    "background chat scenes animated aurora dunes",
+    "背景 聊天 场景 动画 极光 沙丘"
+  ],
+  "fondo colores paletas tema editor": [
+    "background colors palettes theme editor",
+    "背景 颜色 调色板 主题 编辑器"
+  ],
+  "Últimas 3 horas": [
+    "Last 3 hours",
+    "最近 3 小时"
+  ],
+  "Último día": [
+    "Last day",
+    "最近一天"
+  ],
+  "Última semana": [
+    "Last week",
+    "最近一周"
+  ],
+  "Todo el tiempo": [
+    "All time",
+    "全部时间"
+  ],
+  "Desde": [
+    "Since",
+    "时间范围"
+  ],
+  "Nada en este tiempo": [
+    "Nothing in this time",
+    "此时间段内没有内容"
+  ],
+  "Telón de luz": [
+    "Light curtain",
+    "光幕"
+  ],
+  "Iridiscencia": [
+    "Iridescence",
+    "虹彩"
+  ],
+  "Vidrio soplado": [
+    "Blown glass",
+    "吹制玻璃"
+  ],
+  "Cardenillo": [
+    "Verdigris",
+    "铜绿"
+  ],
+  "Abanico": [
+    "Fan",
+    "折扇"
+  ],
+  "Mercurio": [
+    "Mercury",
+    "水银"
+  ],
+  "No se pudo preparar el fondo.": [
+    "Couldn’t prepare the wallpaper.",
+    "无法准备墙纸。"
+  ],
+  "No se detectó ninguna pantalla.": [
+    "No displays detected.",
+    "未检测到显示器。"
+  ],
+  "Cambió la resolución de una pantalla. Vuelve a aplicar el fondo.": [
+    "A display resolution changed. Apply the wallpaper again.",
+    "显示器分辨率已更改。请重新应用墙纸。"
+  ],
+  "No se pudo aplicar el fondo a todas las pantallas.": [
+    "Couldn’t set the wallpaper on all displays.",
+    "无法在所有显示器上设置墙纸。"
+  ],
+  "¿Usar «{name}» como fondo del Mac?": [
+    "Use “{name}” as your Mac wallpaper?",
+    "将“{name}”设为 Mac 墙纸？"
+  ],
+  "Se pondrá en todas las pantallas y cambiará entre claro y oscuro con Bruh mientras esté abierto. Visita cada escritorio para aplicarlo allí. Puedes detenerlo aquí; los fondos ya puestos se conservan.": [
+    "It will be set on all displays and switch between light and dark with Bruh while it is open. Visit each desktop to apply it there. You can stop here; wallpapers already set stay in place.",
+    "将应用到所有显示器，并在 Bruh 开启时随其切换浅色与深色。切换到每个桌面即可在那里应用。你可以在这里停止，已设置的墙纸将保留。"
+  ],
+  "Aplicar fondo": [
+    "Set Wallpaper",
+    "设置墙纸"
+  ],
+  "Detener en el Mac": [
+    "Stop on Mac",
+    "在 Mac 上停止"
+  ],
+  "Usar en el Mac": [
+    "Use on Mac",
+    "在 Mac 上使用"
+  ],
+  "Miró {n} imágenes": [
+    "Looked at {n} images",
+    "查看了 {n} 张图片"
+  ],
+  "Ampliar la imagen": [
+    "Enlarge the image",
+    "放大图片"
+  ],
+  "Capturas": [
+    "Captures",
+    "截图"
+  ],
+  "Ver {n} imágenes más": [
+    "See {n} more images",
+    "再看 {n} 张图片"
+  ],
+  "pasó una prueba": [
+    "passed a test",
+    "通过了 1 项测试"
+  ],
+  "pasó {n} pruebas": [
+    "passed {n} tests",
+    "通过了 {n} 项测试"
+  ],
+  "miró {n} imágenes": [
+    "looked at {n} images",
+    "查看了 {n} 张图片"
+  ],
+  "{what} y un paso más": [
+    "{what} and one more step",
+    "{what}，还有 1 个步骤"
+  ],
+  "{what} y {n} pasos más": [
+    "{what} and {n} more steps",
+    "{what}，还有 {n} 个步骤"
+  ],
+  "Traer conversaciones": [
+    "Bring in conversations",
+    "导入对话"
+  ],
+  "importar historial sesiones terminal claude code codex": [
+    "import history sessions terminal claude code codex",
+    "导入 历史 会话 终端 claude code codex"
+  ],
+  "No se pudo traer": [
+    "Couldn’t bring it in",
+    "无法导入"
+  ],
+  "No hay ninguna por traer": [
+    "None to bring in",
+    "没有可导入的对话"
+  ],
+  "Trayendo…": [
+    "Bringing in…",
+    "正在导入…"
+  ],
+  "Traer «{title}»": [
+    "Bring in “{title}”",
+    "导入“{title}”"
+  ],
+  "Las que tuviste con Claude Code o Codex en la terminal. Aquí sigues con una copia; la original no cambia.": [
+    "The ones you had with Claude Code or Codex in the terminal. You go on here with a copy; the original doesn’t change.",
+    "你在终端中与 Claude Code 或 Codex 的对话。你将在此处用副本继续，原对话不变。"
+  ],
+  "Buscar conversaciones": [
+    "Find conversations",
+    "查找对话"
+  ],
+  "Adjuntar la ventana activa": [
+    "Attach the active window",
+    "附加当前窗口"
+  ],
+  "Control del equipo": [
+    "Computer control",
+    "电脑控制"
+  ],
+  "Acceso remoto": [
+    "Remote access",
+    "远程访问"
+  ],
+  "coautor commits prefijo ramas worktrees pull requests corrección automática enlace hilo": [
+    "co-author commits branch prefix worktrees pull requests auto-fix thread link",
+    "共同作者 提交 分支前缀 工作树 拉取请求 自动修复 对话链接"
+  ],
+  "captura pantalla atajo grabación accesibilidad permisos": [
+    "screen capture shortcut recording accessibility permissions",
+    "屏幕截图 快捷键 录制 辅助功能 权限"
+  ],
+  "sitios web bloqueados dominios pestañas": [
+    "blocked websites domains tabs",
+    "已屏蔽网站 域名 标签页"
+  ],
+  "apps bloqueadas aplicaciones mac ordenador pc": [
+    "blocked apps applications mac computer pc",
+    "已屏蔽应用 Mac 电脑 PC"
+  ],
+  "teléfono móvil emparejar iphone android dispositivos revocar": [
+    "phone mobile pair iphone android devices revoke",
+    "手机 配对 iPhone 安卓 设备 撤销"
+  ],
+  "Atajo": [
+    "Shortcut",
+    "快捷键"
+  ],
+  "Añade una captura al borrador del chat. Tú decides cuándo enviarla.": [
+    "Adds a screenshot to the chat draft. You decide when to send it.",
+    "将截图添加到聊天草稿，由你决定何时发送。"
+  ],
+  "Esta aplicación está bloqueada.": [
+    "This app is blocked.",
+    "此应用已被屏蔽。"
+  ],
+  "Revisa los permisos de la aplicación y del navegador en Ajustes.": [
+    "Check app and browser permissions in Settings.",
+    "请在设置中检查应用和浏览器权限。"
+  ],
+  "iPhone y Android": [
+    "iPhone and Android",
+    "iPhone 和安卓"
+  ],
+  "Revocar": [
+    "Revoke",
+    "撤销"
+  ],
+  "No hay dispositivos vinculados": [
+    "No paired devices",
+    "暂无已配对设备"
+  ],
+  "Dispositivos vinculados": [
+    "Paired devices",
+    "已配对设备"
+  ],
+  "Última conexión {}": [
+    "Last seen {}",
+    "上次连接于 {}"
+  ],
+  "Vinculado el {}": [
+    "Paired on {}",
+    "配对于 {}"
+  ],
+  "enlace hilo pull requests": [
+    "thread link pull requests",
+    "对话链接 拉取请求"
+  ],
+  "pestañas": [
+    "tabs",
+    "标签页"
+  ],
+  "Acceso a Llaveros": [
+    "Keychain Access",
+    "钥匙串访问"
+  ],
+  "Administrador de credenciales": [
+    "Credential Manager",
+    "凭据管理器"
+  ],
+  "Aplicaciones bloqueadas": [
+    "Blocked apps",
+    "已屏蔽应用"
+  ],
+  "Avisos activados": [
+    "Notifications on",
+    "已开启通知"
+  ],
+  "Avisos desactivados": [
+    "Notifications off",
+    "已关闭通知"
+  ],
+  "Añade un enlace a las nuevas pull requests. Solo se abre en el Mac que tiene la conversación.": [
+    "Add a link to new pull requests. It only opens on the Mac where the conversation is stored.",
+    "在新拉取请求中添加链接。仅可在保存对话的 Mac 上打开。"
+  ],
+  "Añadir a Bruh como coautor": [
+    "Add Bruh as co-author",
+    "将 Bruh 添加为共同作者"
+  ],
+  "Contraseñas": [
+    "Passwords",
+    "密码"
+  ],
+  "Corregir automáticamente": [
+    "Fix automatically",
+    "自动修复"
+  ],
+  "Credenciales de Windows": [
+    "Windows Credentials",
+    "Windows 凭据"
+  ],
+  "El acceso a esta aplicación está bloqueado en Ajustes.": [
+    "Access to this app is blocked in Settings.",
+    "设置已阻止访问此应用。"
+  ],
+  "El acceso a este sitio está bloqueado en Ajustes.": [
+    "Access to this site is blocked in Settings.",
+    "设置已阻止访问此网站。"
+  ],
+  "El bloqueo incluye todos los subdominios. Solo se aplica a los agentes.": [
+    "Blocking includes all subdomains and only applies to agents.",
+    "屏蔽范围包含所有子域名，仅对智能体生效。"
+  ],
+  "El control del ordenador está desactivado en Ajustes.": [
+    "Computer control is off in Settings.",
+    "设置中已关闭电脑控制。"
+  ],
+  "El uso del navegador está desactivado en Ajustes.": [
+    "Browser use is off in Settings.",
+    "设置中已关闭浏览器使用权限。"
+  ],
+  "Enlazar la conversación": [
+    "Link to the conversation",
+    "添加对话链接"
+  ],
+  "Escribe un dominio o una dirección web válida.": [
+    "Enter a valid domain or web address.",
+    "请输入有效的域名或网址。"
+  ],
+  "Esta aplicación no tiene identificador.": [
+    "This app has no identifier.",
+    "此应用没有标识符。"
+  ],
+  "Incluye Co-authored-by en los commits de Bruh.": [
+    "Include Co-authored-by in Bruh’s commits.",
+    "在 Bruh 的提交中加入 Co-authored-by。"
+  ],
+  "Las ramas nuevas se llaman prefijo/nombre.": [
+    "New branches use prefix/name.",
+    "新分支采用前缀/名称格式。"
+  ],
+  "Los agentes no pueden ver ni controlar estas aplicaciones. Los gestores de contraseñas siempre están protegidos.": [
+    "Agents cannot view or control these apps. Password managers are always protected.",
+    "智能体无法查看或控制这些应用。密码管理器始终受到保护。"
+  ],
+  "Los agentes pueden leer páginas y controlar pestañas.": [
+    "Agents can read pages and control tabs.",
+    "智能体可读取页面并控制标签页。"
+  ],
+  "Los agentes pueden leer ventanas, hacer clic y escribir en tus aplicaciones.": [
+    "Agents can read windows, click and type in your apps.",
+    "智能体可在应用中读取窗口、点击和输入。"
+  ],
+  "Los agentes solo pueden usar páginas de este equipo.": [
+    "Agents can only use pages on this computer.",
+    "智能体只能使用本机页面。"
+  ],
+  "Navegador de Bruh": [
+    "Bruh browser",
+    "Bruh 浏览器"
+  ],
+  "Navegadores disponibles": [
+    "Available browsers",
+    "可用浏览器"
+  ],
+  "No hay más aplicaciones disponibles.": [
+    "No more apps available.",
+    "没有其他可用应用。"
+  ],
+  "No hay sitios bloqueados": [
+    "No blocked sites",
+    "暂无已屏蔽网站"
+  ],
+  "No pude guardar el cambio.": [
+    "Couldn’t save the change.",
+    "无法保存更改。"
+  ],
+  "No pude guardar los permisos de las aplicaciones.": [
+    "Couldn’t save app permissions.",
+    "无法保存应用权限。"
+  ],
+  "Permitir el control del ordenador": [
+    "Allow computer control",
+    "允许控制电脑"
+  ],
+  "Permitir el uso del navegador": [
+    "Allow browser use",
+    "允许使用浏览器"
+  ],
+  "Prefijo de las ramas": [
+    "Branch prefix",
+    "分支前缀"
+  ],
+  "Requiere permiso para controlar el ordenador.": [
+    "Requires permission to control the computer.",
+    "需要控制电脑的权限。"
+  ],
+  "Sitios bloqueados": [
+    "Blocked sites",
+    "已屏蔽网站"
+  ],
+  "Usa letras, números, guiones o barras entre palabras.": [
+    "Use letters, numbers, hyphens or slashes between words.",
+    "请使用字母、数字、连字符或斜杠分隔单词。"
+  ],
+  "Worktrees": [
+    "Worktrees",
+    "工作树"
+  ],
+  "Revisa los cambios antes de subirlos.": [
+    "Review the changes before pushing.",
+    "推送前请检查更改。"
+  ],
+  "Sin mensajes todavía": [
+    "No messages yet",
+    "暂无消息"
+  ]
+}

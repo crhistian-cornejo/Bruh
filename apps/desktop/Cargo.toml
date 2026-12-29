@@ -1,0 +1,82 @@
+[package]
+name = "bruh-native"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Bruh in pure Rust, with one interface for Mac and Windows."
+
+[[bin]]
+name = "bruh-native"
+path = "src/main.rs"
+
+[features]
+# To look at the window while it is made: it follows a script and saves what it draws.
+puppet = ["gpui/test-support", "gpui_platform/test-support", "image/png"]
+
+[dependencies]
+bruh_diagram = { path = "../../crates/diagram" }
+bruh_lang = { path = "../../crates/lang" }
+bruh_code = { path = "../../crates/code" }
+bruh_core = { path = "../../crates/core" }
+bruh_figure = { path = "../../crates/figure" }
+bruh_link = { path = "../../crates/link" }
+bruh_hands = { path = "../../crates/hands" }
+bruh_computer = { path = "../../crates/computer" }
+bruh_papers = { path = "../../crates/papers" }
+bruh_voice = { path = "../../crates/voice" }
+bruh_ui = { path = "../../crates/ui" }
+bruh_system = { path = "../../crates/system", features = ["figure"] }
+cpal = "0.18"
+raw-window-handle = "0.6"
+serde.workspace = true
+serde_json.workspace = true
+gpui = "=0.3.0"
+# With "runtime_shaders" the Mac compiles them when it opens, so building does not need the Metal Toolchain of Xcode.
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
+gpui-component = "1.1.0"
+gpui-kit-assets = "1.1.0"
+phosphor-svgs = "0.6.0-pre.3"
+wry = "0.58"
+futures = "0.3"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# The line of a song on his chest is typeset to a picture of ink (the same resvg that gpui uses).
+resvg = "0.49"
+# Formulas: RaTeX (MIT), KaTeX's layout in Rust, drawn as SVG outlines with KaTeX's fonts inside. No network.
+ratex-parser = "0.1.16"
+ratex-layout = "0.1.16"
+ratex-types = "0.1.16"
+ratex-svg = { version = "0.1.16", features = ["embed-fonts"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+regex = "1"
+# The addresses the user writes in the browser.
+url = "2"
+# The picture that goes with a question to a model.
+base64 = "0.22"
+# The landscapes are printed out of sight, like the figure.
+pollster = "1"
+# The backend of each system comes with the figure.
+wgpu = { version = "31", default-features = false, features = ["std", "wgsl"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# The pointer Bruh draws is given to the window by name (`dress`, one of the changes in `vendor/`).
+gpui_platform_macos = { version = "=0.3.0", default-features = false }
+objc2 = "0.6"
+# The notch: the camera housing, the pointer over other apps and App Nap.
+objc2-app-kit = "0.3"
+objc2-foundation = "0.3"
+# The answer of the microphone comes in a block.
+block2 = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_System_SystemInformation", "Win32_System_Threading", "Win32_Graphics_Dwm", "Win32_UI_Accessibility", "Win32_System_Registry"] }
+gpui_platform_windows = { version = "=0.3.0", default-features = false }
+# The picture of a page of the canvas: the ones wry already brings.
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] }
+
+[build-dependencies]
+embed-resource = "3"
+
+[dev-dependencies]
+naga = { version = "31", features = ["wgsl-in", "msl-out", "hlsl-out"] }

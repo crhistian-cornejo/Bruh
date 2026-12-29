@@ -1,0 +1,202 @@
+{
+ "status": "ok",
+ "message": {
+  "items": [
+   {
+    "DOI": "10.1016/s0140-6736(97)11096-0",
+    "title": [
+     "RETRACTED: Ileal-lymphoid-nodular hyperplasia, non-specific colitis, and pervasive developmental disorder in children"
+    ],
+    "subtitle": [],
+    "author": [
+     {
+      "given": "AJ",
+      "family": "Wakefield"
+     },
+     {
+      "given": "SH",
+      "family": "Murch"
+     },
+     {
+      "given": "A",
+      "family": "Anthony"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       1998,
+       2
+      ]
+     ]
+    },
+    "container-title": [
+     "The Lancet"
+    ],
+    "volume": "351",
+    "issue": "9103",
+    "page": "637-641",
+    "publisher": "Elsevier BV",
+    "type": "journal-article",
+    "URL": "https://doi.org/10.1016/s0140-6736(97)11096-0",
+    "is-referenced-by-count": 2061,
+    "link": [
+     {
+      "URL": "https://api.elsevier.com/content/article/PII:S0140673697110960?httpAccept=text/xml",
+      "content-type": "text/xml",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://api.elsevier.com/content/article/PII:S0140673697110960?httpAccept=text/plain",
+      "content-type": "text/plain",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     }
+    ],
+    "license": [
+     {
+      "start": {
+       "date-parts": [
+        [
+         1998,
+         2,
+         1
+        ]
+       ],
+       "date-time": "1998-02-01T00:00:00Z",
+       "timestamp": 886291200000
+      },
+      "content-version": "tdm",
+      "delay-in-days": 0,
+      "URL": "https://www.elsevier.com/tdm/userlicense/1.0/"
+     }
+    ],
+    "updated-by": [
+     {
+      "DOI": "10.1016/s0140-6736(04)15715-2",
+      "type": "correction",
+      "label": "Correction"
+     },
+     {
+      "DOI": "10.1016/s0140-6736(10)60175-4",
+      "type": "retraction",
+      "label": "Retraction"
+     }
+    ]
+   },
+   {
+    "DOI": "10.1007/s10792-026-03966-3",
+    "title": [
+     "GDPooled transformer: glaucoma detection using pooled attention based transformer with attention mechanism"
+    ],
+    "author": [
+     {
+      "given": "V. C.",
+      "family": "Bharathi"
+     },
+     {
+      "given": "Sharmila",
+      "family": "Shaik"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2026,
+       1,
+       31
+      ]
+     ]
+    },
+    "container-title": [
+     "International Ophthalmology"
+    ],
+    "volume": "46",
+    "issue": "1",
+    "publisher": "Springer Science and Business Media LLC",
+    "type": "journal-article",
+    "URL": "https://doi.org/10.1007/s10792-026-03966-3",
+    "is-referenced-by-count": 1,
+    "link": [
+     {
+      "URL": "https://link.springer.com/content/pdf/10.1007/s10792-026-03966-3.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://link.springer.com/article/10.1007/s10792-026-03966-3",
+      "content-type": "text/html",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://link.springer.com/content/pdf/10.1007/s10792-026-03966-3.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "similarity-checking"
+     }
+    ],
+    "license": [
+     {
+      "start": {
+       "date-parts": [
+        [
+         2026,
+         1,
+         31
+        ]
+       ],
+       "date-time": "2026-01-31T00:00:00Z",
+       "timestamp": 1769817600000
+      },
+      "content-version": "tdm",
+      "delay-in-days": 0,
+      "URL": "https://www.springernature.com/gp/researchers/text-and-data-mining"
+     },
+     {
+      "start": {
+       "date-parts": [
+        [
+         2026,
+         1,
+         31
+        ]
+       ],
+       "date-time": "2026-01-31T00:00:00Z",
+       "timestamp": 1769817600000
+      },
+      "content-version": "vor",
+      "delay-in-days": 0,
+      "URL": "https://www.springernature.com/gp/researchers/text-and-data-mining"
+     }
+    ]
+   },
+   {
+    "DOI": "10.4324/9780203934333-10",
+    "title": [
+     "Principles of formative assessment and formative feedback"
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2007,
+       10,
+       10
+      ]
+     ]
+    },
+    "container-title": [
+     "Enhancing Learning through Formative Assessment and Feedback"
+    ],
+    "page": "20-44",
+    "publisher": "Routledge",
+    "type": "book-chapter",
+    "URL": "https://doi.org/10.4324/9780203934333-10",
+    "is-referenced-by-count": 0,
+    "author": []
+   }
+  ]
+ }
+}

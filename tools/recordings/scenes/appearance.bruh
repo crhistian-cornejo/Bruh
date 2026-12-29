@@ -1,0 +1,14 @@
+agents demo
+agents hilo
+wait 0.8
+graba 700
+letter serif
+graba 1100
+icons duotone
+graba 1000
+corners 0
+graba 1000
+letter 
+corners 100
+icons regular
+graba 700

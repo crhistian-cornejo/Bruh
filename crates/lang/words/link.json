@@ -1,0 +1,210 @@
+{
+  "El enlace falló.": [
+    "The link failed.",
+    "连接出错。"
+  ],
+  "Falta «{key}» en la petición.": [
+    "“{key}” is missing from the request.",
+    "请求中缺少“{key}”。"
+  ],
+  "La petición no es JSON.": [
+    "The request isn’t JSON.",
+    "请求不是 JSON。"
+  ],
+  "No se pudo abrir el enlace.": [
+    "Couldn’t open the link.",
+    "无法建立连接。"
+  ],
+  "No conozco esa operación.": [
+    "I don’t know that operation.",
+    "未知的操作。"
+  ],
+  "Este ordenador no está en ninguna red.": [
+    "This computer isn’t on any network.",
+    "此电脑未连接任何网络。"
+  ],
+  "El mensaje no llegó entero.": [
+    "The message didn’t arrive complete.",
+    "消息未完整送达。"
+  ],
+  "Este teléfono ya está emparejado.": [
+    "This phone is already paired.",
+    "此手机已配对。"
+  ],
+  "Este código solo sirve para emparejar.": [
+    "This code is only for pairing.",
+    "此代码仅用于配对。"
+  ],
+  "El código ya no sirve. Pide otro en el ordenador.": [
+    "The code no longer works. Get a new one on the computer.",
+    "代码已失效。请在电脑上获取新的代码。"
+  ],
+  "Teléfono": [
+    "Phone",
+    "手机"
+  ],
+  "No se entiende la petición.": [
+    "The request can’t be understood.",
+    "无法识别该请求。"
+  ],
+  "Escribe algo primero.": [
+    "Write something first.",
+    "请先输入内容。"
+  ],
+  "El mensaje es demasiado largo.": [
+    "The message is too long.",
+    "消息过长。"
+  ],
+  "Ese proyecto ya no está en el ordenador.": [
+    "That project is no longer on the computer.",
+    "电脑上已没有该项目。"
+  ],
+  "Eso no es una reacción.": [
+    "That isn’t a reaction.",
+    "这不是可用的回应表情。"
+  ],
+  "Ese modelo no está en el ordenador.": [
+    "That model isn’t on the computer.",
+    "电脑上没有该模型。"
+  ],
+  "La búsqueda es demasiado larga.": [
+    "The search is too long.",
+    "搜索内容过长。"
+  ],
+  "Ponle un nombre.": [
+    "Give it a name.",
+    "请为它命名。"
+  ],
+  "El agente tiene demasiado texto.": [
+    "The agent has too much text.",
+    "智能体的文字内容过多。"
+  ],
+  "Eso ya no espera respuesta.": [
+    "That is no longer waiting for an answer.",
+    "这项请求已无需回复。"
+  ],
+  "Falta responder alguna pregunta.": [
+    "Some questions haven’t been answered.",
+    "还有问题尚未回答。"
+  ],
+  "Esa conversación ya no está.": [
+    "That conversation is gone.",
+    "该对话已不存在。"
+  ],
+  "Ese archivo no está entre los cambios.": [
+    "That file isn’t among the changes.",
+    "该文件不在更改列表中。"
+  ],
+  "Bruh no pudo responder.": [
+    "Bruh couldn’t respond.",
+    "Bruh 未能响应。"
+  ],
+  "No se pudo crear la identidad.": [
+    "Couldn’t create the identity.",
+    "无法创建身份。"
+  ],
+  "El código no es válido.": [
+    "The code isn’t valid.",
+    "代码无效。"
+  ],
+  "La identidad no es válida.": [
+    "The identity isn’t valid.",
+    "身份无效。"
+  ],
+  "La clave del teléfono no es válida.": [
+    "The phone’s key isn’t valid.",
+    "手机密钥无效。"
+  ],
+  "La prueba del teléfono no es válida.": [
+    "The phone’s proof isn’t valid.",
+    "手机的验证凭据无效。"
+  ],
+  "El teléfono no pudo demostrar quién es.": [
+    "The phone couldn’t prove who it is.",
+    "手机无法证明其身份。"
+  ],
+  "La identidad es demasiado grande.": [
+    "The identity is too large.",
+    "身份数据过大。"
+  ],
+  "La identidad no se entiende.": [
+    "The identity can’t be read.",
+    "无法识别身份数据。"
+  ],
+  "El certificado no es válido.": [
+    "The certificate isn’t valid.",
+    "证书无效。"
+  ],
+  "Escribe un nombre o una IP, con el puerto si hace falta.": [
+    "Enter a name or an IP, with the port if needed.",
+    "请输入名称或 IP 地址，如有需要请附端口号。"
+  ],
+  "Ese código no es de Bruh, o está incompleto.": [
+    "That code isn’t from Bruh, or it’s incomplete.",
+    "该代码不是 Bruh 的代码，或不完整。"
+  ],
+  "El código es de otra versión de Bruh. Actualiza la app.": [
+    "The code is from another version of Bruh. Update the app.",
+    "该代码来自其他版本的 Bruh。请更新应用。"
+  ],
+  "El código no cabe en un QR.": [
+    "The code doesn’t fit in a QR code.",
+    "代码过长，无法生成二维码。"
+  ],
+  "No encuentro el ordenador. Comprueba que está despierto y que los dos tienen conexión.": [
+    "I can’t find the computer. Check that it’s awake and that both have a connection.",
+    "找不到电脑。请确认它处于唤醒状态，且两端都已联网。"
+  ],
+  "El ordenador ya no reconoce este teléfono. Empareja otra vez.": [
+    "The computer no longer recognizes this phone. Pair again.",
+    "电脑已无法识别此手机。请重新配对。"
+  ],
+  "La huella del ordenador no es válida.": [
+    "The computer’s fingerprint isn’t valid.",
+    "电脑指纹无效。"
+  ],
+  "Se cortó la conexión.": [
+    "The connection was lost.",
+    "连接已中断。"
+  ],
+  "El mensaje es demasiado grande.": [
+    "The message is too large.",
+    "消息过大。"
+  ],
+  "El mensaje no se entiende.": [
+    "The message can’t be understood.",
+    "无法识别该消息。"
+  ],
+  "El mensaje no se puede enviar.": [
+    "The message can’t be sent.",
+    "无法发送该消息。"
+  ],
+  "El puerto {} está ocupado.": [
+    "Port {} is in use.",
+    "端口 {} 已被占用。"
+  ],
+  "No se pudo escuchar en la red.": [
+    "Couldn’t listen on the network.",
+    "无法在网络上监听。"
+  ],
+  "Escribe el nombre del servidor, como relevo.ejemplo.workers.dev.": [
+    "Enter the server’s name, like relay.example.workers.dev.",
+    "请输入服务器名称，例如 relay.example.workers.dev。"
+  ],
+  "El acceso de este teléfono caducó. Renuévalo en los ajustes del ordenador.": [
+    "This phone’s access has expired. Renew it in the computer’s settings.",
+    "此手机的访问权限已过期。请在电脑的设置中续期。"
+  ],
+  "Este teléfono solo puede ver. Se cambia en los ajustes del ordenador.": [
+    "This phone can only view. You can change that in the computer’s settings.",
+    "此手机只能查看。可在电脑的设置中更改。"
+  ],
+  "Este teléfono no puede aprobar ni cambiar ajustes. Se cambia en los ajustes del ordenador.": [
+    "This phone can’t approve or change settings. You can change that in the computer’s settings.",
+    "此手机不能批准请求或更改设置。可在电脑的设置中更改。"
+  ],
+  "Este teléfono no puede pedir eso.": [
+    "This phone can’t ask for that.",
+    "此手机不能请求该操作。"
+  ]
+}

@@ -1,0 +1,17 @@
+# antes: project.sh
+size 1240x740
+project $CASA/tienda
+wait 0.5
+review project
+wait 1.6
+graba 1200
+review pick 0 3 6
+graba 900
+review write note
+graba 500
+review type Redondea solo al final
+graba 1300
+review note
+graba 1500
+review columns two
+graba 1700

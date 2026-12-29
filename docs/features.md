@@ -1,0 +1,225 @@
+# Features
+
+What Bruh does, area by area. See [architecture.md](architecture.md) for how it is built and [windows.md](windows.md) for what differs on Windows. The pictures show the app in Spanish; it also speaks English and Chinese.
+
+Bruh is at version 0.0.1. It is early, it is not signed by Apple or Microsoft, and it does not update itself. Shortcuts below are the Mac ones; on Windows, read Ctrl for ⌘ unless the [table](#shortcuts) says otherwise.
+
+## Chat
+
+![Bruh takes a request, shows its steps and replies when the tests pass](images/features/chat.webp)
+
+- Steps appear as the model works: what it thinks, reads, edits and runs. Each one opens. **Settings → General → Show the process** controls how much you see.
+- What you type while a model is working reaches it without stopping the task.
+- **Side question** (`/side`) asks something without stopping the task or adding to it.
+- On a reply you can **Go back here** or **Fork from here**. Split the window to follow two conversations.
+- A model can suggest a child thread for work outside your request. It starts only if you open it, and comes back with a report.
+- **Plan first** makes the model ask what only you can decide, then waits for you to apply the plan.
+- Type `@` and pick **Goal** to say what must be true. You can add a command that has to pass.
+- Replies can draw [maps, charts, cards, timelines, diagrams and questions](generated-ui.md).
+- Conversations started in Claude Code or Codex can be copied in with **Settings → Projects → Bring in conversations**.
+- **⌘ K** searches conversations, files and actions.
+
+## Models
+
+![The model picker](images/features/models.webp)
+
+Bruh runs the command-line clients you have installed and signed in to. It needs at least one.
+
+| In the picker | Program | In a project |
+| --- | --- | --- |
+| Claude | `claude` | Edits and runs commands in its folder |
+| ChatGPT | `codex` | Edits and runs commands in its folder |
+| Gemini | `agy` (Antigravity) | Edits and runs commands in its folder |
+| Grok | `grok` | Edits files, does not run commands |
+| Devin | `devin` | Edits files |
+| OpenCode | `opencode` | Edits files; meant for query commands only (see [SECURITY.md](../SECURITY.md)) |
+
+Cursor is recognised only in read-only mode and is not in the model picker.
+
+- Change model and effort without losing the conversation.
+- **Compare models**: type `@` in a new chat to send one question to up to four at once.
+- Long conversations are summarised. **Settings → General → Compact the context** changes when.
+
+## Agents
+
+![Picking agents with @](images/features/agents.webp)
+
+- An agent has a name, a face, a role, a model, a folder, a personality and permissions. Create one by hand or from a template.
+- Call it with `@name` inside a sentence. It reads what was said, answers there and can keep working in its own chat.
+- Each agent can have its own skills, apps and daily token limit.
+- An agent can ask another for help. The helper has no more permissions than the one asking.
+- A model can split big work among subagents that run in parallel. **Settings → General → Subagent limit** caps them.
+
+## Permissions
+
+![The permissions menu of an agent](images/features/permissions.webp)
+
+| Mode | What it does |
+| --- | --- |
+| **Read only** | Reads and answers, changes nothing |
+| **Ask** | Asks before each change and command |
+| **Automatic** (default) | Asks before deleting, sending, paying, pushing code or leaving the safe zone |
+| **Full access** | Asks only before paying. No safe zone |
+
+- Change the mode next to the **+** in the chat. An agent can also follow **As in the chat**.
+- To use the mouse and keyboard, Bruh asks once per app in each task.
+- Automatic relies on a list of dangerous actions, and a list can miss a case. [SECURITY.md](../SECURITY.md) says what is and is not protected.
+
+## Running tasks
+
+![Tasks grouped by what they need](images/features/running.webp)
+
+- **Running** shows who needs you, who is working, what is waiting and what finished. Answer, stop or hand a task to someone else from there.
+- With **Settings → General → Resume on launch**, a task cut off by closing Bruh is taken up again.
+- On a Mac, the notch area also shows work in progress and pending permissions.
+
+## Review and Git worktrees
+
+![Changes in one column and in two](images/features/changes.webp)
+
+- After a reply that edits files, you see what changed. Read it in one column or two, select lines, comment or ask about them.
+- **Undo** reverts one reply without touching the rest. Undo copies live outside your project's Git. Files over 24 MB are not kept, so they cannot be undone.
+- A task can work in its own **worktree**, on its own branch. **Merge into project** brings the work back and removes the copy.
+- On a Mac a new worktree starts as a clone of the project's files, so it takes little space until things change.
+
+## Pull requests
+
+- The **Pull requests** page gathers those of all your projects, grouped by what they wait for. It works with your GitHub session.
+- **Review with an agent** and **Fix with an agent** hand the work to your agents. The review agent can comment, merge, request changes or close on GitHub, so read its permissions first.
+- Your own approve, comment, merge and close buttons ask before acting.
+- **Fix automatically** handles failing checks, review requests and conflicts. It stops after three tries and never merges by itself.
+
+## Terminal
+
+![The terminal beside the chat](images/features/terminal.webp)
+
+- **⌘ J** opens a terminal with your own shell, with tabs, in the same window.
+- Command blocks in a reply can be run there with a button.
+
+## Browser and design mode
+
+![Design mode marks a button and opens its properties](images/features/browser.webp)
+
+- The built-in browser opens your local pages (such as `localhost:3000`) and, if you type them, any https page.
+- **Design** mode lets you point at an element, comment it, or try changes to text, colour, size and spacing. Nothing changes in your files until you send the notes to the chat.
+- Models can read the page and your comments. **Settings → Browser** turns browser use off or blocks sites.
+- A model can also turn on an Android emulator, or an iPhone simulator on a Mac with Xcode, and tap through your app.
+- On a Mac with Apple's [`container`](https://github.com/apple/container), agents can use an isolated Linux computer. It asks before it looks like they will buy, publish, send or delete. That check can be fooled by an innocently named button.
+
+## Canvas
+
+![A canvas with a page design](images/features/canvas.webp)
+
+- **⌘ L** opens the canvas, with a **Design** workshop and a **Media** workshop.
+- Ask for pages, mobile screens or components. Pick one element and say what changes. Link screens to try a prototype.
+- Export as HTML, TypeScript or Swift. Checking that the Swift compiles needs Xcode.
+- Images and videos are made through your connected services (such as ChatGPT, Gemini, Grok or Google Flow) and may cost credits. A simple video editor joins clips and exports them; on Windows it has no fades.
+- **Google Flow** is experimental. Google offers no official way to use it from another app, so it may stop working.
+
+## Files and citations
+
+![A citation opens the document at the right place](images/features/documents.webp)
+
+- Attach up to 10 files to a message. Models get the text of Word, Excel, PowerPoint and PDF files.
+- Images, audio, PDF, spreadsheets and code open inside the chat.
+- Document citations open the file at the right page or cell, with the text highlighted.
+- **Bruh Science** looks for related research papers and writes references in styles such as APA, Chicago, Vancouver or BibTeX. Check them before you use them.
+
+## Automations
+
+![Creating an automation](images/features/automations.webp)
+
+- Run an agent at a set time, every so often, or when a check fails, a pull request arrives or an issue arrives on GitHub.
+- It reports **Only in Bruh**, or through Messages on a Mac. It can stay quiet when there is nothing new.
+- **Automations run with full access: they do not stop to ask.** Write them with that in mind.
+- Local ones need the computer awake and Bruh open. Timed Claude agents can run in your Claude account instead, so they work with the computer off. Those cannot report through Messages.
+
+## Voice
+
+![A live call with Bruh](images/features/voice.webp)
+
+- Dictate, say "Hey Bro", or press **⌥ Space** to talk live.
+- Live calls need your own Phonic or Gemini key and send your voice to that service. Phonic stores conversations. On Gemini's free tier, Google may use and review them.
+- Replies can be read aloud (**Settings → Voice & Sounds**).
+
+## Music and the notch
+
+![Music, work in progress and a permission in the notch](images/features/notch.webp)
+
+- On a Mac, what you ask to hear plays inside Bruh with its own YouTube Music page. It also controls Spotify and Apple Music.
+- Lyrics, cover colours, listening history, and Bruh dancing to the beat. Lyrics from lrclib.net are fetched only if you turn that on.
+- On a Mac, the notch holds the song, running agents, permissions and files you drag to it. It only remembers where the files are.
+
+## Inbox
+
+![The inbox with a drafted reply](images/features/inbox.webp)
+
+- **⌘ I** gathers what your agents need, plus mail and Slack (through your connectors, using your plan), WhatsApp, and Messages on a Mac.
+- Bruh can draft a reply. You send it.
+- Linking WhatsApp inside Bruh uses an unofficial program. WhatsApp's terms do not allow it and your number could be blocked.
+
+## Connectors and skills
+
+- Use the Gmail, Drive, Calendar, Notion and other connectors or MCP servers you already set up in Claude or ChatGPT. Choose which each agent may use.
+- Type `/` to use an installed skill.
+- **Memory** keeps what you tell it about yourself. Read or delete it in **Settings → Memory**.
+
+## Passwords
+
+- **Settings → Passwords** imports a CSV from Apple Passwords, 1Password, NordPass, Chrome or Bitwarden into the system keychain. The CSV is not encrypted, so delete it afterwards.
+- You decide for each site whether an agent may sign in: **Never**, **Ask** or **Always**. **Always** also applies to automations. The agent never sees the password.
+
+## Limits
+
+![The limits panel](images/features/limits.webp)
+
+- For Claude, ChatGPT and Gemini, Bruh shows how much of each plan is used and when it renews, as their own programs report it.
+- For other clients it counts only what you do in Bruh.
+- It warns you before you run out. When a client has no quota, you can hand the task to another model or agent.
+
+## Phone apps
+
+- Pair an [iPhone](../apps/ios/README.md) or [Android](../apps/android/README.md) app with a one-time code. You build these apps yourself.
+- Follow agents, answer permissions, review changes, send tasks and dictate.
+- The line is encrypted, with no account or server. It works on the same network, with Tailscale, or through [your own relay](../services/relay/README.md). The computer must be awake.
+- Phone notices can arrive late or not at all.
+
+## Appearance
+
+<img src="images/bruh.gif" width="160" alt="Bruh moving">
+
+![Backgrounds](images/features/backgrounds.webp)
+
+- **Settings → Background**: scenes, gradients, colour themes or your own picture, with blur and grain.
+- **Settings → Avatar**: Bruh's shape, palette, texture, size and position.
+- **Settings → General**: light or dark, language, font, icons, corners and zoom (75 to 150%).
+- Animation respects the system's reduce motion setting.
+
+## Shortcuts
+
+Change them in **Settings → Shortcuts**.
+
+| Action | Mac | Windows |
+| --- | --- | --- |
+| Open or close the chat (from any app) | ⌥⌘B, or ⌃⌥B if taken | Ctrl+Alt+B |
+| Open or close Music (from any app) | ⇧⌥⌘B | Ctrl+Shift+Alt+B |
+| Talk (from any app) | ⌥ Space | Alt+Space |
+| Show or hide Bruh (from any app) | ⇧⌥ Space | Shift+Alt+Space |
+| Attach the active window (from any app) | ⌃⌥⌘V | Ctrl+Shift+Alt+V |
+| New chat | ⌘N | Ctrl+N |
+| Search everything | ⌘K | Ctrl+K |
+| Previous conversation | ⌃Tab | Ctrl+Tab |
+| Stop the response | ⌘Esc | Ctrl+. |
+| Archive conversation | ⌘D | Ctrl+D |
+| Sidebar / right panel | ⌘B / ⇧⌘B | Ctrl+B / Ctrl+Shift+B |
+| Canvas / inbox | ⌘L / ⌘I | Ctrl+L / Ctrl+I |
+| Changes / terminal | ⇧⌘D / ⌘J | Ctrl+Shift+D / Ctrl+J |
+| Settings | ⌘, | Ctrl+, |
+
+## Data and privacy
+
+- Conversations, agents and settings are kept on your computer, **unencrypted**: `~/Library/Application Support/Bruh Native` on a Mac, `%APPDATA%\Bruh Native` on Windows.
+- Bruh has no server of its own, no analytics and no crash reports.
+- What you type goes to the client you choose, under its own data policy. When Bruh looks at your screen, the picture and text go to that model.
+- Some features call other services: image search (Openverse, Wikimedia Commons), music covers and recommendations (iTunes, Spotify, YouTube), and model prices and scores (artificialanalysis.ai).
+- **Companion**, which warns about errors on screen, is off by default. With Claude Haiku it sends Claude a picture of the window.

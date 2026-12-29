@@ -1,0 +1,10 @@
+agents demo
+agents hilo
+wait 0.8
+graba 900
+language en
+graba 1500
+language zh
+graba 1500
+language es
+graba 700

@@ -1,0 +1,12 @@
+# tema: oscuro
+agents demo
+agents board muchos
+agents hilo
+wait 0.6
+graba 400
+palette
+graba 900
+palette ter
+graba 1100
+palette pago
+graba 1500

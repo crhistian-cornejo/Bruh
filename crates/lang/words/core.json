@@ -1,0 +1,2922 @@
+{
+  "Diseño": [
+    "Design",
+    "设计"
+  ],
+  "Imagen": [
+    "Image",
+    "图像"
+  ],
+  "Vídeo": [
+    "Video",
+    "视频"
+  ],
+  "Personaje": [
+    "Character",
+    "角色"
+  ],
+  "Nota": [
+    "Note",
+    "备注"
+  ],
+  "Montaje": [
+    "Edit",
+    "剪辑"
+  ],
+  "Al pulsar": [
+    "On click",
+    "点按时"
+  ],
+  "Al pasar el puntero": [
+    "On hover",
+    "指针悬停时"
+  ],
+  "Después de un momento": [
+    "After a moment",
+    "片刻之后"
+  ],
+  "Deslizar": [
+    "Slide",
+    "滑动"
+  ],
+  "Fundido": [
+    "Fade",
+    "淡入淡出"
+  ],
+  "Subir": [
+    "Move up",
+    "上移"
+  ],
+  "Al instante": [
+    "Instant",
+    "立即"
+  ],
+  "Original": [
+    "Original",
+    "原版"
+  ],
+  "Lienzo": [
+    "Canvas",
+    "画布"
+  ],
+  "Página": [
+    "Page",
+    "网页"
+  ],
+  "Móvil": [
+    "Mobile",
+    "手机"
+  ],
+  "Componente": [
+    "Component",
+    "组件"
+  ],
+  "Cuadrado": [
+    "Square",
+    "方形"
+  ],
+  "Retrato": [
+    "Portrait",
+    "肖像"
+  ],
+  "Vertical": [
+    "Vertical",
+    "竖向"
+  ],
+  "Historia": [
+    "Story",
+    "快拍"
+  ],
+  "Clásico": [
+    "Classic",
+    "经典"
+  ],
+  "Panorámico": [
+    "Widescreen",
+    "宽屏"
+  ],
+  "No se pudo copiar el archivo: {e}": [
+    "Couldn’t copy the file: {e}",
+    "无法拷贝文件：{e}"
+  ],
+  "Automático": [
+    "Automatic",
+    "自动"
+  ],
+  "{} · Automático": [
+    "{} · Automatic",
+    "{} · 自动"
+  ],
+  "Bajo": [
+    "Low",
+    "低"
+  ],
+  "Medio": [
+    "Medium",
+    "中"
+  ],
+  "Alto": [
+    "High",
+    "高"
+  ],
+  "Muy alto": [
+    "Very high",
+    "很高"
+  ],
+  "Máximo": [
+    "Max",
+    "最高"
+  ],
+  "Ultra": [
+    "Ultra",
+    "超高"
+  ],
+  "Persistente": [
+    "Persistent",
+    "持续"
+  ],
+  "El más capaz": [
+    "The most capable",
+    "能力最强"
+  ],
+  "Rápido, para código": [
+    "Fast, for code",
+    "快速，适合写代码"
+  ],
+  "La anterior": [
+    "The previous one",
+    "上一代"
+  ],
+  "Lo más difícil": [
+    "The hardest problems",
+    "最棘手的难题"
+  ],
+  "Trabajo complejo": [
+    "Complex work",
+    "复杂工作"
+  ],
+  "Día a día": [
+    "Everyday work",
+    "日常使用"
+  ],
+  "El más rápido": [
+    "The fastest",
+    "速度最快"
+  ],
+  "{tool} de {app}": [
+    "{tool} from {app}",
+    "{app} 的 {tool}"
+  ],
+  "¿Uso {tool} de {app}?": [
+    "Use {tool} from {app}?",
+    "要使用 {app} 的 {tool} 吗？"
+  ],
+  "Tengo una pregunta": [
+    "I have a question",
+    "我有一个问题"
+  ],
+  "¿Ejecuto este comando delicado?": [
+    "Run this sensitive command?",
+    "要运行这条敏感命令吗？"
+  ],
+  "¿Ejecuto este comando?": [
+    "Run this command?",
+    "要运行这条命令吗？"
+  ],
+  "¿Dejo que el comando se conecte a internet?": [
+    "Let the command connect to the internet?",
+    "要允许该命令连接互联网吗？"
+  ],
+  "¿Edito este archivo?": [
+    "Edit this file?",
+    "要编辑此文件吗？"
+  ],
+  "¿Leo este archivo?": [
+    "Read this file?",
+    "要读取此文件吗？"
+  ],
+  "¿Abro esta página?": [
+    "Open this page?",
+    "要打开此网页吗？"
+  ],
+  "En esta conversación leí archivos o correos tuyos. Comprueba que la dirección te suena.": [
+    "I read your files or emails in this conversation. Check that you recognize the address.",
+    "我在此对话中读过你的文件或邮件。请确认你认得这个网址。"
+  ],
+  "¿Abro este enlace en tu navegador?": [
+    "Open this link in your browser?",
+    "要在浏览器中打开此链接吗？"
+  ],
+  "¿Uso {}?": [
+    "Use {}?",
+    "要使用 {} 吗？"
+  ],
+  "¿Ejecuto este comando fuera de la zona segura?": [
+    "Run this command outside the sandbox?",
+    "要在安全沙盒外运行这条命令吗？"
+  ],
+  "¿Aplico estos cambios de archivos?": [
+    "Apply these file changes?",
+    "要应用这些文件更改吗？"
+  ],
+  "¿Amplío los permisos de esta tarea?": [
+    "Expand the permissions of this task?",
+    "要扩大此任务的权限吗？"
+  ],
+  "un conector": [
+    "a connector",
+    "某个连接器"
+  ],
+  "¿Dejo que {app} siga?": [
+    "Let {app} continue?",
+    "要允许 {app} 继续吗？"
+  ],
+  "Falta instalar el cliente de {}.": [
+    "The {} client isn’t installed.",
+    "尚未安装 {} 客户端。"
+  ],
+  "La carpeta de esta conversación ya no está donde estaba: {}. Elige otra y vuelve a pedirlo.": [
+    "This conversation’s folder is no longer where it was: {}. Choose another one and ask again.",
+    "此对话的文件夹已不在原处：{}。请另选一个并重新提出要求。"
+  ],
+  "No pude abrir {}: {e}": [
+    "I couldn’t open {}: {e}",
+    "无法打开 {}：{e}"
+  ],
+  "{}{} dejó de responder y detuve la tarea. Puedes volver a intentarlo.": [
+    "{}{} stopped responding and I stopped the task. You can try again.",
+    "{}{} 停止了响应，任务已停止。你可以重试。"
+  ],
+  "{name} agotó su cuota. Se renueva el {}.": [
+    "{name} is out of quota. It renews on {}.",
+    "{name} 的额度已用完，将于 {} 重置。"
+  ],
+  "{name} agotó su cuota.": [
+    "{name} is out of quota.",
+    "{name} 的额度已用完。"
+  ],
+  "{name} no tiene una sesión iniciada. Revísala en Ajustes → Cuentas.": [
+    "{name} isn’t signed in. Check it in Settings → Accounts.",
+    "{name} 尚未登录。请在“设置 → 账户”中检查。"
+  ],
+  "No se completó la respuesta de {name}. Revisa la sesión, la red y la cuota.": [
+    "{name}’s answer wasn’t completed. Check the sign-in, the network, and the quota.",
+    "{name} 的回复未完成。请检查登录状态、网络和额度。"
+  ],
+  "{name} devolvió un error: {}": [
+    "{name} returned an error: {}",
+    "{name} 返回了错误：{}"
+  ],
+  "{date}, {time}": [
+    "{date}, {time}",
+    "{date} {time}"
+  ],
+  "Ejecutó un comando": [
+    "Ran a command",
+    "运行了命令"
+  ],
+  "Miró una carpeta": [
+    "Looked in a folder",
+    "查看了文件夹"
+  ],
+  "Buscó en el proyecto": [
+    "Searched the project",
+    "搜索了项目"
+  ],
+  "Buscó en internet": [
+    "Searched the web",
+    "搜索了网页"
+  ],
+  "Leyó una página": [
+    "Read a page",
+    "阅读了网页"
+  ],
+  "Creó una imagen": [
+    "Created an image",
+    "创建了图片"
+  ],
+  "Ordenó sus tareas": [
+    "Organized its tasks",
+    "整理了任务"
+  ],
+  "Pensó": [
+    "Thought",
+    "已思考"
+  ],
+  "Herramienta": [
+    "Tool",
+    "工具"
+  ],
+  "Abrió un teléfono en Bruh": [
+    "Opened a phone in Bruh",
+    "在 Bruh 中打开了手机"
+  ],
+  "Abrió la web local": [
+    "Opened the local site",
+    "打开了本地网页"
+  ],
+  "Miró la web local": [
+    "Looked at the local site",
+    "查看了本地网页"
+  ],
+  "Pulsó en la web local": [
+    "Clicked on the local site",
+    "点按了本地网页"
+  ],
+  "Escribió en la web local": [
+    "Typed on the local site",
+    "在本地网页中输入"
+  ],
+  "Leyó la consola": [
+    "Read the console",
+    "读取了控制台"
+  ],
+  "Miró la pantalla": [
+    "Looked at the screen",
+    "查看了屏幕"
+  ],
+  "Miró la ventana": [
+    "Looked at the window",
+    "查看了窗口"
+  ],
+  "Leyó la ventana": [
+    "Read the window",
+    "读取了窗口"
+  ],
+  "Dio varios pasos": [
+    "Took several steps",
+    "执行了多个步骤"
+  ],
+  "Señaló en la pantalla": [
+    "Pointed at the screen",
+    "在屏幕上指示"
+  ],
+  "Pulsó en una app": [
+    "Clicked in an app",
+    "在应用中点按"
+  ],
+  "Escribió en una app": [
+    "Typed in an app",
+    "在应用中输入"
+  ],
+  "Pulsó teclas": [
+    "Pressed keys",
+    "按下了按键"
+  ],
+  "Desplazó la ventana": [
+    "Scrolled the window",
+    "滚动了窗口"
+  ],
+  "Movió una ventana": [
+    "Moved a window",
+    "移动了窗口"
+  ],
+  "Usó el portapapeles": [
+    "Used the clipboard",
+    "使用了剪贴板"
+  ],
+  "Cerró una app": [
+    "Quit an app",
+    "退出了应用"
+  ],
+  "Miró qué hay delante": [
+    "Checked what’s in front",
+    "查看了前台内容"
+  ],
+  "Leyó la página": [
+    "Read the page",
+    "阅读了页面"
+  ],
+  "Buscó en una web": [
+    "Searched a site",
+    "搜索了网站"
+  ],
+  "Escribió sobre la pantalla": [
+    "Wrote on the screen",
+    "在屏幕上书写"
+  ],
+  "Buscó archivos": [
+    "Searched files",
+    "搜索了文件"
+  ],
+  "Mostró archivos": [
+    "Showed files",
+    "显示了文件"
+  ],
+  "Buscó sitios": [
+    "Searched places",
+    "搜索了地点"
+  ],
+  "Cambió un ajuste": [
+    "Changed a setting",
+    "更改了设置"
+  ],
+  "Abrió algo": [
+    "Opened something",
+    "打开了内容"
+  ],
+  "Mostró un archivo": [
+    "Showed a file",
+    "显示了文件"
+  ],
+  "Leyó un archivo": [
+    "Read a file",
+    "读取了文件"
+  ],
+  "Usó una skill": [
+    "Used a skill",
+    "使用了技能"
+  ],
+  "Buscó imágenes": [
+    "Searched images",
+    "搜索了图片"
+  ],
+  "Puso un diseño en el lienzo": [
+    "Added a design to the canvas",
+    "在画布上添加了设计"
+  ],
+  "Miró el lienzo": [
+    "Looked at the canvas",
+    "查看了画布"
+  ],
+  "Usó un conector": [
+    "Used a connector",
+    "使用了连接器"
+  ],
+  "Abrió los ajustes": [
+    "Opened Settings",
+    "打开了设置"
+  ],
+  "Buscó en un documento": [
+    "Searched a document",
+    "搜索了文稿"
+  ],
+  "Leyó un documento": [
+    "Read a document",
+    "阅读了文稿"
+  ],
+  "Miró una página": [
+    "Looked at a page",
+    "查看了页面"
+  ],
+  "Midió el disco": [
+    "Measured the disk",
+    "测量了磁盘"
+  ],
+  "Miró el estado del equipo": [
+    "Checked the computer’s status",
+    "查看了电脑状态"
+  ],
+  "Usó el ordenador": [
+    "Used the computer",
+    "使用了电脑"
+  ],
+  "Encargó «{}»": [
+    "Delegated “{}”",
+    "委派了“{}”"
+  ],
+  "Editó {} archivos": [
+    "Edited {} files",
+    "编辑了 {} 个文件"
+  ],
+  "Editó {}": [
+    "Edited {}",
+    "编辑了 {}"
+  ],
+  "Leyó {}": [
+    "Read {}",
+    "读取了 {}"
+  ],
+  "Usó {}": [
+    "Used {}",
+    "使用了 {}"
+  ],
+  "{} horas": [
+    "{} hours",
+    "{} 小时"
+  ],
+  "{} días": [
+    "{} days",
+    "{} 天"
+  ],
+  "Semana": [
+    "Week",
+    "每周"
+  ],
+  "Plan": [
+    "Plan",
+    "套餐"
+  ],
+  "Lee, busca y redacta correos": [
+    "Reads, searches, and drafts email",
+    "阅读、搜索和撰写邮件"
+  ],
+  "Busca y lee tus archivos": [
+    "Searches and reads your files",
+    "搜索并读取你的文件"
+  ],
+  "Consulta y crea eventos": [
+    "Checks and creates events",
+    "查看和创建日程"
+  ],
+  "Encuentra a tus contactos": [
+    "Finds your contacts",
+    "查找你的联系人"
+  ],
+  "Lee y edita documentos": [
+    "Reads and edits documents",
+    "阅读和编辑文稿"
+  ],
+  "Lee y edita hojas de cálculo": [
+    "Reads and edits spreadsheets",
+    "阅读和编辑电子表格"
+  ],
+  "Lee y edita presentaciones": [
+    "Reads and edits presentations",
+    "阅读和编辑演示文稿"
+  ],
+  "Genera vídeo con tu cuenta de Google": [
+    "Generates video with your Google account",
+    "用你的 Google 账户生成视频"
+  ],
+  "Páginas, notas y bases de datos": [
+    "Pages, notes, and databases",
+    "页面、笔记和数据库"
+  ],
+  "Documentos que se editan en vivo": [
+    "Documents edited live",
+    "实时编辑的文稿"
+  ],
+  "Dibuja diagramas a mano alzada": [
+    "Draws hand-sketched diagrams",
+    "绘制手绘风格图表"
+  ],
+  "Busca y resume artículos científicos": [
+    "Finds and summarizes research papers",
+    "搜索并总结科研论文"
+  ],
+  "Incidencias y proyectos": [
+    "Issues and projects",
+    "问题与项目"
+  ],
+  "Tareas y proyectos": [
+    "Tasks and projects",
+    "任务与项目"
+  ],
+  "Lee y envía mensajes": [
+    "Reads and sends messages",
+    "阅读和发送消息"
+  ],
+  "Diseños y prototipos": [
+    "Designs and prototypes",
+    "设计与原型"
+  ],
+  "Crea y edita diseños": [
+    "Creates and edits designs",
+    "创建和编辑设计"
+  ],
+  "Controla tu música": [
+    "Controls your music",
+    "控制你的音乐"
+  ],
+  "Voces, música y efectos": [
+    "Voices, music, and effects",
+    "语音、音乐和音效"
+  ],
+  "Imágenes y vectores": [
+    "Images and vectors",
+    "图片和矢量图"
+  ],
+  "Vídeos con movimiento": [
+    "Motion videos",
+    "动态视频"
+  ],
+  "Ideas y datos para YouTube": [
+    "Ideas and data for YouTube",
+    "YouTube 创意与数据"
+  ],
+  "Código, incidencias y PR": [
+    "Code, issues, and PRs",
+    "代码、问题和 PR"
+  ],
+  "Envía y recibe correo": [
+    "Sends and receives email",
+    "收发邮件"
+  ],
+  "Despliegues y proyectos": [
+    "Deployments and projects",
+    "部署与项目"
+  ],
+  "Bases de datos y autenticación": [
+    "Databases and authentication",
+    "数据库与身份验证"
+  ],
+  "Pagos y clientes": [
+    "Payments and customers",
+    "付款与客户"
+  ],
+  "Servidor tuyo en Codex": [
+    "Your own server in Codex",
+    "你在 Codex 中的服务器"
+  ],
+  "Desde tu cuenta de Claude": [
+    "From your Claude account",
+    "来自你的 Claude 账户"
+  ],
+  "Desde tu cuenta de ChatGPT": [
+    "From your ChatGPT account",
+    "来自你的 ChatGPT 账户"
+  ],
+  "Busca y lee lo que tengas ahí": [
+    "Searches and reads what you have there",
+    "搜索并读取你在其中的内容"
+  ],
+  "Documentos y notas": [
+    "Documents and notes",
+    "文稿与笔记"
+  ],
+  "Crear y multimedia": [
+    "Creation and media",
+    "创作与多媒体"
+  ],
+  "Desarrollo": [
+    "Development",
+    "开发"
+  ],
+  "Más apps": [
+    "More apps",
+    "更多应用"
+  ],
+  "No se pudieron consultar las apps de Codex. Revisa tu sesión.": [
+    "Couldn’t get the Codex apps. Check that you’re signed in.",
+    "无法获取 Codex 应用。请检查登录状态。"
+  ],
+  "{} no está instalado.": [
+    "{} isn’t installed.",
+    "尚未安装 {}。"
+  ],
+  "Instalando en Codex…": [
+    "Installing in Codex…",
+    "正在安装到 Codex…"
+  ],
+  "Abriendo el navegador…": [
+    "Opening the browser…",
+    "正在打开浏览器…"
+  ],
+  "Termina en el navegador": [
+    "Finish in the browser",
+    "请在浏览器中完成"
+  ],
+  "No terminó el inicio de sesión de {}. Puedes volver a intentarlo.": [
+    "Signing in to {} didn’t finish. You can try again.",
+    "{} 的登录未完成。你可以重试。"
+  ],
+  "No encuentro {program}.": [
+    "I can’t find {program}.",
+    "找不到 {program}。"
+  ],
+  "No pude abrir {program}: {e}": [
+    "I couldn’t open {program}: {e}",
+    "无法打开 {program}：{e}"
+  ],
+  "Codex no está instalado.": [
+    "Codex isn’t installed.",
+    "尚未安装 Codex。"
+  ],
+  "No pude abrir Codex: {e}": [
+    "I couldn’t open Codex: {e}",
+    "无法打开 Codex：{e}"
+  ],
+  "Codex no respondió.": [
+    "Codex didn’t respond.",
+    "Codex 没有响应。"
+  ],
+  "Codex no pudo añadirla ahora.": [
+    "Codex couldn’t add it right now.",
+    "Codex 目前无法添加它。"
+  ],
+  "No encuentro claude.": [
+    "I can’t find claude.",
+    "找不到 claude。"
+  ],
+  "No pude abrir claude: {e}": [
+    "I couldn’t open claude: {e}",
+    "无法打开 claude：{e}"
+  ],
+  "Instalar": [
+    "Install",
+    "安装"
+  ],
+  "Iniciar sesión": [
+    "Sign in",
+    "登录"
+  ],
+  "Lee y crea diseños": [
+    "Reads and creates designs",
+    "读取和创建设计"
+  ],
+  "Busca música y crea listas": [
+    "Finds music and makes playlists",
+    "搜索音乐并创建歌单"
+  ],
+  "Retoca fotos, vídeos y PDF": [
+    "Edits photos, videos, and PDFs",
+    "修饰照片、视频和 PDF"
+  ],
+  "Publica y revisa tus webs": [
+    "Publishes and checks your sites",
+    "发布和检查你的网站"
+  ],
+  "Busca en tus canales": [
+    "Searches your channels",
+    "搜索你的频道"
+  ],
+  "Tareas de producto": [
+    "Product tasks",
+    "产品任务"
+  ],
+  "Consulta tus bases de datos": [
+    "Queries your databases",
+    "查询你的数据库"
+  ],
+  "Cobros, clientes y facturas": [
+    "Charges, customers, and invoices",
+    "收款、客户和发票"
+  ],
+  "Programa tus publicaciones": [
+    "Schedules your posts",
+    "定时发布你的帖子"
+  ],
+  "Métricas de tus redes": [
+    "Metrics for your social accounts",
+    "社交账号数据指标"
+  ],
+  "Traduce textos y archivos": [
+    "Translates text and files",
+    "翻译文本和文件"
+  ],
+  "Busca en tus archivos": [
+    "Searches your files",
+    "搜索你的文件"
+  ],
+  "Modelos, datos y demos": [
+    "Models, datasets, and demos",
+    "模型、数据集和演示"
+  ],
+  "Tablas y bases de datos": [
+    "Tables and databases",
+    "表格和数据库"
+  ],
+  "Tableros y tarjetas": [
+    "Boards and cards",
+    "看板和卡片"
+  ],
+  "Tus listas de tareas": [
+    "Your to-do lists",
+    "你的待办列表"
+  ],
+  "Pizarras y diagramas": [
+    "Whiteboards and diagrams",
+    "白板和图表"
+  ],
+  "Jira y Confluence": [
+    "Jira and Confluence",
+    "Jira 和 Confluence"
+  ],
+  "Tareas y documentos": [
+    "Tasks and documents",
+    "任务和文稿"
+  ],
+  "Proyectos y CRM": [
+    "Projects and CRM",
+    "项目和 CRM"
+  ],
+  "Bases de datos Postgres": [
+    "Postgres databases",
+    "Postgres 数据库"
+  ],
+  "Errores de tus apps": [
+    "Errors in your apps",
+    "你的应用错误"
+  ],
+  "Claude Code ya tiene otro servidor llamado {}.": [
+    "Claude Code already has another server named {}.",
+    "Claude Code 中已有另一个名为 {} 的服务器。"
+  ],
+  "Claude Code no pudo añadirlo.": [
+    "Claude Code couldn’t add it.",
+    "Claude Code 无法添加。"
+  ],
+  "Dominios, Workers y datos": [
+    "Domains, Workers, and data",
+    "域名、Workers 和数据"
+  ],
+  "Resume chats y reuniones": [
+    "Summarizes chats and meetings",
+    "总结聊天和会议"
+  ],
+  "Tu agenda de Outlook": [
+    "Your Outlook calendar",
+    "你的 Outlook 日历"
+  ],
+  "Resúmenes de tus reuniones": [
+    "Summaries of your meetings",
+    "会议摘要"
+  ],
+  "Notas de tus reuniones": [
+    "Notes from your meetings",
+    "会议笔记"
+  ],
+  "Clientes y ventas": [
+    "Customers and sales",
+    "客户与销售"
+  ],
+  "Analítica de producto": [
+    "Product analytics",
+    "产品分析"
+  ],
+  "Métricas y alertas": [
+    "Metrics and alerts",
+    "指标与告警"
+  ],
+  "Cuadernos de datos": [
+    "Data notebooks",
+    "数据笔记本"
+  ],
+  "Ya está en {}": [
+    "Already in {}",
+    "已在 {} 中"
+  ],
+  "Ponle un nombre.": [
+    "Give it a name.",
+    "请为它命名。"
+  ],
+  "Ya hay un agente con ese nombre.": [
+    "There’s already an agent with that name.",
+    "已有同名的智能体。"
+  ],
+  "Trabajando": [
+    "Working",
+    "工作中"
+  ],
+  "Listo": [
+    "Ready",
+    "就绪"
+  ],
+  "Error": [
+    "Error",
+    "错误"
+  ],
+  "Cancelado": [
+    "Canceled",
+    "已取消"
+  ],
+  "Pensando": [
+    "Thinking",
+    "正在思考"
+  ],
+  "Escribiendo": [
+    "Writing",
+    "正在输入"
+  ],
+  "Terminó en {}": [
+    "Finished in {}",
+    "用时 {} 完成"
+  ],
+  "No pudo terminar": [
+    "Couldn’t finish",
+    "未能完成"
+  ],
+  "Detenido": [
+    "Stopped",
+    "已停止"
+  ],
+  "{s} s": [
+    "{s} s",
+    "{s} 秒"
+  ],
+  "{m} min": [
+    "{m} min",
+    "{m} 分"
+  ],
+  "{m} min {s} s": [
+    "{m} min {s} s",
+    "{m} 分 {s} 秒"
+  ],
+  "{h} h {m} min": [
+    "{h} h {m} min",
+    "{h} 时 {m} 分"
+  ],
+  "El cliente no devolvió una respuesta.": [
+    "The client didn’t return an answer.",
+    "客户端没有返回回复。"
+  ],
+  "El usuario lo detuvo antes de que contestara.": [
+    "You stopped it before it answered.",
+    "它还没回复就被你停止了。"
+  ],
+  "No encuentro la carpeta «{name}». Asigna otra a @{}.": [
+    "I can’t find the folder “{name}”. Assign another one to @{}.",
+    "找不到文件夹“{name}”。请为 @{} 指定另一个。"
+  ],
+  "No pude crear su carpeta: {e}": [
+    "I couldn’t create its folder: {e}",
+    "无法创建它的文件夹：{e}"
+  ],
+  "_Actualicé mi alma._": [
+    "_I updated my soul._",
+    "_我更新了自己的灵魂。_"
+  ],
+  "Tarea cancelada.": [
+    "Task canceled.",
+    "任务已取消。"
+  ],
+  "@{agent} no pudo terminar.": [
+    "@{agent} couldn’t finish.",
+    "@{agent} 未能完成。"
+  ],
+  "@{agent} terminó.": [
+    "@{agent} finished.",
+    "@{agent} 已完成。"
+  ],
+  "Mira lo que adjunto.": [
+    "Look at what I attached.",
+    "请查看我附加的内容。"
+  ],
+  "Se ejecuta como administrador: puede cambiar cualquier cosa del Mac.": [
+    "Runs as administrator: it can change anything on the Mac.",
+    "以管理员身份运行：可更改 Mac 上的任何内容。"
+  ],
+  "Cambia algo en GitHub, donde otros lo verán.": [
+    "Changes something on GitHub, where others will see it.",
+    "会更改 GitHub 上的内容，他人可见。"
+  ],
+  "Borra archivos para siempre: no pasan por la Papelera.": [
+    "Deletes files permanently: they don't go to the Trash.",
+    "永久删除文件：不经过废纸篓。"
+  ],
+  "Sube tus cambios al repositorio remoto, donde otros los verán.": [
+    "Pushes your changes to the remote repository, where others will see them.",
+    "将你的更改推送到远程仓库，他人可见。"
+  ],
+  "Descarta cambios sin guardar en git. No se pueden recuperar.": [
+    "Discards uncommitted git changes. They can't be recovered.",
+    "丢弃 git 中未提交的更改，无法恢复。"
+  ],
+  "Toca discos o particiones. Un error puede borrar un disco entero.": [
+    "Touches disks or partitions. A mistake can erase a whole disk.",
+    "操作磁盘或分区。一旦出错可能抹掉整个磁盘。"
+  ],
+  "Apaga o reinicia el Mac.": [
+    "Shuts down or restarts the Mac.",
+    "关闭或重启 Mac。"
+  ],
+  "Cierra apps a la fuerza. Lo no guardado se pierde.": [
+    "Force quits apps. Unsaved work is lost.",
+    "强制退出应用，未存储的内容会丢失。"
+  ],
+  "Envía datos a internet.": [
+    "Sends data to the internet.",
+    "向互联网发送数据。"
+  ],
+  "Descarga y ejecuta un script de internet sin que lo leas antes.": [
+    "Downloads and runs a script from the internet without you reading it first.",
+    "从互联网下载脚本并直接运行，你无法事先查看。"
+  ],
+  "Se conecta a otra máquina.": [
+    "Connects to another machine.",
+    "连接到另一台计算机。"
+  ],
+  "Deja algo funcionando solo en segundo plano, también tras reiniciar.": [
+    "Leaves something running in the background, even after a restart.",
+    "让某个程序在后台持续运行，重启后依然如此。"
+  ],
+  "Cambia ajustes del sistema.": [
+    "Changes system settings.",
+    "更改系统设置。"
+  ],
+  "Publica un paquete para todo el mundo.": [
+    "Publishes a package for everyone.",
+    "向所有人发布软件包。"
+  ],
+  "Desinstala software.": [
+    "Uninstalls software.",
+    "卸载软件。"
+  ],
+  "Toca claves, contraseñas o sesiones guardadas.": [
+    "Touches saved keys, passwords, or sessions.",
+    "访问已存储的密钥、密码或登录会话。"
+  ],
+  "Cambia la configuración de la terminal o del sistema.": [
+    "Changes the terminal or system configuration.",
+    "更改终端或系统配置。"
+  ],
+  "Controla otras apps con AppleScript.": [
+    "Controls other apps with AppleScript.",
+    "通过 AppleScript 控制其他应用。"
+  ],
+  "Cambia de dueño archivos.": [
+    "Changes who owns files.",
+    "更改文件所有者。"
+  ],
+  "Es un comando delicado. Revisa qué hace antes de permitirlo.": [
+    "This is a sensitive command. Check what it does before allowing it.",
+    "这是敏感命令。请先确认它的作用再允许。"
+  ],
+  "Se interrumpió al cerrar Bruh.": [
+    "Interrupted when Bruh closed.",
+    "Bruh 关闭时中断了。"
+  ],
+  "No pude leer ese archivo.": [
+    "I couldn’t read that file.",
+    "无法读取该文件。"
+  ],
+  "Ese archivo pasa de {most} MB.": [
+    "That file is over {most} MB.",
+    "该文件超过 {most} MB。"
+  ],
+  "No pude guardar el archivo: {e}": [
+    "I couldn’t save the file: {e}",
+    "无法存储文件：{e}"
+  ],
+  "Aplica el plan.": [
+    "Carry out the plan.",
+    "执行该计划。"
+  ],
+  "{words}\n\nAdjunto: {}": [
+    "{words}\n\nAttached: {}",
+    "{words}\n\n附件：{}"
+  ],
+  "Preparando…": [
+    "Preparing…",
+    "正在准备…"
+  ],
+  "Hay {away} archivos que solo están en la nube. Descárgalos y vuelve a confirmar.": [
+    "{away} files are only in the cloud. Download them and commit again.",
+    "有 {away} 个文件仅存在于云端。请下载后再次提交。"
+  ],
+  "Lo detuviste.": [
+    "You stopped it.",
+    "你已将其停止。"
+  ],
+  "La copia donde trabajaba esta conversación ya no está.": [
+    "The copy this conversation was working in is gone.",
+    "此对话使用的工作副本已不存在。"
+  ],
+  "No encuentro la carpeta «{project}».": [
+    "I can’t find the folder “{project}”.",
+    "找不到文件夹“{project}”。"
+  ],
+  " Claude tampoco tiene conectado {}. Puedes conectarlo en claude.ai → Ajustes → Conectores.": [
+    " Claude doesn’t have {} connected either. You can connect it in claude.ai → Settings → Connectors.",
+    " Claude 也没有连接 {}。你可以在 claude.ai →“设置”→“连接器”中连接。"
+  ],
+  "Claude Fable · ChatGPT sin cupo": [
+    "Claude Fable · ChatGPT out of quota",
+    "Claude Fable · ChatGPT 额度已用完"
+  ],
+  "Claude Fable · consultando {}": [
+    "Claude Fable · checking {}",
+    "Claude Fable · 正在查询 {}"
+  ],
+  "Comprobando el objetivo…": [
+    "Checking the goal…",
+    "正在检查目标…"
+  ],
+  "Corrige las comprobaciones": [
+    "Fix the checks",
+    "修复检查"
+  ],
+  "Objetivo cumplido.": [
+    "Goal reached.",
+    "目标已达成。"
+  ],
+  "Sigo cuando vuelva la cuota.": [
+    "I’ll continue when the quota is back.",
+    "额度恢复后我会继续。"
+  ],
+  "El objetivo te necesita.": [
+    "The goal needs you.",
+    "目标需要你处理。"
+  ],
+  "Terminé.": [
+    "I’m done.",
+    "我完成了。"
+  ],
+  "No pude terminar.": [
+    "I couldn’t finish.",
+    "我未能完成。"
+  ],
+  "Eso ya no espera respuesta.": [
+    "That is no longer waiting for an answer.",
+    "这项请求已无需回复。"
+  ],
+  "Espera a que termine o detén la tarea.": [
+    "Wait for it to finish or stop the task.",
+    "请等待其完成，或停止任务。"
+  ],
+  "Esa conversación ya no está.": [
+    "That conversation is gone.",
+    "该对话已不存在。"
+  ],
+  "Ese mensaje ya no está.": [
+    "That message is gone.",
+    "该消息已不存在。"
+  ],
+  "Otra conversación trabajó a la vez en esa carpeta: no sé de quién es cada cambio. Puedes volver sin tocar los archivos.": [
+    "Another conversation was working in that folder at the same time, so I can’t tell whose each change is. You can go back without touching the files.",
+    "另一个对话同时在该文件夹中工作，无法分辨各项更改属于谁。你可以返回而不改动文件。"
+  ],
+  "Después de ese punto trajiste cambios al proyecto. Deshaz eso primero.": [
+    "You brought changes into the project after that point. Undo that first.",
+    "在该时间点之后，你向项目合入过更改。请先撤销。"
+  ],
+  "Llegó un mensaje mientras volvía. Los archivos ya están como antes; la conversación no la toqué.": [
+    "A message arrived while I was going back. The files are as they were before; I didn’t touch the conversation.",
+    "回退时收到了一条消息。文件已恢复原状；对话未作改动。"
+  ],
+  "{} (otra vía)": [
+    "{} (another path)",
+    "{}（分支）"
+  ],
+  "Ese agente ya no está.": [
+    "That agent is gone.",
+    "该智能体已不存在。"
+  ],
+  "Esa respuesta no cambió archivos.": [
+    "That answer didn’t change any files.",
+    "该回复没有更改任何文件。"
+  ],
+  "Otra conversación trabajó a la vez en esa carpeta: no sé de quién es cada cambio.": [
+    "Another conversation was working in that folder at the same time, so I can’t tell whose each change is.",
+    "另一个对话同时在该文件夹中工作，无法分辨各项更改属于谁。"
+  ],
+  "Todavía no hay nada que resumir.": [
+    "There’s nothing to summarize yet.",
+    "还没有可总结的内容。"
+  ],
+  "Resumiendo la conversación…": [
+    "Summarizing the conversation…",
+    "正在总结对话…"
+  ],
+  "Resumen detenido.": [
+    "Summary stopped.",
+    "已停止总结。"
+  ],
+  "No pude resumirla: {}": [
+    "I couldn’t summarize it: {}",
+    "无法总结对话：{}"
+  ],
+  "Resumí la conversación para dejar sitio: de {} a {} mil tokens.": [
+    "I summarized the conversation to make room: from {}k to {}k tokens.",
+    "为腾出空间，我总结了对话：从 {} 千个 token 减至 {} 千个。"
+  ],
+  "Resumí la conversación mientras no la usabas, para que seguir gaste menos: de {} a {} mil tokens.": [
+    "I summarized the conversation while you were away, so going on costs less: from {}k to {}k tokens.",
+    "我在你离开时总结了对话，让后续消耗更少：从 {} 千个 token 减至 {} 千个。"
+  ],
+  "Resumí la conversación mientras no la usabas, para que seguir gaste menos.": [
+    "I summarized the conversation while you were away, so going on costs less.",
+    "我在你离开时总结了对话，让后续消耗更少。"
+  ],
+  "Resumí la conversación para dejar sitio.": [
+    "I summarized the conversation to make room.",
+    "为腾出空间，我总结了对话。"
+  ],
+  "Compactando el contexto…": [
+    "Compacting context…",
+    "正在压缩上下文…"
+  ],
+  "Compactando el contexto automáticamente…": [
+    "Auto-compacting context…",
+    "正在自动压缩上下文…"
+  ],
+  "Resumen": [
+    "Summary",
+    "摘要"
+  ],
+  "Sistema": [
+    "System",
+    "系统"
+  ],
+  "Herramientas": [
+    "Tools",
+    "工具"
+  ],
+  "Elige al menos dos modelos.": [
+    "Choose at least two models.",
+    "请至少选择两个模型。"
+  ],
+  "Para comparar, el proyecto tiene que estar en git y tener una confirmación.": [
+    "To compare, the project has to be in git and have a commit.",
+    "要进行比较，项目必须使用 git 且至少有一次提交。"
+  ],
+  "Esta conversación no trabaja en una copia.": [
+    "This conversation isn’t working in a copy.",
+    "此对话没有使用工作副本。"
+  ],
+  "Traje {} al proyecto.": [
+    "I brought {} into the project.",
+    "已将 {}合入项目。"
+  ],
+  "No se está comparando.": [
+    "Nothing is being compared.",
+    "当前没有进行比较。"
+  ],
+  "Todavía hay modelos trabajando. Espera o deténlos.": [
+    "Some models are still working. Wait or stop them.",
+    "仍有模型在工作。请等待或停止它们。"
+  ],
+  "Objetivo: {}": [
+    "Goal: {}",
+    "目标：{}"
+  ],
+  "Sigue con el objetivo: «{}».": [
+    "Keep working on the goal: “{}”.",
+    "继续完成目标：“{}”。"
+  ],
+  "Elige otro modelo y sigo donde quedó, sin que repitas nada.": [
+    "Choose another model and I’ll carry on from here, with nothing to repeat.",
+    "换一个模型，我会从中断处继续，你无需重复任何内容。"
+  ],
+  "Sigue donde lo dejaste.": [
+    "Pick up where you left off.",
+    "从上次中断处继续。"
+  ],
+  "Esta conversación no tiene un proyecto.": [
+    "This conversation doesn’t have a project.",
+    "此对话没有项目。"
+  ],
+  "Confirmando…": [
+    "Committing…",
+    "正在提交…"
+  ],
+  "Subiendo…": [
+    "Pushing…",
+    "正在推送…"
+  ],
+  "Abriendo la pull request…": [
+    "Opening the pull request…",
+    "正在创建拉取请求…"
+  ],
+  "Leyendo qué falló…": [
+    "Reading what failed…",
+    "正在读取失败原因…"
+  ],
+  "Las comprobaciones pasaron.": [
+    "The checks passed.",
+    "检查已通过。"
+  ],
+  "Fallan comprobaciones.": [
+    "Checks are failing.",
+    "检查未通过。"
+  ],
+  "No pude traer la rama: {why}": [
+    "I couldn’t fetch the branch: {why}",
+    "无法拉取分支：{why}"
+  ],
+  "Detuve la tarea. Estos cambios ya estaban hechos.": [
+    "I stopped the task. These changes had already been made.",
+    "任务已停止。这些更改在停止前已经完成。"
+  ],
+  "Detenido.": [
+    "Stopped.",
+    "已停止。"
+  ],
+  "No devolvió una respuesta.": [
+    "It didn’t return an answer.",
+    "没有返回回复。"
+  ],
+  "1 archivo": [
+    "1 file",
+    "1 个文件"
+  ],
+  "{files} archivos": [
+    "{files} files",
+    "{files} 个文件"
+  ],
+  "Conversación": [
+    "Conversation",
+    "对话"
+  ],
+  "Esa carpeta es un proyecto: elígela como proyecto del chat.": [
+    "That folder is a project: choose it as the chat’s project.",
+    "该文件夹是一个项目：请将其选为对话的项目。"
+  ],
+  "No pude leer esa carpeta.": [
+    "I couldn’t read that folder.",
+    "无法读取该文件夹。"
+  ],
+  "Esa carpeta es demasiado grande (más de 200 documentos o 200 MB). Adjunta una parte o ábrela como proyecto.": [
+    "That folder is too big (over 200 documents or 200 MB). Attach part of it or open it as a project.",
+    "该文件夹过大（超过 200 个文稿或 200 MB）。请附加其中一部分，或将其作为项目打开。"
+  ],
+  "En esa carpeta no hay documentos. Para trabajar en ella, elígela como proyecto.": [
+    "There are no documents in that folder. To work in it, choose it as a project.",
+    "该文件夹中没有文稿。要在其中工作，请将其选为项目。"
+  ],
+  "No pude guardar la carpeta: {e}": [
+    "I couldn’t save the folder: {e}",
+    "无法存储文件夹：{e}"
+  ],
+  "Organizando la tarea…": [
+    "Organizing the task…",
+    "正在规划任务…"
+  ],
+  "Esperando a {}": [
+    "Waiting for {}",
+    "正在等待 {}"
+  ],
+  "Esperando a {} agentes": [
+    "Waiting for {} agents",
+    "正在等待 {} 个智能体"
+  ],
+  "Los agentes no completaron el pedido. Revisa Agentes y las sesiones en Ajustes.": [
+    "The agents didn’t complete the request. Check Agents and your sign-ins in Settings.",
+    "智能体未能完成请求。请检查“智能体”以及“设置”中的登录状态。"
+  ],
+  "Validando resultados": [
+    "Checking the results",
+    "正在核对结果"
+  ],
+  "No pude completar la verificación.": [
+    "I couldn’t complete the verification.",
+    "无法完成核查。"
+  ],
+  "Planificando…": [
+    "Planning…",
+    "正在制定计划…"
+  ],
+  "GitHub contestó algo que no entiendo.": [
+    "GitHub replied with something I don’t understand.",
+    "GitHub 返回了无法识别的内容。"
+  ],
+  "No conozco ese aviso de GitHub.": [
+    "I don’t know that GitHub event.",
+    "未知的 GitHub 事件。"
+  ],
+  "No conozco esa operación de avisos.": [
+    "I don’t know that event operation.",
+    "未知的事件操作。"
+  ],
+  "La petición no es JSON.": [
+    "The request isn’t JSON.",
+    "请求不是 JSON。"
+  ],
+  "Esta carpeta no está en git.": [
+    "This folder isn’t in git.",
+    "此文件夹未使用 git。"
+  ],
+  "Escribe qué cambia.": [
+    "Write what changes.",
+    "请填写更改内容。"
+  ],
+  "No hay cambios que confirmar.": [
+    "There are no changes to commit.",
+    "没有可提交的更改。"
+  ],
+  "No encontré un nombre libre para la rama.": [
+    "I couldn’t find a free name for the branch.",
+    "找不到可用的分支名称。"
+  ],
+  "No estás en ninguna rama.": [
+    "You’re not on any branch.",
+    "当前不在任何分支上。"
+  ],
+  "El proyecto no tiene un repositorio remoto.": [
+    "The project has no remote repository.",
+    "项目没有远程仓库。"
+  ],
+  "Ese nombre de rama no sirve.": [
+    "That branch name isn’t valid.",
+    "该分支名称无效。"
+  ],
+  "No conozco esa operación de git.": [
+    "I don’t know that git operation.",
+    "未知的 git 操作。"
+  ],
+  "Necesita algo de ti para seguir.": [
+    "It needs something from you to continue.",
+    "需要你提供协助才能继续。"
+  ],
+  "Se acabó la cuota.": [
+    "The quota ran out.",
+    "额度已用完。"
+  ],
+  "La última tarea no terminó bien.": [
+    "The last task didn’t finish properly.",
+    "上一个任务未正常完成。"
+  ],
+  "Llevo {limit} vueltas sin cumplirlo. ¿Sigo?": [
+    "I’ve done {limit} rounds without reaching it. Keep going?",
+    "已尝试 {limit} 轮仍未达成。要继续吗？"
+  ],
+  "Ese objetivo no se entiende.": [
+    "That goal can’t be understood.",
+    "无法识别该目标。"
+  ],
+  "No conozco esa operación de objetivos.": [
+    "I don’t know that goal operation.",
+    "未知的目标操作。"
+  ],
+  "Agentes": [
+    "Agents",
+    "智能体"
+  ],
+  "Correo": [
+    "Mail",
+    "邮件"
+  ],
+  "Recibos": [
+    "Receipts",
+    "收据"
+  ],
+  "Boletines": [
+    "Newsletters",
+    "订阅邮件"
+  ],
+  "Avisos": [
+    "Notices",
+    "通知"
+  ],
+  "De {a}": [
+    "From {a}",
+    "来自 {a}"
+  ],
+  "De {a} y {b}": [
+    "From {a} and {b}",
+    "来自 {a} 和 {b}"
+  ],
+  "De {a}, {b} y {c}": [
+    "From {a}, {b}, and {c}",
+    "来自 {a}、{b} 和 {c}"
+  ],
+  "De {a}, {b} y {} más": [
+    "From {a}, {b}, and {} more",
+    "来自 {a}、{b} 及另外 {} 位"
+  ],
+  "ahora": [
+    "now",
+    "刚刚"
+  ],
+  "{} min": [
+    "{} min",
+    "{} 分"
+  ],
+  "{} h": [
+    "{} h",
+    "{} 时"
+  ],
+  "ayer": [
+    "yesterday",
+    "昨天"
+  ],
+  "{days} d": [
+    "{days} d",
+    "{days} 天"
+  ],
+  "La ruta no se puede leer.": [
+    "The path can’t be read.",
+    "无法读取该路径。"
+  ],
+  "Foto": [
+    "Photo",
+    "照片"
+  ],
+  "Audio": [
+    "Audio",
+    "音频"
+  ],
+  "Ubicación": [
+    "Location",
+    "位置"
+  ],
+  "Documento": [
+    "Document",
+    "文稿"
+  ],
+  "Sticker": [
+    "Sticker",
+    "贴纸"
+  ],
+  "Adjunto": [
+    "Attachment",
+    "附件"
+  ],
+  "Grupo": [
+    "Group",
+    "群组"
+  ],
+  "Tú": [
+    "You",
+    "你"
+  ],
+  "grupo": [
+    "group",
+    "群组"
+  ],
+  "Para usar {} hace falta {}.": [
+    "Using {} requires {}.",
+    "使用 {} 需要 {}。"
+  ],
+  "No hay un conector de {}.": [
+    "There’s no {} connector.",
+    "没有 {} 连接器。"
+  ],
+  "{} respondió algo que no entendí.": [
+    "{} replied with something I didn’t understand.",
+    "{} 返回了无法识别的内容。"
+  ],
+  "Hace falta Claude Code o Codex.": [
+    "Claude Code or Codex is required.",
+    "需要 Claude Code 或 Codex。"
+  ],
+  "El modelo": [
+    "The model",
+    "模型"
+  ],
+  "Esto no se puede enviar desde aquí.": [
+    "This can’t be sent from here.",
+    "无法从这里发送。"
+  ],
+  "No se envió: quería mandar algo distinto de lo que ves.": [
+    "Not sent: it tried to send something different from what you see.",
+    "未发送：它试图发送与你所见不同的内容。"
+  ],
+  "No sé si salió. Míralo en {}.": [
+    "I don’t know if it went out. Check in {}.",
+    "无法确定是否已发出。请在 {} 中查看。"
+  ],
+  "{} no lo envió.": [
+    "{} didn’t send it.",
+    "{} 没有发送。"
+  ],
+  "Tu plan se quedó sin cupo por ahora.": [
+    "Your plan is out of quota for now.",
+    "你的套餐额度暂时用完了。"
+  ],
+  "{name} no pudo.": [
+    "{name} couldn’t do it.",
+    "{name}未能完成。"
+  ],
+  "{name} no pudo: {why}": [
+    "{name} couldn’t do it: {why}",
+    "{name}未能完成：{why}"
+  ],
+  "No conozco esa operación.": [
+    "I don’t know that operation.",
+    "未知的操作。"
+  ],
+  "Edita y ejecuta comandos en su carpeta": [
+    "Edits and runs commands in its folder",
+    "在其文件夹中编辑和运行命令"
+  ],
+  "Edita archivos, sin ejecutar comandos": [
+    "Edits files, without running commands",
+    "可编辑文件，不运行命令"
+  ],
+  "Edita archivos": [
+    "Edits files",
+    "可编辑文件"
+  ],
+  "Edita archivos; solo comandos de consulta": [
+    "Edits files; read-only commands only",
+    "可编辑文件；仅运行查询类命令"
+  ],
+  "Cursor solo funciona en modo lectura": [
+    "Cursor only works in read-only mode",
+    "Cursor 仅支持只读模式"
+  ],
+  "Solo leer": [
+    "Read only",
+    "只读"
+  ],
+  "Preguntar": [
+    "Ask",
+    "询问"
+  ],
+  "Acceso total": [
+    "Full access",
+    "完全访问"
+  ],
+  "Planificar antes": [
+    "Plan first",
+    "先做计划"
+  ],
+  "Lee y responde, sin cambiar nada": [
+    "Reads and answers, changing nothing",
+    "阅读并回答，不做任何更改"
+  ],
+  "Pregunta antes de cada app, cambio y comando": [
+    "Asks before every app, change, and command",
+    "每次使用应用、更改或运行命令前询问"
+  ],
+  "Pregunta antes de borrar, enviar, pagar, subir código o salir de la zona segura": [
+    "Asks before deleting, sending, paying, pushing code, or leaving the sandbox",
+    "删除、发送、付款、推送代码或离开沙盒前询问"
+  ],
+  "Nunca pregunta, salvo antes de pagar. Sin zona segura": [
+    "Never asks, except before paying. No sandbox",
+    "除付款前外从不询问。无安全沙盒"
+  ],
+  "Te propone un plan y espera tu visto bueno antes de cambiar nada": [
+    "Proposes a plan and waits for your approval before changing anything",
+    "先提出计划，经你同意后才做更改"
+  ],
+  "Solo lee": [
+    "Only reads",
+    "仅阅读"
+  ],
+  "Pregunta antes de cada cambio": [
+    "Asks before every change",
+    "每次更改前询问"
+  ],
+  "Pregunta solo lo delicado": [
+    "Asks only about sensitive actions",
+    "仅敏感操作时询问"
+  ],
+  "Pregunta solo antes de pagar": [
+    "Asks only before paying",
+    "仅付款前询问"
+  ],
+  "Te enseña el plan primero": [
+    "Shows you the plan first",
+    "先向你展示计划"
+  ],
+  "Ejecutando comandos": [
+    "Running commands",
+    "正在运行命令"
+  ],
+  "Revisando archivos": [
+    "Reviewing files",
+    "正在检查文件"
+  ],
+  "Buscando archivos": [
+    "Searching files",
+    "正在搜索文件"
+  ],
+  "Editando archivos": [
+    "Editing files",
+    "正在编辑文件"
+  ],
+  "Aplicando cambios": [
+    "Applying changes",
+    "正在应用更改"
+  ],
+  "Buscando en la web": [
+    "Searching the web",
+    "正在搜索网页"
+  ],
+  "Creando": [
+    "Creating",
+    "正在创建"
+  ],
+  "Usando herramientas": [
+    "Using tools",
+    "正在使用工具"
+  ],
+  "{} tardó más de {limit} s y lo detuve.": [
+    "{} took more than {limit} s and I stopped it.",
+    "{} 运行超过 {limit} 秒，已将其停止。"
+  ],
+  "Falta la herramienta gh de GitHub.": [
+    "GitHub’s gh tool is missing.",
+    "缺少 GitHub 的 gh 工具。"
+  ],
+  "Entra en GitHub con «gh auth login».": [
+    "Sign in to GitHub with “gh auth login”.",
+    "请用“gh auth login”登录 GitHub。"
+  ],
+  "Comprobación": [
+    "Check",
+    "检查"
+  ],
+  "Escribe un título.": [
+    "Enter a title.",
+    "请输入标题。"
+  ],
+  "Una pull request necesita una rama distinta de {trunk}.": [
+    "A pull request needs a branch other than {trunk}.",
+    "拉取请求需要一个 {trunk} 以外的分支。"
+  ],
+  "Su registro está en otra página.": [
+    "Its log is on another page.",
+    "其日志在另一个页面。"
+  ],
+  "No conozco esa operación de pull requests.": [
+    "I don’t know that pull request operation.",
+    "未知的拉取请求操作。"
+  ],
+  "No es de texto o es demasiado grande.": [
+    "It isn’t text or it’s too big.",
+    "不是文本文件，或文件过大。"
+  ],
+  "líneas {}–{last}": [
+    "lines {}–{last}",
+    "第 {}–{last} 行"
+  ],
+  "línea {}": [
+    "line {}",
+    "第 {} 行"
+  ],
+  "Cada día": [
+    "Every day",
+    "每天"
+  ],
+  "De lunes a viernes": [
+    "Monday to Friday",
+    "周一至周五"
+  ],
+  "{on} a las {time}": [
+    "{on} at {time}",
+    "{on} {time}"
+  ],
+  "Cada hora": [
+    "Every hour",
+    "每小时"
+  ],
+  "Cada {} horas": [
+    "Every {} hours",
+    "每 {} 小时"
+  ],
+  "Cada {minutes} minutos": [
+    "Every {minutes} minutes",
+    "每 {minutes} 分钟"
+  ],
+  "Cuando falla una comprobación": [
+    "When a check fails",
+    "检查失败时"
+  ],
+  "Cuando llega una pull request": [
+    "When a pull request arrives",
+    "收到拉取请求时"
+  ],
+  "Cuando llega una incidencia": [
+    "When an issue arrives",
+    "收到议题时"
+  ],
+  "Solo en Bruh": [
+    "Only in Bruh",
+    "仅在 Bruh 中"
+  ],
+  "Mensajes": [
+    "Messages",
+    "信息"
+  ],
+  "Fines de semana": [
+    "Weekends",
+    "周末"
+  ],
+  "{when}, {every} de {from} a {to}": [
+    "{when}, {every} from {from} to {to}",
+    "{when}，{from}–{to} {every}"
+  ],
+  "cada hora": [
+    "every hour",
+    "每小时"
+  ],
+  "cada {} h": [
+    "every {} h",
+    "每 {} 小时"
+  ],
+  "Escribe qué tiene que hacer.": [
+    "Write what it has to do.",
+    "请填写要执行的内容。"
+  ],
+  "Elige un agente.": [
+    "Choose an agent.",
+    "请选择一个智能体。"
+  ],
+  "En la nube solo trabajan los agentes de Claude, y @{name} usa {}.": [
+    "Only Claude agents work in the cloud, and @{name} uses {}.",
+    "云端只能运行 Claude 智能体，而 @{name} 使用的是 {}。"
+  ],
+  "Esa tarea ya no existe en claude.ai. Edítala y guárdala para crearla otra vez.": [
+    "That task no longer exists on claude.ai. Edit and save it to create it again.",
+    "claude.ai 上已没有该任务。编辑并存储即可重新创建。"
+  ],
+  "La nube usa tu cuenta de Claude, y Claude Code no está instalado.": [
+    "The cloud uses your Claude account, and Claude Code isn’t installed.",
+    "云端使用你的 Claude 账户，但尚未安装 Claude Code。"
+  ],
+  "Claude Code no llegó a llamar a la nube.": [
+    "Claude Code never reached the cloud.",
+    "Claude Code 未能调用云端。"
+  ],
+  "Claude no copió bien la tarea y no se envió. Prueba otra vez.": [
+    "Claude didn’t copy the task correctly and it wasn’t sent. Try again.",
+    "Claude 未能准确复制任务，因此未发送。请重试。"
+  ],
+  "Permitir": [
+    "Allow",
+    "允许"
+  ],
+  "¿Enciendo esta tarea en tu cuenta de Claude?": [
+    "Turn on this task in your Claude account?",
+    "要在你的 Claude 账户中启用此任务吗？"
+  ],
+  "¿Apago esta tarea en tu cuenta de Claude?": [
+    "Turn off this task in your Claude account?",
+    "要在你的 Claude 账户中停用此任务吗？"
+  ],
+  "¿Creo esta tarea en tu cuenta de Claude?": [
+    "Create this task in your Claude account?",
+    "要在你的 Claude 账户中创建此任务吗？"
+  ],
+  "¿Cambio esta tarea en tu cuenta de Claude?": [
+    "Change this task in your Claude account?",
+    "要更改你 Claude 账户中的此任务吗？"
+  ],
+  "Trabaja en la nube sin preguntarte, también con la Mac cerrada, y gasta tu plan.": [
+    "It works in the cloud without asking you, even with the Mac closed, and uses your plan.",
+    "它会在云端运行且不询问你，即使 Mac 合盖也会运行，并消耗你的套餐额度。"
+  ],
+  "Herramientas: {}": [
+    "Tools: {}",
+    "工具：{}"
+  ],
+  "Horario: {c}": [
+    "Schedule: {c}",
+    "时间表：{c}"
+  ],
+  "Modelo: {m}": [
+    "Model: {m}",
+    "模型：{m}"
+  ],
+  "No diste el permiso.": [
+    "You didn’t give permission.",
+    "你未授予权限。"
+  ],
+  "Claude Code no respondió. Revisa tu sesión en Ajustes → Cuentas.": [
+    "Claude Code didn’t respond. Check your sign-in in Settings → Accounts.",
+    "Claude Code 没有响应。请在“设置 → 账户”中检查登录状态。"
+  ],
+  "Tu cuenta de Claude no tiene un entorno en la nube. Créalo en claude.ai/code.": [
+    "Your Claude account has no cloud environment. Create one at claude.ai/code.",
+    "你的 Claude 账户没有云端环境。请在 claude.ai/code 创建。"
+  ],
+  "Su agente ya no existe. Elige otro.": [
+    "Its agent no longer exists. Choose another.",
+    "其智能体已不存在。请另选一个。"
+  ],
+  "Detenida.": [
+    "Stopped.",
+    "已停止。"
+  ],
+  "No terminó, lo intento otra vez en 5 minutos: {why}": [
+    "It didn’t finish; I’ll try again in 5 minutes: {why}",
+    "未完成，5 分钟后重试：{why}"
+  ],
+  "No terminó: {why}": [
+    "It didn’t finish: {why}",
+    "未完成：{why}"
+  ],
+  "«{}» no terminó. {why}": [
+    "“{}” didn’t finish. {why}",
+    "“{}”未完成。{why}"
+  ],
+  "Sin novedades.": [
+    "Nothing new.",
+    "没有新内容。"
+  ],
+  "Listo, está en el chat del agente.": [
+    "Done. It’s in the agent’s chat.",
+    "已完成，结果在该智能体的对话中。"
+  ],
+  "Ya tengo tu respuesta.": [
+    "I have your answer.",
+    "回答好了。"
+  ],
+  "Bruh no puede enviarlo aquí.": [
+    "Bruh can’t send it here.",
+    "Bruh 在此设备上无法发送。"
+  ],
+  "Enviado por {}.": [
+    "Sent via {}.",
+    "已通过{}发送。"
+  ],
+  "No se envió: {why}": [
+    "Not sent: {why}",
+    "未发送：{why}"
+  ],
+  "«{}» terminó, pero no se envió. {why}": [
+    "“{}” finished but wasn’t sent. {why}",
+    "“{}”已完成，但未发送。{why}"
+  ],
+  "No dijo qué tarea creó. Míralo en claude.ai/code/routines.": [
+    "It didn’t say which task it created. Check claude.ai/code/routines.",
+    "未告知创建了哪个任务。请到 claude.ai/code/routines 查看。"
+  ],
+  "Programada en la nube.": [
+    "Scheduled in the cloud.",
+    "已在云端排定。"
+  ],
+  "No cambió en la nube: {why}": [
+    "It didn’t change in the cloud: {why}",
+    "云端未更改：{why}"
+  ],
+  "«{called}» no es una app de iOS.": [
+    "“{called}” isn’t an iOS app.",
+    "“{called}”不是 iOS App。"
+  ],
+  "«{called}» se compiló para un iPhone de verdad. Hace falta la versión para el simulador.": [
+    "“{called}” was built for a real iPhone. The simulator version is needed.",
+    "“{called}”是为真机 iPhone 构建的，需要模拟器版本。"
+  ],
+  "Local": [
+    "Local",
+    "本地"
+  ],
+  "No encuentro la carpeta.": [
+    "I can’t find the folder.",
+    "找不到该文件夹。"
+  ],
+  "Esa carpeta es demasiado grande para guardar sus cambios.": [
+    "That folder is too big to keep its changes.",
+    "该文件夹过大，无法保存其更改记录。"
+  ],
+  "Ya no guardo esta copia.": [
+    "I no longer have this copy.",
+    "此副本已不再保留。"
+  ],
+  "Este archivo no es de texto.": [
+    "This isn’t a text file.",
+    "此文件不是文本文件。"
+  ],
+  "Un archivo cambió después en las mismas líneas. No toqué nada, para no perder lo nuevo.": [
+    "A file changed afterwards on the same lines. I didn’t touch anything, so the new work isn’t lost.",
+    "有文件之后在相同的行又被更改。为避免丢失新内容，我未做任何改动。"
+  ],
+  "{} cambió después en las mismas líneas. No toqué nada, para no perder lo nuevo.": [
+    "{} changed afterwards on the same lines. I didn’t touch anything, so the new work isn’t lost.",
+    "{} 之后在相同的行又被更改。为避免丢失新内容，我未做任何改动。"
+  ],
+  "{} cambiaron después en las mismas líneas. No toqué nada, para no perder lo nuevo.": [
+    "{} changed afterwards on the same lines. I didn’t touch anything, so the new work isn’t lost.",
+    "{} 之后在相同的行又被更改。为避免丢失新内容，我未做任何改动。"
+  ],
+  "Sin carpeta.": [
+    "No folder.",
+    "没有文件夹。"
+  ],
+  "No pude guardar {}: {e}": [
+    "I couldn’t save {}: {e}",
+    "无法存储 {}：{e}"
+  ],
+  "Restaurante": [
+    "Restaurant",
+    "餐厅"
+  ],
+  "Café": [
+    "Café",
+    "咖啡馆"
+  ],
+  "Bar": [
+    "Bar",
+    "酒吧"
+  ],
+  "Hotel": [
+    "Hotel",
+    "酒店"
+  ],
+  "Tienda": [
+    "Shop",
+    "商店"
+  ],
+  "Museo": [
+    "Museum",
+    "博物馆"
+  ],
+  "Parque": [
+    "Park",
+    "公园"
+  ],
+  "Playa": [
+    "Beach",
+    "海滩"
+  ],
+  "Salud": [
+    "Health",
+    "医疗健康"
+  ],
+  "Transporte": [
+    "Transit",
+    "交通"
+  ],
+  "Sitio": [
+    "Place",
+    "地点"
+  ],
+  "Falta «{key}».": [
+    "“{key}” is missing.",
+    "缺少“{key}”。"
+  ],
+  "«{key}» está vacío.": [
+    "“{key}” is empty.",
+    "“{key}”为空。"
+  ],
+  "Ningún elemento de «{key}» tiene «{need}».": [
+    "No item in “{key}” has “{need}”.",
+    "“{key}”中没有任何项目包含“{need}”。"
+  ],
+  "El bloque está vacío.": [
+    "The block is empty.",
+    "代码块为空。"
+  ],
+  "No es un JSON válido.": [
+    "It isn’t valid JSON.",
+    "不是有效的 JSON。"
+  ],
+  "Tiene que ser un objeto JSON.": [
+    "It has to be a JSON object.",
+    "必须是 JSON 对象。"
+  ],
+  "Responder": [
+    "Reply",
+    "回复"
+  ],
+  "«{other}» no es un bloque que se dibuje.": [
+    "“{other}” isn’t a block that can be drawn.",
+    "“{other}”不是可绘制的区块。"
+  ],
+  "El proyecto todavía no tiene ninguna confirmación en git.": [
+    "The project doesn’t have any git commit yet.",
+    "项目还没有任何 git 提交。"
+  ],
+  "No pude crear la carpeta de copias: {e}": [
+    "I couldn’t create the folder for copies: {e}",
+    "无法创建副本文件夹：{e}"
+  ],
+  "No encontré un nombre libre para la copia.": [
+    "I couldn’t find a free name for the copy.",
+    "找不到可用的副本名称。"
+  ],
+  "No pude traer los cambios: {why}": [
+    "I couldn’t bring the changes over: {why}",
+    "无法合入更改：{why}"
+  ],
+  "El proyecto cambió en las mismas líneas de {}. No traje nada, para no perder ninguno de los dos.": [
+    "The project changed on the same lines of {}. I brought nothing over, so neither version is lost.",
+    "项目在 {} 的相同行上有改动。为避免任何一方丢失，未合入任何内容。"
+  ],
+  "La copia tiene cambios que no están en el proyecto.": [
+    "The copy has changes that aren’t in the project.",
+    "副本中有尚未合入项目的更改。"
+  ],
+  "La copia tiene confirmaciones que no se han subido.": [
+    "The copy has commits that haven’t been pushed.",
+    "副本中有尚未推送的提交。"
+  ],
+  "No conozco esa operación de copias.": [
+    "I don’t know that copy operation.",
+    "未知的副本操作。"
+  ],
+  "{} pidió algo más que leer, y no pude mirar.": [
+    "{} asked for more than reading, so I couldn’t check.",
+    "{} 要求的权限不只是读取，所以我没能查看。"
+  ],
+  "Ya leídos": [
+    "Already read",
+    "已读"
+  ],
+  "Miró sus herramientas": [
+    "Checked its tools",
+    "查看了可用工具"
+  ],
+  "Lun": [
+    "Mon",
+    "周一"
+  ],
+  "Mar": [
+    "Tue",
+    "周二"
+  ],
+  "Mié": [
+    "Wed",
+    "周三"
+  ],
+  "Jue": [
+    "Thu",
+    "周四"
+  ],
+  "Vie": [
+    "Fri",
+    "周五"
+  ],
+  "Sáb": [
+    "Sat",
+    "周六"
+  ],
+  "Dom": [
+    "Sun",
+    "周日"
+  ],
+  "a la {}": [
+    "at {}",
+    "{} "
+  ],
+  "a las {}": [
+    "at {}",
+    "{} "
+  ],
+  "Abierto las 24 horas": [
+    "Open 24 hours",
+    "24 小时营业"
+  ],
+  "Abierto · cierra {}": [
+    "Open · closes {}",
+    "营业中 · {}关门"
+  ],
+  "Cerrado": [
+    "Closed",
+    "休息"
+  ],
+  "Cerrado · abre {}": [
+    "Closed · opens {}",
+    "休息中 · {}开门"
+  ],
+  "Cerrado · abre mañana {}": [
+    "Closed · opens tomorrow {}",
+    "休息中 · 明天 {}开门"
+  ],
+  "Cerrado · abre el {} {}": [
+    "Closed · opens {} {}",
+    "休息中 · {} {}开门"
+  ],
+  "24 horas": [
+    "24 hours",
+    "24 小时"
+  ],
+  "Destino": [
+    "Destination",
+    "目的地"
+  ],
+  "Salida": [
+    "Start",
+    "起点"
+  ],
+  "Buscó papers": [
+    "Searched for papers",
+    "搜索了论文"
+  ],
+  "Descargó papers": [
+    "Downloaded papers",
+    "下载了论文"
+  ],
+  "Escribió las referencias": [
+    "Wrote the references",
+    "撰写了参考文献"
+  ],
+  "Chats": [
+    "Chats",
+    "聊天"
+  ],
+  "Grupos": [
+    "Groups",
+    "群组"
+  ],
+  "Contacto": [
+    "Contact",
+    "联系人"
+  ],
+  "Encuesta": [
+    "Poll",
+    "投票"
+  ],
+  "Enlace": [
+    "Link",
+    "链接"
+  ],
+  "Foto de una sola vez": [
+    "View-once photo",
+    "仅可查看一次的照片"
+  ],
+  "Vídeo de una sola vez": [
+    "View-once video",
+    "仅可查看一次的视频"
+  ],
+  "Mensaje eliminado": [
+    "Deleted message",
+    "消息已删除"
+  ],
+  "No reconozco su base de datos: quizá la app cambió.": [
+    "I don't recognise its database: the app may have changed.",
+    "无法识别它的数据库：应用可能已更新。"
+  ],
+  "Con «{a}» y {n} más": [
+    "With “{a}” and {n} more",
+    "包含“{a}”和另外 {n} 项"
+  ],
+  "Con «{a}» y «{b}»": [
+    "With “{a}” and “{b}”",
+    "包含“{a}”和“{b}”"
+  ],
+  "Con «{a}»": [
+    "With “{a}”",
+    "包含“{a}”"
+  ],
+  "Termina en «{name}»": [
+    "Ends at “{name}”",
+    "结束于“{name}”"
+  ],
+  "Los cambios ya están unidos. Quité la copia y su rama.": [
+    "The changes are already merged. I removed the copy and its branch.",
+    "更改已合并，已删除副本及其分支。"
+  ],
+  "Esa rama ya no está.": [
+    "That branch is no longer there.",
+    "该分支已不存在。"
+  ],
+  "No pude cambiar de rama: {why}": [
+    "I couldn’t switch branches: {why}",
+    "无法切换分支：{why}"
+  ],
+  "No cambié de rama: tienes cambios sin confirmar en {}, y esa rama los pisaría.": [
+    "I didn’t switch branches: you have uncommitted changes in {}, and that branch would overwrite them.",
+    "未切换分支：{} 中有未提交的更改，会被该分支覆盖。"
+  ],
+  "Ese worktree ya no está.": [
+    "That worktree is no longer there.",
+    "该 worktree 已不存在。"
+  ],
+  "Otra conversación está trabajando en tu carpeta. Espera a que termine.": [
+    "Another conversation is working in your folder. Wait until it finishes.",
+    "另一个对话正在你的文件夹中工作，请等它完成。"
+  ],
+  "Otra conversación está trabajando en esa copia. Espera a que termine.": [
+    "Another conversation is working in that copy. Wait until it finishes.",
+    "另一个对话正在该副本中工作，请等它完成。"
+  ],
+  "El conector de Flow no respondió. Vuelve a intentarlo.": [
+    "Flow’s connector did not answer. Try again.",
+    "Flow 连接器没有响应。请重试。"
+  ],
+  "Flow necesita Google Chrome instalado.": [
+    "Flow needs Google Chrome installed.",
+    "Flow 需要安装 Google Chrome。"
+  ],
+  "Flow no abrió un proyecto. Vuelve a intentarlo.": [
+    "Flow did not open a project. Try again.",
+    "Flow 没有打开项目。请重试。"
+  ],
+  "Flow perdió su sesión y otro programa tiene abierto su navegador. Ciérralo y vuelve a intentarlo.": [
+    "Flow lost its session and another program has its browser open. Close it and try again.",
+    "Flow 的登录已失效，而另一个程序正占用它的浏览器。请关闭后重试。"
+  ],
+  "Inicia sesión en Google en la ventana que se abrió y vuelve a intentarlo: después Flow trabaja sin ventana.": [
+    "Sign in to Google in the window that opened and try again: after that Flow works without a window.",
+    "请在打开的窗口中登录 Google 后重试：之后 Flow 将在后台运行，不再显示窗口。"
+  ],
+  "La página de Flow no respondió. Vuelve a intentarlo.": [
+    "Flow’s page did not answer. Try again.",
+    "Flow 页面没有响应。请重试。"
+  ],
+  "El navegador de Flow no arrancó.": [
+    "Flow’s browser did not start.",
+    "Flow 的浏览器没有启动。"
+  ],
+  "Guardó un recuerdo": [
+    "Saved a memory",
+    "保存了一条记忆"
+  ],
+  "Consultó la memoria": [
+    "Checked the memory",
+    "查看了记忆"
+  ],
+  "Olvidó un recuerdo": [
+    "Forgot a memory",
+    "忘记了一条记忆"
+  ],
+  "Te hizo una pregunta": [
+    "Asked you a question",
+    "向你提了一个问题"
+  ],
+  "Usó el segundo plano": [
+    "Used the background",
+    "使用了后台"
+  ],
+  "Seguirá funcionando cuando acabe la respuesta. Puedes detenerlo en Entorno.": [
+    "It will keep running after the answer ends. You can stop it in Environment.",
+    "回答结束后它会继续运行。你可以在“环境”中停止它。"
+  ],
+  "Ejecutar en segundo plano": [
+    "Run in the background",
+    "在后台运行"
+  ],
+  "Terminó «{name}».": [
+    "“{name}” finished.",
+    "“{name}”已完成。"
+  ],
+  "Falló «{name}».": [
+    "“{name}” failed.",
+    "“{name}”失败了。"
+  ],
+  "Ya se está limpiando.": [
+    "Already cleaning up.",
+    "正在清理中。"
+  ],
+  "Esa conversación no está archivada.": [
+    "That conversation isn’t archived.",
+    "该对话未被归档。"
+  ],
+  "No pude abrir la conversación archivada.": [
+    "Couldn’t open the archived conversation.",
+    "无法打开已归档的对话。"
+  ],
+  "No pude comprimir la conversación.": [
+    "Couldn’t compress the conversation.",
+    "无法压缩该对话。"
+  ],
+  "No se puede archivar una pregunta al margen.": [
+    "An aside question can’t be archived.",
+    "无法归档旁注提问。"
+  ],
+  "No se puede ejecutar esta tarea en la conversación actual.": [
+    "This task cannot run in the current chat.",
+    "当前对话无法运行此任务。"
+  ],
+  "Ya hay {} tareas en ejecución.": [
+    "There are already {} tasks running.",
+    "已有 {} 个任务在运行。"
+  ],
+  "La tarea ya no está disponible.": [
+    "This task is no longer available.",
+    "此任务已不可用。"
+  ],
+  "Analizando el contexto": [
+    "Analyzing context",
+    "正在分析上下文"
+  ],
+  "Compactando": [
+    "Compacting",
+    "正在压缩"
+  ],
+  "Editando {name}": [
+    "Editing {name}",
+    "正在编辑 {name}"
+  ],
+  "Ejecutando comando": [
+    "Running command",
+    "正在运行命令"
+  ],
+  "Ejecutando {cmd}": [
+    "Running {cmd}",
+    "正在运行 {cmd}"
+  ],
+  "Leyendo archivos": [
+    "Reading files",
+    "正在读取文件"
+  ],
+  "Leyendo la web": [
+    "Reading web",
+    "正在浏览网页"
+  ],
+  "Leyendo {name}": [
+    "Reading {name}",
+    "正在读取 {name}"
+  ],
+  "Resumen del chat": [
+    "Chat summary",
+    "对话摘要"
+  ],
+  "Revisando el contexto": [
+    "Checking context",
+    "正在检查上下文"
+  ],
+  "editando": [
+    "editing",
+    "编辑中"
+  ],
+  "leyendo": [
+    "reading",
+    "读取中"
+  ],
+  "pensando": [
+    "thinking",
+    "思考中"
+  ],
+  "trabajando": [
+    "working",
+    "处理中"
+  ],
+  "Ese nombre no sirve para una carpeta.": [
+    "That name can’t be used for a folder.",
+    "该名称不能用作文件夹名。"
+  ],
+  "Ya hay una carpeta «{name}».": [
+    "There is already a folder “{name}”.",
+    "已存在文件夹“{name}”。"
+  ],
+  "Post de @{}": [
+    "Post by @{}",
+    "@{} 的帖子"
+  ],
+  "Post de {}": [
+    "{} post",
+    "{} 帖子"
+  ],
+  "Orquestador {}": [
+    "{} Orchestrator",
+    "{} 协调器"
+  ],
+  "Reparte la tarea entre varios": [
+    "Splits the task among several",
+    "将任务分给多个模型"
+  ],
+  "A medias: {}": [
+    "Partly done: {}",
+    "部分完成：{}"
+  ],
+  "Esa propuesta ya no está.": [
+    "That suggestion is gone.",
+    "该建议已不存在。"
+  ],
+  "Este ya es un hilo de otra conversación.": [
+    "This is already a thread of another conversation.",
+    "这已经是另一个对话的子线程。"
+  ],
+  "Bruh se cerró a mitad de esta tarea.": [
+    "Bruh closed halfway through this task.",
+    "Bruh 在这项任务进行到一半时关闭了。"
+  ],
+  "Los mensajes de iMessage solo salen de una Mac encendida. En la nube elige «Solo en claude.ai».": [
+    "iMessage messages can only be sent from a Mac that’s on. In the cloud, choose “Only on claude.ai”.",
+    "iMessage 信息只能从开机的 Mac 发出。在云端请选择“仅在 claude.ai”。"
+  ],
+  "Espera a {}": [
+    "Waiting for {}",
+    "等待 {}"
+  ],
+  "No empezó: la tarea llegó a su tope de gasto.": [
+    "Did not start: the task reached its spending limit.",
+    "未开始：任务已达到用量上限。"
+  ],
+  "No empezó: necesitaba a «{lost}», que no terminó.": [
+    "Did not start: it needed “{lost}”, which did not finish.",
+    "未开始：它依赖的“{lost}”没有完成。"
+  ],
+  "Revisar {}": [
+    "Review {}",
+    "审查 {}"
+  ],
+  "Se detuvo: la tarea llegó a su tope de gasto.": [
+    "Stopped: the task reached its spending limit.",
+    "已停止：任务达到用量上限。"
+  ],
+  "traer sus cambios al proyecto": [
+    "bring its changes into the project",
+    "将其更改带入项目"
+  ],
+  "Preparando la copia…": [
+    "Preparing the copy…",
+    "正在准备副本…"
+  ],
+  "Esa cuenta ya no está.": [
+    "That account is no longer here.",
+    "该账户已不存在。"
+  ],
+  "Ya tienes una cuenta con ese nombre.": [
+    "You already have an account with that name.",
+    "已有同名账户。"
+  ],
+  "{} solo admite una cuenta.": [
+    "{} only supports one account.",
+    "{} 仅支持一个账户。"
+  ],
+  "El script cambió desde la última vez que lo permitiste.": [
+    "The script has changed since you last allowed it.",
+    "自上次允许后，脚本已更改。"
+  ],
+  "Viene en el repositorio. Vuelvo a preguntar si cambia.": [
+    "It comes with the repository. I’ll ask again if it changes.",
+    "它来自仓库。如有更改会再次询问。"
+  ],
+  "¿Preparo la copia con el script del proyecto?": [
+    "Prepare the copy with the project’s script?",
+    "用项目脚本准备副本吗？"
+  ],
+  "Códigos": [
+    "Codes",
+    "验证码"
+  ],
+  "Envíos": [
+    "Deliveries",
+    "快递"
+  ],
+  "Ofertas": [
+    "Offers",
+    "优惠"
+  ],
+  "Basura": [
+    "Junk",
+    "垃圾信息"
+  ],
+  "Tu correo lo marcó como spam": [
+    "Your mail marked it as spam",
+    "你的邮箱将其标为垃圾邮件"
+  ],
+  "Pide algo raro y trae un enlace": [
+    "Looks suspicious and has a link",
+    "内容可疑并带有链接"
+  ],
+  "Código vencido": [
+    "Expired code",
+    "验证码已过期"
+  ],
+  "Aviso de seguridad": [
+    "Security alert",
+    "安全提醒"
+  ],
+  "Seguimiento de envío": [
+    "Delivery update",
+    "物流更新"
+  ],
+  "Recibo o factura": [
+    "Receipt or invoice",
+    "收据或发票"
+  ],
+  "Publicidad": [
+    "Advertising",
+    "广告"
+  ],
+  "Lista de correo": [
+    "Mailing list",
+    "邮件列表"
+  ],
+  "Mensaje automático": [
+    "Automated message",
+    "自动消息"
+  ],
+  "Códigos vencidos": [
+    "Expired codes",
+    "过期验证码"
+  ],
+  "Spam y mensajes con trampa": [
+    "Spam and scam messages",
+    "垃圾和诈骗信息"
+  ],
+  "Ya no sirven para entrar": [
+    "No longer valid to sign in",
+    "已无法用于登录"
+  ],
+  "Publicidad y promociones": [
+    "Ads and promotions",
+    "广告与促销"
+  ],
+  "Leídos o de hace más de dos días": [
+    "Read or older than two days",
+    "已读或超过两天"
+  ],
+  "Leídos y de hace más de dos días": [
+    "Read and older than two days",
+    "已读且超过两天"
+  ],
+  "Mensajes no deja que otra app borre": [
+    "Messages doesn't let other apps delete",
+    "“信息”不允许其他应用删除"
+  ],
+  "Slack no deja limpiar desde Bruh": [
+    "Slack doesn't allow cleanup from Bruh",
+    "Slack 不允许从 Bruh 清理"
+  ],
+  "Vincula WhatsApp para limpiarlo allí": [
+    "Link WhatsApp to clean it there",
+    "关联 WhatsApp 以在那里清理"
+  ],
+  "Conecta Gmail para limpiarlo allí": [
+    "Connect Gmail to clean it there",
+    "连接 Gmail 以在那里清理"
+  ],
+  "No pude confirmar cuál es en Gmail": [
+    "Couldn't confirm which email it is in Gmail",
+    "无法在 Gmail 中确认该邮件"
+  ],
+  "Enviar a la papelera en Gmail": [
+    "Move to Trash in Gmail",
+    "移至 Gmail 回收站"
+  ],
+  "Marcar como spam en Gmail": [
+    "Mark as spam in Gmail",
+    "在 Gmail 中标为垃圾邮件"
+  ],
+  "Archivar en Gmail": [
+    "Archive in Gmail",
+    "在 Gmail 中归档"
+  ],
+  "Eliminar chat en WhatsApp": [
+    "Delete chat in WhatsApp",
+    "在 WhatsApp 中删除聊天"
+  ],
+  "Archivar en WhatsApp": [
+    "Archive in WhatsApp",
+    "在 WhatsApp 中归档"
+  ],
+  "Silenciar en WhatsApp": [
+    "Mute in WhatsApp",
+    "在 WhatsApp 中静音"
+  ],
+  "Archivar chat en Bruh": [
+    "Archive chat in Bruh",
+    "在 Bruh 中归档聊天"
+  ],
+  "Solo ocultar en Bruh": [
+    "Hide in Bruh only",
+    "仅在 Bruh 中隐藏"
+  ],
+  "Enviando a la papelera en Gmail…": [
+    "Moving to Trash in Gmail…",
+    "正在移至 Gmail 回收站…"
+  ],
+  "Marcando spam en Gmail…": [
+    "Marking as spam in Gmail…",
+    "正在 Gmail 中标为垃圾邮件…"
+  ],
+  "Archivando en Gmail…": [
+    "Archiving in Gmail…",
+    "正在 Gmail 中归档…"
+  ],
+  "Eliminando en WhatsApp…": [
+    "Deleting in WhatsApp…",
+    "正在 WhatsApp 中删除…"
+  ],
+  "Archivando en WhatsApp…": [
+    "Archiving in WhatsApp…",
+    "正在 WhatsApp 中归档…"
+  ],
+  "Silenciando en WhatsApp…": [
+    "Muting in WhatsApp…",
+    "正在 WhatsApp 中静音…"
+  ],
+  "Archivando en Bruh…": [
+    "Archiving in Bruh…",
+    "正在 Bruh 中归档…"
+  ],
+  "Ocultando en Bruh…": [
+    "Hiding in Bruh…",
+    "正在 Bruh 中隐藏…"
+  ],
+  "1 archivado en Gmail": [
+    "1 archived in Gmail",
+    "已在 Gmail 中归档 1 封"
+  ],
+  "1 chat eliminado en WhatsApp": [
+    "1 chat deleted in WhatsApp",
+    "已在 WhatsApp 中删除 1 个聊天"
+  ],
+  "1 chat archivado en WhatsApp": [
+    "1 chat archived in WhatsApp",
+    "已在 WhatsApp 中归档 1 个聊天"
+  ],
+  "1 chat silenciado en WhatsApp": [
+    "1 chat muted in WhatsApp",
+    "已在 WhatsApp 中静音 1 个聊天"
+  ],
+  "1 chat archivado en Bruh": [
+    "1 chat archived in Bruh",
+    "已在 Bruh 中归档 1 个聊天"
+  ],
+  "1 oculto solo en Bruh": [
+    "1 hidden in Bruh only",
+    "仅在 Bruh 中隐藏 1 项"
+  ],
+  "{n} a la papelera en Gmail": [
+    "{n} moved to Trash in Gmail",
+    "已将 {n} 封移至 Gmail 回收站"
+  ],
+  "{n} a spam en Gmail": [
+    "{n} marked as spam in Gmail",
+    "已将 {n} 封标为 Gmail 垃圾邮件"
+  ],
+  "{n} archivados en Gmail": [
+    "{n} archived in Gmail",
+    "已在 Gmail 中归档 {n} 封"
+  ],
+  "{n} chats eliminados en WhatsApp": [
+    "{n} chats deleted in WhatsApp",
+    "已在 WhatsApp 中删除 {n} 个聊天"
+  ],
+  "{n} chats archivados en WhatsApp": [
+    "{n} chats archived in WhatsApp",
+    "已在 WhatsApp 中归档 {n} 个聊天"
+  ],
+  "{n} chats silenciados en WhatsApp": [
+    "{n} chats muted in WhatsApp",
+    "已在 WhatsApp 中静音 {n} 个聊天"
+  ],
+  "{n} chats archivados en Bruh": [
+    "{n} chats archived in Bruh",
+    "已在 Bruh 中归档 {n} 个聊天"
+  ],
+  "{n} ocultos solo en Bruh": [
+    "{n} hidden in Bruh only",
+    "仅在 Bruh 中隐藏 {n} 项"
+  ],
+  "Conecta Gmail en Claude para limpiar correos allí.": [
+    "Connect Gmail in Claude to clean emails there.",
+    "在 Claude 中连接 Gmail 才能在那里清理邮件。"
+  ],
+  "No pude confirmar cuál es en Gmail.": [
+    "Couldn't confirm which email it is in Gmail.",
+    "无法在 Gmail 中确认该邮件。"
+  ],
+  "Gmail no confirmó el cambio.": [
+    "Gmail didn't confirm the change.",
+    "Gmail 未确认此更改。"
+  ],
+  "No se llegó a hacer en Gmail.": [
+    "It wasn't done in Gmail.",
+    "未在 Gmail 中执行。"
+  ],
+  "Crear un vídeo con Google Flow": [
+    "Create a video with Google Flow",
+    "用 Google Flow 创建视频"
+  ],
+  "Crear una imagen con Google Flow": [
+    "Create an image with Google Flow",
+    "用 Google Flow 创建图片"
+  ],
+  "Gasta hasta {n} créditos de tu cuenta de Google.": [
+    "Spends up to {n} credits of your Google account.",
+    "最多消耗你 Google 账号的 {n} 点数。"
+  ],
+  "Usa tu cuenta de Google. Las imágenes no gastan créditos.": [
+    "Uses your Google account. Images spend no credits.",
+    "使用你的 Google 账号。图片不消耗点数。"
+  ],
+  "Comprobando su objetivo…": [
+    "Checking its goal…",
+    "正在检查目标…"
+  ],
+  "Comprobar el trabajo de un agente": [
+    "Check an agent's work",
+    "检查智能体的工作"
+  ],
+  "Espera a que vuelva la cuota": [
+    "Waiting for the quota to come back",
+    "等待额度恢复"
+  ],
+  "Se cortó: vuelve a intentarlo": [
+    "It was cut off: trying again",
+    "已中断：正在重试"
+  ],
+  "Se ejecutará cada vez que diga que terminó, hasta que pase.": [
+    "It will run each time it says it is done, until it passes.",
+    "每次它说完成时都会运行，直到通过。"
+  ],
+  "Vuelta {n}: sigue con lo que falta": [
+    "Round {n}: going on with what is left",
+    "第 {n} 轮：继续完成剩余部分"
+  ],
+  "`{}` no pasa": [
+    "`{}` does not pass",
+    "`{}` 未通过"
+  ],
+  "no dijo si lo cumplió": [
+    "it did not say whether it met it",
+    "没有说明是否达成"
+  ],
+  "{missing} (dejó de avanzar)": [
+    "{missing} (it stopped making progress)",
+    "{missing}（不再有进展）"
+  ],
+  "{missing} (se acabó su tiempo)": [
+    "{missing} (its time ran out)",
+    "{missing}（时间已用完）"
+  ],
+  "Espera a sus agentes…": [
+    "Waiting for its agents…",
+    "等待它的智能体…"
+  ],
+  "Enviado a la tarea en curso.": [
+    "Sent to the active task.",
+    "已发送到当前任务。"
+  ],
+  "¿Creo esta automatización?": [
+    "Create this automation?",
+    "要创建这个自动化吗？"
+  ],
+  "¿Cambio esta automatización?": [
+    "Change this automation?",
+    "要更改这个自动化吗？"
+  ],
+  "¿Reanudo esta automatización?": [
+    "Resume this automation?",
+    "要恢复这个自动化吗？"
+  ],
+  "¿Pruebo ahora esta automatización?": [
+    "Try this automation now?",
+    "现在试运行这个自动化吗？"
+  ],
+  "¿Elimino esta automatización?": [
+    "Delete this automation?",
+    "要删除这个自动化吗？"
+  ],
+  "Solo consulta: no cambia, envía ni borra nada.": [
+    "It only looks things up: it doesn't change, send or delete anything.",
+    "它只查询信息：不会更改、发送或删除任何内容。"
+  ],
+  "Automatización creada: «{name}». {when}.": [
+    "Automation created: “{name}”. {when}.",
+    "已创建自动化：“{name}”。{when}。"
+  ],
+  "No pude crear la automatización: {why}": [
+    "I couldn't create the automation: {why}",
+    "无法创建自动化：{why}"
+  ],
+  "Te la dejo lista para que la apruebes.": [
+    "It's ready for you to approve.",
+    "已准备好，等你批准。"
+  ],
+  "Se ocupó de tus automatizaciones": [
+    "Took care of your automations",
+    "处理了你的自动化"
+  ],
+  "Corrigiendo según revisión ({}/{})": [
+    "Fixing what the review found ({}/{})",
+    "正在根据审查意见修正（{}/{}）"
+  ],
+  "la revisión encontró fallos (tope de gasto alcanzado)": [
+    "the review found problems (spending limit reached)",
+    "审查发现问题（已达到花费上限）"
+  ],
+  "la revisión encontró fallos tras {n} vueltas": [
+    "the review found problems after {n} rounds",
+    "经过 {n} 轮后审查仍发现问题"
+  ],
+  "La conversación cambió mientras se archivaba.": [
+    "The conversation changed while it was being archived.",
+    "对话在归档过程中发生了变化。"
+  ],
+  "La conversación tiene actividad pendiente.": [
+    "The conversation still has something in progress.",
+    "该对话仍有正在进行的活动。"
+  ],
+  "No pude verificar la conversación archivada.": [
+    "I couldn't verify the archived conversation.",
+    "无法核实已归档的对话。"
+  ],
+  "Solo se actualizará SKILL.md si lo apruebas.": [
+    "SKILL.md is only updated if you approve it.",
+    "只有在你批准后才会更新 SKILL.md。"
+  ],
+  "Solo se guardará SKILL.md si lo apruebas.": [
+    "SKILL.md is only saved if you approve it.",
+    "只有在你批准后才会保存 SKILL.md。"
+  ],
+  "¿Actualizo la skill «{name}»?": [
+    "Update the skill “{name}”?",
+    "要更新技能“{name}”吗？"
+  ],
+  "¿Creo la skill «{name}»?": [
+    "Create the skill “{name}”?",
+    "要创建技能“{name}”吗？"
+  ],
+  "Cambios integrados en «{parent}» y worktree eliminado.": [
+    "Changes merged into “{parent}” and worktree removed.",
+    "更改已合并到“{parent}”，worktree 已删除。"
+  ],
+  "Worktree y rama temporal eliminados desde la conversación padre.": [
+    "Worktree and temporary branch removed from the parent conversation.",
+    "已从父对话中删除 worktree 和临时分支。"
+  ],
+  "Worktree y rama temporal eliminados tras integrarse en la rama principal.": [
+    "Worktree and temporary branch removed after merging into the main branch.",
+    "合并到主分支后，已删除 worktree 和临时分支。"
+  ],
+  "No pude borrar {}: {e}": [
+    "I couldn't delete {}: {e}",
+    "无法删除 {}：{e}"
+  ],
+  "Pesa demasiado para compararla.": [
+    "It’s too large to compare.",
+    "文件过大，无法比较。"
+  ],
+  "Este archivo ya no está.": [
+    "This file is gone.",
+    "此文件已不存在。"
+  ],
+  "Solo está en la nube.": [
+    "It’s only in the cloud.",
+    "仅存于云端。"
+  ],
+  "{name} pide ayuda": [
+    "{name} asks for help",
+    "{name} 请求帮助"
+  ],
+  "Pidió ayuda a un agente": [
+    "Asked an agent for help",
+    "向另一个智能体求助"
+  ],
+  "Esa conversación ya no está en su sitio.": [
+    "That conversation is no longer where it was.",
+    "该对话已不在原处。"
+  ],
+  "Esa conversación es demasiado grande para traerla.": [
+    "That conversation is too large to bring in.",
+    "该对话太大，无法导入。"
+  ],
+  "Esa conversación no tiene mensajes que traer.": [
+    "That conversation has no messages to bring in.",
+    "该对话没有可导入的消息。"
+  ]
+}

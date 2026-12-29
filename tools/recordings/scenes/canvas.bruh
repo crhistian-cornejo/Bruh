@@ -1,0 +1,12 @@
+canvas sample
+wait 1.5
+shot $CASA/antes.png
+click 890 21
+wait 1
+canvas sample
+wait 1.8
+graba 900
+canvas pick 1
+graba 1500
+canvas element 1 3
+graba 1600

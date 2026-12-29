@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+# Hace de Cursor: texto a secas; salir con 0 es haber terminado bien.
+import sys, json, os, time
+args = sys.argv[1:]
+log = os.environ.get("FINGIDO_LOG")
+if log: open(log, "a").write(json.dumps({"args": args}) + "\n")
+prompt = args[-1]
+if "falla" in prompt: print("Error: not logged in"); sys.exit(1)
+if "El usuario añadió esto mientras trabajabas" in prompt:
+    print("vi: " + prompt.splitlines()[-1], flush=True); sys.exit(0)
+if "espera" in prompt:
+    print("Miro", flush=True); time.sleep(0.25); sys.exit(0)
+print("Hola desde aquí.", flush=True)

@@ -1,0 +1,1002 @@
+{
+  "Buenos días": [
+    "Good morning",
+    "早上好"
+  ],
+  "Buenas tardes": [
+    "Good afternoon",
+    "下午好"
+  ],
+  "Buenas noches": [
+    "Good evening",
+    "晚上好"
+  ],
+  "La búsqueda no puede hacerse en el hilo de la ventana.": [
+    "The search can't run on the window thread.",
+    "无法在窗口线程上执行搜索。"
+  ],
+  "No se encontró nada con esa búsqueda, o no hay conexión.": [
+    "Nothing found for that search, or there's no connection.",
+    "没有找到相关结果，或没有网络连接。"
+  ],
+  "El mapa tardó demasiado en contestar.": [
+    "The map took too long to answer.",
+    "地图响应超时。"
+  ],
+  "Falta qué buscar.": [
+    "Say what to search for.",
+    "缺少要搜索的内容。"
+  ],
+  "No pude dibujar el mapa.": [
+    "I couldn't draw the map.",
+    "无法绘制地图。"
+  ],
+  "No pude leer el mapa.": [
+    "I couldn't read the map.",
+    "无法读取地图。"
+  ],
+  "No pude guardar el mapa.": [
+    "I couldn't save the map.",
+    "无法存储地图。"
+  ],
+  "El mapa tardó demasiado.": [
+    "The map took too long.",
+    "地图加载超时。"
+  ],
+  "Solo direcciones https.": [
+    "Only https addresses.",
+    "仅支持 https 地址。"
+  ],
+  "Se acabó el tiempo.": [
+    "Time ran out.",
+    "请求超时。"
+  ],
+  "No hay conexión.": [
+    "No connection.",
+    "没有网络连接。"
+  ],
+  "En tu PC": [
+    "On your PC",
+    "在你的 PC 上"
+  ],
+  "En tu Mac": [
+    "On your Mac",
+    "在你的 Mac 上"
+  ],
+  "Un modelo de tu PC revisa la ventana sin enviar la imagen fuera.": [
+    "A model on your PC checks the window without sending the image anywhere.",
+    "由 PC 上的模型检查窗口，图像不会外传。"
+  ],
+  "Apple Intelligence revisa la ventana sin enviar la imagen fuera del Mac.": [
+    "Apple Intelligence checks the window without the image leaving your Mac.",
+    "由 Apple 智能检查窗口，图像不会离开 Mac。"
+  ],
+  "Envía la imagen a Claude si el PC detecta un posible fallo o si pides una revisión. Usa tu plan.": [
+    "Sends the image to Claude if the PC spots a possible problem or you ask for a check. Uses your plan.",
+    "当 PC 发现可能的问题或你要求检查时，将图像发送给 Claude。使用你的订阅额度。"
+  ],
+  "Envía la imagen a Claude si el Mac detecta un posible fallo o si pides una revisión. Usa tu plan.": [
+    "Sends the image to Claude if the Mac spots a possible problem or you ask for a check. Uses your plan.",
+    "当 Mac 发现可能的问题或你要求检查时，将图像发送给 Claude。使用你的订阅额度。"
+  ],
+  "Cada {n} min": [
+    "Every {n} min",
+    "每 {n} 分钟"
+  ],
+  "Revisando la ventana…": [
+    "Checking the window…",
+    "正在检查窗口…"
+  ],
+  "Windows no me deja ver la pantalla. Revísalo en Privacidad y seguridad.": [
+    "Windows won't let me see the screen. Check Privacy & security.",
+    "Windows 不允许我查看屏幕。请在“隐私和安全性”中检查。"
+  ],
+  "Necesito el permiso de grabación de pantalla. Está en Ajustes → Compañía.": [
+    "I need screen recording permission. It's in Settings → Companion.",
+    "我需要屏幕录制权限。可在“设置”→“陪伴”中开启。"
+  ],
+  "Esta ventana puede ser privada, así que no la miro.": [
+    "This window may be private, so I'm not looking at it.",
+    "这个窗口可能涉及隐私，所以我不看。"
+  ],
+  "Abre la ventana que quieres revisar y vuelve a intentarlo.": [
+    "Open the window you want checked and try again.",
+    "请打开要检查的窗口，然后重试。"
+  ],
+  "Llegaste al límite diario de Haiku.": [
+    "You've reached the daily Haiku limit.",
+    "已达到 Haiku 的每日上限。"
+  ],
+  "Llegaste al límite diario de Haiku. Elige «{}» en Ajustes → Compañía.": [
+    "You've reached the daily Haiku limit. Choose “{}” in Settings → Companion.",
+    "已达到 Haiku 的每日上限。请在“设置”→“陪伴”中选择“{}”。"
+  ],
+  "No pude revisar la ventana. Pega el mensaje de error en el chat.": [
+    "I couldn't check the window. Paste the error message into the chat.",
+    "无法检查窗口。请把错误信息粘贴到聊天中。"
+  ],
+  "No pude leer el texto de {}. Amplía la ventana o pega el error en el chat.": [
+    "I couldn't read the text in {}. Enlarge the window or paste the error into the chat.",
+    "无法读取 {} 中的文字。请放大窗口，或把错误粘贴到聊天中。"
+  ],
+  "No veo un fallo claro en {}. ¿Qué intentas hacer?": [
+    "I don't see a clear problem in {}. What are you trying to do?",
+    "在 {} 中没有发现明显问题。你想做什么？"
+  ],
+  "el PC": [
+    "this PC",
+    "这台 PC"
+  ],
+  "el Mac": [
+    "this Mac",
+    "这台 Mac"
+  ],
+  "No hay ningún clip creado que montar.": [
+    "There are no created clips to assemble.",
+    "没有可剪辑的已生成片段。"
+  ],
+  "No se pudo leer «{}».": [
+    "Couldn't read “{}”.",
+    "无法读取“{}”。"
+  ],
+  "No había nada que enviar.": [
+    "There was nothing to send.",
+    "没有可发送的内容。"
+  ],
+  "Falta tu número en Ajustes → Automatizaciones.": [
+    "Add your number in Settings → Automations.",
+    "请在“设置”→“自动化”中填写你的号码。"
+  ],
+  "Cancelado.": [
+    "Canceled.",
+    "已取消。"
+  ],
+  "Windows no guardó la clave.": [
+    "Windows didn't save the key.",
+    "Windows 未能存储密钥。"
+  ],
+  "El llavero no guardó la clave.": [
+    "The keychain didn't save the key.",
+    "钥匙串未能存储密钥。"
+  ],
+  "No pude leer su límite. Revisa la sesión.": [
+    "I couldn't read its limit. Check that you're signed in.",
+    "无法读取用量上限。请检查登录状态。"
+  ],
+  "{brand} agotó su límite de {name}{renews}.": [
+    "{brand} reached its {name} limit{renews}.",
+    "{brand} 的{name}额度已用完{renews}。"
+  ],
+  ". Se renueva {r}": [
+    ". Resets {r}",
+    "，{r}重置"
+  ],
+  "Ojo: llevas el {n} % del límite de {name} de {brand}.": [
+    "Heads up: you've used {n}% of {brand}'s {name} limit.",
+    "注意：{brand} 的{name}额度你已用了 {n}%。"
+  ],
+  "a las {time}": [
+    "at {time}",
+    "{time}"
+  ],
+  "mañana a las {time}": [
+    "tomorrow at {time}",
+    "明天 {time}"
+  ],
+  "el {day}, {time}": [
+    "on {day}, {time}",
+    "{day} {time}"
+  ],
+  "el {date}, {time}": [
+    "on {date}, {time}",
+    "{date} {time}"
+  ],
+  "5 horas": [
+    "5 hours",
+    "5 小时"
+  ],
+  "Semana": [
+    "Week",
+    "每周"
+  ],
+  "Límite": [
+    "Limit",
+    "上限"
+  ],
+  "Otros": [
+    "Other",
+    "其他"
+  ],
+  "{n} días": [
+    "{n} days",
+    "{n} 天"
+  ],
+  "{n} horas": [
+    "{n} hours",
+    "{n} 小时"
+  ],
+  "{n} mil": [
+    "{n}K",
+    "{n}K"
+  ],
+  "¿Ejecuto el atajo «{name}»?": [
+    "Run the shortcut “{name}”?",
+    "要运行快捷指令“{name}”吗？"
+  ],
+  "Ejecutar": [
+    "Run",
+    "运行"
+  ],
+  "El tiempo": [
+    "Time",
+    "时间"
+  ],
+  "Mensajes": [
+    "Messages",
+    "信息"
+  ],
+  "¿Envío este mensaje a {name} por {service}?": [
+    "Send this message to {name} on {service}?",
+    "要通过 {service} 把这条信息发给 {name} 吗？"
+  ],
+  "Enviar": [
+    "Send",
+    "发送"
+  ],
+  "Gota": [
+    "Drop",
+    "水滴"
+  ],
+  "Mezcla": [
+    "Mix",
+    "混合"
+  ],
+  "Papel": [
+    "Paper",
+    "纸张"
+  ],
+  "Fieltro": [
+    "Felt",
+    "毛毡"
+  ],
+  "Latón": [
+    "Brass",
+    "黄铜"
+  ],
+  "Retro": [
+    "Retro",
+    "复古"
+  ],
+  "Kalimba": [
+    "Kalimba",
+    "卡林巴"
+  ],
+  "Cristal": [
+    "Crystal",
+    "水晶"
+  ],
+  "Madera": [
+    "Wood",
+    "木头"
+  ],
+  "Arpa": [
+    "Harp",
+    "竖琴"
+  ],
+  "Robot": [
+    "Robot",
+    "机器人"
+  ],
+  "Pájaro": [
+    "Bird",
+    "小鸟"
+  ],
+  "Piano": [
+    "Piano",
+    "钢琴"
+  ],
+  "Burbuja": [
+    "Bubble",
+    "气泡"
+  ],
+  "Cuerda": [
+    "String",
+    "琴弦"
+  ],
+  ", a unos {bpm} BPM": [
+    ", at about {bpm} BPM",
+    "，约 {bpm} BPM"
+  ],
+  "La oíste {n} vez y no suena desde hace {days} días{tempo}.": [
+    "You played it {n} time and it hasn't played in {days} days{tempo}.",
+    "你听过 {n} 次，已经 {days} 天没播放了{tempo}。"
+  ],
+  "La oíste {n} veces y no suena desde hace {days} días{tempo}.": [
+    "You played it {n} times and it hasn't played in {days} days{tempo}.",
+    "你听过 {n} 次，已经 {days} 天没播放了{tempo}。"
+  ],
+  "Por palabra": [
+    "Word by word",
+    "逐字"
+  ],
+  "Por línea": [
+    "Line by line",
+    "逐行"
+  ],
+  "Sin letra para esta canción": [
+    "No lyrics for this song",
+    "此歌曲没有歌词"
+  ],
+  "Letra sin tiempos": [
+    "Untimed lyrics",
+    "无时间轴歌词"
+  ],
+  "Ya está en tu idioma": [
+    "Already in your language",
+    "已经是你的语言"
+  ],
+  "Falta el {name} para traducir.": [
+    "{name} is needed to translate.",
+    "需要{name}才能翻译。"
+  ],
+  "Descarga el {name} en Ajustes del Sistema › General › Idioma y región › Idiomas de traducción.": [
+    "Download {name} in System Settings › General › Language & Region › Translation Languages.",
+    "请在“系统设置”›“通用”›“语言与地区”›“翻译语言”中下载{name}。"
+  ],
+  "No se puede traducir esta letra en {}": [
+    "These lyrics can't be translated on {}",
+    "无法在{}上翻译此歌词"
+  ],
+  "En Windows no se le puede pedir a Spotify una favorita por su número.": [
+    "On Windows you can't ask Spotify for a favorite by number.",
+    "在 Windows 上无法按序号让 Spotify 播放收藏歌曲。"
+  ],
+  "Suena tu canción favorita número {position}: {said}.": [
+    "Playing your favorite song number {position}: {said}.",
+    "正在播放你收藏的第 {position} 首歌：{said}。"
+  ],
+  "Abrí tus canciones favoritas, pero Spotify no dejó pulsar la número {position}.": [
+    "I opened your favorite songs, but Spotify wouldn't let me click number {position}.",
+    "已打开收藏歌曲，但 Spotify 不让点按第 {position} 首。"
+  ],
+  "Suena": [
+    "Playing",
+    "正在播放"
+  ],
+  "Está en pausa": [
+    "Paused",
+    "已暂停"
+  ],
+  "{state} «{title}», en {app}.": [
+    "{state} “{title}”, in {app}.",
+    "{state}：{app} 中的《{title}》。"
+  ],
+  "{state} «{title}» de {artist}, en {app}.": [
+    "{state} “{title}” by {artist}, in {app}.",
+    "{state}：{app} 中 {artist} 的《{title}》。"
+  ],
+  "No suena nada en Spotify, Apple Music ni YouTube Music.": [
+    "Nothing is playing in Spotify, Apple Music, or YouTube Music.",
+    "Spotify、Apple Music 和 YouTube Music 都没有在播放。"
+  ],
+  "Suena algo en {}, pero no sé qué es.": [
+    "Something is playing in {}, but I don't know what.",
+    "{} 正在播放，但我不知道是什么。"
+  ],
+  "Hoy aún no has escuchado nada en Spotify, Apple Music ni YouTube Music.": [
+    "You haven't listened to anything in Spotify, Apple Music, or YouTube Music today.",
+    "今天你还没有在 Spotify、Apple Music 或 YouTube Music 上听过任何内容。"
+  ],
+  "Hoy llevas {time} de música, {n} canción": [
+    "Today you've played {time} of music, {n} song",
+    "今天你听了 {time} 音乐，共 {n} 首歌"
+  ],
+  "Hoy llevas {time} de música, {n} canciones": [
+    "Today you've played {time} of music, {n} songs",
+    "今天你听了 {time} 音乐，共 {n} 首歌"
+  ],
+  ", sobre todo de {name}": [
+    ", mostly {name}",
+    "，听得最多的是 {name}"
+  ],
+  ", a unos {bpm} BPM de media": [
+    ", averaging about {bpm} BPM",
+    "，平均约 {bpm} BPM"
+  ],
+  "No se me ocurre nada ahora. Pon algo y vuelve a pedírmelo.": [
+    "Nothing comes to mind right now. Play something and ask me again.",
+    "我现在想不到。放点音乐后再问我吧。"
+  ],
+  "Prueba con:\n": [
+    "Try:\n",
+    "试试这些：\n"
+  ],
+  "• «{title}» de {artist}. {reason}": [
+    "• “{title}” by {artist}. {reason}",
+    "• {artist}《{title}》。{reason}"
+  ],
+  "De la lista de Bruh para unos {tempo} BPM.": [
+    "From Bruh's list for about {tempo} BPM.",
+    "来自 Bruh 的歌单，约 {tempo} BPM。"
+  ],
+  "Encaja con lo que suena.": [
+    "Goes well with what's playing.",
+    "和正在播放的很搭。"
+  ],
+  "{n} canción": [
+    "{n} song",
+    "{n} 首歌曲"
+  ],
+  "{n} canciones": [
+    "{n} songs",
+    "{n} 首歌曲"
+  ],
+  "Tus me gusta": [
+    "Liked Songs",
+    "已点赞的歌曲"
+  ],
+  "Canciones favoritas": [
+    "Favorite songs",
+    "收藏的歌曲"
+  ],
+  "Lista": [
+    "Playlist",
+    "播放列表"
+  ],
+  "Artista": [
+    "Artist",
+    "艺人"
+  ],
+  "Episodio": [
+    "Episode",
+    "单集"
+  ],
+  "Pódcast": [
+    "Podcast",
+    "播客"
+  ],
+  "Vídeo de YouTube": [
+    "YouTube video",
+    "YouTube 视频"
+  ],
+  "Pega el enlace de una playlist de Spotify.": [
+    "Paste a Spotify playlist link.",
+    "请粘贴 Spotify 播放列表链接。"
+  ],
+  "Esa playlist es privada o ya no existe.": [
+    "That playlist is private or no longer exists.",
+    "该播放列表为私享或已不存在。"
+  ],
+  "Tu sesión en directo": [
+    "Your live session",
+    "你的现场会话"
+  ],
+  "Suena en {}": [
+    "Playing in {}",
+    "{} 正在播放"
+  ],
+  "No dice qué canción es": [
+    "It doesn't say which song",
+    "未显示歌曲信息"
+  ],
+  "Sin música": [
+    "No music",
+    "没有音乐"
+  ],
+  "Pon algo en Spotify, Apple Music o YouTube Music": [
+    "Play something in Spotify, Apple Music, or YouTube Music",
+    "请在 Spotify、Apple Music 或 YouTube Music 中播放音乐"
+  ],
+  "No se pudo aislar el reproductor. Se mantiene el filtro de {}.": [
+    "Couldn't isolate the player. Still filtering {}.",
+    "无法单独采集播放器声音，仍对{}进行过滤。"
+  ],
+  "todo el PC": [
+    "the whole PC",
+    "整台 PC"
+  ],
+  "todo el Mac": [
+    "the whole Mac",
+    "整台 Mac"
+  ],
+  "No pude escuchar el sonido del PC ({failure}).": [
+    "I couldn't hear the PC's sound ({failure}).",
+    "无法监听 PC 的声音（{failure}）。"
+  ],
+  "Revisa el permiso de grabación de audio del sistema en Privacidad y seguridad ({failure}).": [
+    "Check the system audio recording permission in Privacy & Security ({failure}).",
+    "请在“隐私与安全性”中检查系统录音权限（{failure}）。"
+  ],
+  "una producción propia en {}": [
+    "your own track in {}",
+    "{} 中你自己的作品"
+  ],
+  "el estudio": [
+    "the studio",
+    "工作室"
+  ],
+  "tu navegador": [
+    "your browser",
+    "你的浏览器"
+  ],
+  "Abre tu reproductor y vuelve a intentarlo.": [
+    "Open your player and try again.",
+    "请打开播放器后重试。"
+  ],
+  "Autoriza {} en Privacidad y seguridad → Automatización.": [
+    "Allow {} in Privacy & Security → Automation.",
+    "请在“隐私与安全性”→“自动化”中允许 {}。"
+  ],
+  "Buscando letra…": [
+    "Looking for lyrics…",
+    "正在查找歌词…"
+  ],
+  "Traduciendo…": [
+    "Translating…",
+    "正在翻译…"
+  ],
+  "No suena nada que pueda guardar.": [
+    "There's nothing playing to save.",
+    "当前没有可保存的歌曲。"
+  ],
+  " y en tus favoritas de Apple Music": [
+    " and to your Apple Music favorites",
+    "，并已加入 Apple Music 收藏"
+  ],
+  " y en tus Me gusta de YouTube Music": [
+    " and to your YouTube Music likes",
+    "，并已加入 YouTube Music 的喜欢列表"
+  ],
+  "Guardada «{title}» en Música › Historial{place}.": [
+    "Saved “{title}” to Music › History{place}.",
+    "已将《{title}》保存到“音乐”›“历史”{place}。"
+  ],
+  "«{title}» ya estaba guardada.": [
+    "“{title}” was already saved.",
+    "《{title}》之前已保存。"
+  ],
+  "{} no lo reprodujo.": [
+    "{} didn't play it.",
+    "{} 未能播放。"
+  ],
+  "No se dio el permiso en Spotify.": [
+    "Permission wasn't granted in Spotify.",
+    "未在 Spotify 中授权。"
+  ],
+  "El Client ID son 32 letras y números. Cópialo del panel de Spotify.": [
+    "The Client ID is 32 letters and numbers. Copy it from the Spotify dashboard.",
+    "Client ID 由 32 位字母和数字组成。请从 Spotify 控制台复制。"
+  ],
+  "Otro programa usa el puerto {}.": [
+    "Another program is using port {}.",
+    "端口 {} 已被其他程序占用。"
+  ],
+  "Esta página es de Bruh.": [
+    "This page belongs to Bruh.",
+    "此页面属于 Bruh。"
+  ],
+  "Listo. Ya puedes volver a Bruh.": [
+    "Done. You can go back to Bruh.",
+    "完成。现在可以回到 Bruh 了。"
+  ],
+  "La sesión de Spotify caducó. Conéctala otra vez.": [
+    "The Spotify session expired. Connect it again.",
+    "Spotify 会话已过期。请重新连接。"
+  ],
+  "Spotify no aceptó la conexión. Revisa el Client ID y la dirección de vuelta.": [
+    "Spotify refused the connection. Check the Client ID and the redirect address.",
+    "Spotify 拒绝了连接。请检查 Client ID 和回调地址。"
+  ],
+  "Conecta tu cuenta de Spotify.": [
+    "Connect your Spotify account.",
+    "请连接你的 Spotify 账户。"
+  ],
+  "Spotify no respondió bien.": [
+    "Spotify didn't respond properly.",
+    "Spotify 响应异常。"
+  ],
+  "Spotify pidió renovar la sesión. Vuelve a intentarlo.": [
+    "Spotify asked to renew the session. Try again.",
+    "Spotify 要求更新会话。请重试。"
+  ],
+  "Spotify no lo permite con esta cuenta. La app de su panel necesita Premium.": [
+    "Spotify doesn't allow it with this account. The dashboard app needs Premium.",
+    "此账户无法使用该功能。Spotify 控制台中的应用需要 Premium。"
+  ],
+  "Spotify pide esperar un poco antes de volver a preguntar.": [
+    "Spotify asks to wait a bit before trying again.",
+    "Spotify 要求稍等片刻再试。"
+  ],
+  "No se pudo preparar el montaje: {}": [
+    "Couldn't prepare the edit: {}",
+    "无法准备剪辑：{}"
+  ],
+  "No se pudo exportar: {}": [
+    "Couldn't export: {}",
+    "无法导出：{}"
+  ],
+  "No se pudo guardar.": [
+    "Couldn't save.",
+    "无法存储。"
+  ],
+  "No se pudo exportar el vídeo.": [
+    "Couldn't export the video.",
+    "无法导出视频。"
+  ],
+  "Windows no pudo codificar el vídeo.": [
+    "Windows couldn't encode the video.",
+    "Windows 无法编码视频。"
+  ],
+  "No se pudo guardar: {e}": [
+    "Couldn't save: {e}",
+    "无法存储：{e}"
+  ],
+  "No se pudo preparar la exportación.": [
+    "Couldn't prepare the export.",
+    "无法准备导出。"
+  ],
+  "No se pudo exportar. Revisa la carpeta y el espacio libre.": [
+    "Couldn't export. Check the folder and the free space.",
+    "无法导出。请检查文件夹和可用空间。"
+  ],
+  "Windows no lo cambió. Hazlo en Opciones de energía → Elegir el comportamiento del cierre de la tapa.": [
+    "Windows didn't change it. Do it in Power Options → Choose what closing the lid does.",
+    "Windows 未能更改。请在“电源选项”→“选择关闭盖子的功能”中设置。"
+  ],
+  "Windows no lo cambió. Hazlo en Configuración → Aplicaciones → Inicio.": [
+    "Windows didn't change it. Do it in Settings → Apps → Startup.",
+    "Windows 未能更改。请在“设置”→“应用”→“启动”中设置。"
+  ],
+  "{what} solo está en el Mac.": [
+    "{what} is only available on the Mac.",
+    "{what}仅在 Mac 上可用。"
+  ],
+  "Leer el calendario": [
+    "Reading the calendar",
+    "读取日历"
+  ],
+  "Apuntar en el calendario": [
+    "Adding to the calendar",
+    "添加日历事件"
+  ],
+  "Guardar recordatorios": [
+    "Saving reminders",
+    "存储提醒事项"
+  ],
+  "Guardar en Notas": [
+    "Saving to Notes",
+    "存储到备忘录"
+  ],
+  "Usar Atajos": [
+    "Using Shortcuts",
+    "使用快捷指令"
+  ],
+  "Buscar en los contactos": [
+    "Searching contacts",
+    "搜索通讯录"
+  ],
+  "Windows no quitó la clave.": [
+    "Windows didn't remove the key.",
+    "Windows 未能删除密钥。"
+  ],
+  "La clave es más larga de lo que Windows guarda.": [
+    "The key is longer than Windows can store.",
+    "密钥超过了 Windows 可存储的长度。"
+  ],
+  "mantener la Mac despierta con la tapa cerrada": [
+    "to keep the Mac awake with the lid closed",
+    "在合上盖子时保持 Mac 唤醒"
+  ],
+  "que la Mac vuelva a dormir al cerrar la tapa": [
+    "to let the Mac sleep again when the lid closes",
+    "恢复合盖后让 Mac 睡眠"
+  ],
+  "Bruh quiere {what}.": [
+    "Bruh wants {what}.",
+    "Bruh 想要{what}。"
+  ],
+  "El Mac no lo cambió. Hazlo en Ajustes del Sistema → General → Ítems de inicio.": [
+    "The Mac didn't change it. Do it in System Settings → General → Login Items.",
+    "Mac 未能更改。请在“系统设置”→“通用”→“登录项”中设置。"
+  ],
+  "Aún no tengo permiso para {}. Abrí el lugar de Ajustes donde se activa.": [
+    "I don't have permission for {} yet. I opened the place in Settings where you turn it on.",
+    "我还没有访问{}的权限。已打开设置中开启它的位置。"
+  ],
+  "Calendario": [
+    "Calendar",
+    "日历"
+  ],
+  "Recordatorios": [
+    "Reminders",
+    "提醒事项"
+  ],
+  "No hay un calendario donde guardarlo.": [
+    "There's no calendar to save it in.",
+    "没有可存储的日历。"
+  ],
+  "No hay una lista de recordatorios donde guardarlo.": [
+    "There's no reminders list to save it in.",
+    "没有可存储的提醒事项列表。"
+  ],
+  "Notas no respondió. Puede faltar el permiso en Privacidad → Automatización.": [
+    "Notes didn't respond. The permission in Privacy → Automation may be missing.",
+    "备忘录没有响应。可能缺少“隐私”→“自动化”中的权限。"
+  ],
+  "El atajo no terminó bien.": [
+    "The shortcut didn't finish successfully.",
+    "快捷指令未成功完成。"
+  ],
+  "Aún no tengo permiso para Contactos. Abrí el lugar de Ajustes donde se activa.": [
+    "I don't have permission for Contacts yet. I opened the place in Settings where you turn it on.",
+    "我还没有访问通讯录的权限。已打开设置中开启它的位置。"
+  ],
+  "Para enviar por WhatsApp hace falta el permiso de Accesibilidad, en Ajustes → Permisos.": [
+    "Sending on WhatsApp needs Accessibility permission, in Settings → Permissions.",
+    "通过 WhatsApp 发送需要辅助功能权限，请在“设置”→“权限”中开启。"
+  ],
+  "WhatsApp no se abrió.": [
+    "WhatsApp didn't open.",
+    "WhatsApp 未能打开。"
+  ],
+  "El llavero no quitó la clave.": [
+    "The keychain didn't remove the key.",
+    "钥匙串未能删除密钥。"
+  ],
+  "En pausa": [
+    "Paused",
+    "已暂停"
+  ],
+  "Buscando ritmo": [
+    "Finding the beat",
+    "正在寻找节拍"
+  ],
+  "Voz filtrada": [
+    "Voice filtered out",
+    "已过滤人声"
+  ],
+  "Música": [
+    "Music",
+    "音乐"
+  ],
+  "¡Wuuu, qué buen drop!": [
+    "Woo, what a drop!",
+    "哇，这个 drop 太棒了！"
+  ],
+  "¡Ese bajo!": [
+    "That bass!",
+    "这低音绝了！"
+  ],
+  "¡Qué entrada!": [
+    "What an entrance!",
+    "开场太炸了！"
+  ],
+  "Uf, qué subidón": [
+    "Oh, what a rush",
+    "哇，太嗨了"
+  ],
+  "¡Ahí va!": [
+    "Here it goes!",
+    "来了来了！"
+  ],
+  "¡Qué groove!": [
+    "What a groove!",
+    "这律动真好！"
+  ],
+  "Suena «{}», pero tengo el baile apagado.": [
+    "“{}” is playing, but my dancing is off.",
+    "正在播放“{}”，但我的跳舞功能关着。"
+  ],
+  "Verso": [
+    "Verse",
+    "主歌"
+  ],
+  "Subida": [
+    "Build",
+    "渐强"
+  ],
+  "Drop": [
+    "Drop",
+    "高潮"
+  ],
+  "Ritmo": [
+    "Groove",
+    "律动"
+  ],
+  "Instrumental": [
+    "Instrumental",
+    "纯音乐"
+  ],
+  "La ruta no puede pedirse en el hilo de la ventana.": [
+    "The route can’t be requested on the window’s thread.",
+    "不能在窗口线程上请求路线。"
+  ],
+  "No hay una ruta entre esos puntos, o no hay conexión.": [
+    "There’s no route between those points, or no connection.",
+    "这两点之间没有路线，或没有网络连接。"
+  ],
+  "La ruta tardó demasiado.": [
+    "The route took too long.",
+    "路线查找超时。"
+  ],
+  "WhatsApp no mostró el mensaje escrito. No lo envié.": [
+    "WhatsApp didn't show the written message. I didn't send it.",
+    "WhatsApp 没有显示写好的消息，我没有发送。"
+  ],
+  "WhatsApp no lo envió: el mensaje sigue escrito allí.": [
+    "WhatsApp didn't send it: the message is still written there.",
+    "WhatsApp 没有发送：消息仍留在输入框里。"
+  ],
+  "No encontré el programa de WhatsApp de Bruh. Vuelve a instalar Bruh.": [
+    "I couldn’t find Bruh’s WhatsApp program. Install Bruh again.",
+    "找不到 Bruh 的 WhatsApp 程序。请重新安装 Bruh。"
+  ],
+  "Esta copia de Bruh no trae el programa de WhatsApp. Instala Bruh de nuevo.": [
+    "This copy of Bruh doesn’t include the WhatsApp program. Install Bruh again.",
+    "此 Bruh 副本不含 WhatsApp 程序。请重新安装 Bruh。"
+  ],
+  "La descarga no llegó bien. Prueba otra vez.": [
+    "The download didn’t arrive intact. Try again.",
+    "下载内容不完整。请重试。"
+  ],
+  "No pude guardar el programa de WhatsApp: {e}": [
+    "I couldn’t save the WhatsApp program: {e}",
+    "无法保存 WhatsApp 程序：{e}"
+  ],
+  "El programa de WhatsApp no está donde debía ({n}).": [
+    "The WhatsApp program isn’t where it should be ({n}).",
+    "WhatsApp 程序不在应有的位置（{n}）。"
+  ],
+  "Se cortó la conexión con WhatsApp.": [
+    "The connection to WhatsApp was lost.",
+    "与 WhatsApp 的连接已断开。"
+  ],
+  "WhatsApp bloqueó tu cuenta por un tiempo. Míralo en el teléfono.": [
+    "WhatsApp blocked your account for a while. Check it on your phone.",
+    "WhatsApp 暂时封禁了你的账号。请在手机上查看。"
+  ],
+  "WhatsApp no lo envió: {why}": [
+    "WhatsApp did not send it: {why}",
+    "WhatsApp 没有发送：{why}"
+  ],
+  "WhatsApp pide una versión más nueva de Bruh.": [
+    "WhatsApp asks for a newer version of Bruh.",
+    "WhatsApp 需要更新版本的 Bruh。"
+  ],
+  "Hoy no pude pensarlo yo: esto encontré con tus palabras.": [
+    "I couldn't think it through today: this is what I found with your words.",
+    "今天我没能亲自挑选：这是用你的话找到的。"
+  ],
+  "No encontré canciones para eso. Prueba con otras palabras.": [
+    "I found no songs for that. Try other words.",
+    "没找到相关歌曲。换个说法试试。"
+  ],
+  "Del catálogo de Apple.": [
+    "From Apple's catalog.",
+    "来自 Apple 目录。"
+  ],
+  "Lo que hace tiempo no oyes": [
+    "What you haven't heard in a while",
+    "很久没听的歌"
+  ],
+  "Todavía no he oído bastante contigo. Pon música unos días y vuelve a pedírmelo.": [
+    "I haven't heard enough with you yet. Play music for a few days and ask me again.",
+    "我和你一起听得还不够多。放几天音乐再来问我吧。"
+  ],
+  "Estas te gustaban y las tienes abandonadas.": [
+    "You used to like these and you've left them behind.",
+    "这些你曾经很喜欢，却好久没听了。"
+  ],
+  "Algo parecido a lo que suena": [
+    "Something like what's playing",
+    "类似正在播放的"
+  ],
+  "Radio del artista": [
+    "Artist radio",
+    "艺人电台"
+  ],
+  "De su misma época": [
+    "From the same era",
+    "同一年代"
+  ],
+  "De lo más escuchado": [
+    "Among the most played",
+    "热门播放"
+  ],
+  "Hoy no pude pensarlo yo: esto oye quien oye a {name}.": [
+    "I couldn't think it through today: this is what fans of {name} play.",
+    "今天我没能亲自挑选：这是 {name} 的听众在听的。"
+  ],
+  "En tu Spotify": [
+    "In your Spotify",
+    "在你的 Spotify 中"
+  ],
+  "Del mundo de {name}": [
+    "From the world of {name}",
+    "来自 {name} 的世界"
+  ],
+  "Esta lista es privada. Conecta tu cuenta de Spotify para ver sus canciones; reproducirla sí puedes.": [
+    "This playlist is private. Connect your Spotify account to see its songs; you can still play it.",
+    "这是私人歌单。连接 Spotify 账户即可查看歌曲；你仍可播放它。"
+  ],
+  "No pude leer sus canciones ahora. Reproducirla sí puedes.": [
+    "I couldn’t read its songs right now. You can still play it.",
+    "现在无法读取歌曲，但你仍可播放它。"
+  ],
+  "Recién salida": [
+    "Just released",
+    "新近发行"
+  ],
+  "YouTube Music no enseña las canciones de esta lista. Reproducirla sí puedes.": [
+    "YouTube Music doesn’t show the songs in this playlist. You can still play it.",
+    "YouTube Music 不显示此歌单的歌曲，但你仍可播放它。"
+  ],
+  "Lo que oye quien oye a {name}.": [
+    "What listeners of {name} also play.",
+    "喜欢 {name} 的人也在听。"
+  ],
+  "{brand} ya renovó su límite de {name}": [
+    "{brand} is back: {name} limit renewed",
+    "{brand} 可用了：{name} 额度已重置"
+  ],
+  "{brand} renovó su límite de {name}": [
+    "{brand} renewed its {name} limit",
+    "{brand} 的 {name} 额度已重置"
+  ],
+  "{brand} tiene reserva disponible: {detail}.": [
+    "{brand} has reserve available: {detail}.",
+    "{brand} 有可用储备：{detail}。"
+  ],
+  "Tienes reserva disponible en {where_}.": [
+    "You have reserve available in {where_}.",
+    "你在 {where_} 还有可用余量。"
+  ],
+  "Pases de reinicio": [
+    "Reset passes",
+    "重置通行证"
+  ],
+  "Créditos extra": [
+    "Extra credits",
+    "额外额度"
+  ],
+  "Uso extra": [
+    "Extra usage",
+    "额外用量"
+  ],
+  "Créditos promocionales": [
+    "Promo credits",
+    "赠送额度"
+  ],
+  "Otros modelos": [
+    "Other models",
+    "其他模型"
+  ],
+  "ilimitados": [
+    "unlimited",
+    "无限制"
+  ],
+  "activo": [
+    "active",
+    "已开启"
+  ],
+  "disponibles": [
+    "available",
+    "可用"
+  ],
+  "{n} % libre": [
+    "{n}% free",
+    "剩余 {n}%"
+  ],
+  "{head} y {tail}": [
+    "{head} and {tail}",
+    "{head} 和 {tail}"
+  ],
+  "WhatsApp no pudo hacerlo: {why}": [
+    "WhatsApp couldn't do it: {why}",
+    "WhatsApp 无法完成：{why}"
+  ],
+  "No pude comprobar que WhatsApp lo hiciera.": [
+    "Couldn't verify that WhatsApp did it.",
+    "无法确认 WhatsApp 是否已完成。"
+  ]
+}

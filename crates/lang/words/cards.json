@@ -1,0 +1,1939 @@
+{
+  "No pude dibujar {what}. {why}": [
+    "I couldn’t draw {what}. {why}",
+    "无法绘制{what}。{why}"
+  ],
+  "la gráfica": [
+    "the chart",
+    "图表"
+  ],
+  "el mapa": [
+    "the map",
+    "地图"
+  ],
+  "las fichas": [
+    "the cards",
+    "卡片"
+  ],
+  "el itinerario": [
+    "the itinerary",
+    "行程"
+  ],
+  "el clima": [
+    "the weather",
+    "天气"
+  ],
+  "Preparando el clima…": [
+    "Preparing the weather report…",
+    "正在准备天气信息…"
+  ],
+  "Usa «C» o «F» en «unit».": [
+    "Use “C” or “F” for “unit”.",
+    "请将“unit”设为“C”或“F”。"
+  ],
+  "Falta una temperatura válida en «temp».": [
+    "A valid temperature is missing from “temp”.",
+    "“temp”中缺少有效温度。"
+  ],
+  "Mín.": [
+    "Low",
+    "最低"
+  ],
+  "Máx.": [
+    "High",
+    "最高"
+  ],
+  "la pregunta": [
+    "the question",
+    "问题"
+  ],
+  "Escribe aquí": [
+    "Type here",
+    "在此输入"
+  ],
+  "Elige y lo dejo escrito": [
+    "Choose and I’ll write it for you",
+    "请选择，我会帮你写好"
+  ],
+  "En el campo": [
+    "In the field",
+    "已填入"
+  ],
+  "Dibujando la gráfica…": [
+    "Drawing the chart…",
+    "正在绘制图表…"
+  ],
+  "Copiar los datos de la gráfica": [
+    "Copy chart data",
+    "拷贝图表数据"
+  ],
+  "Copiar los datos": [
+    "Copy data",
+    "拷贝数据"
+  ],
+  "Texto": [
+    "Text",
+    "文本"
+  ],
+  "Copiado": [
+    "Copied",
+    "已拷贝"
+  ],
+  "Copiar": [
+    "Copy",
+    "拷贝"
+  ],
+  "El archivo ya no está donde estaba.": [
+    "The file is no longer where it was.",
+    "文件已不在原来的位置。"
+  ],
+  "## Diapositiva {}\n\n{t}": [
+    "## Slide {}\n\n{t}",
+    "## 幻灯片 {}\n\n{t}"
+  ],
+  "Es demasiado grande para leerlo aquí. Ábrelo en su app.": [
+    "It’s too big to read here. Open it in its app.",
+    "文件太大，无法在此阅读。请在对应的应用中打开。"
+  ],
+  "{bytes} bytes": [
+    "{bytes} bytes",
+    "{bytes} 字节"
+  ],
+  "Abrir": [
+    "Open",
+    "打开"
+  ],
+  "Mostrar en el Explorador": [
+    "Show in Explorer",
+    "在文件资源管理器中显示"
+  ],
+  "Mostrar en Finder": [
+    "Show in Finder",
+    "在访达中显示"
+  ],
+  "Copiar la ruta": [
+    "Copy path",
+    "拷贝路径"
+  ],
+  "Carpeta": [
+    "Folder",
+    "文件夹"
+  ],
+  "Clic para verlo al lado": [
+    "Click to view it alongside",
+    "点按即可在旁边查看"
+  ],
+  "Clic para leerlo aquí": [
+    "Click to read it here",
+    "点按即可在此阅读"
+  ],
+  "Clic para abrir": [
+    "Click to open",
+    "点按打开"
+  ],
+  "Ver {hidden} más": [
+    "Show {hidden} more",
+    "再显示 {hidden} 个"
+  ],
+  "Un archivo ya no está donde estaba": [
+    "One file is no longer where it was",
+    "有 1 个文件已不在原来的位置"
+  ],
+  "{} archivos ya no están donde estaban": [
+    "{} files are no longer where they were",
+    "有 {} 个文件已不在原来的位置"
+  ],
+  "Dibujando el mapa…": [
+    "Drawing the map…",
+    "正在绘制地图…"
+  ],
+  "Preparando las fichas…": [
+    "Preparing the cards…",
+    "正在准备卡片…"
+  ],
+  "Ordenando el itinerario…": [
+    "Arranging the itinerary…",
+    "正在整理行程…"
+  ],
+  "Preparando la pregunta…": [
+    "Preparing the question…",
+    "正在准备问题…"
+  ],
+  "Cargar las fotos de {site}": [
+    "Load photos from {site}",
+    "载入 {site} 的照片"
+  ],
+  "Abrir en su reproductor": [
+    "Open in its player",
+    "在对应的播放器中打开"
+  ],
+  "Vídeo: {}": [
+    "Video: {}",
+    "视频：{}"
+  ],
+  "Imagen: {}": [
+    "Image: {}",
+    "图片：{}"
+  ],
+  "Imagen {} de {count}: {}": [
+    "Image {} of {count}: {}",
+    "图片 {}（共 {count} 张）：{}"
+  ],
+  "Anterior": [
+    "Previous",
+    "上一个"
+  ],
+  "Siguiente": [
+    "Next",
+    "下一个"
+  ],
+  "Abrir todas": [
+    "Open all",
+    "全部打开"
+  ],
+  "{} de {count}": [
+    "{} of {count}",
+    "{} / {count}"
+  ],
+  "Bajo": [
+    "Low",
+    "低"
+  ],
+  "Medio": [
+    "Medium",
+    "中"
+  ],
+  "Alto": [
+    "High",
+    "高"
+  ],
+  "Muy alto": [
+    "Very high",
+    "很高"
+  ],
+  "Máximo": [
+    "Max",
+    "最高"
+  ],
+  "Persistente": [
+    "Persistent",
+    "持续"
+  ],
+  "{} por tarea del índice · {} · {}": [
+    "{} per index task · {} · {}",
+    "每个指数任务 {} · {} · {}"
+  ],
+  "Artificial Analysis aún no publica su coste por tarea": [
+    "Artificial Analysis doesn’t publish its cost per task yet",
+    "Artificial Analysis 尚未公布其单任务成本"
+  ],
+  "Artificial Analysis aún no mide este modelo": [
+    "Artificial Analysis doesn’t measure this model yet",
+    "Artificial Analysis 尚未评测此模型"
+  ],
+  "IA {}": [
+    "AI {}",
+    "AI {}"
+  ],
+  "Cada punto es un esfuerzo · Artificial Analysis": [
+    "Each dot is an effort level · Artificial Analysis",
+    "每个点代表一个推理强度 · Artificial Analysis"
+  ],
+  "Total": [
+    "Total",
+    "总计"
+  ],
+  "Ver menos": [
+    "Show less",
+    "收起"
+  ],
+  "Ver los {count} sitios": [
+    "Show all {count} places",
+    "显示全部 {count} 个地点"
+  ],
+  "1 sitio": [
+    "1 place",
+    "1 个地点"
+  ],
+  "{count} sitios": [
+    "{count} places",
+    "{count} 个地点"
+  ],
+  "Cómo llegar": [
+    "Directions",
+    "路线"
+  ],
+  "Llamar": [
+    "Call",
+    "呼叫"
+  ],
+  "Web": [
+    "Website",
+    "网站"
+  ],
+  "Ver todos": [
+    "Show all",
+    "显示全部"
+  ],
+  "Mapa con {} sitios": [
+    "Map with {} places",
+    "包含 {} 个地点的地图"
+  ],
+  "Vídeo de YouTube": [
+    "YouTube video",
+    "YouTube 视频"
+  ],
+  "Abrir en {}": [
+    "Open in {}",
+    "在 {} 中打开"
+  ],
+  "Volver": [
+    "Back",
+    "返回"
+  ],
+  "Preguntar sobre este documento": [
+    "Ask about this document",
+    "询问有关此文稿的问题"
+  ],
+  "Abrir en su app": [
+    "Open in its app",
+    "在对应的应用中打开"
+  ],
+  "Este archivo está vacío": [
+    "This file is empty",
+    "此文件为空"
+  ],
+  "Documento {name}": [
+    "Document {name}",
+    "文稿 {name}"
+  ],
+  "Anteriores": [
+    "Previous",
+    "上一页"
+  ],
+  "Siguientes": [
+    "Next",
+    "下一页"
+  ],
+  "1 opción": [
+    "1 option",
+    "1 个选项"
+  ],
+  "{} opciones": [
+    "{} options",
+    "{} 个选项"
+  ],
+  "Abrir en {said}": [
+    "Open in {said}",
+    "在 {said} 中打开"
+  ],
+  "y {} más": [
+    "and {} more",
+    "另有 {} 个"
+  ],
+  "Tipo equivocado en «{key}».": [
+    "Wrong type in “{key}”.",
+    "“{key}”的类型错误。"
+  ],
+  "Falta «{key}».": [
+    "“{key}” is missing.",
+    "缺少“{key}”。"
+  ],
+  "El bloque está vacío.": [
+    "The block is empty.",
+    "代码块为空。"
+  ],
+  "No es un JSON válido.": [
+    "It isn’t valid JSON.",
+    "不是有效的 JSON。"
+  ],
+  "Falta «values».": [
+    "“values” is missing.",
+    "缺少“values”。"
+  ],
+  "Falta «value».": [
+    "“value” is missing.",
+    "缺少“value”。"
+  ],
+  "Las porciones no pueden ser negativas.": [
+    "Slices can’t be negative.",
+    "扇区不能为负数。"
+  ],
+  "Todas las porciones valen cero.": [
+    "All slices are zero.",
+    "所有扇区均为零。"
+  ],
+  "Una gráfica stat necesita «value», un número.": [
+    "A stat chart needs “value”, a number.",
+    "stat 图表需要一个数值“value”。"
+  ],
+  "Faltan valores numéricos.": [
+    "Numeric values are missing.",
+    "缺少数值。"
+  ],
+  "«{said}» no es un tipo de gráfica. Usa: {}": [
+    "“{said}” isn’t a chart type. Use: {}",
+    "“{said}”不是图表类型。可用类型：{}"
+  ],
+  "Una gráfica {name} necesita «slices»: [{{\"label\":…,\"value\":…}}].": [
+    "A {name} chart needs “slices”: [{{\"label\":…,\"value\":…}}].",
+    "{name} 图表需要“slices”：[{{\"label\":…,\"value\":…}}]。"
+  ],
+  "Como mucho {LIMIT_SLICES} porciones; junta las pequeñas en «Otros».": [
+    "At most {LIMIT_SLICES} slices; group the small ones into “Other”.",
+    "最多 {LIMIT_SLICES} 个扇区；请将较小的合并为“其他”。"
+  ],
+  "Una gráfica {name} necesita «series»: [{{\"name\":…,\"values\":[…]}}].": [
+    "A {name} chart needs “series”: [{{\"name\":…,\"values\":[…]}}].",
+    "{name} 图表需要“series”：[{{\"name\":…,\"values\":[…]}}]。"
+  ],
+  "Como mucho {LIMIT_SERIES} series.": [
+    "At most {LIMIT_SERIES} series.",
+    "最多 {LIMIT_SERIES} 个数据系列。"
+  ],
+  "La serie «{}» no tiene valores.": [
+    "The series “{}” has no values.",
+    "数据系列“{}”没有数值。"
+  ],
+  "Como mucho {LIMIT_POINTS} puntos por serie.": [
+    "At most {LIMIT_POINTS} points per series.",
+    "每个数据系列最多 {LIMIT_POINTS} 个数据点。"
+  ],
+  "Todas las series necesitan {count} valores; «{}» tiene {}.": [
+    "Every series needs {count} values; “{}” has {}.",
+    "每个数据系列都需要 {count} 个值；“{}”有 {} 个。"
+  ],
+  "Hay {} etiquetas y {count} valores: tiene que haber una por punto.": [
+    "There are {} labels and {count} values: there must be one per point.",
+    "有 {} 个标签和 {count} 个值：每个数据点必须对应一个标签。"
+  ],
+  " mil M": [
+    "B",
+    "B"
+  ],
+  " mil": [
+    "K",
+    "K"
+  ],
+  "Valor": [
+    "Value",
+    "值"
+  ],
+  "sin título": [
+    "untitled",
+    "无标题"
+  ],
+  "«{t}»": [
+    "“{t}”",
+    "“{t}”"
+  ],
+  "Dato {name}: {}": [
+    "Figure {name}: {}",
+    "数据{name}：{}"
+  ],
+  "Reparto {name}: {}": [
+    "Breakdown {name}: {}",
+    "构成{name}：{}"
+  ],
+  "Gráfica de barras {name}, {} puntos: ": [
+    "Bar chart {name}, {} points: ",
+    "柱状图{name}，{} 个数据点："
+  ],
+  "Gráfica de áreas {name}, {} puntos: ": [
+    "Area chart {name}, {} points: ",
+    "面积图{name}，{} 个数据点："
+  ],
+  "Gráfica de líneas {name}, {} puntos: ": [
+    "Line chart {name}, {} points: ",
+    "折线图{name}，{} 个数据点："
+  ],
+  "{} de {} a {}": [
+    "{} from {} to {}",
+    "{}：从 {} 到 {}"
+  ],
+  "Copiar la tabla": [
+    "Copy table",
+    "拷贝表格"
+  ],
+  "Copiar como Markdown": [
+    "Copy as Markdown",
+    "拷贝为 Markdown"
+  ],
+  "Abrir {name}": [
+    "Open {name}",
+    "打开 {name}"
+  ],
+  "Vista previa": [
+    "Preview",
+    "预览"
+  ],
+  "{} archivos": [
+    "{} files",
+    "{} 个文件"
+  ],
+  "1 paso": [
+    "1 step",
+    "1 个步骤"
+  ],
+  "{n} pasos": [
+    "{n} steps",
+    "{n} 个步骤"
+  ],
+  "{d} de {n}": [
+    "{d} of {n}",
+    "{d} / {n}"
+  ],
+  "Ir": [
+    "Go",
+    "前往"
+  ],
+  "{} de {}": [
+    "{} of {}",
+    "{} / {}"
+  ],
+  "Imagen: {name}": [
+    "Image: {name}",
+    "图片：{name}"
+  ],
+  "Cerrar": [
+    "Close",
+    "关闭"
+  ],
+  "Responder a Bruh": [
+    "Reply to Bruh",
+    "回复 Bruh"
+  ],
+  "Otra respuesta": [
+    "Another answer",
+    "其他回答"
+  ],
+  "¿Ejecuto este comando delicado?": [
+    "Run this sensitive command?",
+    "要运行这条敏感命令吗？"
+  ],
+  "¿Ejecuto este comando?": [
+    "Run this command?",
+    "要运行这条命令吗？"
+  ],
+  "¿Dejo que el comando se conecte a internet?": [
+    "Let the command connect to the internet?",
+    "要允许该命令连接互联网吗？"
+  ],
+  "¿Edito este archivo?": [
+    "Edit this file?",
+    "要编辑此文件吗？"
+  ],
+  "¿Leo este archivo?": [
+    "Read this file?",
+    "要读取此文件吗？"
+  ],
+  "¿Ejecuto este comando fuera de la zona segura?": [
+    "Run this command outside the sandbox?",
+    "要在安全沙盒外运行这条命令吗？"
+  ],
+  "¿Aplico estos cambios de archivos?": [
+    "Apply these file changes?",
+    "要应用这些文件更改吗？"
+  ],
+  "¿Leo lo que tienes copiado?": [
+    "Read what you’ve copied?",
+    "要读取你拷贝的内容吗？"
+  ],
+  "¿Dejo que Bruh use el ratón y el teclado en {name}?": [
+    "Let Bruh use the mouse and keyboard in {name}?",
+    "要允许 Bruh 在“{name}”中使用鼠标和键盘吗？"
+  ],
+  "¿Dejo que {app} siga?": [
+    "Let {app} continue?",
+    "要允许 {app} 继续吗？"
+  ],
+  "¿Uso {tool} de {app}?": [
+    "Use {tool} from {app}?",
+    "要使用 {app} 的 {tool} 吗？"
+  ],
+  "¿Uso {tool}?": [
+    "Use {tool}?",
+    "要使用 {tool} 吗？"
+  ],
+  "Permitir": [
+    "Allow",
+    "允许"
+  ],
+  "Omitir": [
+    "Skip",
+    "跳过"
+  ],
+  "No permitir": [
+    "Don’t allow",
+    "不允许"
+  ],
+  "No volver a preguntar": [
+    "Don’t ask again",
+    "不再询问"
+  ],
+  "Siempre": [
+    "Always",
+    "始终"
+  ],
+  "Responder": [
+    "Reply",
+    "回复"
+  ],
+  "Archivos": [
+    "Files",
+    "文件"
+  ],
+  "Búsqueda web": [
+    "Web search",
+    "网页搜索"
+  ],
+  "Mapas": [
+    "Maps",
+    "地图"
+  ],
+  "Imágenes": [
+    "Images",
+    "图片"
+  ],
+  "Lienzo": [
+    "Canvas",
+    "画布"
+  ],
+  "Pantalla": [
+    "Screen",
+    "屏幕"
+  ],
+  "Terminal": [
+    "Terminal",
+    "终端"
+  ],
+  "Finder": [
+    "Finder",
+    "访达"
+  ],
+  "Responder a {to}": [
+    "Reply to {to}",
+    "回复 {to}"
+  ],
+  "Llevar al mensaje": [
+    "Add to message",
+    "添加到消息"
+  ],
+  "Dictar": [
+    "Dictate",
+    "听写"
+  ],
+  "Enviar": [
+    "Send",
+    "发送"
+  ],
+  "Tú": [
+    "You",
+    "你"
+  ],
+  "Quitar": [
+    "Remove",
+    "移除"
+  ],
+  "{} pasos": [
+    "{} steps",
+    "{} 个步骤"
+  ],
+  "Ver 1 paso anterior": [
+    "Show 1 earlier step",
+    "显示之前的 1 个步骤"
+  ],
+  "Ver {hidden} pasos anteriores": [
+    "Show {hidden} earlier steps",
+    "显示之前的 {hidden} 个步骤"
+  ],
+  "Fallido": [
+    "Failed",
+    "失败"
+  ],
+  "Ver todo": [
+    "Show all",
+    "显示全部"
+  ],
+  "Mostrar {} en el Explorador": [
+    "Show {} in Explorer",
+    "在文件资源管理器中显示 {}"
+  ],
+  "Mostrar {} en Finder": [
+    "Show {} in Finder",
+    "在访达中显示 {}"
+  ],
+  "Abrir {}": [
+    "Open {}",
+    "打开 {}"
+  ],
+  "Mayús+": [
+    "Shift+",
+    "Shift+"
+  ],
+  "Ejecutó un comando": [
+    "Ran a command",
+    "运行了命令"
+  ],
+  "Ejecutando un comando": [
+    "Running a command",
+    "正在运行命令"
+  ],
+  "Pensó": [
+    "Thought",
+    "已思考"
+  ],
+  "Pensando": [
+    "Thinking",
+    "正在思考"
+  ],
+  "Escribiendo": [
+    "Writing",
+    "正在输入"
+  ],
+  "Escribiendo la respuesta": [
+    "Writing the answer",
+    "正在撰写回答"
+  ],
+  "Esperando tu respuesta": [
+    "Waiting for your answer",
+    "正在等待你回复"
+  ],
+  "Miró una carpeta": [
+    "Looked in a folder",
+    "查看了文件夹"
+  ],
+  "Mirando una carpeta": [
+    "Looking in a folder",
+    "正在查看文件夹"
+  ],
+  "Buscó en el proyecto": [
+    "Searched the project",
+    "搜索了项目"
+  ],
+  "Buscando en el proyecto": [
+    "Searching the project",
+    "正在搜索项目"
+  ],
+  "Buscó en internet": [
+    "Searched the web",
+    "搜索了网页"
+  ],
+  "Buscando en internet": [
+    "Searching the web",
+    "正在搜索网页"
+  ],
+  "Leyó una página": [
+    "Read a page",
+    "阅读了网页"
+  ],
+  "Leyendo una página": [
+    "Reading a page",
+    "正在阅读网页"
+  ],
+  "Creó una imagen": [
+    "Created an image",
+    "创建了图片"
+  ],
+  "Ordenó sus tareas": [
+    "Organized its tasks",
+    "整理了任务"
+  ],
+  "Ordenando sus tareas": [
+    "Organizing its tasks",
+    "正在整理任务"
+  ],
+  "Abrió la web local": [
+    "Opened the local site",
+    "打开了本地网页"
+  ],
+  "Abriendo la web local": [
+    "Opening the local site",
+    "正在打开本地网页"
+  ],
+  "Miró la web local": [
+    "Looked at the local site",
+    "查看了本地网页"
+  ],
+  "Mirando la web local": [
+    "Looking at the local site",
+    "正在查看本地网页"
+  ],
+  "Pulsó en la web local": [
+    "Clicked on the local site",
+    "点按了本地网页"
+  ],
+  "Pulsando en la web local": [
+    "Clicking on the local site",
+    "正在点按本地网页"
+  ],
+  "Escribió en la web local": [
+    "Typed on the local site",
+    "在本地网页中输入"
+  ],
+  "Escribiendo en la web local": [
+    "Typing on the local site",
+    "正在本地网页中输入"
+  ],
+  "Leyó la consola": [
+    "Read the console",
+    "读取了控制台"
+  ],
+  "Leyendo la consola": [
+    "Reading the console",
+    "正在读取控制台"
+  ],
+  "Miró la pantalla": [
+    "Looked at the screen",
+    "查看了屏幕"
+  ],
+  "Mirando la pantalla": [
+    "Looking at the screen",
+    "正在查看屏幕"
+  ],
+  "Miró la ventana": [
+    "Looked at the window",
+    "查看了窗口"
+  ],
+  "Mirando la ventana": [
+    "Looking at the window",
+    "正在查看窗口"
+  ],
+  "Leyó la ventana": [
+    "Read the window",
+    "读取了窗口"
+  ],
+  "Leyendo la ventana": [
+    "Reading the window",
+    "正在读取窗口"
+  ],
+  "Dio varios pasos": [
+    "Took several steps",
+    "执行了多个步骤"
+  ],
+  "Señaló en la pantalla": [
+    "Pointed at the screen",
+    "在屏幕上指示"
+  ],
+  "Señalando en la pantalla": [
+    "Pointing at the screen",
+    "正在屏幕上指示"
+  ],
+  "Pulsó en una app": [
+    "Clicked in an app",
+    "在应用中点按"
+  ],
+  "Pulsando en una app": [
+    "Clicking in an app",
+    "正在应用中点按"
+  ],
+  "Escribió en una app": [
+    "Typed in an app",
+    "在应用中输入"
+  ],
+  "Escribiendo en una app": [
+    "Typing in an app",
+    "正在应用中输入"
+  ],
+  "Pulsó teclas": [
+    "Pressed keys",
+    "按下了按键"
+  ],
+  "Pulsando teclas": [
+    "Pressing keys",
+    "正在按键"
+  ],
+  "Desplazó la ventana": [
+    "Scrolled the window",
+    "滚动了窗口"
+  ],
+  "Desplazando la ventana": [
+    "Scrolling the window",
+    "正在滚动窗口"
+  ],
+  "Movió una ventana": [
+    "Moved a window",
+    "移动了窗口"
+  ],
+  "Moviendo una ventana": [
+    "Moving a window",
+    "正在移动窗口"
+  ],
+  "Usó el portapapeles": [
+    "Used the clipboard",
+    "使用了剪贴板"
+  ],
+  "Usando el portapapeles": [
+    "Using the clipboard",
+    "正在使用剪贴板"
+  ],
+  "Cerró una app": [
+    "Quit an app",
+    "退出了应用"
+  ],
+  "Cerrando una app": [
+    "Quitting an app",
+    "正在退出应用"
+  ],
+  "Miró qué hay delante": [
+    "Checked what’s in front",
+    "查看了前台内容"
+  ],
+  "Mirando qué hay delante": [
+    "Checking what’s in front",
+    "正在查看前台内容"
+  ],
+  "Leyó la página": [
+    "Read the page",
+    "阅读了页面"
+  ],
+  "Leyendo la página": [
+    "Reading the page",
+    "正在阅读页面"
+  ],
+  "Buscó en una web": [
+    "Searched a site",
+    "搜索了网站"
+  ],
+  "Buscando en una web": [
+    "Searching a site",
+    "正在搜索网站"
+  ],
+  "Escribió sobre la pantalla": [
+    "Wrote on the screen",
+    "在屏幕上书写"
+  ],
+  "Escribiendo sobre la pantalla": [
+    "Writing on the screen",
+    "正在屏幕上书写"
+  ],
+  "Buscó archivos": [
+    "Searched files",
+    "搜索了文件"
+  ],
+  "Buscando archivos": [
+    "Searching files",
+    "正在搜索文件"
+  ],
+  "Mostró archivos": [
+    "Showed files",
+    "显示了文件"
+  ],
+  "Mostrando archivos": [
+    "Showing files",
+    "正在显示文件"
+  ],
+  "Buscó sitios": [
+    "Searched places",
+    "搜索了地点"
+  ],
+  "Buscando sitios": [
+    "Searching places",
+    "正在搜索地点"
+  ],
+  "Cambió un ajuste": [
+    "Changed a setting",
+    "更改了设置"
+  ],
+  "Abrió algo": [
+    "Opened something",
+    "打开了内容"
+  ],
+  "Abriendo algo": [
+    "Opening something",
+    "正在打开内容"
+  ],
+  "Mostró un archivo": [
+    "Showed a file",
+    "显示了文件"
+  ],
+  "Mostrando un archivo": [
+    "Showing a file",
+    "正在显示文件"
+  ],
+  "Leyó un archivo": [
+    "Read a file",
+    "读取了文件"
+  ],
+  "Leyendo un archivo": [
+    "Reading a file",
+    "正在读取文件"
+  ],
+  "Usó una skill": [
+    "Used a skill",
+    "使用了技能"
+  ],
+  "Usando una skill": [
+    "Using a skill",
+    "正在使用技能"
+  ],
+  "Buscó imágenes": [
+    "Searched images",
+    "搜索了图片"
+  ],
+  "Buscando imágenes": [
+    "Searching images",
+    "正在搜索图片"
+  ],
+  "Puso un diseño en el lienzo": [
+    "Added a design to the canvas",
+    "在画布上添加了设计"
+  ],
+  "Poniendo un diseño en el lienzo": [
+    "Adding a design to the canvas",
+    "正在画布上添加设计"
+  ],
+  "Miró el lienzo": [
+    "Looked at the canvas",
+    "查看了画布"
+  ],
+  "Mirando el lienzo": [
+    "Looking at the canvas",
+    "正在查看画布"
+  ],
+  "Usó un conector": [
+    "Used a connector",
+    "使用了连接器"
+  ],
+  "Usando un conector": [
+    "Using a connector",
+    "正在使用连接器"
+  ],
+  "Abrió los ajustes": [
+    "Opened Settings",
+    "打开了设置"
+  ],
+  "Abriendo los ajustes": [
+    "Opening Settings",
+    "正在打开设置"
+  ],
+  "Buscó en un documento": [
+    "Searched a document",
+    "搜索了文稿"
+  ],
+  "Buscando en un documento": [
+    "Searching a document",
+    "正在搜索文稿"
+  ],
+  "Leyó un documento": [
+    "Read a document",
+    "阅读了文稿"
+  ],
+  "Leyendo un documento": [
+    "Reading a document",
+    "正在阅读文稿"
+  ],
+  "Miró una página": [
+    "Looked at a page",
+    "查看了页面"
+  ],
+  "Mirando una página": [
+    "Looking at a page",
+    "正在查看页面"
+  ],
+  "Midió el disco": [
+    "Measured the disk",
+    "测量了磁盘"
+  ],
+  "Midiendo el disco": [
+    "Measuring the disk",
+    "正在测量磁盘"
+  ],
+  "Miró el estado del equipo": [
+    "Checked the computer’s status",
+    "查看了电脑状态"
+  ],
+  "Mirando el estado del equipo": [
+    "Checking the computer’s status",
+    "正在查看电脑状态"
+  ],
+  "Usó el ordenador": [
+    "Used the computer",
+    "使用了电脑"
+  ],
+  "Usando el ordenador": [
+    "Using the computer",
+    "正在使用电脑"
+  ],
+  "Ejecutando pruebas": [
+    "Running tests",
+    "正在运行测试"
+  ],
+  "Compilando el proyecto": [
+    "Building the project",
+    "正在编译项目"
+  ],
+  "Revisando cambios": [
+    "Reviewing changes",
+    "正在检查更改"
+  ],
+  "Ejecutando comandos": [
+    "Running commands",
+    "正在运行命令"
+  ],
+  "Revisando archivos": [
+    "Reviewing files",
+    "正在检查文件"
+  ],
+  "Editando archivos": [
+    "Editing files",
+    "正在编辑文件"
+  ],
+  "Aplicando cambios": [
+    "Applying changes",
+    "正在应用更改"
+  ],
+  "Buscando en la web": [
+    "Searching the web",
+    "正在搜索网页"
+  ],
+  "Creando": [
+    "Creating",
+    "正在创建"
+  ],
+  "Usando herramientas": [
+    "Using tools",
+    "正在使用工具"
+  ],
+  "No pudo terminar": [
+    "Couldn’t finish",
+    "未能完成"
+  ],
+  "Detenido": [
+    "Stopped",
+    "已停止"
+  ],
+  "Editó {what}": [
+    "Edited {what}",
+    "编辑了 {what}"
+  ],
+  "Editando {what}": [
+    "Editing {what}",
+    "正在编辑 {what}"
+  ],
+  "Leyó {what}": [
+    "Read {what}",
+    "读取了 {what}"
+  ],
+  "Leyendo {what}": [
+    "Reading {what}",
+    "正在读取 {what}"
+  ],
+  "Usó {what}": [
+    "Used {what}",
+    "使用了 {what}"
+  ],
+  "Usando {what}": [
+    "Using {what}",
+    "正在使用 {what}"
+  ],
+  "Ejecutó {what}": [
+    "Ran {what}",
+    "运行了 {what}"
+  ],
+  "Ejecutando {what}": [
+    "Running {what}",
+    "正在运行 {what}"
+  ],
+  "Encargó {what}": [
+    "Delegated {what}",
+    "委派了 {what}"
+  ],
+  "Encargando {what}": [
+    "Delegating {what}",
+    "正在委派 {what}"
+  ],
+  "Editó {n} archivos": [
+    "Edited {n} files",
+    "编辑了 {n} 个文件"
+  ],
+  "Editando {n} archivos": [
+    "Editing {n} files",
+    "正在编辑 {n} 个文件"
+  ],
+  "Terminó en {time}": [
+    "Finished in {time}",
+    "用时 {time}"
+  ],
+  "Nota": [
+    "Note",
+    "备注"
+  ],
+  "ejecutó un comando": [
+    "ran a command",
+    "运行了 1 条命令"
+  ],
+  "ejecutó {n} comandos": [
+    "ran {n} commands",
+    "运行了 {n} 条命令"
+  ],
+  "leyó un archivo": [
+    "read a file",
+    "读取了 1 个文件"
+  ],
+  "leyó {n} archivos": [
+    "read {n} files",
+    "读取了 {n} 个文件"
+  ],
+  "editó un archivo": [
+    "edited a file",
+    "编辑了 1 个文件"
+  ],
+  "editó {n} archivos": [
+    "edited {n} files",
+    "编辑了 {n} 个文件"
+  ],
+  "buscó en los archivos": [
+    "searched the files",
+    "搜索了文件"
+  ],
+  "buscó en la web": [
+    "searched the web",
+    "搜索了网页"
+  ],
+  "usó una herramienta": [
+    "used a tool",
+    "使用了 1 个工具"
+  ],
+  "usó {n} herramientas": [
+    "used {n} tools",
+    "使用了 {n} 个工具"
+  ],
+  "dio {} pasos": [
+    "took {} steps",
+    "执行了 {} 个步骤"
+  ],
+  " y ": [
+    " and ",
+    "，"
+  ],
+  "Buscar": [
+    "Search",
+    "搜索"
+  ],
+  "Nombre": [
+    "Name",
+    "名称"
+  ],
+  "Cancelar": [
+    "Cancel",
+    "取消"
+  ],
+  "Borrar": [
+    "Delete",
+    "删除"
+  ],
+  "Mostrar la barra  ⌘B": [
+    "Show sidebar  ⌘B",
+    "显示边栏  ⌘B"
+  ],
+  "Mostrar la barra  Ctrl+B": [
+    "Show sidebar  Ctrl+B",
+    "显示边栏  Ctrl+B"
+  ],
+  "Nueva conversación": [
+    "New chat",
+    "新对话"
+  ],
+  "Ocultar el panel": [
+    "Hide panel",
+    "隐藏面板"
+  ],
+  "Abrir el panel": [
+    "Open panel",
+    "打开面板"
+  ],
+  "Ver los resultados": [
+    "Show results",
+    "查看结果"
+  ],
+  "¿Borrar conversación?": [
+    "Delete chat?",
+    "删除对话？"
+  ],
+  "¿Borrar esta conversación?": [
+    "Delete this chat?",
+    "删除此对话？"
+  ],
+  "Chat pequeño": [
+    "Small chat",
+    "小窗聊天"
+  ],
+  "Ampliar": [
+    "Zoom",
+    "缩放"
+  ],
+  "Sin proyecto": [
+    "No project",
+    "无项目"
+  ],
+  "ahora": [
+    "now",
+    "刚刚"
+  ],
+  "{} min": [
+    "{} min",
+    "{} 分"
+  ],
+  "{} h": [
+    "{} h",
+    "{} 时"
+  ],
+  "{} d": [
+    "{} d",
+    "{} 天"
+  ],
+  "hace 1 segundo": [
+    "1 second ago",
+    "1 秒前"
+  ],
+  "hace {n} segundos": [
+    "{n} seconds ago",
+    "{n} 秒前"
+  ],
+  "hace 1 minuto": [
+    "1 minute ago",
+    "1 分钟前"
+  ],
+  "hace {n} minutos": [
+    "{n} minutes ago",
+    "{n} 分钟前"
+  ],
+  "hace 1 hora": [
+    "1 hour ago",
+    "1 小时前"
+  ],
+  "hace {n} horas": [
+    "{n} hours ago",
+    "{n} 小时前"
+  ],
+  "ayer": [
+    "yesterday",
+    "昨天"
+  ],
+  "anteayer": [
+    "2 days ago",
+    "前天"
+  ],
+  "hace {n} días": [
+    "{n} days ago",
+    "{n} 天前"
+  ],
+  "la semana pasada": [
+    "last week",
+    "上周"
+  ],
+  "hace {n} semanas": [
+    "{n} weeks ago",
+    "{n} 周前"
+  ],
+  "el mes pasado": [
+    "last month",
+    "上个月"
+  ],
+  "hace {n} meses": [
+    "{n} months ago",
+    "{n} 个月前"
+  ],
+  "el año pasado": [
+    "last year",
+    "去年"
+  ],
+  "hace {n} años": [
+    "{n} years ago",
+    "{n} 年前"
+  ],
+  "Archivo": [
+    "File",
+    "文件"
+  ],
+  "Buscando la ruta…": [
+    "Finding the route…",
+    "正在查找路线…"
+  ],
+  "Sin ruta": [
+    "No route",
+    "没有路线"
+  ],
+  "En coche": [
+    "Drive",
+    "驾车"
+  ],
+  "A pie": [
+    "Walk",
+    "步行"
+  ],
+  "Buscó papers": [
+    "Searched for papers",
+    "搜索了论文"
+  ],
+  "Descargó papers": [
+    "Downloaded papers",
+    "下载了论文"
+  ],
+  "Escribió las referencias": [
+    "Wrote the references",
+    "撰写了参考文献"
+  ],
+  "{page} de {all}": [
+    "{page} of {all}",
+    "{page}/{all}"
+  ],
+  "Responder otra vez": [
+    "Answer again",
+    "重新回答"
+  ],
+  "Copiar la fórmula": [
+    "Copy formula",
+    "复制公式"
+  ],
+  "Escribiendo la fórmula…": [
+    "Writing the formula…",
+    "正在写公式…"
+  ],
+  "1 imagen": [
+    "1 image",
+    "1 张图片"
+  ],
+  "{} imágenes": [
+    "{} images",
+    "{} 张图片"
+  ],
+  "1 vídeo": [
+    "1 video",
+    "1 个视频"
+  ],
+  "{} vídeos": [
+    "{} videos",
+    "{} 个视频"
+  ],
+  "Activar el sonido": [
+    "Unmute",
+    "取消静音"
+  ],
+  "Tus adjuntos": [
+    "Your attachments",
+    "你的附件"
+  ],
+  "De la conversación": [
+    "From the conversation",
+    "来自对话"
+  ],
+  "Espacio para pausar · ← → para moverte · Esc para cerrar": [
+    "Space to pause · ← → to move · Esc to close",
+    "空格暂停 · ← → 切换 · Esc 关闭"
+  ],
+  "Espacio para pausar · Esc para cerrar": [
+    "Space to pause · Esc to close",
+    "空格暂停 · Esc 关闭"
+  ],
+  "← → para moverte · Esc para cerrar": [
+    "← → to move · Esc to close",
+    "← → 切换 · Esc 关闭"
+  ],
+  "Esc para cerrar": [
+    "Esc to close",
+    "Esc 关闭"
+  ],
+  "Este equipo no sabe dónde está. Pregúntale al usuario desde dónde sale.": [
+    "This computer doesn’t know where it is. Ask the user where they are leaving from.",
+    "这台电脑不知道自己的位置。请询问用户从哪里出发。"
+  ],
+  "Ver la gráfica": [
+    "Show the chart",
+    "查看图表"
+  ],
+  "Ver los datos": [
+    "Show the data",
+    "查看数据"
+  ],
+  "Guardar como imagen": [
+    "Save as an image",
+    "存储为图片"
+  ],
+  "Copiar como imagen": [
+    "Copy as an image",
+    "拷贝为图片"
+  ],
+  "Guardar como imagen…": [
+    "Save as an image…",
+    "存储为图片…"
+  ],
+  "Mostrar {}": [
+    "Show {}",
+    "显示{}"
+  ],
+  "Ocultar {}": [
+    "Hide {}",
+    "隐藏{}"
+  ],
+  "Y {more} filas más: cópialas para verlas todas.": [
+    "And {more} more rows: copy them to see them all.",
+    "还有 {more} 行:拷贝即可查看全部。"
+  ],
+  "Gráfica": [
+    "Chart",
+    "图表"
+  ],
+  "Diagrama": [
+    "Diagram",
+    "示意图"
+  ],
+  "No pude hacer la imagen.": [
+    "I couldn’t make the image.",
+    "无法生成图片。"
+  ],
+  "No pude guardar la imagen.": [
+    "I couldn’t save the image.",
+    "无法存储图片。"
+  ],
+  "Horizontal": [
+    "Horizontal",
+    "横轴"
+  ],
+  "Agrandar el mapa": [
+    "Enlarge the map",
+    "放大地图"
+  ],
+  "Una gráfica stats necesita «items»: [{\"label\":…,\"value\":…}].": [
+    "A stats chart needs “items”: [{\"label\":…,\"value\":…}].",
+    "stats 图表需要“items”:[{\"label\":…,\"value\":…}]。"
+  ],
+  "Una gráfica scatter necesita «series»: [{\"name\":…,\"points\":[[x,y],…]}].": [
+    "A scatter chart needs “series”: [{\"name\":…,\"points\":[[x,y],…]}].",
+    "scatter 图表需要“series”:[{\"name\":…,\"points\":[[x,y],…]}]。"
+  ],
+  "Otros ({})": [
+    "Others ({})",
+    "其他({})"
+  ],
+  "Serie": [
+    "Series",
+    "系列"
+  ],
+  "Datos {name}: {}": [
+    "Data {name}: {}",
+    "数据{name}:{}"
+  ],
+  "Gráfica de puntos {name}, {} puntos": [
+    "Scatter chart {name}, {} points",
+    "散点图{name},{} 个点"
+  ],
+  "El usuario no deja que Bruh sepa dónde está su móvil. Pregúntale desde dónde sale.": [
+    "The user doesn’t let Bruh know where their phone is. Ask them where they are leaving from.",
+    "用户不允许 Bruh 获取手机位置。请询问用户从哪里出发。"
+  ],
+  "El móvil no dijo dónde está: puede tener Bruh cerrado o ser de una versión anterior. Pregúntale al usuario desde dónde sale.": [
+    "The phone didn’t say where it is: Bruh may be closed there, or be an older version. Ask the user where they are leaving from.",
+    "手机没有返回位置:Bruh 可能已关闭或版本较旧。请询问用户从哪里出发。"
+  ],
+  "Para buscar cerca y trazar rutas.": [
+    "To search nearby and plan routes.",
+    "用于搜索附近和规划路线。"
+  ],
+  "Eso no es un lugar.": [
+    "That isn’t a place.",
+    "这不是一个有效位置。"
+  ],
+  "Este equipo no sabe pasar un audio a texto.": [
+    "This computer can’t turn audio into text.",
+    "这台电脑无法将音频转为文字。"
+  ],
+  "Autoriza el reconocimiento de voz en Privacidad y seguridad.": [
+    "Allow speech recognition in Privacy & Security.",
+    "请在“隐私与安全性”中允许语音识别。"
+  ],
+  "El audio tardó demasiado.": [
+    "The audio took too long.",
+    "音频处理时间过长。"
+  ],
+  "Mapa": [
+    "Map",
+    "地图"
+  ],
+  "Abrir en Google Maps": [
+    "Open in Google Maps",
+    "在 Google 地图中打开"
+  ],
+  "Abrir en Mapas": [
+    "Open in Maps",
+    "在“地图”中打开"
+  ],
+  "Ver el diagrama": [
+    "Show the diagram",
+    "查看示意图"
+  ],
+  "Ver el código": [
+    "Show the code",
+    "查看代码"
+  ],
+  "Diagrama: {}": [
+    "Diagram: {}",
+    "示意图:{}"
+  ],
+  "si": [
+    "if",
+    "如果"
+  ],
+  "opcional": [
+    "optional",
+    "可选"
+  ],
+  "repite": [
+    "repeat",
+    "重复"
+  ],
+  "a la vez": [
+    "at once",
+    "同时"
+  ],
+  "crítico": [
+    "critical",
+    "关键"
+  ],
+  "corta": [
+    "break",
+    "中断"
+  ],
+  "El Mac no pudo saber dónde está. Comprueba que el Wi-Fi está encendido.": [
+    "The Mac couldn’t find out where it is. Check that Wi-Fi is on.",
+    "Mac 无法确定位置。请检查 Wi-Fi 是否已打开。"
+  ],
+  "El usuario no deja que Bruh sepa dónde está el Mac. Se cambia en Ajustes del Sistema, Privacidad y seguridad, Localización.": [
+    "The user doesn’t let Bruh know where the Mac is. It is changed in System Settings, Privacy & Security, Location Services.",
+    "用户不允许 Bruh 获取 Mac 的位置。可在“系统设置”>“隐私与安全性”>“定位服务”中更改。"
+  ],
+  "La ubicación no puede pedirse en el hilo de la ventana.": [
+    "The location can’t be asked for on the window’s thread.",
+    "无法在窗口线程中请求位置。"
+  ],
+  "Esta copia de Bruh no puede pedir la ubicación.": [
+    "This copy of Bruh can’t ask for the location.",
+    "此 Bruh 副本无法请求位置。"
+  ],
+  "El Mac tardó demasiado en saber dónde está, o el permiso sigue sin respuesta.": [
+    "The Mac took too long to find out where it is, or the permission is still unanswered.",
+    "Mac 定位时间过长,或权限请求尚未答复。"
+  ],
+  "No pude abrir el audio.": [
+    "I couldn’t open the audio.",
+    "无法打开音频。"
+  ],
+  "Miró dónde estás": [
+    "Checked where you are",
+    "查看了你的位置"
+  ],
+  "Copiar el plan": [
+    "Copy the plan",
+    "复制计划"
+  ],
+  "Aplicar preguntando cada cambio": [
+    "Apply, asking for each change",
+    "应用，每次更改前询问"
+  ],
+  "Webs": [
+    "Sites",
+    "网页"
+  ],
+  "Buscó": [
+    "Searched",
+    "搜索了"
+  ],
+  "Leyó": [
+    "Read",
+    "阅读了"
+  ],
+  "Leyendo": [
+    "Reading",
+    "正在阅读"
+  ],
+  "1 resultado": [
+    "1 result",
+    "1 个结果"
+  ],
+  "{n} resultados": [
+    "{n} results",
+    "{n} 个结果"
+  ],
+  "Enlace de la respuesta, sin comprobar": [
+    "Link from the answer, not checked",
+    "来自回答的链接，未经核实"
+  ],
+  "Solo consultada": [
+    "Only consulted",
+    "仅查阅"
+  ],
+  "Citada": [
+    "Cited",
+    "已引用"
+  ],
+  "Citada {n} veces": [
+    "Cited {n} times",
+    "引用 {n} 次"
+  ],
+  "Consultó 1 web": [
+    "Checked 1 site",
+    "查阅了 1 个网页"
+  ],
+  "Consultó {n} webs": [
+    "Checked {n} sites",
+    "查阅了 {n} 个网页"
+  ],
+  "1 fuente": [
+    "1 source",
+    "1 个来源"
+  ],
+  "{n} fuentes": [
+    "{n} sources",
+    "{n} 个来源"
+  ],
+  "1 fuente citada de {n} webs": [
+    "1 source cited out of {n} sites",
+    "{n} 个网页中引用了 1 个来源"
+  ],
+  "{c} fuentes citadas de {n} webs": [
+    "{c} sources cited out of {n} sites",
+    "{n} 个网页中引用了 {c} 个来源"
+  ],
+  "Suma de {what}": [
+    "Sum of {what}",
+    "{what} 总和"
+  ],
+  "Media de {what}": [
+    "Mean of {what}",
+    "{what} 平均值"
+  ],
+  "Mediana de {what}": [
+    "Median of {what}",
+    "{what} 中位数"
+  ],
+  "Número de filas": [
+    "Number of rows",
+    "行数"
+  ],
+  "Cuenta de {what}": [
+    "Count of {what}",
+    "{what} 计数"
+  ],
+  "Mínimo de {what}": [
+    "Minimum of {what}",
+    "{what} 最小值"
+  ],
+  "Máximo de {what}": [
+    "Maximum of {what}",
+    "{what} 最大值"
+  ],
+  "Desviación estándar de {what}": [
+    "Standard deviation of {what}",
+    "{what} 标准差"
+  ],
+  "{} (por mes)": [
+    "{} (by month)",
+    "{}（按月）"
+  ],
+  "{} (por año)": [
+    "{} (by year)",
+    "{}（按年）"
+  ],
+  "{done} por {x}": [
+    "{done} by {x}",
+    "{done}，按 {x}"
+  ],
+  "{done} por {x} y {}": [
+    "{done} by {x} and {}",
+    "{done}，按 {x} 和 {}"
+  ],
+  " · solo {}": [
+    " · only {}",
+    " · 仅 {}"
+  ],
+  "contiene": [
+    "contains",
+    "包含"
+  ],
+  "Bruh ya no guarda cómo se hizo.": [
+    "Bruh no longer keeps how it was made.",
+    "Bruh 已不再保存其制作方式。"
+  ],
+  "El archivo cambió: esta es la versión {}.": [
+    "The file changed: this is version {}.",
+    "文件已更改：这是第 {} 版。"
+  ],
+  "Repetida: da los mismos números.": [
+    "Repeated: same numbers.",
+    "已重新计算：数字相同。"
+  ],
+  "Figura": [
+    "Figure",
+    "图表"
+  ],
+  "No pude guardarla: {why}": [
+    "I couldn’t save it: {why}",
+    "无法保存：{why}"
+  ],
+  "Cambió desde que se hizo la figura.": [
+    "It has changed since the figure was made.",
+    "制作图表后已更改。"
+  ],
+  "Ya no está donde estaba.": [
+    "It’s no longer where it was.",
+    "已不在原来的位置。"
+  ],
+  "No ha cambiado desde entonces.": [
+    "It hasn’t changed since.",
+    "此后未更改。"
+  ],
+  "{} de {} filas": [
+    "{} of {} rows",
+    "{} / {} 行"
+  ],
+  " · 1 celda sin dato quedó fuera": [
+    " · 1 cell without data left out",
+    " · 排除 1 个无数据单元格"
+  ],
+  " · {} celdas sin dato quedaron fuera": [
+    " · {} cells without data left out",
+    " · 排除 {} 个无数据单元格"
+  ],
+  "Cálculo": [
+    "Calculation",
+    "计算"
+  ],
+  "Datos": [
+    "Data",
+    "数据"
+  ],
+  "Repitiendo…": [
+    "Repeating…",
+    "正在重新计算…"
+  ],
+  "Guardar código y datos": [
+    "Save code and data",
+    "保存代码和数据"
+  ],
+  "Mirando cómo se hizo…": [
+    "Checking how it was made…",
+    "正在查看制作方式…"
+  ],
+  "Sus números los escribió el modelo: no salen de un archivo.": [
+    "The model wrote its numbers: they don’t come from a file.",
+    "数字由模型写出，并非来自文件。"
+  ],
+  "1 cita comprobada": [
+    "1 citation checked",
+    "已核对 1 处引用"
+  ],
+  "{n} citas comprobadas": [
+    "{n} citations checked",
+    "已核对 {n} 处引用"
+  ],
+  "1 cita no coincide": [
+    "1 citation doesn’t match",
+    "1 处引用不符"
+  ],
+  "1 de {n} citas no coincide": [
+    "1 of {n} citations doesn’t match",
+    "{n} 处引用中有 1 处不符"
+  ],
+  "{w} de {n} citas no coinciden": [
+    "{w} of {n} citations don’t match",
+    "{n} 处引用中有 {w} 处不符"
+  ],
+  "{unknown} sin comprobar": [
+    "{unknown} unchecked",
+    "{unknown} 处未核对"
+  ],
+  "Bruh busca cada frase y cada cifra en la fuente citada. No juzga si la conclusión es correcta.": [
+    "Bruh looks for each phrase and figure in the cited source. It doesn’t judge whether the conclusion is right.",
+    "Bruh 会在所引来源中查找每句话和每个数字，但不判断结论是否正确。"
+  ],
+  "Repetir el cálculo": [
+    "Recalculate",
+    "重新计算"
+  ],
+  "Esta página pide cosas de internet": ["This page asks for things from the internet", "此页面请求访问互联网"],
+  "Abriendo…": ["Opening…", "正在打开…"],
+  "Ambos": ["Both", "两者"],
+  "Ver en marcha": ["Run it", "运行"],
+  "No pude guardar la página.": ["I couldn't save the page.", "无法保存页面。"],
+  "El código sigue: ábrelo en su app para verlo entero.": ["The code goes on: open it in its app to see all of it.", "代码未完：请在其应用中打开查看全部。"],
+  "Esta imagen no se puede abrir.": ["This image can’t be opened.", "无法打开此图片。"],
+  "Antes": ["Before", "之前"],
+  "Después": ["After", "之后"],
+  "Lado a lado": ["Side by side", "并排"],
+  "Papel cebolla": ["Onion skin", "叠加"],
+  "Diferencia": ["Difference", "差异"],
+  "Ajustar": ["Fit", "适应"],
+  "Cambios en {name}": ["Changes in {name}", "{name} 的更改"],
+  "No se ve ningún cambio": ["No visible change", "没有可见的变化"],
+  "Cambió menos del 1 % de los píxeles": ["Less than 1% of the pixels changed", "不到 1% 的像素发生了变化"],
+  "Cambió el {part} % de los píxeles": ["{part}% of the pixels changed", "{part}% 的像素发生了变化"],
+  "Imagen nueva": ["New image", "新图片"],
+  "Imagen borrada": ["Deleted image", "已删除的图片"],
+  "Este documento no se puede ver aquí.": ["This document can’t be shown here.", "无法在此显示此文档。"],
+  "Primera página": ["First page", "第一页"],
+  "abriendo": [
+    "opening",
+    "正在打开"
+  ],
+  "en curso": [
+    "running",
+    "进行中"
+  ],
+  "falló": [
+    "failed",
+    "失败"
+  ],
+  "1 falla": [
+    "1 fails",
+    "1 项失败"
+  ],
+  "{n} fallan": [
+    "{n} fail",
+    "{n} 项失败"
+  ],
+  "1 pasa": [
+    "1 passes",
+    "1 项通过"
+  ],
+  "{n} pasan": [
+    "{n} pass",
+    "{n} 项通过"
+  ],
+  "{n} páginas": [
+    "{n} pages",
+    "{n} 个页面"
+  ],
+  "leída": [
+    "read",
+    "已阅读"
+  ],
+  "leídas": [
+    "read",
+    "已阅读"
+  ],
+  "lista": [
+    "ready",
+    "就绪"
+  ],
+  "Mirando imágenes": [
+    "Looking at images",
+    "正在查看图片"
+  ],
+  "Leyendo páginas": [
+    "Reading pages",
+    "正在阅读网页"
+  ],
+  "Empezando": [
+    "Starting",
+    "正在开始"
+  ],
+  "1 error": [
+    "1 error",
+    "1 个错误"
+  ],
+  "{n} errores": [
+    "{n} errors",
+    "{n} 个错误"
+  ]
+}

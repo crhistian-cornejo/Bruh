@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+# Hace del conector de Google Flow: MCP por líneas, sin abrir nada ni gastar nada.
+import sys, json, os
+mode, made = sys.argv[1], sys.argv[2]
+project = mode != "nuevo"; asked = None
+def reply(m, data, bad=False): print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": {"content": [{"type": "text", "text": json.dumps(data)}], "isError": bad}}), flush=True)
+for line in sys.stdin:
+    m = json.loads(line)
+    if m["method"] == "initialize": print(json.dumps({"jsonrpc": "2.0", "id": m["id"], "result": {"capabilities": {}}}), flush=True); continue
+    if m["method"] != "tools/call": continue
+    name, args = m["params"]["name"], m["params"]["arguments"]
+    if name == "flow_status": reply(m, {"flow": {"signedIn": mode != "fuera", "inProject": project, "credits_remaining": 50}})
+    elif name == "flow_new_project": project = True; reply(m, {"ok": True})
+    elif name == "flow_generate":
+        asked = args["scenes"][0]
+        open(made + ".json", "w").write(json.dumps(asked))
+        reply(m, {"jobs": [{"id": "j1", "status": "queued"}]})
+    elif name == "flow_wait":
+        if mode == "eterno": continue
+        if mode == "caro": reply(m, {"finished": True, "jobs": [{"id": "j1", "status": "failed", "error": "Flow quotes 60 credits, over max_credits=30"}]}); continue
+        open(made, "w").write("clip"); reply(m, {"finished": True, "jobs": [{"id": "j1", "status": "done", "files": [made], "credits": 30}]})
+    elif name == "flow_cancel": open(made + ".cancel", "w").write(args["job_id"]); reply(m, {"ok": True})

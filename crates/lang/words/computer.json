@@ -1,0 +1,150 @@
+{
+  "¿Pulso algo que no puedo leer?": [
+    "Should I press something I can't read?",
+    "要点击一个我读不出的内容吗？"
+  ],
+  "¿Pulso «{what}»? Puede ser un pago": [
+    "Press “{what}”? It may be a payment",
+    "要点击“{what}”吗？可能会付款"
+  ],
+  "¿Pulso «{what}»?": [
+    "Press “{what}”?",
+    "要点击“{what}”吗？"
+  ],
+  "Puede gastar dinero. En su computadora te lo pregunto siempre.": [
+    "It may spend money. On its computer I always ask you.",
+    "可能会花钱。在它的电脑上，我每次都会问你。"
+  ],
+  "¿Dejo que su terminal use internet?": [
+    "Let its terminal use the internet?",
+    "允许它的终端使用互联网吗？"
+  ],
+  "Puede descargar y enviar datos. Vale solo para este comando.": [
+    "It can download and send data. Only for this command.",
+    "它可以下载和发送数据。仅对此命令有效。"
+  ],
+  "Necesito tu ayuda en la computadora": [
+    "I need your help on the computer",
+    "我需要你在电脑上帮忙"
+  ],
+  "Tomar el control": [
+    "Take control",
+    "接管控制"
+  ],
+  "Devolver el control": [
+    "Give control back",
+    "交还控制"
+  ],
+  "La computadora de {who}": [
+    "{who}'s computer",
+    "{who} 的电脑"
+  ],
+  "Hace falta «container», de Apple": [
+    "Apple's “container” is needed",
+    "需要 Apple 的“container”"
+  ],
+  "Se instala con Homebrew: brew install container": [
+    "Install it with Homebrew: brew install container",
+    "用 Homebrew 安装：brew install container"
+  ],
+  "Ver container": [
+    "See container",
+    "查看 container"
+  ],
+  "Se está descargando. Tarda unos minutos y solo se hace una vez.": [
+    "Downloading. It takes a few minutes and only happens once.",
+    "正在下载。需要几分钟，仅此一次。"
+  ],
+  "No se pudo preparar": [
+    "Couldn't prepare it",
+    "无法完成准备"
+  ],
+  "Un Linux aparte con navegador, para que haga cosas en la web. No ve tu Mac ni tus archivos. Ocupa unos 3 GB.": [
+    "A separate Linux with a browser, so it can do things on the web. It can't see your Mac or your files. Takes about 3 GB.",
+    "一个带浏览器的独立 Linux，让它在网上办事。它看不到你的 Mac 和文件。约占 3 GB。"
+  ],
+  "Preparar": [
+    "Prepare",
+    "准备"
+  ],
+  "Está apagada. Conserva sus sesiones y archivos.": [
+    "It's off. It keeps its sessions and files.",
+    "已关机。会话和文件都会保留。"
+  ],
+  "La tienes tú. {who} espera.": [
+    "You have it. {who} is waiting.",
+    "由你控制。{who} 正在等待。"
+  ],
+  "La tienes tú.": [
+    "You have it.",
+    "由你控制。"
+  ],
+  "{who} la está usando.": [
+    "{who} is using it.",
+    "{who} 正在使用。"
+  ],
+  "Nadie la está usando.": [
+    "Nobody is using it.",
+    "没有人在使用。"
+  ],
+  "Elegir otra computadora": [
+    "Choose another computer",
+    "选择另一台电脑"
+  ],
+  "Apagar y borrar": [
+    "Turn off and erase",
+    "关机与清除"
+  ],
+  "Borrar sesiones y archivos": [
+    "Erase sessions and files",
+    "清除会话和文件"
+  ],
+  "Borrar todo": [
+    "Erase everything",
+    "全部清除"
+  ],
+  "Computadora": [
+    "Computer",
+    "电脑"
+  ],
+  "Abrió una web en su computadora": [
+    "Opened a website on its computer",
+    "在它的电脑上打开了网页"
+  ],
+  "Miró su computadora": [
+    "Looked at its computer",
+    "查看了它的电脑"
+  ],
+  "Pulsó en su computadora": [
+    "Clicked on its computer",
+    "在它的电脑上点击了"
+  ],
+  "Escribió en su computadora": [
+    "Typed on its computer",
+    "在它的电脑上输入了"
+  ],
+  "Usó la terminal de su computadora": [
+    "Used its computer's terminal",
+    "使用了它电脑的终端"
+  ],
+  "Te pidió ayuda en su computadora": [
+    "Asked for your help on its computer",
+    "请你在它的电脑上帮忙"
+  ],
+  "Usó su computadora": [
+    "Used its computer",
+    "使用了它的电脑"
+  ],
+  "No se pudo usar container: {why}": [
+    "Couldn't use container: {why}",
+    "无法使用 container：{why}"
+  ],
+  "La computadora no terminó de encender: {why}": [
+    "The computer didn't finish starting: {why}",
+    "电脑未能完成启动：{why}"
+  ],
+  "Ya hay tres computadoras en uso. Espera a que termine una.": [
+    "Three computers are already in use. Wait for one to finish.",
+    "已有三台电脑在使用。请等其中一台用完。"
+  ]
+}

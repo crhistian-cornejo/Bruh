@@ -1,0 +1,40 @@
+Bruh. Copyright (c) 2026 Crhistian Cornejo. MIT, see LICENSE.
+
+Bruh includes or builds on the work of others. Each keeps its own license. Paths are from the root of the repository.
+
+CODE ADAPTED INTO THIS REPOSITORY
+
+- monoBOT and Monocode. MIT, (c) 2026 Nick and Crhistian Cornejo. The text is in crates/link/LICENSE. Parts of:
+  crates/link, crates/core/src/goal.rs, crates/system/src/harness.rs, and in apps/desktop/src: notch/, finish.rs,
+  finish/morph.rs, cards/viewer.rs, room/guide.rs and typing/additions.rs.
+- GPUI, by Zed Industries. Apache-2.0. vendor/ has modified copies of gpui_platform_apple, gpui_platform_macos,
+  gpui_platform_windows and gpui_renderer_d3d11 0.3.0 (crates.io, commit 531fd5d of github.com/zed-industries/gpui).
+  Every change has a comment that starts with "Bruh:". The license is in each folder. Several changes are adapted from Monocode.
+
+ASSETS
+
+- Fonts: Figtree, Geist, Instrument and Inter. SIL OFL 1.1.
+- Phosphor Icons. MIT, (c) Phosphor Icons.
+- ruido. MIT, (c) 2026 ruido contributors (github.com/AnaArsonist/ruido). The sound styles in crates/system/sounds/ruido/ are
+  its packs, recorded from their recipes with tools/sounds.
+- KaTeX fonts, used by RaTeX. SIL OFL 1.1, (c) Design Science and Khan Academy.
+- Logos from Simple Icons (CC0 1.0) and LobeHub Icons (MIT). See apps/desktop/assets/services/.
+
+The texts of these licenses are in apps/desktop/assets/licenses/.
+
+LIBRARIES WORTH NAMING
+
+- GPUI and gpui_platform (Zed Industries): Apache-2.0
+- gpui-component (Longbridge): Apache-2.0
+- wgpu, naga and wry: MIT or Apache-2.0
+- RaTeX: MIT, (c) erweixin. Its \ce{} ports mhchem, (c) Martin Hensel, Apache-2.0
+- Sonora, the WebRTC echo canceller in Rust: BSD-3-Clause
+- earshot, voice activity detection: see apps/desktop/assets/licenses/Earshot.txt
+- Several small libraries under MPL-2.0, used without changes
+- Only in the optional WhatsApp bridge: whatsapp-rust and its libsignal port, MIT and BSD-3-Clause
+
+scripts/licenses.py gathers the full list, with every text, and puts it inside each built app.
+
+NOT COVERED BY THE MIT LICENSE
+
+Names, logos and mascots of other companies. See TRADEMARKS.md.

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 96 96">
+  <title>Bruh · Cambios</title>
+  <g stroke="#191919" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <g transform="rotate(-9 41 47)">
+      <path d="M44.5 79H20q-4 0-4-4V16q0-4 4-4h33l13 13v30.5M66 71.6v3.4q0 4-4 4h-4.2"/>
+      <path d="M53 12v13h13Z" fill="#191919" fill-opacity=".14"/>
+      <path d="M25 30h8m-4-4v8m10-4h9M25 43h8m6 0h17M25 56h8m-4-4v8m10-4h7"/>
+    </g>
+    <g transform="rotate(39 67 61)">
+      <path d="M61 32q0-3 3-3h6q3 0 3 3v47l-6 12-6-12Z"/>
+      <path d="M61 37h12v5H61ZM61 79l6 12 6-12Z" fill="#191919" fill-opacity=".16"/>
+      <path d="M67 42v37"/>
+    </g>
+    <path d="M79 8q0 7-6 7 6 0 6 7 0-7 6-7-6 0-6-7ZM70 25v5m-2.5-2.5h5"/>
+  </g>
+</svg>

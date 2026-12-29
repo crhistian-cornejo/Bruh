@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/Fjxa4ijfha8gei2aW5pH5B9x3Gs</id>
+  <title>arXiv Query: search_query=all:attention AND all:transformer&amp;id_list=&amp;start=0&amp;max_results=3</title>
+  <updated>2026-12-23T14:24:21Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:attention+AND+all:transformer&amp;start=0&amp;max_results=3&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>
+  <opensearch:totalResults>20179</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2209.15001v3</id>
+    <title>Dilated Neighborhood Attention Transformer</title>
+    <updated>2023-01-16T18:58:58Z</updated>
+    <link href="https://arxiv.org/abs/2209.15001v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2209.15001v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Transformers are quickly becoming one of the most heavily applied deep learning architectures across modalities, domains, and tasks. In vision, on top of ongoin</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2022-09-29T17:57:08Z</published>
+    <arxiv:comment>Large results were updated according to the new checkpoint. We open-source our project at https://github.com/SHI-Labs/Neighborhood-Attention-Transformer</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Ali Hassani</name>
+    </author>
+    <author>
+      <name>Humphrey Shi</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2605.26355v1</id>
+    <title>Energy-Gated Attention and Wavelet Positional Encoding: Complementary Inductive Biases for Transformer Attention</title>
+    <updated>2026-05-25T22:04:31Z</updated>
+    <link href="https://arxiv.org/abs/2605.26355v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2605.26355v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Standard transformer attention computes pairwise token similarity but treats all tokens as equally salient and all positions as equally local, regardless of the</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="eess.SP" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-05-25T22:04:31Z</published>
+    <arxiv:comment>10 pages, 1 figure, 3 tables. Part 2 of a five-paper series on spectral methods in transformer attention. Code: https://github.com/AthanasiosZeris/energy-gated-attention</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Athanasios Zeris</name>
+    </author>
+  </entry>
+</feed>

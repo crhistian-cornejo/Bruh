@@ -1,0 +1,20 @@
+[package]
+name = "bruh_whatsapp"
+description = "WhatsApp straight from Bruh: a program of its own that keeps the line open and the messages in the user's folder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "bruh-whatsapp"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = { workspace = true }
+# The one that goes with the SQLite of the line below: two do not fit in a program.
+rusqlite = { version = ">=0.38, <0.45", default-features = false }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+# Without `signal`, which this does not use: it leaves when Bruh closes its door.
+whatsapp-rust = { version = "0.9", default-features = false, features = ["sqlite-storage-bundled", "tokio-transport", "tokio-runtime", "tokio-native", "ureq-client", "ring"] }

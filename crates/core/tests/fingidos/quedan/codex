@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+# Hace de un `codex app-server` que sigue vivo entre mensajes, con su hilo abierto.
+import sys, json, os
+def out(o): print(json.dumps(o), flush=True)
+n = 0
+for line in sys.stdin:
+    m = json.loads(line); method = m.get("method")
+    if method == "initialize": out({"id": m["id"], "result": {}})
+    elif method in ("thread/start", "thread/resume"): out({"id": m["id"], "result": {"thread": {"id": m["params"].get("threadId", "hilo")}, "model": "gpt-6.3-astra"}})
+    elif method == "thread/backgroundTerminals/clean":
+        # What was left running ends now, when nobody listens.
+        out({"method": "item/completed", "params": {"threadId": m["params"]["threadId"], "turnId": f"u{n}", "item": {"type": "commandExecution", "id": f"viejo{n}", "command": "npm run dev", "status": "failed", "exitCode": 143, "aggregatedOutput": ""}}})
+        out({"id": m["id"], "error": {"message": "nada que limpiar"}})
+    elif method == "turn/start":
+        n += 1; th = m["params"]["threadId"]
+        out({"id": m["id"], "result": {"turn": {"id": f"u{n}"}}})
+        out({"method": "turn/started", "params": {"threadId": th, "turn": {"id": f"u{n}"}}})
+        out({"method": "item/completed", "params": {"threadId": th, "item": {"type": "agentMessage", "id": f"m{n}", "text": f"{os.getpid()} {n}"}}})
+        out({"method": "turn/completed", "params": {"threadId": th, "turn": {"id": f"u{n}", "status": "completed"}}})

@@ -1,0 +1,16 @@
+agents demo
+agents hilo
+wait 1.2
+graba 900
+escribe |Que 
+type Que @
+graba 900
+type Que @revisor 
+graba 500
+escribe Que @revisor |lo pruebe en el móvil y 
+graba 100
+escribe Que @revisor lo pruebe en el móvil y @portadas |cierre la portada
+graba 1300
+type
+agents sitio portadas
+graba 2200

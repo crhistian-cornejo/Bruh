@@ -1,0 +1,582 @@
+{
+  "Abiertas": [
+    "Open",
+    "开放"
+  ],
+  "Abrir en GitHub": [
+    "Open on GitHub",
+    "在 GitHub 中打开"
+  ],
+  "Añade un proyecto desde el chat y aquí verás sus pull requests.": [
+    "Add a project from the chat and you’ll see its pull requests here.",
+    "从聊天中添加项目，即可在此查看其拉取请求。"
+  ],
+  "Aprobada": [
+    "Approved",
+    "已批准"
+  ],
+  "Aprobar": [
+    "Approve",
+    "批准"
+  ],
+  "aprobó": [
+    "approved",
+    "已批准"
+  ],
+  "Apruebas la #{n} en GitHub con tu cuenta.": [
+    "You approve #{n} on GitHub with your account.",
+    "你将用自己的账户在 GitHub 上批准 #{n}。"
+  ],
+  "Borrar la búsqueda": [
+    "Clear search",
+    "清除搜索"
+  ],
+  "Buscar pull requests": [
+    "Search pull requests",
+    "搜索拉取请求"
+  ],
+  "Cambios pedidos": [
+    "Changes requested",
+    "要求更改"
+  ],
+  "Cerrada": [
+    "Closed",
+    "已关闭"
+  ],
+  "Cerrar sin fusionar": [
+    "Close without merging",
+    "关闭而不合并"
+  ],
+  "código anterior": [
+    "earlier code",
+    "旧代码"
+  ],
+  "Comentario publicado": [
+    "Comment posted",
+    "评论已发布"
+  ],
+  "Cómo instalarla": [
+    "How to install it",
+    "如何安装"
+  ],
+  "Comprobaciones": [
+    "Checks",
+    "检查"
+  ],
+  "Conflictos": [
+    "Conflicts",
+    "冲突"
+  ],
+  "Copiar la orden": [
+    "Copy the command",
+    "复制命令"
+  ],
+  "Corregir con un agente": [
+    "Fix with an agent",
+    "让智能体修复"
+  ],
+  "Crear commit de fusión": [
+    "Create a merge commit",
+    "创建合并提交"
+  ],
+  "El comentario se publica en GitHub con tu cuenta.": [
+    "The comment is posted on GitHub with your account.",
+    "评论将用你的账户发布到 GitHub。"
+  ],
+  "El resto de los cambios no cabe aquí. Míralo en GitHub.": [
+    "The rest of the changes don’t fit here. See them on GitHub.",
+    "其余更改无法在此显示，请在 GitHub 上查看。"
+  ],
+  "Elige otro proyecto o añade el repositorio remoto.": [
+    "Choose another project or add the remote repository.",
+    "请选择其他项目或添加远程仓库。"
+  ],
+  "Elige una pull request": [
+    "Choose a pull request",
+    "选择一个拉取请求"
+  ],
+  "Esa pull request ya no está.": [
+    "That pull request is no longer there.",
+    "该拉取请求已不存在。"
+  ],
+  "Escribe qué quieres decir.": [
+    "Write what you want to say.",
+    "请写下你想说的内容。"
+  ],
+  "Escribe un comentario…": [
+    "Write a comment…",
+    "写评论…"
+  ],
+  "Esta carpeta no tiene un repositorio de GitHub.": [
+    "This folder has no GitHub repository.",
+    "此文件夹没有 GitHub 仓库。"
+  ],
+  "Falla": [
+    "Failing",
+    "失败"
+  ],
+  "Fallan": [
+    "Failing",
+    "失败"
+  ],
+  "Fusionada": [
+    "Merged",
+    "已合并"
+  ],
+  "Fusionar": [
+    "Merge",
+    "合并"
+  ],
+  "Hay comprobaciones que fallan.": [
+    "Some checks are failing.",
+    "有检查未通过。"
+  ],
+  "Instálala y vuelve a intentarlo.": [
+    "Install it and try again.",
+    "安装后重试。"
+  ],
+  "Ir al chat": [
+    "Go to the chat",
+    "前往聊天"
+  ],
+  "Juntar en un commit": [
+    "Squash into one commit",
+    "压缩为一个提交"
+  ],
+  "La #{n} deja de ser borrador y se avisa a quien revisa.": [
+    "#{n} stops being a draft and its reviewers are told.",
+    "#{n} 不再是草稿，并会通知审查者。"
+  ],
+  "La #{n} se cierra sin fusionar.": [
+    "#{n} is closed without merging.",
+    "#{n} 将被关闭而不合并。"
+  ],
+  "Leyendo GitHub…": [
+    "Reading GitHub…",
+    "正在读取 GitHub…"
+  ],
+  "Los cambios son demasiado grandes para verlos aquí. Ábrelos en GitHub.": [
+    "The changes are too large to show here. Open them on GitHub.",
+    "更改过大，无法在此显示。请在 GitHub 中打开。"
+  ],
+  "Marcada como lista": [
+    "Marked as ready",
+    "已标记为就绪"
+  ],
+  "Marcar como lista": [
+    "Mark as ready",
+    "标记为就绪"
+  ],
+  "Ninguna pull request abierta": [
+    "No open pull requests",
+    "没有开放的拉取请求"
+  ],
+  "No cambia ningún archivo": [
+    "No files changed",
+    "没有更改文件"
+  ],
+  "No pude leer GitHub": [
+    "Couldn’t read GitHub",
+    "无法读取 GitHub"
+  ],
+  "Pasa": [
+    "Passing",
+    "通过"
+  ],
+  "Pedir cambios": [
+    "Request changes",
+    "要求更改"
+  ],
+  "pide cambios": [
+    "requests changes",
+    "要求更改"
+  ],
+  "Piden tu revisión": [
+    "Your review requested",
+    "等待你审查"
+  ],
+  "Pides cambios a la #{n} en GitHub con tu cuenta.": [
+    "You request changes to #{n} on GitHub with your account.",
+    "你将用自己的账户在 GitHub 上要求更改 #{n}。"
+  ],
+  "Publicar comentario": [
+    "Post comment",
+    "发布评论"
+  ],
+  "Pull request {n}: {title}": [
+    "Pull request {n}: {title}",
+    "拉取请求 {n}：{title}"
+  ],
+  "Pull requests": [
+    "Pull requests",
+    "拉取请求"
+  ],
+  "Qué hay que cambiar…": [
+    "What has to change…",
+    "需要更改什么…"
+  ],
+  "Reaplicar los commits": [
+    "Rebase the commits",
+    "变基提交"
+  ],
+  "Revisar con un agente": [
+    "Review with an agent",
+    "让智能体审查"
+  ],
+  "revisión descartada": [
+    "review dismissed",
+    "审查已驳回"
+  ],
+  "Revisiones": [
+    "Reviews",
+    "审查"
+  ],
+  "Se fusiona {branch} en {base} en GitHub. Desde aquí no se puede deshacer.": [
+    "{branch} is merged into {base} on GitHub. It can’t be undone from here.",
+    "{branch} 将在 GitHub 上合并到 {base}，无法从此处撤销。"
+  ],
+  "Sin descripción.": [
+    "No description.",
+    "没有描述。"
+  ],
+  "Sin resolver": [
+    "Unresolved",
+    "未解决"
+  ],
+  "Sin sesión en GitHub": [
+    "Not signed in to GitHub",
+    "未登录 GitHub"
+  ],
+  "Una nota, si quieres…": [
+    "A note, if you like…",
+    "可选备注…"
+  ],
+  "Volver a la lista": [
+    "Back to the list",
+    "返回列表"
+  ],
+  "Se ven las últimas. En GitHub hay {n}.": [
+    "These are the latest. GitHub has {n}.",
+    "这里显示最新的。GitHub 上共有 {n} 个。"
+  ],
+  "GitHub llegó a su límite de consultas. Vuelve a intentarlo dentro de un rato.": [
+    "GitHub reached its request limit. Try again in a while.",
+    "GitHub 已达到请求上限。请稍后重试。"
+  ],
+  "Etiquetas": [
+    "Labels",
+    "标签"
+  ],
+  "Revisión": [
+    "Review",
+    "审查"
+  ],
+  "Pull request": [
+    "Pull request",
+    "拉取请求"
+  ],
+  "Choca con {base}": [
+    "Conflicts with {base}",
+    "与 {base} 冲突"
+  ],
+  "Con un proyecto, aquí salen sus pull requests.": [
+    "With a project, its pull requests show up here.",
+    "选择项目后，其拉取请求会显示在这里。"
+  ],
+  "Sin hilos": [
+    "No threads",
+    "没有会话"
+  ],
+  "Cuando {name} trabaje en una conversación, saldrá aquí.": [
+    "When {name} works in a conversation, it will show up here.",
+    "{name} 参与某个对话后，会显示在这里。"
+  ],
+  "Los que salgan de esta conversación se verán aquí.": [
+    "Threads from this conversation will show up here.",
+    "由此对话产生的会话会显示在这里。"
+  ],
+  "Hechos": [
+    "Done",
+    "已完成"
+  ],
+  "Lista para revisar": [
+    "Ready for review",
+    "可供审查"
+  ],
+  "{n} en marcha": [
+    "{n} running",
+    "{n} 项进行中"
+  ],
+  "Revisores": [
+    "Reviewers",
+    "审查者"
+  ],
+  "Nadie todavía": [
+    "No one yet",
+    "暂无"
+  ],
+  "Hilo": [
+    "Thread",
+    "会话"
+  ],
+  "Estado": [
+    "Status",
+    "状态"
+  ],
+  "{path} · Línea {line}": [
+    "{path} · Line {line}",
+    "{path} · 第 {line} 行"
+  ],
+  "La abrió {name}": [
+    "Opened by {name}",
+    "由 {name} 创建"
+  ],
+  "Corregir": [
+    "Fix",
+    "修复"
+  ],
+  "Actividad": [
+    "Activity",
+    "动态"
+  ],
+  "Lo que falla, lo que piden y los conflictos. Sube los cambios a esta rama.": [
+    "Failures, requested changes and conflicts. Pushes to this branch.",
+    "处理失败、修改请求和冲突，并推送到此分支。"
+  ],
+  "Falla {names}": [
+    "{names} failing",
+    "{names} 失败"
+  ],
+  "{names} pide cambios": [
+    "{names} requested changes",
+    "{names} 请求修改"
+  ],
+  "Subido": [
+    "Pushed",
+    "已推送"
+  ],
+  "Corregido: {names}": [
+    "Fixed: {names}",
+    "已修复：{names}"
+  ],
+  "Lista para fusionar": [
+    "Ready to merge",
+    "可以合并"
+  ],
+  "La pull request #{n} está lista para fusionar.": [
+    "Pull request #{n} is ready to merge.",
+    "拉取请求 #{n} 可以合并了。"
+  ],
+  "La unión con la rama principal quedó a medias en la copia.": [
+    "The merge with the main branch was left half done in the copy.",
+    "与主分支的合并在副本中未完成。"
+  ],
+  "La unión con la rama principal no se terminó.": [
+    "The merge with the main branch wasn’t finished.",
+    "与主分支的合并未完成。"
+  ],
+  "Choca con {base}. Solo lo resuelvo en una copia aparte del proyecto.": [
+    "Conflicts with {base}. I only resolve that in a separate copy of the project.",
+    "与 {base} 冲突。我只在项目的独立副本中解决。"
+  ],
+  "Un archivo se borró en un lado y cambió en el otro. Únelo con {base} a mano.": [
+    "A file was deleted on one side and changed on the other. Merge {base} by hand.",
+    "某个文件在一侧被删除、在另一侧被修改。请手动合并 {base}。"
+  ],
+  "Quedaron conflictos sin resolver.": [
+    "Some conflicts were left unresolved.",
+    "仍有未解决的冲突。"
+  ],
+  "Une {base} en {branch}": [
+    "Merge {base} into {branch}",
+    "将 {base} 合并到 {branch}"
+  ],
+  "En las nuevas pull requests, corrige lo que falla, lo que piden al revisar y los conflictos, y sube los cambios a su rama.": [
+    "In new pull requests, fixes failures, review requests and conflicts, and pushes the changes to its branch.",
+    "在新的拉取请求中，修复失败项、审查请求和冲突，并将更改推送到其分支。"
+  ],
+  "Por corregir": [
+    "Needs fixes",
+    "需要修复"
+  ],
+  "Esperan comprobaciones": [
+    "Waiting on checks",
+    "等待检查"
+  ],
+  "Esperan revisión": [
+    "Waiting on review",
+    "等待审查"
+  ],
+  "Borradores": [
+    "Drafts",
+    "草稿"
+  ],
+  "Fusionadas": [
+    "Merged",
+    "已合并"
+  ],
+  "Cerradas sin fusionar": [
+    "Closed without merging",
+    "未合并关闭"
+  ],
+  "Listas para fusionar": [
+    "Ready to merge",
+    "可以合并"
+  ],
+  "Listas": [
+    "Ready",
+    "就绪"
+  ],
+  "Cerrar la búsqueda": [
+    "Close search",
+    "关闭搜索"
+  ],
+  "Mostrar la lista": [
+    "Show the list",
+    "显示列表"
+  ],
+  "Todo pasa": [
+    "Checks passed",
+    "检查通过"
+  ],
+  "De quién": [
+    "Whose",
+    "归属"
+  ],
+  "Mías": [
+    "Mine",
+    "我的"
+  ],
+  "Piden mi revisión": [
+    "My review requested",
+    "请求我审查"
+  ],
+  "Etiqueta": [
+    "Label",
+    "标签"
+  ],
+  "Agrupar por": [
+    "Group by",
+    "分组依据"
+  ],
+  "Primero": [
+    "First",
+    "优先"
+  ],
+  "Las más recientes": [
+    "Most recent",
+    "最近的"
+  ],
+  "Las que más cambian": [
+    "Largest changes",
+    "改动最大的"
+  ],
+  "Filtrar": [
+    "Filter",
+    "筛选"
+  ],
+  "Agrupar y ordenar": [
+    "Group and sort",
+    "分组和排序"
+  ],
+  "Quitar filtros": [
+    "Clear filters",
+    "清除筛选"
+  ],
+  "Cuando alguien abra una, saldrá aquí.": [
+    "When someone opens one, it will show up here.",
+    "有人创建后会显示在这里。"
+  ],
+  "Ninguna lista para fusionar": [
+    "Nothing ready to merge",
+    "没有可合并的"
+  ],
+  "Ninguna fusionada": [
+    "Nothing merged",
+    "没有已合并的"
+  ],
+  "Ninguna pull request": [
+    "No pull requests",
+    "没有拉取请求"
+  ],
+  "Hay cambios sin subir en esta copia. Súbelos o descártalos y sigo.": [
+    "There are changes here that haven’t been pushed. Push or discard them and I’ll go on.",
+    "此副本中有未推送的更改。推送或放弃后我会继续。"
+  ],
+  "Lo intenté tres veces y no quedó. Necesita que lo mires.": [
+    "I tried three times and it’s still not right. It needs you to look at it.",
+    "我尝试了三次仍未解决，需要你来看看。"
+  ],
+  "No pude dejar lista la pull request.": [
+    "I couldn’t get the pull request ready.",
+    "我无法让拉取请求准备就绪。"
+  ],
+  "Espera a que acaben las comprobaciones.": [
+    "Waiting for the checks to finish.",
+    "正在等待检查完成。"
+  ],
+  "Siguen fallando comprobaciones que ya intenté arreglar.": [
+    "Checks I already tried to fix are still failing.",
+    "我尝试修复过的检查仍然失败。"
+  ],
+  "No pude leer los comentarios de GitHub.": [
+    "I couldn’t read the comments on GitHub.",
+    "无法读取 GitHub 上的评论。"
+  ],
+  "Falta resolver 1 comentario en GitHub.": [
+    "1 comment still to be resolved on GitHub.",
+    "GitHub 上还有 1 条评论待解决。"
+  ],
+  "Faltan {n} comentarios por resolver en GitHub.": [
+    "{n} comments still to be resolved on GitHub.",
+    "GitHub 上还有 {n} 条评论待解决。"
+  ],
+  "Falta que quien pidió cambios la revise otra vez.": [
+    "Whoever asked for changes has to review it again.",
+    "需要请求修改的人重新审查。"
+  ],
+  "Falta una aprobación.": [
+    "It needs an approval.",
+    "需要一次批准。"
+  ],
+  "Es un borrador: márcala como lista cuando quieras.": [
+    "It’s a draft: mark it as ready when you want.",
+    "这是草稿：准备好后可标记为就绪。"
+  ],
+  "Abrir una pull request de…": [
+    "Open a pull request from…",
+    "从以下对话创建拉取请求…"
+  ],
+  "Ninguna conversación tiene cambios sin ella": [
+    "No conversation has changes without one",
+    "没有对话含有未创建拉取请求的更改"
+  ],
+  "Abrir una pull request": [
+    "Open a pull request",
+    "创建拉取请求"
+  ],
+  "Tope diario": [
+    "Daily limit",
+    "每日上限"
+  ],
+  "Tokens nuevos por día. Al llegar, no empieza otra tarea": [
+    "New tokens per day. Once reached, it starts nothing else",
+    "每天的新令牌数。达到后不再开始新任务"
+  ],
+  "@{} llegó a su tope de tokens de hoy. Súbelo en su ficha o espera a que se libere.": [
+    "@{} reached its token limit for today. Raise it in its card or wait for it to free up.",
+    "@{} 已达到今天的令牌上限。请在其资料中提高上限或等待恢复。"
+  ],
+  "{n} tokens": [
+    "{n} tokens",
+    "{n} 个令牌"
+  ],
+  "Revisa PR #{n}": [
+    "Review PR #{n}",
+    "审查 PR #{n}"
+  ],
+  "Corrige PR #{n}": [
+    "Fix PR #{n}",
+    "修复 PR #{n}"
+  ]
+}

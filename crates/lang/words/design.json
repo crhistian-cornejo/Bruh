@@ -1,0 +1,158 @@
+{
+  "Medios": [
+    "Media",
+    "媒体"
+  ],
+  "Cambió un diseño del lienzo": [
+    "Changed a design on the canvas",
+    "修改了画布上的设计"
+  ],
+  "Miró un diseño del lienzo": [
+    "Looked at a design on the canvas",
+    "查看了画布上的设计"
+  ],
+  "Ordenó el lienzo": [
+    "Arranged the canvas",
+    "整理了画布"
+  ],
+  "Puso una pieza en el lienzo": [
+    "Put a piece on the canvas",
+    "在画布上放了一个素材"
+  ],
+  "Alinear a la derecha": [
+    "Align right",
+    "右对齐"
+  ],
+  "Alinear a la izquierda": [
+    "Align left",
+    "左对齐"
+  ],
+  "Alinear abajo": [
+    "Align bottom",
+    "底部对齐"
+  ],
+  "Alinear arriba": [
+    "Align top",
+    "顶部对齐"
+  ],
+  "Alinear": [
+    "Align",
+    "对齐"
+  ],
+  "Ancho": [
+    "Width",
+    "宽度"
+  ],
+  "Cambiar el orden": [
+    "Change the order",
+    "更改顺序"
+  ],
+  "Cambiar el tamaño": [
+    "Resize",
+    "调整大小"
+  ],
+  "Capas": [
+    "Layers",
+    "图层"
+  ],
+  "Centrar en horizontal": [
+    "Center horizontally",
+    "水平居中"
+  ],
+  "Centrar en vertical": [
+    "Center vertically",
+    "垂直居中"
+  ],
+  "Desbloquear": [
+    "Unlock",
+    "解锁"
+  ],
+  "Distribuir en horizontal": [
+    "Distribute horizontally",
+    "水平分布"
+  ],
+  "Distribuir en vertical": [
+    "Distribute vertically",
+    "垂直分布"
+  ],
+  "Distribuir": [
+    "Distribute",
+    "分布"
+  ],
+  "Duplicar {n} piezas": [
+    "Duplicate {n} pieces",
+    "复制 {n} 个元素"
+  ],
+  "Empezar por un componente suelto": [
+    "Start with a single component",
+    "从单个组件开始"
+  ],
+  "Empezar por una pantalla de móvil": [
+    "Start with a phone screen",
+    "从手机屏幕开始"
+  ],
+  "Enviar al fondo": [
+    "Send to back",
+    "置于底层"
+  ],
+  "Está bloqueada": [
+    "It’s locked",
+    "已锁定"
+  ],
+  "Mano": [
+    "Hand",
+    "抓手"
+  ],
+  "Marco": [
+    "Frame",
+    "画框"
+  ],
+  "Mostrar capas": [
+    "Show layers",
+    "显示图层"
+  ],
+  "Mostrar el inspector": [
+    "Show the inspector",
+    "显示检查器"
+  ],
+  "Mostrar": [
+    "Show",
+    "显示"
+  ],
+  "Ocultar capas": [
+    "Hide layers",
+    "隐藏图层"
+  ],
+  "Ocultar el inspector": [
+    "Hide the inspector",
+    "隐藏检查器"
+  ],
+  "Ocultar": [
+    "Hide",
+    "隐藏"
+  ],
+  "¿Qué creamos?": [
+    "What shall we make?",
+    "我们来创作什么？"
+  ],
+  "Seleccionar": [
+    "Select",
+    "选择"
+  ],
+  "Sin capas todavía": [
+    "No layers yet",
+    "还没有图层"
+  ],
+  "Traer al frente": [
+    "Bring to front",
+    "置于顶层"
+  ],
+  "Versión": [
+    "Version",
+    "版本"
+  ],
+  "Altura": [
+    "Height",
+    "高度"
+  ]
+}

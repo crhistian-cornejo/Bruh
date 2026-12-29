@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+# Hace de `devin acp`: un segundo mensaje entra en el turno, y solo hace caso del modo que se le pone después.
+import sys, json, os
+log = os.environ.get("FINGIDO_LOG")
+def out(o): print(json.dumps({"jsonrpc": "2.0", **o}), flush=True)
+def read():
+    line = sys.stdin.readline()
+    return json.loads(line) if line else None
+def note(**what):
+    if log: open(log, "a").write(json.dumps(what) + "\n")
+def update(**u): out({"method": "session/update", "params": {"sessionId": "d-1", "update": u}})
+def chunk(t): update(sessionUpdate="agent_message_chunk", content={"type": "text", "text": t})
+note(args=sys.argv[1:]); mode = "accept-edits"
+while (m := read()) is not None:
+    method, p = m.get("method"), m.get("params", {})
+    if method == "initialize": out({"id": m["id"], "result": {"protocolVersion": 1}})
+    elif method == "session/new": out({"id": m["id"], "result": {"sessionId": "d-1", "modes": {"currentModeId": mode}}})
+    elif method == "session/set_mode":
+        mode = p["modeId"]; note(mode=mode); out({"id": m["id"], "result": {}})
+    elif method == "session/prompt":
+        words = p["prompt"][0]["text"]; note(ran=mode)
+        if "falla" in words: out({"id": m["id"], "error": {"code": -32000, "message": "Authentication required"}}); continue
+        if "espera" in words:
+            chunk("Miro"); more = read()
+            out({"id": m["id"], "result": {"stopReason": "end_turn"}})
+            chunk("vi: " + more["params"]["prompt"][0]["text"])
+            out({"id": more["id"], "result": {"stopReason": "end_turn"}})
+            continue
+        update(sessionUpdate="plan", entries=[{"content": "Mirar", "status": "in_progress"}])
+        update(sessionUpdate="tool_call", toolCallId="t1", title="Patched ./a.txt", kind="edit", rawInput="*** Begin Patch", content=[{"type": "diff", "path": "/x/a.txt", "newText": "si\n"}])
+        update(sessionUpdate="tool_call_update", toolCallId="t1", status="completed")
+        update(sessionUpdate="usage_update", used=50, size=1000)
+        chunk("Hola desde aquí."); out({"id": m["id"], "result": {"stopReason": "end_turn", "usage": {"inputTokens": 40, "cachedReadTokens": 30, "outputTokens": 10}}})

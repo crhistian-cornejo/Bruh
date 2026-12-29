@@ -1,0 +1,91 @@
+[workspace]
+resolver = "3"
+members = ["apps/desktop", "crates/*", "bridges/whatsapp", "tools/marks"]
+# The bridge to Android is built by its own app, for its own targets.
+exclude = ["vendor", "bridges/android-jni"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+# GPUI 0.3.0 with our own changes (see NOTICE). Only the packages that are changed; each change has a "Bruh:" comment.
+[patch.crates-io]
+gpui_platform_apple = { path = "vendor/gpui_platform_apple" }
+gpui_platform_macos = { path = "vendor/gpui_platform_macos" }
+gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
+gpui_renderer_d3d11 = { path = "vendor/gpui_renderer_d3d11" }
+
+# While developing, outside code is optimised and ours builds fast.
+[profile.dev]
+debug = "line-tables-only"
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+# Small by default: most of what is inside runs once per click. What draws, listens or reads long texts is told apart below.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "debuginfo"
+[profile.release.package.gpui]
+opt-level = 3
+[profile.release.package.gpui_platform_apple]
+opt-level = 3
+[profile.release.package.gpui_platform_macos]
+opt-level = 3
+[profile.release.package.gpui_platform_windows]
+opt-level = 3
+[profile.release.package.gpui_renderer_d3d11]
+opt-level = 3
+[profile.release.package.taffy]
+opt-level = 3
+[profile.release.package.resvg]
+opt-level = 3
+[profile.release.package.usvg]
+opt-level = 3
+[profile.release.package.tiny-skia]
+opt-level = 3
+[profile.release.package.tiny-skia-path]
+opt-level = 3
+[profile.release.package.image]
+opt-level = 3
+[profile.release.package.image-webp]
+opt-level = 3
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package.zune-jpeg]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.miniz_oxide]
+opt-level = 3
+[profile.release.package.flate2]
+opt-level = 3
+[profile.release.package.memchr]
+opt-level = 3
+[profile.release.package.aho-corasick]
+opt-level = 3
+[profile.release.package.regex-automata]
+opt-level = 3
+[profile.release.package.serde_json]
+opt-level = 3
+[profile.release.package.ring]
+opt-level = 3
+[profile.release.package.sonora]
+opt-level = 3
+[profile.release.package.earshot]
+opt-level = 3
+[profile.release.package.bruh_figure]
+opt-level = 3
+
+# The line to WhatsApp only carries messages: as small as it can be.
+[profile.small]
+inherits = "release"
+opt-level = "z"

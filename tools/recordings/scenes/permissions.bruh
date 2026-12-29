@@ -1,0 +1,13 @@
+# tema: oscuro
+agents demo
+agents hilo
+agents chat portadas
+wait 1
+graba 600
+shot $CASA/antes.png
+click 416 603
+graba 1700
+key escape
+graba 300
+agents permiso full
+graba 2200

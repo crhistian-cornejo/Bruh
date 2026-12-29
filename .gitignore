@@ -1,0 +1,32 @@
+# Build output
+build.noindex/
+.build/
+target/
+*.app/
+
+# macOS
+.DS_Store
+._*
+
+# Editors
+.vscode/
+.idea/
+xcuserdata/
+
+# Private data
+.env
+.env.*
+*.pem
+*.p12
+*.key
+
+# Video tests and previews: they can be made again and are very large
+/output/
+/salidas/
+
+# Wrangler, when testing the relay
+.wrangler/
+
+# Dependencies and build output of the website
+node_modules/
+dist/

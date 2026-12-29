@@ -1,0 +1,102 @@
+{
+  "No se pudo crear el iPhone": [
+    "Couldn’t create the iPhone",
+    "无法创建 iPhone"
+  ],
+  "No se pudo crear el teléfono": [
+    "Couldn’t create the phone",
+    "无法创建手机"
+  ],
+  "En la pantalla del {phone} señalo este elemento: {element}{named} ({w} × {h} en {x}, {y}).": [
+    "On the {phone} screen I’m pointing at this element: {element}{named} ({w} × {h} at {x}, {y}).",
+    "在 {phone} 屏幕上，我指的是这个元素：{element}{named}（{w} × {h}，位于 {x}, {y}）。"
+  ],
+  "Esta app no dice qué hay en su pantalla": [
+    "This app doesn’t say what’s on its screen",
+    "此应用未提供屏幕内容信息"
+  ],
+  "Creando un iPhone…": [
+    "Creating an iPhone…",
+    "正在创建 iPhone…"
+  ],
+  "Todavía no hay ningún iPhone": [
+    "No iPhone yet",
+    "还没有 iPhone"
+  ],
+  "Bruh lo crea con el iOS que tienes en Xcode.": [
+    "Bruh creates it with the iOS you have in Xcode.",
+    "Bruh 会用 Xcode 中的 iOS 创建。"
+  ],
+  "Crear iPhone": [
+    "Create iPhone",
+    "创建 iPhone"
+  ],
+  "Preparando Android": [
+    "Preparing Android",
+    "正在准备 Android"
+  ],
+  "Descargando su sistema: {n} %": [
+    "Downloading its system: {n}%",
+    "正在下载系统：{n}%"
+  ],
+  "Creando el teléfono…": [
+    "Creating the phone…",
+    "正在创建手机…"
+  ],
+  "Buscando el sistema más nuevo…": [
+    "Finding the newest system…",
+    "正在查找最新系统…"
+  ],
+  "Todavía no hay ningún Android": [
+    "No Android yet",
+    "还没有 Android"
+  ],
+  "Bruh lo crea con el sistema que ya tienes.": [
+    "Bruh creates it with the system you already have.",
+    "Bruh 会用你已有的系统创建。"
+  ],
+  "Se descarga su sistema, unos 2,2 GB. Al crearlo aceptas la licencia de Android de Google.": [
+    "Its system is downloaded, about 2.2 GB. By creating it you accept Google’s Android licence.",
+    "将下载约 2.2 GB 的系统。创建即表示你接受 Google 的 Android 许可。"
+  ],
+  "Crear teléfono": [
+    "Create phone",
+    "创建手机"
+  ],
+  "Dejar de señalar": [
+    "Stop pointing",
+    "停止指向"
+  ],
+  "Señalar un elemento y llevarlo al chat": [
+    "Point at an element and take it to the chat",
+    "指向一个元素并带到聊天"
+  ],
+  "Crear otro teléfono": [
+    "Create another phone",
+    "再创建一部手机"
+  ],
+  "Encender al abrir un proyecto móvil": [
+    "Turn on when opening a mobile project",
+    "打开移动项目时启动"
+  ],
+  "Miró el teléfono": [
+    "Looked at the phone",
+    "查看了手机"
+  ],
+  "Tocó el teléfono": [
+    "Tapped the phone",
+    "点按了手机"
+  ],
+  "Escribió en el teléfono": [
+    "Typed on the phone",
+    "在手机上输入"
+  ],
+  "Deslizó en el teléfono": [
+    "Swiped on the phone",
+    "在手机上滑动"
+  ],
+  "Pulsó un botón del teléfono": [
+    "Pressed a phone button",
+    "按了手机按钮"
+  ]
+}

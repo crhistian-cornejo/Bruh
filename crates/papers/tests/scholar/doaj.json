@@ -1,0 +1,118 @@
+{
+ "total": 2,
+ "results": [
+  {
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "2369-3762",
+      "type": "eissn"
+     },
+     {
+      "id": "10.2196/88580",
+      "type": "doi"
+     }
+    ],
+    "journal": {
+     "volume": "12",
+     "country": "CA",
+     "issns": [
+      "2369-3762"
+     ],
+     "publisher": "JMIR Publications",
+     "language": [
+      "EN"
+     ],
+     "title": "JMIR Medical Education"
+    },
+    "month": "7",
+    "end_page": "e88580",
+    "year": "2026",
+    "start_page": "e88580",
+    "author": [
+     {
+      "name": "Alice Rueda"
+     },
+     {
+      "name": "Huda F Al-Shamali"
+     },
+     {
+      "name": "Zack Cote"
+     },
+     {
+      "name": "Niloy Roy"
+     }
+    ],
+    "link": [
+     {
+      "content_type": "{'x': 'http://www.crossref.org/schema/5.3.1', 'j': 'http://www.ncbi.nlm.nih.gov/JATS1'}",
+      "type": "fulltext",
+      "url": "https://mededu.jmir.org/2026/1/e88580"
+     }
+    ],
+    "abstract": "\n          Abstract\n            BackgroundCanadian psychiatry residents must demonstrate consultation competency, assessed using the standardized assessment of ",
+    "title": "Enhancing Psychiatry Training Using an Agentic AI Simulated Consultation Tool: Prospective Cohort Study"
+   }
+  },
+  {
+   "bibjson": {
+    "identifier": [
+     {
+      "id": "10.30970/eli.35.1",
+      "type": "doi"
+     },
+     {
+      "id": "2224-087X",
+      "type": "pissn"
+     },
+     {
+      "id": "2224-0888",
+      "type": "eissn"
+     }
+    ],
+    "journal": {
+     "number": "35",
+     "country": "UA",
+     "issns": [
+      "2224-087X",
+      "2224-0888"
+     ],
+     "publisher": "Ivan Franko National University of Lviv",
+     "language": [
+      "EN"
+     ],
+     "title": "Електроніка та інформаційні технології"
+    },
+    "month": "9",
+    "keywords": [
+     "virtual learning community",
+     "knowledge co-creation",
+     "ai facilitation",
+     "peer assessment",
+     "4a model",
+     "emotional state monitoring"
+    ],
+    "year": "2026",
+    "author": [
+     {
+      "name": "Ihor Katernyak"
+     },
+     {
+      "name": "Kiril Fedotov"
+     },
+     {
+      "name": "Viktoriya Loboda"
+     }
+    ],
+    "link": [
+     {
+      "type": "fulltext",
+      "url": "https://publications.lnu.edu.ua/collections/index.php/electronics/article/view/5272"
+     }
+    ],
+    "abstract": "Background. Virtual learning communities (VLCs) are increasingly used for professional development, project-based learning, and knowledge co-creation. In such e",
+    "title": "ARCHITECTURE OF AI-AUGMENTED VIRTUAL LEARNING COMMUNITIES BASED ON COMMUNITY MATURITY AND THE 4A KNOWLEDGE CO-CREATION FRAMEWORK"
+   }
+  }
+ ]
+}

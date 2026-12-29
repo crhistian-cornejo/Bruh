@@ -1,0 +1,230 @@
+{
+  "No pude abrir ese archivo.": [
+    "I couldn’t open that file.",
+    "无法打开那个文件。"
+  ],
+  "Ese archivo es demasiado grande para ser una exportación de contraseñas.": [
+    "That file is too large to be a password export.",
+    "这个文件太大，不像是密码导出文件。"
+  ],
+  "Ese archivo no es un CSV en UTF-8.": [
+    "That file isn’t a UTF-8 CSV.",
+    "这个文件不是 UTF-8 编码的 CSV。"
+  ],
+  "No pude llevarlo a la papelera.": [
+    "I couldn’t move it to the trash.",
+    "无法将它移到废纸篓。"
+  ],
+  "No pude leer la lista de contraseñas.": [
+    "I couldn’t read the password list.",
+    "无法读取密码列表。"
+  ],
+  "Ese archivo tiene demasiadas filas.": [
+    "That file has too many rows.",
+    "这个文件的行数太多。"
+  ],
+  "Ese CSV está cortado: unas comillas no se cierran.": [
+    "That CSV is cut off: a quote is never closed.",
+    "这个 CSV 不完整：有引号没有闭合。"
+  ],
+  "No reconozco ese archivo. Exporta un CSV desde Contraseñas de Apple, 1Password, NordPass, Chrome o Bitwarden.": [
+    "I don’t recognise that file. Export a CSV from Apple Passwords, 1Password, NordPass, Chrome or Bitwarden.",
+    "无法识别这个文件。请从 Apple 密码、1Password、NordPass、Chrome 或 Bitwarden 导出 CSV。"
+  ],
+  "¿Dejo que {who} use {site}?": [
+    "Let {who} use {site}?",
+    "允许 {who} 使用 {site} 吗？"
+  ],
+  "Podrá abrirlo y usarlo en el navegador de Bruh, con tu sesión, en esta conversación.": [
+    "It will be able to open and use it in Bruh’s browser, with your session, in this conversation.",
+    "它可以在本次对话中用你的登录状态在 Bruh 浏览器里打开并使用该网站。"
+  ],
+  "¿Dejo que {who} entre en {site} como {user}?": [
+    "Let {who} sign in to {site} as {user}?",
+    "允许 {who} 以 {user} 身份登录 {site} 吗？"
+  ],
+  "No verá la contraseña: Bruh la escribe en la página.": [
+    "It won’t see the password: Bruh types it into the page.",
+    "它看不到密码：由 Bruh 把密码填入网页。"
+  ],
+  "Entrar": [
+    "Sign in",
+    "登录"
+  ],
+  "Buscar por sitio o usuario…": [
+    "Search by site or user…",
+    "按网站或用户名搜索…"
+  ],
+  "Importando…": [
+    "Importing…",
+    "正在导入…"
+  ],
+  "Importar CSV…": [
+    "Import CSV…",
+    "导入 CSV…"
+  ],
+  "Importar contraseñas": [
+    "Import passwords",
+    "导入密码"
+  ],
+  "Se guardan en el llavero de este equipo. Bruh no las enseña: ni a ti ni a un agente.": [
+    "They are kept in this computer’s keychain. Bruh never shows them: not to you and not to an agent.",
+    "密码保存在本机的钥匙串中。Bruh 不会显示它们，对你和代理都一样。"
+  ],
+  "{a} nuevas, {u} actualizadas y {s} saltadas": [
+    "{a} new, {u} updated and {s} skipped",
+    "新增 {a} 个，更新 {u} 个，跳过 {s} 个"
+  ],
+  "Se saltan las tarjetas, las notas, lo archivado y lo que no tiene contraseña o web.": [
+    "Cards, notes, archived items and anything without a password or a website are skipped.",
+    "银行卡、备注、已归档条目以及没有密码或网址的条目会被跳过。"
+  ],
+  "No se pudo importar": [
+    "Couldn’t import",
+    "导入失败"
+  ],
+  "Tiene tus contraseñas sin cifrar.": [
+    "It holds your passwords unencrypted.",
+    "里面是未加密的密码。"
+  ],
+  "Ninguna contraseña todavía": [
+    "No passwords yet",
+    "还没有密码"
+  ],
+  "Importa un CSV para empezar.": [
+    "Import a CSV to get started.",
+    "导入 CSV 即可开始。"
+  ],
+  "Hay {n} más: búscalas arriba.": [
+    "There are {n} more: search for them above.",
+    "还有 {n} 个：请在上方搜索。"
+  ],
+  "Tus accesos": [
+    "Your logins",
+    "你的登录信息"
+  ],
+  "En la app Contraseñas: Archivo → Exportar todas las contraseñas a un archivo.": [
+    "In the Passwords app: File → Export All Passwords to File.",
+    "在“密码”App 中：文件 → 将所有密码导出为文件。"
+  ],
+  "Con la app abierta: Archivo → Exportar, elige la cuenta y el formato CSV.": [
+    "With the app open: File → Export, choose the account and the CSV format.",
+    "打开应用后：文件 → 导出，选择账户和 CSV 格式。"
+  ],
+  "Ajustes (Settings) → Importar y exportar → Exportar elementos (Export items), con tu contraseña maestra.": [
+    "Settings → Import and Export → Export items, with your master password.",
+    "设置（Settings）→ 导入和导出 → 导出项目（Export items），需输入主密码。"
+  ],
+  "Cómo exportarlas": [
+    "How to export them",
+    "如何导出"
+  ],
+  "(sin usuario)": [
+    "(no username)",
+    "（无用户名）"
+  ],
+  "¿Eliminar el acceso de {user} en {site}?": [
+    "Delete the login of {user} on {site}?",
+    "要删除 {site} 上 {user} 的登录信息吗？"
+  ],
+  "Se borra también del llavero.": [
+    "It is removed from the keychain too.",
+    "钥匙串中的记录也会删除。"
+  ],
+  "Último uso: {when}": [
+    "Last used: {when}",
+    "上次使用：{when}"
+  ],
+  "Último uso: {when}, {who}": [
+    "Last used: {when}, {who}",
+    "上次使用：{when}，{who}"
+  ],
+  "Sin usar": [
+    "Never used",
+    "未使用过"
+  ],
+  "Importar": [
+    "Import",
+    "导入"
+  ],
+  "El CSV está en la papelera. Vacíala para borrarlo del todo.": [
+    "The CSV is in the trash. Empty it to delete it for good.",
+    "CSV 已移到废纸篓。清空废纸篓才能彻底删除。"
+  ],
+  "¿Puede entrar un agente?": [
+    "May an agent sign in?",
+    "代理可以登录吗？"
+  ],
+  "Agentes: {what}": [
+    "Agents: {what}",
+    "代理：{what}"
+  ],
+  "Contraseñas": [
+    "Passwords",
+    "密码"
+  ],
+  "contraseñas claves csv llavero apple 1password nordpass chrome bitwarden": [
+    "passwords keys csv keychain apple 1password nordpass chrome bitwarden",
+    "密码 csv 钥匙串 apple 1password nordpass chrome bitwarden"
+  ],
+  "contraseñas claves usuarios sitios agentes entrar iniciar sesión permiso": [
+    "passwords users sites agents sign in login permission",
+    "密码 用户名 网站 代理 登录 权限"
+  ],
+  "contraseñas exportar csv apple 1password nordpass": [
+    "passwords export csv apple 1password nordpass",
+    "密码 导出 csv apple 1password nordpass"
+  ],
+  "Contraseñas de Apple": [
+    "Apple Passwords",
+    "Apple 密码"
+  ],
+  "1Password": [
+    "1Password",
+    "1Password"
+  ],
+  "NordPass": [
+    "NordPass",
+    "NordPass"
+  ],
+  "Miró tus accesos": [
+    "Looked at your logins",
+    "查看了你的登录信息"
+  ],
+  "Entró con un acceso guardado": [
+    "Signed in with a saved login",
+    "用保存的登录信息登录"
+  ],
+  "Conservar el CSV": [
+    "Keep the CSV",
+    "保留 CSV"
+  ],
+  "¿Muevo ese CSV a la papelera?": [
+    "Move that CSV to the Trash?",
+    "将该 CSV 移到废纸篓？"
+  ],
+  "Ver los pasos": [
+    "Show the steps",
+    "显示步骤"
+  ],
+  "Ocultar los pasos": [
+    "Hide the steps",
+    "隐藏步骤"
+  ],
+  "Desde Contraseñas de Apple, 1Password, NordPass, Chrome o Bitwarden, en CSV.": [
+    "From Apple Passwords, 1Password, NordPass, Chrome or Bitwarden, as a CSV.",
+    "从 Apple 密码、1Password、NordPass、Chrome 或 Bitwarden 导出为 CSV。"
+  ],
+  "El CSV va sin cifrar: bórralo al terminar.": [
+    "The CSV is not encrypted: delete it when you’re done.",
+    "CSV 未加密：用完请删除。"
+  ],
+  "Nunca: el agente no sabe que existe. Preguntar: te pide permiso antes de entrar. Siempre: entra sin preguntar, también en automatizaciones.": [
+    "Never: the agent doesn’t know it exists. Ask: it asks you before signing in. Always: it signs in without asking, in automations too.",
+    "从不：智能体不知道它存在。询问：登录前征求你的许可。始终：无需询问直接登录，自动化中也是如此。"
+  ],
+  "No entiendo el archivo de contraseñas. No lo he cambiado.": [
+    "I can’t make sense of the password file. I haven’t changed it.",
+    "无法识别密码文件。未作任何更改。"
+  ]
+}

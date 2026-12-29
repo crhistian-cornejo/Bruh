@@ -1,0 +1,16 @@
+[package]
+name = "bruh_ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "What every screen of Bruh is made of: colours, controls, icons, movement and glass. It knows nothing of the app."
+
+[dependencies]
+bruh_lang = { path = "../lang" }
+gpui = "=0.3.0"
+phosphor-svgs = "0.6.0-pre.3"
+
+[dev-dependencies]
+regex = "1"
+resvg = "0.49"

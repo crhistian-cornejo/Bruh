@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+# Hace de `opencode run --format json`.
+import sys, json, os
+args = sys.argv[1:]
+log = os.environ.get("FINGIDO_LOG")
+def out(o): print(json.dumps(o), flush=True)
+if log: open(log, "a").write(json.dumps({"args": args, "config": os.environ.get("OPENCODE_CONFIG_CONTENT")}) + "\n")
+if "falla" in args[-1]:
+    out({"type": "error", "error": {"data": {"message": "insufficient credits"}}}); sys.exit(1)
+def slow():
+    # Works on two steps, and never gets to the second if it is started again.
+    import time
+    out({"type": "text", "sessionID": "o-1", "part": {"id": "p0", "text": "Miro"}}); time.sleep(.4)
+    out({"type": "step_finish", "sessionID": "o-1", "part": {"tokens": {}}}); time.sleep(20)
+    out({"type": "text", "sessionID": "o-1", "part": {"id": "p9", "text": "Lo hice todo."}})
+if "--session" in args: out({"type": "text", "sessionID": "o-1", "part": {"id": "p1", "text": "vi: " + args[-1].split("\n")[-1]}}); sys.exit(0)
+if "espera" in args[-1]: slow(); sys.exit(0)
+out({"type": "tool_use", "part": {"callID": "k1", "tool": "execute", "modelID": "deepseek-v4.1-flash-free", "state": {"status": "completed", "input": {"code": 'await tools.bruh["mac_status"]({})'}, "output": "bien"}}})
+out({"type": "text", "part": {"id": "p1", "text": "Primero."}})
+out({"type": "step_finish", "part": {"tokens": {"input": 10, "cache": {"read": 5, "write": 0}, "output": 3, "reasoning": 1}}})
+out({"type": "text", "part": {"id": "p2", "text": "Listo."}})

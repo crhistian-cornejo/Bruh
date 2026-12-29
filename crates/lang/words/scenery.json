@@ -1,0 +1,1606 @@
+{
+  "Dos hilos a la vez": [
+    "Two threads at once",
+    "同时查看两个对话"
+  ],
+  "Arrastra otro hilo de la barra a cualquier borde del chat, o divídelo desde su menú de tres puntos.": [
+    "Drag another thread from the sidebar to any edge of the chat, or split it from its three-dot menu.",
+    "把侧栏中的另一个会话拖到聊天的任意边缘，或从三点菜单中拆分。"
+  ],
+  "Personalizar": [
+    "Customize",
+    "自定义"
+  ],
+  "Revisar la ventana": [
+    "Review the window",
+    "检查窗口"
+  ],
+  "Azul": [
+    "Blue",
+    "蓝色"
+  ],
+  "Naranja": [
+    "Orange",
+    "橙色"
+  ],
+  "Verde": [
+    "Green",
+    "绿色"
+  ],
+  "Violeta": [
+    "Violet",
+    "紫色"
+  ],
+  "Amarillo": [
+    "Yellow",
+    "黄色"
+  ],
+  "Turquesa": [
+    "Turquoise",
+    "青绿色"
+  ],
+  "Rojo": [
+    "Red",
+    "红色"
+  ],
+  "Magenta": [
+    "Magenta",
+    "洋红"
+  ],
+  "Según su ánimo": [
+    "By mood",
+    "随心情"
+  ],
+  "Su cara": [
+    "Its face",
+    "它的脸"
+  ],
+  "Mandarina": [
+    "Tangerine",
+    "橘子"
+  ],
+  "Lima": [
+    "Lime",
+    "青柠"
+  ],
+  "Cielo": [
+    "Sky",
+    "天空"
+  ],
+  "Uva": [
+    "Grape",
+    "葡萄"
+  ],
+  "Chicle": [
+    "Bubblegum",
+    "泡泡糖"
+  ],
+  "Limón": [
+    "Lemon",
+    "柠檬"
+  ],
+  "Menta": [
+    "Mint",
+    "薄荷"
+  ],
+  "Tinta": [
+    "Ink",
+    "墨色"
+  ],
+  "Orejas": [
+    "Ears",
+    "猫耳"
+  ],
+  "Mechón": [
+    "Tuft",
+    "卷发"
+  ],
+  "Piedra": [
+    "Stone",
+    "石头"
+  ],
+  "Osito": [
+    "Bear",
+    "小熊"
+  ],
+  "Conejo": [
+    "Rabbit",
+    "兔子"
+  ],
+  "Antena": [
+    "Antenna",
+    "天线"
+  ],
+  "Aurora": [
+    "Aurora",
+    "极光"
+  ],
+  "Dunas": [
+    "Dunes",
+    "沙丘"
+  ],
+  "Bruma": [
+    "Mist",
+    "薄雾"
+  ],
+  "Marea": [
+    "Tide",
+    "潮汐"
+  ],
+  "Nebulosa": [
+    "Nebula",
+    "星云"
+  ],
+  "Colinas": [
+    "Hills",
+    "丘陵"
+  ],
+  "Ciudad": [
+    "City",
+    "城市"
+  ],
+  "Abismo": [
+    "Abyss",
+    "深渊"
+  ],
+  "Lluvia": [
+    "Rain",
+    "雨"
+  ],
+  "Nochebuena": [
+    "Christmas Eve",
+    "平安夜"
+  ],
+  "Glaciar": [
+    "Glacier",
+    "冰川"
+  ],
+  "Faro": [
+    "Lighthouse",
+    "灯塔"
+  ],
+  "Luciérnagas": [
+    "Fireflies",
+    "萤火虫"
+  ],
+  "Grafito": [
+    "Graphite",
+    "石墨"
+  ],
+  "Medianoche": [
+    "Midnight",
+    "午夜"
+  ],
+  "Bosque": [
+    "Forest",
+    "森林"
+  ],
+  "Arena": [
+    "Sand",
+    "沙色"
+  ],
+  "Lavanda": [
+    "Lavender",
+    "薰衣草"
+  ],
+  "Rosa": [
+    "Rose",
+    "玫瑰"
+  ],
+  "Natural": [
+    "Natural",
+    "自然"
+  ],
+  "Imagen": [
+    "Image",
+    "图像"
+  ],
+  "Como el sistema": [
+    "Match system",
+    "跟随系统"
+  ],
+  "Como el Mac": [
+    "Match Mac",
+    "跟随 Mac"
+  ],
+  "Claro": [
+    "Light",
+    "浅色"
+  ],
+  "Oscuro": [
+    "Dark",
+    "深色"
+  ],
+  "Material": [
+    "Material",
+    "材质"
+  ],
+  "Imagen propia": [
+    "Your own picture",
+    "自定义图片"
+  ],
+  "Atenuar": [
+    "Dim",
+    "调暗"
+  ],
+  "Presencia": [
+    "Presence",
+    "存在感"
+  ],
+  "Movimiento": [
+    "Motion",
+    "动态效果"
+  ],
+  "Grano": [
+    "Grain",
+    "颗粒"
+  ],
+  "Cuánto se nota la textura del fondo.": [
+    "How much of the background's texture shows.",
+    "背景纹理的明显程度。"
+  ],
+  "Desenfoque": [
+    "Blur",
+    "模糊"
+  ],
+  "Suaviza el centro del fondo, detrás del texto.": [
+    "Softens the middle of the background, behind the text.",
+    "柔化文字后方的背景中央。"
+  ],
+  "Profundidad": [
+    "Depth",
+    "景深"
+  ],
+  "trama ascii texto fondo sólido": [
+    "weave ascii text solid background",
+    "字符 纹理 纯色 背景"
+  ],
+  "Letras en las esquinas": [
+    "Letters in the corners",
+    "角落里的字符"
+  ],
+  "Una trama tenue detrás de tus conversaciones.": [
+    "A faint pattern behind your conversations.",
+    "对话背后的淡淡字母纹理。"
+  ],
+  "Usar de fondo": [
+    "Use as background",
+    "用作背景"
+  ],
+  "Sólido": [
+    "Solid",
+    "纯色"
+  ],
+  "Un paisaje o una imagen cubre la ventana entera.": [
+    "A scene or picture covers the whole window.",
+    "风景或图片会铺满整个窗口。"
+  ],
+  "Color pleno, sin transparencia.": [
+    "Full color, no transparency.",
+    "实色，不透明。"
+  ],
+  "Se ve el escritorio a través.": [
+    "The desktop shows through.",
+    "可透过窗口看到桌面。"
+  ],
+  "Usar": [
+    "Use",
+    "使用"
+  ],
+  "Elegir…": [
+    "Choose…",
+    "选取…"
+  ],
+  "Se copia en Bruh, así que sigue ahí si mueves la original.": [
+    "Bruh keeps a copy, so it stays if you move the original.",
+    "图片会复制到 Bruh 中，移动原图也不受影响。"
+  ],
+  "Cuanto más, mejor se lee el chat sobre la imagen.": [
+    "The more you dim, the easier the chat is to read.",
+    "调得越暗，图片上的对话越清晰。"
+  ],
+  "Cuánto se ve el paisaje detrás del chat.": [
+    "How much of the scene shows behind the chat.",
+    "对话背后风景的显现程度。"
+  ],
+  "Se para con la ventana tapada, en bajo consumo y con «Reducir movimiento».": [
+    "Pauses when the window is covered, in Low Power Mode and with Reduce Motion.",
+    "窗口被遮挡、低电量模式或开启“减弱动态效果”时暂停。"
+  ],
+  "El fondo se mueve un poco con el puntero.": [
+    "The background shifts slightly with the pointer.",
+    "背景会随指针轻微移动。"
+  ],
+  "Paisajes": [
+    "Scenes",
+    "风景"
+  ],
+  "Bienvenida": [
+    "Welcome",
+    "欢迎"
+  ],
+  "Hola, soy Bruh": [
+    "Hi, I’m Bruh",
+    "你好，我是 Bruh"
+  ],
+  "Vivo en tu pantalla. Hablo contigo, controlo tus apps, pongo tu música y escribo por ti.": [
+    "I live on your screen. I talk with you, control your apps, play your music and type for you.",
+    "我住在你的屏幕上。我能和你聊天、控制应用、播放音乐、替你打字。"
+  ],
+  "Empezar": [
+    "Get started",
+    "开始"
+  ],
+  "Ya puedo pensar con una de tus cuentas. Con esa basta.": [
+    "I can already think with one of your accounts. One is enough.",
+    "我已经可以用你的一个账户思考了。一个就够。"
+  ],
+  "Buscando tus cuentas…": [
+    "Looking for your accounts…",
+    "正在查找你的账户…"
+  ],
+  "Necesito al menos una. Uso tu propia sesión, nunca tu contraseña.": [
+    "I need at least one. I use your own session, never your password.",
+    "我至少需要一个账户。我使用你自己的登录会话，绝不使用密码。"
+  ],
+  "Ya puedo pensar con {n} de tus cuentas. Con una basta.": [
+    "I can already think with {n} of your accounts. One is enough.",
+    "我已经可以用你的 {n} 个账户思考了。一个就够。"
+  ],
+  "Entrar": [
+    "Sign in",
+    "登录"
+  ],
+  "Entrar en {}": [
+    "Sign in to {}",
+    "登录 {}"
+  ],
+  "Ver cómo": [
+    "See how",
+    "查看方法"
+  ],
+  "Ver instrucciones": [
+    "See instructions",
+    "查看说明"
+  ],
+  "Con qué pienso": [
+    "What I think with",
+    "我用什么思考"
+  ],
+  "Seguir": [
+    "Continue",
+    "继续"
+  ],
+  "Accesibilidad": [
+    "Accessibility",
+    "辅助功能"
+  ],
+  "Para señalar y pulsar en tus apps.": [
+    "To point and click in your apps.",
+    "用于在应用中指示和点按。"
+  ],
+  "Grabación de pantalla": [
+    "Screen Recording",
+    "屏幕录制"
+  ],
+  "Para ver la ventana que tienes delante.": [
+    "To see the window in front of you.",
+    "用于查看你面前的窗口。"
+  ],
+  "Micrófono": [
+    "Microphone",
+    "麦克风"
+  ],
+  "Para que me hables.": [
+    "So you can talk to me.",
+    "让你能和我说话。"
+  ],
+  "Contactos": [
+    "Contacts",
+    "通讯录"
+  ],
+  "Para escribir a quien nombres.": [
+    "To message whoever you name.",
+    "用于给你提到的人发消息。"
+  ],
+  "Permitir": [
+    "Allow",
+    "允许"
+  ],
+  "Lo que necesito": [
+    "What I need",
+    "我需要什么"
+  ],
+  "Solo pregunto antes de pagar.": [
+    "I only ask before paying.",
+    "我只在付款前询问。"
+  ],
+  "Solo pregunto antes de borrar, enviar o pagar.": [
+    "I only ask before deleting, sending or paying.",
+    "仅在删除、发送或付款前询问。"
+  ],
+  "Pregunto antes de usar cada app y cada comando.": [
+    "I ask before using each app and command.",
+    "使用每个应用和命令前都会询问。"
+  ],
+  "Cada expresión tiene sus colores.": [
+    "Each expression has its own colors.",
+    "每种表情都有自己的颜色。"
+  ],
+  "Me quedo con el color que elegiste.": [
+    "I’ll keep the color you chose.",
+    "我会保持你选的颜色。"
+  ],
+  "Automático": [
+    "Automatic",
+    "自动"
+  ],
+  "Sonidos": [
+    "Sounds",
+    "声音"
+  ],
+  "Al enviar, al terminar y cuando te necesito.": [
+    "On send, when I finish and when I need you.",
+    "发送、完成以及需要你时播放。"
+  ],
+  "Cambiar de color con mi ánimo": [
+    "Change color with my mood",
+    "颜色随心情变化"
+  ],
+  "{name}, {state}": [
+    "{name}, {state}",
+    "{name}，{state}"
+  ],
+  "activado": [
+    "on",
+    "已开启"
+  ],
+  "desactivado": [
+    "off",
+    "已关闭"
+  ],
+  "A tu manera": [
+    "Your way",
+    "随你喜好"
+  ],
+  "Haz clic en mí para abrir el chat. Arrástrame a cualquier borde.": [
+    "Click me to open the chat. Drag me to any edge.",
+    "点按我打开对话。可把我拖到任意边缘。"
+  ],
+  "Con el botón de la onda hablamos en vivo, como en una llamada.": [
+    "The waveform button starts a live talk, like a call.",
+    "点按声波按钮即可实时对话，就像打电话。"
+  ],
+  "«Busca recetas en YouTube» se abre en {}.": [
+    "“Search YouTube for recipes” opens in {}.",
+    "“在 YouTube 上搜索菜谱”会在 {} 中打开。"
+  ],
+  "Escribe # para trabajar en un proyecto y @ para llamar a un agente.": [
+    "Type # to work on a project and @ to call an agent.",
+    "输入 # 处理项目，输入 @ 召唤智能体。"
+  ],
+  "En Ajustes cambias mi color, el modelo, las cuentas y los permisos.": [
+    "In Settings you can change my color, model, accounts and permissions.",
+    "在“设置”中可更改我的颜色、模型、账户和权限。"
+  ],
+  "Todo listo": [
+    "All set",
+    "一切就绪"
+  ],
+  "Vamos": [
+    "Let’s go",
+    "出发"
+  ],
+  "Listo": [
+    "Ready",
+    "就绪"
+  ],
+  "Comprobando…": [
+    "Checking…",
+    "正在检查…"
+  ],
+  "Falta iniciar sesión": [
+    "Not signed in",
+    "未登录"
+  ],
+  "Sin instalar": [
+    "Not installed",
+    "未安装"
+  ],
+  "tu navegador": [
+    "your browser",
+    "你的浏览器"
+  ],
+  "Esperando permiso": [
+    "Waiting for permission",
+    "等待许可"
+  ],
+  "Escribiendo": [
+    "Writing",
+    "正在输入"
+  ],
+  "Pensando": [
+    "Thinking",
+    "正在思考"
+  ],
+  "Usando herramientas": [
+    "Using tools",
+    "正在使用工具"
+  ],
+  "Ver": [
+    "View",
+    "查看"
+  ],
+  "Ya tengo tu respuesta: {short}": [
+    "I have your answer: {short}",
+    "回答好了：{short}"
+  ],
+  "No pude terminar. Mira qué pasó en el chat.": [
+    "I couldn’t finish. See what happened in the chat.",
+    "我没能完成。请在对话中查看情况。"
+  ],
+  "Ya tengo tu respuesta.": [
+    "I have your answer.",
+    "回答好了。"
+  ],
+  "Buscar {}": [
+    "Search for {}",
+    "搜索 {}"
+  ],
+  "Bailar": [
+    "Dance",
+    "跳舞"
+  ],
+  "Prueba": [
+    "Try",
+    "试试"
+  ],
+  "Cerrar": [
+    "Close",
+    "关闭"
+  ],
+  "Volver al chat pequeño con Bruh": [
+    "Back to the small chat with Bruh",
+    "返回与 Bruh 的小对话窗"
+  ],
+  "Abrir conversación con Bruh": [
+    "Open conversation with Bruh",
+    "打开与 Bruh 的对话"
+  ],
+  "{words}, {d}": [
+    "{words}, {d}",
+    "{words}，{d}"
+  ],
+  "Terminar la charla": [
+    "End talk",
+    "结束语音对话"
+  ],
+  "Hablar en vivo": [
+    "Talk live",
+    "实时对话"
+  ],
+  "Revisar la ventana activa": [
+    "Check the active window",
+    "检查当前窗口"
+  ],
+  "Conversación": [
+    "Conversation",
+    "对话"
+  ],
+  "Ajustes": [
+    "Settings",
+    "设置"
+  ],
+  "Agentes": [
+    "Agents",
+    "智能体"
+  ],
+  "Música": [
+    "Music",
+    "音乐"
+  ],
+  "Esconder a Bruh": [
+    "Hide Bruh",
+    "隐藏 Bruh"
+  ],
+  "Mostrar a Bruh": [
+    "Show Bruh",
+    "显示 Bruh"
+  ],
+  "Uso de los modelos": [
+    "Model usage",
+    "模型用量"
+  ],
+  "Posición": [
+    "Position",
+    "位置"
+  ],
+  "Tamaño": [
+    "Size",
+    "大小"
+  ],
+  "Salir de Bruh": [
+    "Quit Bruh",
+    "退出 Bruh"
+  ],
+  "Izquierda": [
+    "Left",
+    "左侧"
+  ],
+  "Arriba": [
+    "Top",
+    "顶部"
+  ],
+  "Abajo": [
+    "Bottom",
+    "底部"
+  ],
+  "Derecha": [
+    "Right",
+    "右侧"
+  ],
+  "Libre": [
+    "Free",
+    "自由"
+  ],
+  "Mini": [
+    "Mini",
+    "迷你"
+  ],
+  "Pequeño": [
+    "Small",
+    "小"
+  ],
+  "Normal": [
+    "Normal",
+    "标准"
+  ],
+  "Grande": [
+    "Large",
+    "大"
+  ],
+  "Enorme": [
+    "Huge",
+    "超大"
+  ],
+  "No mirar {}": [
+    "Don’t watch {}",
+    "不查看 {}"
+  ],
+  "Seguir en el chat": [
+    "Continue in chat",
+    "在对话中继续"
+  ],
+  "Más opciones": [
+    "More options",
+    "更多选项"
+  ],
+  "Pausar avisos una hora": [
+    "Pause alerts for an hour",
+    "暂停提醒一小时"
+  ],
+  "Atardecer": [
+    "Sunset",
+    "日落"
+  ],
+  "Océano": [
+    "Ocean",
+    "海洋"
+  ],
+  "Colorido": [
+    "Colorful",
+    "彩色"
+  ],
+  "Blanco y negro": [
+    "Black and white",
+    "黑白"
+  ],
+  "Pestaña lateral": [
+    "Side tab",
+    "侧边标签"
+  ],
+  "Barra de menú": [
+    "Menu bar",
+    "菜单栏"
+  ],
+  "Notch": [
+    "Notch",
+    "刘海"
+  ],
+  "Original": [
+    "Original",
+    "原版"
+  ],
+  "Hombre": [
+    "Man",
+    "男士"
+  ],
+  "Mujer": [
+    "Woman",
+    "女士"
+  ],
+  "Redonda": [
+    "Round",
+    "圆形"
+  ],
+  "Cuadrada": [
+    "Square",
+    "方形"
+  ],
+  "Gota": [
+    "Drop",
+    "水滴"
+  ],
+  "Estilo": [
+    "Style",
+    "样式"
+  ],
+  "Cambiar con su expresión": [
+    "Change with expression",
+    "随表情变化"
+  ],
+  "Paleta": [
+    "Palette",
+    "配色"
+  ],
+  "Textura": [
+    "Texture",
+    "纹理"
+  ],
+  "Mostrar busto": [
+    "Show shoulders",
+    "显示半身"
+  ],
+  "Se esconde en": [
+    "Hides in",
+    "隐藏到"
+  ],
+  "Esconder y traer de vuelta": [
+    "Hide and bring back",
+    "隐藏与唤回"
+  ],
+  "Lisa": [
+    "Smooth",
+    "平滑"
+  ],
+  "Puntos": [
+    "Dots",
+    "圆点"
+  ],
+  "Blanco y negro es plata líquida con grano. Sigue la música igual que en color.": [
+    "Black and white is grainy liquid silver. It follows the music just like color does.",
+    "黑白是带颗粒感的液态银。它和彩色一样会随音乐律动。"
+  ],
+  "Los colores siguen su ánimo.": [
+    "Colors follow his mood.",
+    "颜色随它的心情变化。"
+  ],
+  "Una paleta fija, sea cual sea su ánimo.": [
+    "One fixed palette, whatever his mood.",
+    "无论心情如何，配色固定不变。"
+  ],
+  "Color": [
+    "Color",
+    "颜色"
+  ],
+  "En pantalla": [
+    "On screen",
+    "屏幕显示"
+  ],
+  "Apagado, solo se ve la cabeza.": [
+    "When off, only the head shows.",
+    "关闭时只显示头部。"
+  ],
+  "También puedes arrastrarlo. Cerca de un borde se pega a él.": [
+    "You can also drag him. Near an edge, he snaps to it.",
+    "也可以直接拖动。靠近边缘时会自动吸附。"
+  ],
+  "No tiene": [
+    "None",
+    "无"
+  ],
+  "Esconder ahora": [
+    "Hide now",
+    "立即隐藏"
+  ],
+  "Esconder": [
+    "Hiding",
+    "隐藏"
+  ],
+  "Escondido, sigue avisándote cuando termina algo. También puedes escribirle «escóndete».": [
+    "While hidden, he still tells you when something finishes. You can also type “escóndete” to him.",
+    "隐藏时，任务完成后仍会提醒你。也可以直接对它输入“escóndete”。"
+  ],
+  "Forma": [
+    "Shape",
+    "外形"
+  ],
+  "Traer a Bruh aquí": [
+    "Bring Bruh here",
+    "把 Bruh 带到这里"
+  ],
+  "Abrir el chat": [
+    "Open chat",
+    "打开对话"
+  ],
+  "Revisar cambios": [
+    "Review changes",
+    "查看更改"
+  ],
+  "Ajustes…": [
+    "Settings…",
+    "设置…"
+  ],
+  "Mostrar el % en la barra": [
+    "Show % in menu bar",
+    "在菜单栏显示百分比"
+  ],
+  "Icono en color": [
+    "Color icon",
+    "彩色图标"
+  ],
+  "Mostrar el crédito de Claude Duet": [
+    "Show Claude Duet credit",
+    "显示 Claude Duet 额度"
+  ],
+  "Abrir al iniciar sesión": [
+    "Open at login",
+    "登录时打开"
+  ],
+  "{name} · {brand}: {used} % de {quota}": [
+    "{name} · {brand}: {used}% of {quota}",
+    "{name} · {brand}：{quota}已用 {used}%"
+  ],
+  "se renueva {r}": [
+    "renews {r}",
+    "{r}续期"
+  ],
+  "Se renueva {r}": [
+    "Renews {r}",
+    "{r}续期"
+  ],
+  "Leído {}. Haz clic para leerlo de tu página de claude.ai": [
+    "Read {}. Click to read it from your claude.ai page",
+    "读取于{}。点击从你的 claude.ai 页面读取"
+  ],
+  "Crédito de Claude Duet: {} de {} usados.": [
+    "Claude Duet credit: {} of {} used.",
+    "Claude Duet 额度：已用 {}，共 {}。"
+  ],
+  "Para leer el crédito de Duet, dale a Bruh el permiso de Grabación de pantalla o de Accesibilidad.": [
+    "To read the Duet credit, give Bruh the Screen Recording or Accessibility permission.",
+    "要读取 Duet 额度，请授予 Bruh 屏幕录制或辅助功能权限。"
+  ],
+  "No encontré el crédito de Duet en claude.ai. Mira si tienes la sesión abierta, o anótalo a mano.": [
+    "I couldn't find the Duet credit on claude.ai. Check that you're signed in, or enter it by hand.",
+    "在 claude.ai 上没找到 Duet 额度。请检查是否已登录，或手动填写。"
+  ],
+  "No lo encontré": [
+    "Not found",
+    "没有找到"
+  ],
+  "Leyendo claude.ai…": [
+    "Reading claude.ai…",
+    "正在读取 claude.ai…"
+  ],
+  "Leer": [
+    "Read",
+    "读取"
+  ],
+  " de {}": [
+    " of {}",
+    " / {}"
+  ],
+  "{} resp.": [
+    "{} repl.",
+    "{} 条回复"
+  ],
+  "{} respuestas": [
+    "{} replies",
+    "{} 条回复"
+  ],
+  "{} tokens nuevos, {} en caché y {} escritos": [
+    "{} new tokens, {} cached and {} written",
+    "新 token {}，缓存 {}，输出 {}"
+  ],
+  "Lo usado, por ejemplo 81,52": [
+    "Amount used, e.g. 81.52",
+    "已用金额，例如 81.52"
+  ],
+  " usado": [
+    " used",
+    " 已用"
+  ],
+  "Leyendo su límite…": [
+    "Reading its limit…",
+    "正在读取额度…"
+  ],
+  "No lo entiendo": [
+    "I don’t understand that",
+    "无法识别"
+  ],
+  "Ver en claude.ai": [
+    "View on claude.ai",
+    "在 claude.ai 查看"
+  ],
+  "Guardar": [
+    "Save",
+    "保存"
+  ],
+  "Crédito": [
+    "Credit",
+    "额度"
+  ],
+  "Sin leer esta semana": [
+    "Not read this week",
+    "本周尚未读取"
+  ],
+  "Anotar": [
+    "Add",
+    "记录"
+  ],
+  "Con Bruh": [
+    "With Bruh",
+    "在 Bruh 中"
+  ],
+  "Hoy": [
+    "Today",
+    "今天"
+  ],
+  "7 días": [
+    "7 days",
+    "7 天"
+  ],
+  "Nada todavía": [
+    "Nothing yet",
+    "暂无记录"
+  ],
+  "en uso": [
+    "in use",
+    "使用中"
+  ],
+  "En uso ahora. ": [
+    "In use now. ",
+    "正在使用。"
+  ],
+  "1 respuesta": [
+    "1 reply",
+    "1 条回复"
+  ],
+  "sin cuenta de tokens": [
+    "no token count",
+    "无 token 计数"
+  ],
+  "Necesito tu permiso. Te dejé el botón en pantalla.": [
+    "I need your permission. I left the button on screen.",
+    "我需要你的许可。按钮已放在屏幕上。"
+  ],
+  "No pude contestar.": [
+    "I couldn’t answer.",
+    "我没能回答。"
+  ],
+  "Activa Bruh en la lista de Grabación de pantalla y prueba otra vez.": [
+    "Turn on Bruh in the Screen Recording list and try again.",
+    "请在“屏幕录制”列表中启用 Bruh，然后重试。"
+  ],
+  "Puedes adjuntar hasta 10 archivos.": [
+    "You can attach up to 10 files.",
+    "最多可附加 10 个文件。"
+  ],
+  "No encuentro una ventana abierta que capturar.": [
+    "I can’t find an open window to capture.",
+    "找不到可截取的打开窗口。"
+  ],
+  "El modelo de tu Mac no está disponible. Activa Apple Intelligence o elige Claude Haiku.": [
+    "Your Mac’s model isn’t available. Turn on Apple Intelligence or choose Claude Haiku.",
+    "Mac 上的模型不可用。请开启 Apple 智能，或选择 Claude Haiku。"
+  ],
+  "No pude interpretar la respuesta de Claude. Prueba con «{}».": [
+    "I couldn’t read Claude’s answer. Try “{}”.",
+    "无法解析 Claude 的回复。请尝试“{}”。"
+  ],
+  "Claude no respondió.": [
+    "Claude didn’t respond.",
+    "Claude 未响应。"
+  ],
+  "Claude no pudo responder.": [
+    "Claude couldn’t answer.",
+    "Claude 无法回答。"
+  ],
+  "No encontré música sonando.": [
+    "I didn’t find any music playing.",
+    "没有找到正在播放的音乐。"
+  ],
+  "Siguiente.": [
+    "Next.",
+    "下一首。"
+  ],
+  "Anterior.": [
+    "Previous.",
+    "上一首。"
+  ],
+  "En pausa.": [
+    "Paused.",
+    "已暂停。"
+  ],
+  "Sonando.": [
+    "Playing.",
+    "正在播放。"
+  ],
+  "Aleatorio quitado.": [
+    "Shuffle off.",
+    "已关闭随机播放。"
+  ],
+  "Aleatorio puesto.": [
+    "Shuffle on.",
+    "已开启随机播放。"
+  ],
+  "Repetir quitado.": [
+    "Repeat off.",
+    "已关闭重复播放。"
+  ],
+  "Repetir puesto.": [
+    "Repeat on.",
+    "已开启重复播放。"
+  ],
+  "Te escucho. ¿Qué necesitas?": [
+    "I’m listening. What do you need?",
+    "我在听。需要什么？"
+  ],
+  "Cancelado.": [
+    "Canceled.",
+    "已取消。"
+  ],
+  "¡Vamos! Seis segundos a 128 BPM.": [
+    "Let’s go! Six seconds at 128 BPM.",
+    "来吧！128 BPM，6 秒。"
+  ],
+  "No se pudo.": [
+    "That didn’t work.",
+    "没能完成。"
+  ],
+  "1 de {more}": [
+    "1 of {more}",
+    "第 1 个，共 {more} 个"
+  ],
+  "Ahora no": [
+    "Not now",
+    "暂不"
+  ],
+  "Siempre": [
+    "Always",
+    "始终"
+  ],
+  "Omitir": [
+    "Skip",
+    "跳过"
+  ],
+  "Ocultar la letra al cerrar": [
+    "Hide lyrics when closed",
+    "收起时隐藏歌词"
+  ],
+  "Ver la letra al cerrar": [
+    "Show lyrics when closed",
+    "收起时显示歌词"
+  ],
+  "Quitar aleatorio": [
+    "Turn shuffle off",
+    "关闭随机播放"
+  ],
+  "Aleatorio": [
+    "Shuffle",
+    "随机播放"
+  ],
+  "Quitar de favoritas": [
+    "Remove from Favorites",
+    "从喜爱项目中移除"
+  ],
+  "Marcar como favorita": [
+    "Add to Favorites",
+    "添加到喜爱项目"
+  ],
+  "Abrir Música": [
+    "Open Music",
+    "打开“音乐”"
+  ],
+  "Anterior": [
+    "Previous",
+    "上一个"
+  ],
+  "Pausa": [
+    "Pause",
+    "暂停"
+  ],
+  "Reproducir": [
+    "Play",
+    "播放"
+  ],
+  "Siguiente": [
+    "Next",
+    "下一个"
+  ],
+  ", quedan {}": [
+    ", {} left",
+    "，剩余 {}"
+  ],
+  "Terminar la charla · Phonic{credit}": [
+    "End talk · Phonic{credit}",
+    "结束语音对话 · Phonic{credit}"
+  ],
+  "Terminar la charla · contesta {chat}": [
+    "End talk · {chat} answers",
+    "结束语音对话 · 由 {chat} 回答"
+  ],
+  "Terminar la charla · Gemini, nivel gratis": [
+    "End talk · Gemini, free tier",
+    "结束语音对话 · Gemini 免费层级"
+  ],
+  "Otra respuesta": [
+    "Another answer",
+    "其他回答"
+  ],
+  "Responder": [
+    "Reply",
+    "回复"
+  ],
+  "Micrófono apagado": [
+    "Microphone off",
+    "麦克风已关闭"
+  ],
+  "Conectando…": [
+    "Connecting…",
+    "正在连接…"
+  ],
+  "Te escucho": [
+    "Listening",
+    "正在聆听"
+  ],
+  "Tú": [
+    "You",
+    "你"
+  ],
+  "Encender el micrófono": [
+    "Turn microphone on",
+    "打开麦克风"
+  ],
+  "Apagar el micrófono": [
+    "Turn microphone off",
+    "关闭麦克风"
+  ],
+  "Charla con Bruh": [
+    "Talk with Bruh",
+    "与 Bruh 语音对话"
+  ],
+  "Montañas": [
+    "Mountains",
+    "群山"
+  ],
+  "Desierto": [
+    "Desert",
+    "沙漠"
+  ],
+  "Jardín zen": [
+    "Zen garden",
+    "禅意庭院"
+  ],
+  "Bosque con niebla": [
+    "Misty forest",
+    "迷雾森林"
+  ],
+  "Observatorio": [
+    "Observatory",
+    "天文台"
+  ],
+  "Mantener en el chat": [
+    "Keep in chat",
+    "对话中保留"
+  ],
+  "Atenuado, para no estorbar la lectura.": [
+    "Dimmed so it doesn’t get in the way of reading.",
+    "会调暗，以免影响阅读。"
+  ],
+  "paisaje landscape chat conversación fondo atenuado leer": [
+    "landscape chat conversation background dimmed read",
+    "风景 对话 聊天 背景 柔和 阅读"
+  ],
+  "Navidad": [
+    "Christmas",
+    "圣诞"
+  ],
+  "Paisaje": [
+    "Landscape",
+    "字符风景"
+  ],
+  "Solo sobre los colores, no sobre un paisaje o una imagen.": [
+    "Only over colors, not over a landscape or image.",
+    "仅在纯色背景上显示，不会叠加在风景或图片上。"
+  ],
+  "tema estaciones primavera verano otoño invierno nieve montañas desierto dunas zen torii bosque niebla observatorio estrellas dibujo": [
+    "theme seasons spring summer autumn winter snow mountains desert dunes zen torii forest mist observatory stars drawing",
+    "主题 季节 春天 夏天 秋天 冬天 雪 群山 沙漠 沙丘 禅意 鸟居 森林 迷雾 天文台 星空 字符画"
+  ],
+  "navidad año nuevo halloween fiestas nieve fuegos artificiales": [
+    "christmas new year halloween holidays snow fireworks",
+    "圣诞 新年 万圣节 节日 雪 烟花"
+  ],
+  "Primavera": [
+    "Spring",
+    "春天"
+  ],
+  "Verano": [
+    "Summer",
+    "夏天"
+  ],
+  "Otoño": [
+    "Autumn",
+    "秋天"
+  ],
+  "Invierno": [
+    "Winter",
+    "冬天"
+  ],
+  "Halloween": [
+    "Halloween",
+    "万圣节"
+  ],
+  "Año Nuevo": [
+    "New Year",
+    "新年"
+  ],
+  "Celebraciones": [
+    "Celebrations",
+    "节日"
+  ],
+  "Halloween, Navidad y Año Nuevo, desde dos días antes.": [
+    "Halloween, Christmas and New Year, from two days before.",
+    "万圣节、圣诞节和新年，提前两天开始。"
+  ],
+  "Avisar de reinicios y reservas": [
+    "Notify on resets and reserves",
+    "重置与余量提醒"
+  ],
+  "Avisos activos": [
+    "Alerts on",
+    "提醒已开"
+  ],
+  "Avisos apagados": [
+    "Alerts off",
+    "提醒已关"
+  ],
+  "Avisar cuando se renueve una cuota o haya reserva disponible": [
+    "Notify when a quota resets or a provider has reserve available",
+    "在配额重置或服务商有可用余量时提醒"
+  ],
+  "Volver a leer los límites ahora": [
+    "Refresh limits now",
+    "立即刷新配额"
+  ],
+  "Omitir introducción": [
+    "Skip intro",
+    "跳过介绍"
+  ],
+  "Ver todos los modelos": [
+    "Show all models",
+    "显示所有模型"
+  ],
+  "Ver solo los modelos de {}": [
+    "Show only {} models",
+    "仅显示 {} 的模型"
+  ],
+  "Actualizar los límites de {}": [
+    "Refresh {} limits",
+    "刷新 {} 的配额"
+  ],
+  "{} · Actualizar": [
+    "{} · Refresh",
+    "{} · 刷新"
+  ],
+  "Ver las automatizaciones": [
+    "View automations",
+    "查看自动化"
+  ],
+  "Trabaja en su propia copia. Ver los cambios": [
+    "Works in its own copy. View changes",
+    "在独立副本中工作。查看更改"
+  ],
+  "Probar transición": [
+    "Replay transition",
+    "重播过渡"
+  ],
+  "Notch lateral": [
+    "Side notch",
+    "侧边灵动岛"
+  ],
+  "Humanoide": [
+    "Humanoid",
+    "人形形象"
+  ],
+  "De tu borde a tu pantalla": [
+    "From your edge to your screen",
+    "从屏幕边缘来到你身边"
+  ],
+  "{n} listas": [
+    "{n} ready",
+    "{n} 个就绪"
+  ],
+  "1 lista": [
+    "1 ready",
+    "1 个就绪"
+  ],
+  "{has} de {total} permisos activos": [
+    "{has} of {total} permissions active",
+    "已开启 {has}/{total} 项权限"
+  ],
+  "Configura tus preferencias": [
+    "Choose your preferences",
+    "按你的方式配置"
+  ],
+  "Elige dónde vive Bruh cuando lo guardas.": [
+    "Choose where Bruh tucks away when hidden.",
+    "选择隐藏 Bruh 时它待的位置。"
+  ],
+  "Tu estilo": [
+    "Your look",
+    "你的风格"
+  ],
+  "Elige tema, fondo inicial y cómo vuelve Bruh desde el borde.": [
+    "Choose theme, starting background and how Bruh lives at the edge.",
+    "选择外观主题、初始背景以及 Bruh 停靠在边缘的方式。"
+  ],
+  "Permisos para ver tu pantalla y ayudarte en tus apps.": [
+    "Permissions to see your screen and help inside your apps.",
+    "用于查看屏幕并在你的应用中协助你。"
+  ],
+  "Desde el borde": [
+    "From the edge",
+    "从屏幕边缘"
+  ],
+  "Al ocultarlo, vuelve desde aquí.": [
+    "When hidden, he returns from here.",
+    "隐藏后将从这里回来。"
+  ],
+  "Hay más en Ajustes": [
+    "More in Settings",
+    "更多选项在设置中"
+  ],
+  "Dividir ahora": [
+    "Split now",
+    "立即拆分"
+  ],
+  "Tu propio equipo": [
+    "A team of your own",
+    "你的专属团队"
+  ],
+  "Dale a cada agente un nombre, una tarea y un modelo. Trabajan en paralelo mientras tú sigues con lo tuyo.": [
+    "Give each agent a name, a job and a model. They work in parallel while you get on with yours.",
+    "为每个智能体设定名称、任务和模型。它们并行工作，你可以继续忙自己的事。"
+  ],
+  "Diseña en el lienzo": [
+    "Design on the canvas",
+    "在画布上设计"
+  ],
+  "Pide una página, una app o un componente y edítalo junto al chat. Conecta imágenes y notas como referencia.": [
+    "Ask for a page, an app or a component and edit it beside the chat. Connect images and notes as references.",
+    "让 Bruh 制作页面、应用或组件，并在聊天旁编辑。还可以连接图片和笔记作为参考。"
+  ],
+  "Abrir el lienzo": [
+    "Open the canvas",
+    "打开画布"
+  ],
+  "Cambia el paisaje": [
+    "Change the scenery",
+    "更换风景"
+  ],
+  "Bosque, desierto, invierno… Elige el fondo del chat y cuánto se nota detrás de tus conversaciones.": [
+    "Forest, desert, winter… Choose the chat backdrop and how much it shows behind your conversations.",
+    "森林、沙漠、冬天……选择聊天背景，以及它在对话后面的明显程度。"
+  ],
+  "Elegir fondo": [
+    "Choose a backdrop",
+    "选择背景"
+  ],
+  "Personaliza Bruh": [
+    "Customize Bruh",
+    "个性化设置 Bruh"
+  ],
+  "Mira mi pantalla y explícame qué puedo hacer aquí.": [
+    "Look at my screen and explain what I can do here.",
+    "看看我的屏幕，告诉我在这里能做什么。"
+  ],
+  "Resume el documento adjunto en tres puntos clave.": [
+    "Summarize the attached document in three key points.",
+    "用三个要点总结附件中的文档。"
+  ],
+  "Resume un documento": [
+    "Summarize a document",
+    "总结文档"
+  ],
+  "Puedes cambiar el estilo antes de enviar.": [
+    "You can change the genre before sending.",
+    "发送前可以更改音乐风格。"
+  ],
+  "¿Hacemos algo juntos?": [
+    "What shall we try together?",
+    "我们一起试试什么？"
+  ],
+  "Mira mi pantalla": [
+    "Look at my screen",
+    "查看我的屏幕"
+  ],
+  "Pon algo de música": [
+    "Play some music",
+    "播放音乐"
+  ],
+  "Más tarde": [
+    "Later",
+    "稍后"
+  ],
+  "Explorar por mi cuenta": [
+    "Explore on my own",
+    "自己探索"
+  ],
+  "Elige una idea. Te dejo el mensaje listo para revisar.": [
+    "Pick an idea. I’ll draft a message for you to review.",
+    "选个想法，我会起草一条消息供你查看。"
+  ],
+  "Al enviar, necesitaré permiso para ver tu ventana.": [
+    "Once you send, I’ll need permission to view your window.",
+    "发送后，我需要权限才能查看你的窗口。"
+  ],
+  "Elige un archivo para adjuntarlo al chat.": [
+    "Choose a file to attach to the chat.",
+    "选择要添加到聊天的文件。"
+  ],
+  "Conecta tu cuenta": [
+    "Connect your account",
+    "连接你的账号"
+  ],
+  "Pon música tranquila para concentrarme.": [
+    "Play some calm music to help me focus.",
+    "放点轻音乐让我集中注意力。"
+  ],
+  "Interfaz": [
+    "Interface",
+    "界面"
+  ],
+  "Temas": [
+    "Themes",
+    "主题"
+  ],
+  "Arte ASCII": [
+    "ASCII art",
+    "ASCII 艺术"
+  ],
+  "Al elegir un grabado, el fondo cambia a Natural": [
+    "Choosing a print switches the background to Natural",
+    "选择版画会将背景切换为自然"
+  ],
+  "Salinas": [
+    "Salt flats",
+    "盐田"
+  ],
+  "Estuario": [
+    "Estuary",
+    "河口"
+  ],
+  "Viaducto": [
+    "Viaduct",
+    "高架桥"
+  ],
+  "Globos": [
+    "Balloons",
+    "热气球"
+  ],
+  "Gradientes": [
+    "Gradients",
+    "渐变"
+  ],
+  "Pradera": [
+    "Meadow",
+    "草地"
+  ],
+  "Fluido": [
+    "Fluid",
+    "流体"
+  ],
+  "Ocaso": [
+    "Sunset",
+    "日落"
+  ],
+  "Brasa": [
+    "Ember",
+    "余烬"
+  ],
+  "Laguna": [
+    "Lagoon",
+    "潟湖"
+  ],
+  "Eclipse": [
+    "Eclipse",
+    "日食"
+  ],
+  "Nácar": [
+    "Nacre",
+    "珠母"
+  ],
+  "Buganvilla": [
+    "Bougainvillea",
+    "三角梅"
+  ],
+  "Volcán": [
+    "Volcano",
+    "火山"
+  ],
+  "Andenes": [
+    "Terraces",
+    "梯田"
+  ],
+  "Cumbres": [
+    "Summits",
+    "群峰"
+  ],
+  "fondo degradado grano textura color difuminado": [
+    "background gradient grain texture color blur",
+    "背景 渐变 颗粒 纹理 颜色 模糊"
+  ],
+  "Cuánto se ve el fondo detrás del chat.": [
+    "How much of the background shows behind the chat.",
+    "聊天后方背景的可见程度。"
+  ],
+  "Cañón": [
+    "Canyon",
+    "峡谷"
+  ],
+  "Catarata": [
+    "Waterfall",
+    "瀑布"
+  ],
+  "Lavandal": [
+    "Lavender Field",
+    "薰衣草田"
+  ],
+  "Bambú": [
+    "Bamboo",
+    "竹林"
+  ],
+  "Playa": [
+    "Beach",
+    "海滩"
+  ],
+  "Jacarandá": [
+    "Jacaranda",
+    "蓝花楹"
+  ],
+  "Alba": [
+    "Dawn",
+    "黎明"
+  ],
+  "Cobalto": [
+    "Cobalt",
+    "钴蓝"
+  ],
+  "Prisma": [
+    "Prism",
+    "棱镜"
+  ],
+  "Halo": [
+    "Halo",
+    "光环"
+  ],
+  "Papaya": [
+    "Papaya",
+    "木瓜"
+  ],
+  "Jade": [
+    "Jade",
+    "翡翠"
+  ],
+  "Amatista": [
+    "Amethyst",
+    "紫水晶"
+  ],
+  "Celosía": [
+    "Lattice",
+    "格栅"
+  ]
+}

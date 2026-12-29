@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+# Hace de Claude: lee mensajes en stream-json y contesta como él. Lo que hace depende de palabras del mensaje.
+import sys, json, os, uuid, time
+args = sys.argv[1:]
+def out(o): print(json.dumps(o), flush=True)
+def arg(n): return args[args.index(n) + 1] if n in args else None
+log = os.environ.get("FINGIDO_LOG")
+USO = {"totalTokens": 90015, "maxTokens": 200000, "autoCompactThreshold": 167000, "categories": [{"id": "system_prompt", "tokens": 3000}, {"id": "system_tools", "tokens": 9000}, {"id": "skills", "tokens": 2000}, {"id": "messages", "tokens": 76000}]}
+def read():
+    line = sys.stdin.readline()
+    said = json.loads(line) if line else None
+    # What fills its head can be asked at any moment, and is answered without a turn.
+    if said and said.get("request", {}).get("subtype") == "get_context_usage":
+        out({"type": "control_response", "response": {"subtype": "success", "request_id": said["request_id"], "response": USO}}); return read()
+    return said
+# The orders it was started with, beside what it is told in the message.
+def orders(): at = arg("--append-system-prompt-file"); return open(at).read() if at else arg("--append-system-prompt") or ""
+sid = arg("--resume") or str(uuid.uuid4())
+if "--fork-session" in args: sid = "rama-" + sid
+model = arg("--model") or "claude-opus-5-6"
+home = os.environ["FINGIDO_CASA"]
+known = os.path.join(home, "sesiones"); os.makedirs(known, exist_ok=True)
+first = read(); words = first["message"]["content"][0]["text"]
+if log: open(log, "a").write(json.dumps({"args": args, "words": words, "cwd": os.getcwd()}) + "\n")
+if arg("--resume") and not os.path.exists(os.path.join(known, arg("--resume"))):
+    out({"type": "result", "subtype": "error_during_execution", "is_error": True, "num_turns": 0, "errors": ["No conversation found"], "session_id": sid}); sys.exit(1)
+open(os.path.join(known, sid), "w").close()
+out({"type": "system", "subtype": "init", "session_id": sid, "model": model})
+asked = words.split("Mensaje del usuario:\n")[-1]
+def text(t):
+    out({"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": "text", "text": ""}}})
+    out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "text_delta", "text": t}}})
+    out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m", "model": model, "content": [{"type": "text", "text": t}], "usage": {"input_tokens": 10, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 90000, "output_tokens": 5}}})
+def think(parts, wait=0, whole=True):
+    out({"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": "thinking", "thinking": ""}}})
+    for p in parts: out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "thinking_delta", "thinking": p}}}); time.sleep(wait)
+    if whole: out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m", "model": model, "content": [{"type": "thinking", "thinking": "".join(parts)}]}})
+    out({"type": "stream_event", "event": {"type": "content_block_stop"}})
+def end(t, **more):
+    out({"type": "result", "is_error": False, "subtype": "success", "num_turns": 1, "result": t, "session_id": sid, "modelUsage": {model: {"contextWindow": 200000}}, **more})
+def tool(name, inp, result, bad=False):
+    i = str(uuid.uuid4())
+    out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m", "model": model, "content": [{"type": "tool_use", "id": i, "name": name, "input": inp}]}})
+    out({"type": "user", "parent_tool_use_id": None, "message": {"content": [{"type": "tool_result", "tool_use_id": i, "content": result, "is_error": bad}]}})
+# The errands of the inbox: what to answer, or the tool to ask for before answering.
+if os.environ.get("FINGIDO_PIDE"):
+    rid = str(uuid.uuid4())
+    out({"type": "control_request", "request_id": rid, "request": {"subtype": "can_use_tool", **json.loads(os.environ["FINGIDO_PIDE"])}})
+    said = json.dumps({"enviado": read()["response"]["response"]["behavior"] == "allow"}); text(said); end(said); sys.exit()
+if os.environ.get("FINGIDO_DI"): said = os.environ["FINGIDO_DI"]; text(said); end(said); sys.exit()
+if words == "/compact":
+    open(os.path.join(home, "compacta-" + sid + ".json"), "w").write(json.dumps(args))
+    out({"type": "system", "subtype": "compact_boundary", "compact_metadata": {"trigger": "manual", "pre_tokens": 90000, "post_tokens": 4000}}); end(""); sys.exit()
+# Fast mid-turn snapshot responder (Ask.fast): text-only, no tools, no session persistence.
+if "Respuesta rápida mientras trabaja" in words:
+    assert "--no-session-persistence" in args and "--disable-slash-commands" in args and "--tools" in args and "" in args, f"faltan flags rápidos: {args}"
+    if "SINCUOTA" in asked:
+        out({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 9999999999, "unifiedWindows": {"five_hour": {"utilization": 1.0, "resetsAt": 9999999999}}}})
+        out({"type": "result", "is_error": True, "num_turns": 1, "result": "You've hit your limit", "session_id": sid}); sys.exit(1)
+    if "REENVIAR" in asked:
+        said = "MODO: REENVIAR\nSe lo paso ahora mismo a la tarea."
+    elif "(acuse de recibo)" in words:
+        said = "Apuntado — el agente principal ya lo recibió."
+    else:
+        said = "MODO: RESPONDER\nVa avanzando según el estado actual."
+    text(said); end(said); sys.exit()
+# Bruh sharing out a long request: who decides, who does a part and who checks.
+if "Eres el orquestador" in words:
+    said = json.dumps({"answer": "Basta con esto."}) if "respóndelo tú mismo" in asked + words.split("Pedido: ")[-1] else json.dumps({"tasks": [{"agent": "Claude Opus", "assignment": "escribe alfa"}, {"agent": "Claude Sonnet", "assignment": "escribe beta"}]})
+    text(said); end(said); sys.exit()
+if words.startswith("Eres «") and "Pedido del usuario:" in words:
+    name = "alfa" if "Tu parte: escribe alfa" in words else "beta"
+    open(name + ".txt", "w").write("sí\n"); tool("Write", {"file_path": os.path.join(os.getcwd(), name + ".txt")}, "ok")
+    text("hecho " + name); end("hecho " + name); sys.exit()
+if "Contesta al usuario en una sola voz" in words:
+    t = "Validado: " + " y ".join(n for n in ("hecho alfa", "hecho beta") if n in words); text(t); end(t); sys.exit()
+# What another model left with no answer: it says what it was told of it.
+if "siguen sin respuesta final" in words:
+    owed = words.split("en su orden:\n")[1].split("\n\nAtiéndelos")[0].replace("\n\n", " ")
+    said = "retomo: " + owed + (" | " + words.split("antes del corte:\n")[1].split("\n")[0] if "antes del corte:" in words else "") + " | " + asked.split("Mensaje actual del usuario:\n")[-1]
+    text(said); end(said); sys.exit()
+# A helper sent back to go on: it counts its rounds in a file, and the third one is enough.
+if "la línea RESULTADO" in words and ("Sigue hasta que sea verdad" in words or "Sigue con tu parte" in words):
+    n = (int(open("vueltas.txt").read()) if os.path.exists("vueltas.txt") else 0) + 1
+    open("vueltas.txt", "w").write(str(n)); tool("Write", {"file_path": os.path.join(os.getcwd(), "vueltas.txt")}, "ok")
+    said = "Vuelta " + str(n) + "\nRESULTADO: " + ("completo" if n >= 3 else "parcial: faltan " + str(3 - n)); text(said); end(said); sys.exit()
+# Who put others to work, when they end or the user speaks meanwhile.
+if words.startswith("Acabaron los agentes"): said = "recogido: " + " ".join(w for w in words.split() if w.startswith("hallazgo")); text(said); end(said); sys.exit()
+if "piensa en alto" in asked:
+    think(["Miro el ancho ", "de la lista. ", "Luego lo cambio, que es donde falla."], 0.4); tool("Read", {"file_path": "/x/a.rs"}, "a"); think([""], 1.2, False)
+    text("Hecho."); end("Hecho."); sys.exit()
+if words.startswith("El usuario te escribe"):
+    more = read(); out({"type": "user", "isReplay": True, "uuid": more["uuid"], "message": more["message"]})
+    said = "vi: " + more["message"]["content"][0]["text"]; text(said); end(said); sys.exit()
+for line in asked.splitlines():
+    if line == "empieza":
+        open("vueltas.txt", "w").write("1"); tool("Write", {"file_path": os.path.join(os.getcwd(), "vueltas.txt")}, "ok")
+        said = "Vuelta 1\nRESULTADO: parcial: faltan 2"; text(said); end(said); sys.exit()
+    if line == "presume": said = "Ya\nRESULTADO: completo"; text(said); end(said); sys.exit()
+    # The net goes away half way.
+    if line == "cae": tool("Bash", {"command": "ls"}, "ok"); sys.exit(1)
+    if line.endswith("repite"): said = words; text(said); end(said); sys.exit()
+    if line == "skills":
+        import re
+        said = " ".join(re.findall(r"\((/skills/[^)]*)\)", words + orders())) or "ninguna"; text(said); end(said); sys.exit()
+    if line.startswith("di "): text(line[3:]); end(line[3:]); sys.exit()
+    if line.startswith("escribe "):
+        _, name, value = line.split(" ", 2); open(name, "w").write(value.replace("{modelo}", model) + "\n"); tool("Write", {"file_path": os.path.join(os.getcwd(), name)}, "ok")
+    if line == "habla y espera": text("Voy")
+    if line.startswith("tarda "): time.sleep(float(line[6:]))
+    # It answers what was asked as it started, and goes on.
+    if line == "cuenta": out(json.loads(json.dumps({"type": "control_response", "response": {"subtype": "success", "request_id": json.loads(sys.stdin.readline())["request_id"], "response": USO}})))
+    # A picture as a tool of Claude brings it, once in a file and once more in the tool of someone else.
+    if line == "captura":
+        import base64, struct
+        def png(w, h, more=b""): return base64.b64encode(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">II", w, h) + more).decode()
+        tool("Read", {"file_path": "/x/uno.png"}, [{"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": png(1200, 800)}}])
+        tool("mcp__otro__foto", {}, [{"type": "text", "text": "listo"}, {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": png(390, 844, b"b")}}])
+    # Its client leaves room by itself half way.
+    if line == "aprieta":
+        out({"type": "system", "subtype": "status", "status": "compacting"})
+        out({"type": "system", "subtype": "compact_boundary", "compact_metadata": {"trigger": "auto", "pre_tokens": 380000, "post_tokens": 9000}})
+    # How long its cache keeps what it reads, as it says when each request begins.
+    if line in ("caché larga", "caché corta"):
+        n = 700 if line == "caché larga" else 0
+        out({"type": "stream_event", "event": {"type": "message_start", "message": {"usage": {"cache_creation": {"ephemeral_1h_input_tokens": n, "ephemeral_5m_input_tokens": 700 - n}}}}})
+    if line == "banderas": text(json.dumps(args)); end(json.dumps(args)); sys.exit()
+    if line.startswith("mira /"): tool("Read", {"file_path": line[5:]}, "ok")
+    if line == "lista": tool("Bash", {"command": "ls"}, "\n".join(sorted(os.listdir("."))))
+    if line.startswith("ejecuta "):
+        cmd = line[8:]; rid = str(uuid.uuid4())
+        out({"type": "control_request", "request_id": rid, "request": {"subtype": "can_use_tool", "tool_name": "Bash", "input": {"command": cmd}}})
+        said = read()["response"]["response"]["behavior"]; text("permiso: " + said)
+        end("permiso: " + said); sys.exit()
+    if line.startswith("espera"):
+        text("Miro"); more = read()
+        out({"type": "result", "is_error": False, "result": "a medias", "num_turns": 1, "session_id": sid})
+        out({"type": "user", "isReplay": True, "uuid": more["uuid"], "message": more["message"]})
+        end("vi: " + more["message"]["content"][0]["text"]); sys.exit()
+    if line.startswith("qué sabes") or line.lower().startswith("recuerda que"):
+        t = "sé: " + ", ".join(l[2:] for l in words.split("Mensaje ")[0].splitlines() if l.startswith("- ")); text(t); end(t); sys.exit()
+    if line.startswith("planea"):
+        def may(name, inp):
+            rid = str(uuid.uuid4()); out({"type": "control_request", "request_id": rid, "request": {"subtype": "can_use_tool", "tool_name": name, "input": inp}}); return read()["response"]["response"]
+        text("Miré el código.")
+        said = may("AskUserQuestion", {"questions": [{"question": "¿Idioma?", "header": "Idioma", "multiSelect": False, "options": [{"label": "Español", "description": ""}, {"label": "Inglés", "description": ""}]}]})
+        said = may("ExitPlanMode", {"plan": "# Saludo\n1. Cambiar `saluda.py` a " + str(list(said.get("updatedInput", {}).get("answers", {}).values()))})
+        if log: open(log, "a").write(json.dumps({"plan": said}) + "\n")
+        text("Queda en tus manos."); end("Queda en tus manos."); sys.exit()
+    if line.startswith("duerme"): text("Zzz"); time.sleep(30)
+    if line.startswith("alma "):
+        t = "Hecho\n\n<alma>" + line[5:] + "</alma>"; text(t); end(t); sys.exit()
+    if line.startswith("cuota"):
+        out({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 100, "unifiedWindows": {"five_hour": {"utilization": 1.0, "resetsAt": 100}}}})
+        out({"type": "result", "is_error": True, "num_turns": 1, "result": "You've hit your limit", "session_id": sid}); sys.exit(1)
+if "objetivo" in words and "Sigue con el objetivo" in asked:
+    open("listo.txt", "w").write("sí\n"); text("Ya\nOBJETIVO: cumplido"); end("Ya\nOBJETIVO: cumplido"); sys.exit()
+if "Esta conversación tiene un objetivo" in words: text("OBJETIVO: cumplido"); end("Creo que sí\n\nOBJETIVO: cumplido"); sys.exit()
+text("Hecho"); end("Hecho")

@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+# Hace de `grok agent stdio`: un servidor ACP con su propia orden para añadir palabras a medias.
+import sys, json, os
+log = os.environ.get("FINGIDO_LOG")
+def out(o): print(json.dumps({"jsonrpc": "2.0", **o}), flush=True)
+def read():
+    line = sys.stdin.readline()
+    said = json.loads(line) if line else None
+    # What fills its head can be asked at any moment, also while it works.
+    if said and said.get("method") == "_x.ai/session/info":
+        out({"id": said["id"], "result": {"result": {"context": {"used": 900, "total": 256000, "systemPromptTokens": 300, "toolDefinitionsTokens": 200, "messageTokens": 400, "autoCompactThresholdPercent": 80, "usageCategories": [{"label": "Skills", "tokens": 100}]}}}}); return read()
+    return said
+def note(**what):
+    if log: open(log, "a").write(json.dumps(what) + "\n")
+def update(**u): out({"method": "session/update", "params": {"sessionId": "g-1", "update": u}})
+def chunk(t): update(sessionUpdate="agent_message_chunk", content={"type": "text", "text": t})
+def tool(name): return {"_meta": {"x.ai/tool": {"name": name}}}
+def end(m, **more): out({"id": m["id"], "result": {"stopReason": "end_turn", "_meta": {"modelId": "grok-4.7", "totalTokens": 900, "usage": {"inputTokens": 1000, "cachedReadTokens": 700, "outputTokens": 20}}, **more}})
+note(args=sys.argv[1:], claude=os.environ.get("GROK_CLAUDE_SKILLS_ENABLED"), key=os.environ.get("XAI_API_KEY"))
+models = {"models": {"currentModelId": "grok-4.7", "availableModels": [{"modelId": "grok-4.7", "_meta": {"totalContextTokens": 256000}}]}}
+while (m := read()) is not None:
+    method, p = m.get("method"), m.get("params", {})
+    if method == "initialize": out({"id": m["id"], "result": {"protocolVersion": 1}})
+    elif method == "session/new": note(servers=p["mcpServers"]); out({"id": m["id"], "result": {"sessionId": "g-1", **models}})
+    elif method == "session/load":
+        note(load=p["sessionId"])
+        if p["sessionId"] == "perdida": out({"id": m["id"], "error": {"code": -32603, "message": "Path not found."}}); continue
+        # An old session is told again before it goes on.
+        chunk("lo de ayer"); out({"id": m["id"], "result": models})
+    elif method == "session/set_mode": note(mode=p["modeId"]); out({"id": m["id"], "result": {}})
+    elif method == "session/set_model": note(model=p["modelId"]); out({"id": m["id"], "result": {}})
+    elif method == "session/prompt":
+        words = p["prompt"][0]["text"]
+        if "Aplica el plan" in words:
+            open("saluda.py", "w").write('def saluda(nombre):\n    print(f"hola, {nombre}")\n')
+            chunk("Aplicado: `saluda()` ya saluda por nombre."); end(m); continue
+        if "planea" in words:
+            # What the real one sends, with the names it uses.
+            chunk("Miré `saluda.py`.")
+            update(sessionUpdate="tool_call", toolCallId="q1", title="ask_user_question", rawInput={}, **tool("ask_user_question"))
+            out({"id": 7, "method": "_x.ai/ask_user_question", "params": {"sessionId": "g-1", "toolCallId": "q1", "mode": "plan", "questions": [{"question": "¿En qué idioma saluda?", "options": [{"label": "Español (recomendado)", "description": "Como ahora"}, {"label": "Inglés", "description": "Para otros países"}], "multiSelect": None}]}})
+            note(asked=read())
+            update(sessionUpdate="tool_call", toolCallId="p1", title="exit_plan_mode", rawInput={}, **tool("exit_plan_mode"))
+            out({"id": 8, "method": "_x.ai/exit_plan_mode", "params": {"sessionId": "g-1", "toolCallId": "p1", "planContent": "# Saludar por nombre\n\n`saluda()` dirá hola a quien le pases.\n\n1. **`saluda.py`**: añadir el parámetro `nombre`.\n2. Usarlo en el mensaje.\n3. Comprobarlo con dos nombres.\n\n**Riesgo:** quien la llame sin nombre fallará."}})
+            note(after=read()); update(sessionUpdate="tool_call_update", toolCallId="p1", status="failed")
+            out({"id": m["id"], "result": {"stopReason": "cancelled"}}); continue
+        if "falla" in words: out({"id": m["id"], "error": {"code": -32603, "message": "Internal error", "data": {"message": "401 Unauthorized. See https://x.ai/login"}}}); continue
+        if "espera" in words or "tarde" in words:
+            if "\n\n" in words: chunk("vi: " + words.split("\n\n")[-1]); end(m); continue
+            chunk("Miro"); more = read(); note(added=more["method"])
+            if "tarde" in words: end(m); out({"id": more["id"], "result": {"result": {"status": "queued"}}}); continue
+            out({"id": more["id"], "result": {"result": {"status": "queued"}}})
+            chunk(" y vi: " + more["params"]["text"]); end(m); continue
+        chunk("Voy a "); chunk("mirar.")
+        update(sessionUpdate="tool_call", toolCallId="c1", title="read_file", rawInput={"target_file": "src/uno.txt"}, **tool("read_file"))
+        update(sessionUpdate="tool_call_update", toolCallId="c1", title="Read `src/uno.txt`", **tool("read_file"))
+        update(sessionUpdate="tool_call_update", toolCallId="c1", status="completed", content=[{"type": "content", "content": {"type": "text", "text": "una línea"}}])
+        update(sessionUpdate="tool_call", toolCallId="c2", title="search_tool", rawInput={"query": "x"}, **tool("search_tool"))
+        update(sessionUpdate="tool_call", toolCallId="c3", title="run_terminal_command", rawInput={"command": "echo x > /fuera"}, **tool("run_terminal_command"))
+        out({"id": 0, "method": "session/request_permission", "params": {"toolCall": {"toolCallId": "c3", "rawInput": {"command": "echo x > /fuera"}, **tool("run_terminal_command")}, "options": [{"kind": "allow_once", "optionId": "si"}, {"kind": "reject_once", "optionId": "no"}]}})
+        said = read()["result"]; note(answer=said)
+        update(sessionUpdate="tool_call_update", toolCallId="c3", status="completed" if said["outcome"].get("optionId") == "si" else "failed")
+        chunk("Ya "); chunk("está."); end(m)

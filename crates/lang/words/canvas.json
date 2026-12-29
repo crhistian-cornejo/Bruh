@@ -1,0 +1,2532 @@
+{
+  "No encuentro {name} en este equipo.": ["{name} isn’t on this computer.", "这台电脑上找不到 {name}。"],
+  "No se pudo actualizar.": ["Couldn’t update.", "无法更新。"],
+  "Sigue en la {version}.": ["Still on {version}.", "仍是 {version}。"],
+  "{n} programas": ["{n} programs", "{n} 个程序"],
+  "Actualizando {name}…": ["Updating {name}…", "正在更新 {name}…"],
+  "{name}, al terminar": ["{name}, when done", "{name}，完成后更新"],
+  "Se actualiza cuando acabe la respuesta en curso": ["Updates when the current answer ends", "当前回答结束后更新"],
+  "{name} no se actualizó": ["{name} didn’t update", "{name} 未能更新"],
+  "{name} al día": ["{name} is up to date", "{name} 已是最新"],
+  "{n} nuevas": ["{n} updates", "{n} 个更新"],
+  "Al terminar la respuesta": ["When the answer ends", "回答结束后"],
+  "Actualizando…": ["Updating…", "正在更新…"],
+  "{} no devolvió «{}».": ["{} didn’t return “{}”.", "{} 没有返回“{}”。"],
+  "{} no devolvió el correo entero.": ["{} didn’t return the whole email.", "{} 没有返回完整邮件。"],
+  "Bajando…": ["Downloading…", "正在下载…"],
+  "Bajar y abrir": ["Download and open", "下载并打开"],
+  "Trayendo el correo entero…": ["Getting the whole email…", "正在获取完整邮件…"],
+  "Ver el correo entero": ["See the whole email", "查看完整邮件"],
+  "Para {to} y {n} más": ["To {to} and {n} more", "发送至 {to} 等另外 {n} 人"],
+  "Ese lienzo ya no está": [
+    "That canvas no longer exists",
+    "该画布已不存在"
+  ],
+  "Nombre": [
+    "Name",
+    "名称"
+  ],
+  "Pega el enlace de una web y pulsa Intro": [
+    "Paste a web link and press Return",
+    "粘贴网页链接，然后按回车"
+  ],
+  "Cambiar el nombre": [
+    "Rename",
+    "重命名"
+  ],
+  "No se pudo guardar el lienzo: {why}": [
+    "Couldn’t save the canvas: {why}",
+    "无法存储画布：{why}"
+  ],
+  "Deshacer": [
+    "Undo",
+    "撤销"
+  ],
+  "Rehacer": [
+    "Redo",
+    "重做"
+  ],
+  "Alejar": [
+    "Zoom out",
+    "缩小"
+  ],
+  "Acercar": [
+    "Zoom in",
+    "放大"
+  ],
+  "Ver todo": [
+    "Show all",
+    "显示全部"
+  ],
+  "Ctrl+Mayús+Z": [
+    "Ctrl+Shift+Z",
+    "Ctrl+Shift+Z"
+  ],
+  "Añadir al lienzo": [
+    "Add to canvas",
+    "添加到画布"
+  ],
+  "Historial de cambios": [
+    "Change history",
+    "更改历史"
+  ],
+  "Quitar el aviso": [
+    "Dismiss notice",
+    "关闭提示"
+  ],
+  "Una página para una cafetería de barrio, con su carta y horarios": [
+    "A page for a neighborhood café, with its menu and opening hours",
+    "一个社区咖啡馆的页面，附菜单和营业时间"
+  ],
+  "¿Qué debería ser?": [
+    "What should it be?",
+    "想做成什么？"
+  ],
+  "Escribe una idea, un guion o el estilo que quieres": [
+    "Write an idea, a script or the style you want",
+    "写下一个想法、脚本或你想要的风格"
+  ],
+  "¿Qué cambio en este elemento?": [
+    "What should change in this element?",
+    "这个元素要改什么？"
+  ],
+  "¿Qué cambio?": [
+    "What should change?",
+    "要改什么？"
+  ],
+  "Describe la imagen": [
+    "Describe the image",
+    "描述图片"
+  ],
+  "Describe la escena, la cámara y el sonido": [
+    "Describe the scene, camera and sound",
+    "描述场景、镜头和声音"
+  ],
+  "Describe al personaje: edad, ropa, rasgos, estilo": [
+    "Describe the character: age, clothes, features, style",
+    "描述角色：年龄、服装、特征、风格"
+  ],
+  "Ver sus estados": [
+    "View its states",
+    "查看各个状态"
+  ],
+  "Enlazarlo con otra pantalla": [
+    "Link to another screen",
+    "链接到另一个屏幕"
+  ],
+  "Crear un componente con esto": [
+    "Make a component from this",
+    "用它创建组件"
+  ],
+  "Volver a otra versión o compararlas": [
+    "Go back to another version or compare them",
+    "回到其他版本或进行比较"
+  ],
+  "Probarlo aquí": [
+    "Try it here",
+    "在此试用"
+  ],
+  "A su tamaño real, con su código": [
+    "Actual size, with its code",
+    "以实际大小查看，含代码"
+  ],
+  "Abrir": [
+    "Open",
+    "打开"
+  ],
+  "Más": [
+    "More",
+    "更多"
+  ],
+  "Formato": [
+    "Format",
+    "格式"
+  ],
+  "Conecta vídeos o imágenes aquí": [
+    "Connect videos or images here",
+    "将视频或图片连接到这里"
+  ],
+  "Proporción del vídeo final": [
+    "Final video aspect ratio",
+    "成片宽高比"
+  ],
+  "Cambiar la proporción": [
+    "Change aspect ratio",
+    "更改宽高比"
+  ],
+  "Arrastra para conectar": [
+    "Drag to connect",
+    "拖动以连接"
+  ],
+  "Proporción": [
+    "Aspect ratio",
+    "宽高比"
+  ],
+  "Duración": [
+    "Duration",
+    "时长"
+  ],
+  "Cambiar la duración": [
+    "Change duration",
+    "更改时长"
+  ],
+  "Borrador": [
+    "Draft",
+    "草稿"
+  ],
+  "Calidad": [
+    "Quality",
+    "质量"
+  ],
+  "720p, para el vídeo final": [
+    "720p, for the final video",
+    "720p，用于成片"
+  ],
+  "Borrador a 360p, cuesta un tercio": [
+    "360p draft, costs a third",
+    "360p 草稿，价格为三分之一"
+  ],
+  "Cambiar la calidad": [
+    "Change quality",
+    "更改质量"
+  ],
+  "Elegir modelo": [
+    "Choose model",
+    "选取模型"
+  ],
+  "Modelo": [
+    "Model",
+    "模型"
+  ],
+  "Ordenar, recortar y exportar el vídeo final": [
+    "Arrange, trim and export the final video",
+    "排序、剪裁并导出成片"
+  ],
+  "Editar": [
+    "Edit",
+    "编辑"
+  ],
+  "Crear": [
+    "Create",
+    "创建"
+  ],
+  "Otra versión": [
+    "Another version",
+    "另一个版本"
+  ],
+  "Crear con ChatGPT": [
+    "Create with ChatGPT",
+    "用 ChatGPT 创建"
+  ],
+  "Cambiar": [
+    "Change",
+    "更改"
+  ],
+  "Diseñar": [
+    "Design",
+    "设计"
+  ],
+  "Una idea o un guion para conectar con lo demás": [
+    "An idea or script to connect with the rest",
+    "可与其他内容连接的想法或脚本"
+  ],
+  "Su hoja, para usarlo en otras imágenes y vídeos": [
+    "Their sheet, to reuse in other images and videos",
+    "角色设定图，可用于其他图片和视频"
+  ],
+  "Empezar por una imagen": [
+    "Start with an image",
+    "从图片开始"
+  ],
+  "Empezar por un vídeo": [
+    "Start with a video",
+    "从视频开始"
+  ],
+  "Probando": [
+    "Trying it",
+    "试用中"
+  ],
+  "Verlo desde el principio": [
+    "Watch from the start",
+    "从头观看"
+  ],
+  "A su tamaño real": [
+    "Actual size",
+    "实际大小"
+  ],
+  "Dejar de probarlo": [
+    "Stop trying it",
+    "停止试用"
+  ],
+  "en {name}": [
+    "in {name}",
+    "位于 {name}"
+  ],
+  "Lleva a «{name}»": [
+    "Goes to “{name}”",
+    "跳转到“{name}”"
+  ],
+  "{n} segundos": [
+    "{n} seconds",
+    "{n} 秒"
+  ],
+  "{model} · Cambia o compara modelos": [
+    "{model} · Change or compare models",
+    "{model} · 更换或比较模型"
+  ],
+  "Comparando: {models}": [
+    "Comparing: {models}",
+    "正在比较：{models}"
+  ],
+  "{n} modelos": [
+    "{n} models",
+    "{n} 个模型"
+  ],
+  "Gasta {price} créditos de Flow": [
+    "Uses {price} Flow credits",
+    "消耗 {price} 个 Flow 积分"
+  ],
+  "Diseñar {n} versiones": [
+    "Design {n} versions",
+    "设计 {n} 个版本"
+  ],
+  "No se pudo reproducir el montaje.": [
+    "Couldn’t play the edit.",
+    "无法播放剪辑。"
+  ],
+  "No se pudo reproducir el vídeo": [
+    "Couldn’t play the video",
+    "无法播放视频"
+  ],
+  "Partir un clip": [
+    "Split a clip",
+    "分割片段"
+  ],
+  "Quitar un fundido": [
+    "Remove a fade",
+    "移除淡入淡出"
+  ],
+  "Añadir un fundido": [
+    "Add a fade",
+    "添加淡入淡出"
+  ],
+  "Cambiar el sonido": [
+    "Change sound",
+    "更改声音"
+  ],
+  "Quitar un clip": [
+    "Remove a clip",
+    "移除片段"
+  ],
+  "Ordenar los clips": [
+    "Reorder clips",
+    "调整片段顺序"
+  ],
+  "Recortar un clip": [
+    "Trim a clip",
+    "剪裁片段"
+  ],
+  "Añadir": [
+    "Add",
+    "添加"
+  ],
+  "Añadir música": [
+    "Add music",
+    "添加音乐"
+  ],
+  "Quitar la música": [
+    "Remove music",
+    "移除音乐"
+  ],
+  "{name} no es una canción": [
+    "{name} isn’t a song",
+    "{name} 不是歌曲"
+  ],
+  "Pausa": [
+    "Pause",
+    "暂停"
+  ],
+  "Reproducir": [
+    "Play",
+    "播放"
+  ],
+  "espacio": [
+    "space",
+    "空格"
+  ],
+  "Partir el clip aquí": [
+    "Split clip here",
+    "在此分割片段"
+  ],
+  "Quitar el fundido": [
+    "Remove fade",
+    "移除淡入淡出"
+  ],
+  "Entrar con un fundido": [
+    "Fade in",
+    "淡入"
+  ],
+  "Devolverle el sonido": [
+    "Restore its sound",
+    "恢复声音"
+  ],
+  "Quitarle el sonido": [
+    "Mute it",
+    "静音"
+  ],
+  "Quitar del montaje": [
+    "Remove from edit",
+    "从剪辑中移除"
+  ],
+  "Cancelar": [
+    "Cancel",
+    "取消"
+  ],
+  "Exportar": [
+    "Export",
+    "导出"
+  ],
+  "Exportar vídeo…": [
+    "Export video…",
+    "导出视频…"
+  ],
+  "Guardarlo como MP4": [
+    "Save as MP4",
+    "存储为 MP4"
+  ],
+  "Volumen de la música": [
+    "Music volume",
+    "音乐音量"
+  ],
+  "Una canción de tu Mac, debajo de todo": [
+    "A song from your Mac, under everything",
+    "从 Mac 中选一首歌，垫在最底层"
+  ],
+  "Una canción de tu PC, debajo de todo": [
+    "A song from your PC, under everything",
+    "从电脑中选一首歌，垫在最底层"
+  ],
+  "Falta crear 1 clip": [
+    "1 clip still to create",
+    "还有 1 个片段待创建"
+  ],
+  "En Windows, sin fundidos": [
+    "No fades on Windows",
+    "Windows 上不支持淡入淡出"
+  ],
+  "Sus vídeos aún no están creados": [
+    "Its videos aren’t created yet",
+    "这些视频尚未创建"
+  ],
+  "Conecta aquí tus vídeos": [
+    "Connect your videos here",
+    "将视频连接到这里"
+  ],
+  "Créalos en el lienzo y aparecerán en orden": [
+    "Create them on the canvas and they’ll appear in order",
+    "在画布上创建后，它们会按顺序出现"
+  ],
+  "En el lienzo, arrastra desde el borde de un vídeo o de una imagen hasta el montaje": [
+    "On the canvas, drag from the edge of a video or image to the edit",
+    "在画布上，从视频或图片的边缘拖到剪辑上"
+  ],
+  "Falta crear {n} clips": [
+    "{n} clips still to create",
+    "还有 {n} 个片段待创建"
+  ],
+  "Mover": [
+    "Move",
+    "移动"
+  ],
+  "Volver al lienzo  esc": [
+    "Back to canvas  esc",
+    "返回画布  esc"
+  ],
+  "Es de este proyecto": [
+    "Belongs to this project",
+    "属于此项目"
+  ],
+  "Asociarlo a un proyecto": [
+    "Link to a project",
+    "关联到项目"
+  ],
+  "Tus lienzos": [
+    "Your canvases",
+    "你的画布"
+  ],
+  "Presentar  ⌘P": [
+    "Present  ⌘P",
+    "演示  ⌘P"
+  ],
+  "Presentar  Ctrl+P": [
+    "Present  Ctrl+P",
+    "演示  Ctrl+P"
+  ],
+  "Mostrar el chat": [
+    "Show chat",
+    "显示聊天"
+  ],
+  "Sólo el lienzo": [
+    "Canvas only",
+    "仅显示画布"
+  ],
+  "Conecta Claude, ChatGPT o Gemini en Ajustes para diseñar.": [
+    "Connect Claude, ChatGPT or Gemini in Settings to design.",
+    "请在设置中连接 Claude、ChatGPT 或 Gemini 后再设计。"
+  ],
+  "Escribir la nota": [
+    "Write the note",
+    "编写备注"
+  ],
+  "Diseño nuevo": [
+    "New design",
+    "新设计"
+  ],
+  "Ese elemento ya no está en el diseño": [
+    "That element is no longer in the design",
+    "该元素已不在设计中"
+  ],
+  "Conecta Claude, ChatGPT o Gemini en Ajustes para diseñar": [
+    "Connect Claude, ChatGPT or Gemini in Settings to design",
+    "请在设置中连接 Claude、ChatGPT 或 Gemini 后再设计"
+  ],
+  "Repasando": [
+    "Reviewing",
+    "检查中"
+  ],
+  "Pensando": [
+    "Thinking",
+    "正在思考"
+  ],
+  "Dibujando": [
+    "Drawing",
+    "绘制中"
+  ],
+  "Cambiando": [
+    "Changing",
+    "修改中"
+  ],
+  "Tardó demasiado": [
+    "It took too long",
+    "耗时过长"
+  ],
+  "Cancelado": [
+    "Canceled",
+    "已取消"
+  ],
+  "No devolvió el elemento": [
+    "It didn’t return the element",
+    "未返回该元素"
+  ],
+  "El elemento cambió mientras tanto": [
+    "The element changed in the meantime",
+    "元素在此期间已更改"
+  ],
+  "No devolvió un diseño": [
+    "It didn’t return a design",
+    "未返回设计"
+  ],
+  "Escribe qué quieres ver, o conecta una nota": [
+    "Write what you want to see, or connect a note",
+    "写下你想看到的内容，或连接一条备注"
+  ],
+  "Para generar vídeo hace falta Google Flow. Actívalo en Ajustes → Conectores.": [
+    "Generating video needs Google Flow. Turn it on in Settings → Connectors.",
+    "生成视频需要 Google Flow。请在“设置”→“连接器”中启用。"
+  ],
+  "Para generar imágenes conecta Google Flow o ChatGPT": [
+    "To generate images, connect Google Flow or ChatGPT",
+    "要生成图片，请连接 Google Flow 或 ChatGPT"
+  ],
+  "Creando": [
+    "Creating",
+    "正在创建"
+  ],
+  "No devolvió una imagen": [
+    "It didn’t return an image",
+    "未返回图片"
+  ],
+  "No se pudo guardar el archivo": [
+    "Couldn’t save the file",
+    "无法存储文件"
+  ],
+  "Corrigiendo lo que no compiló": [
+    "Fixing what didn’t compile",
+    "正在修复编译错误"
+  ],
+  "Escribiendo SwiftUI": [
+    "Writing SwiftUI",
+    "正在编写 SwiftUI"
+  ],
+  "No devolvió código Swift": [
+    "It didn’t return Swift code",
+    "未返回 Swift 代码"
+  ],
+  "Comprobando que compila": [
+    "Checking that it compiles",
+    "正在检查能否编译"
+  ],
+  "El código Swift tiene errores que revisar al compilarlo": [
+    "The Swift code has errors to fix when you compile it",
+    "Swift 代码在编译时有错误需要检查"
+  ],
+  "Bruh no pudo comprobar que compila: hace falta Xcode": [
+    "Bruh couldn’t check that it compiles: Xcode is required",
+    "Bruh 无法检查能否编译：需要 Xcode"
+  ],
+  "Bruh no pudo comprobar que compila: hace falta un Mac con Xcode": [
+    "Bruh couldn’t check that it compiles: a Mac with Xcode is required",
+    "Bruh 无法检查能否编译：需要装有 Xcode 的 Mac"
+  ],
+  "Mirando {what}…": [
+    "Looking at {what}…",
+    "正在查看 {what}…"
+  ],
+  "Diseñar «{name}»": [
+    "Design “{name}”",
+    "设计“{name}”"
+  ],
+  "Otra versión de «{name}»": [
+    "Another version of “{name}”",
+    "“{name}”的另一个版本"
+  ],
+  "Cambiar «{name}»": [
+    "Change “{name}”",
+    "修改“{name}”"
+  ],
+  "Genera antes «{name}», que está conectada": [
+    "Generate “{name}” first, since it’s connected",
+    "请先生成已连接的“{name}”"
+  ],
+  "Crear «{name}»": [
+    "Create “{name}”",
+    "创建“{name}”"
+  ],
+  "Con este vídeo": [
+    "With this video",
+    "使用此视频"
+  ],
+  "Continuarlo en otro": [
+    "Continue in a new one",
+    "接续生成下一段"
+  ],
+  "Montarlo con los demás": [
+    "Edit it with the others",
+    "与其他视频一起剪辑"
+  ],
+  "Generar": [
+    "Generate",
+    "生成"
+  ],
+  "Montaje de vídeo": [
+    "Video edit",
+    "视频剪辑"
+  ],
+  "Nota": [
+    "Note",
+    "备注"
+  ],
+  "Traer un archivo…": [
+    "Import a file…",
+    "导入文件…"
+  ],
+  "Exportar HTML…": [
+    "Export HTML…",
+    "导出 HTML…"
+  ],
+  "Exportar TypeScript…": [
+    "Export TypeScript…",
+    "导出 TypeScript…"
+  ],
+  "Exportar Swift…": [
+    "Export Swift…",
+    "导出 Swift…"
+  ],
+  "Abrir en el navegador": [
+    "Open in browser",
+    "在浏览器中打开"
+  ],
+  "Mostrar en Finder": [
+    "Show in Finder",
+    "在访达中显示"
+  ],
+  "Mostrar en el Explorador": [
+    "Show in Explorer",
+    "在文件资源管理器中显示"
+  ],
+  "Usar en el chat": [
+    "Use in chat",
+    "在聊天中使用"
+  ],
+  "Versiones": [
+    "Versions",
+    "版本"
+  ],
+  "Duplicar": [
+    "Duplicate",
+    "复制"
+  ],
+  "Borrar": [
+    "Delete",
+    "删除"
+  ],
+  "Lienzo libre": [
+    "Blank canvas",
+    "空白画布"
+  ],
+  "Recientes": [
+    "Recent",
+    "最近"
+  ],
+  "Sin proyecto": [
+    "No project",
+    "无项目"
+  ],
+  "Mover este a la papelera": [
+    "Move this one to Trash",
+    "将此画布移到废纸篓"
+  ],
+  "Libre, sin proyecto": [
+    "Unlinked, no project",
+    "未关联项目"
+  ],
+  "Dejarlo libre": [
+    "Unlink it",
+    "取消关联"
+  ],
+  "Del proyecto": [
+    "Project",
+    "项目"
+  ],
+  "Volver a": [
+    "Go back to",
+    "回到"
+  ],
+  "Cambio": [
+    "Change",
+    "更改"
+  ],
+  "Comparar": [
+    "Compare",
+    "比较"
+  ],
+  "Ver todas en fila": [
+    "View all in a row",
+    "全部并排查看"
+  ],
+  "Añade otra pantalla para enlazarla": [
+    "Add another screen to link it",
+    "添加另一个屏幕后即可链接"
+  ],
+  "Desde toda la pantalla, ir a": [
+    "From the whole screen, go to",
+    "点按整个屏幕时跳转到"
+  ],
+  "Desde aquí, ir a": [
+    "From here, go to",
+    "从这里跳转到"
+  ],
+  "Quitar el enlace": [
+    "Remove link",
+    "移除链接"
+  ],
+  "Estados": [
+    "States",
+    "状态"
+  ],
+  "Sin cambios todavía": [
+    "No changes yet",
+    "尚无更改"
+  ],
+  "Volver a antes de…": [
+    "Go back to before…",
+    "回到此操作之前…"
+  ],
+  "Comparar varios": [
+    "Compare several",
+    "比较多个"
+  ],
+  "Imagen": [
+    "Image",
+    "图像"
+  ],
+  "Personaje": [
+    "Character",
+    "角色"
+  ],
+  "Vídeo": [
+    "Video",
+    "视频"
+  ],
+  "Normal": [
+    "Normal",
+    "标准"
+  ],
+  "Con el puntero encima": [
+    "Hover",
+    "悬停"
+  ],
+  "Pulsado": [
+    "Pressed",
+    "按下"
+  ],
+  "Con foco": [
+    "Focused",
+    "聚焦"
+  ],
+  "Desactivado": [
+    "Disabled",
+    "停用"
+  ],
+  "Lienzo de {name}": [
+    "{name} canvas",
+    "{name} 的画布"
+  ],
+  "Desvincular de {name}": [
+    "Unlink from {name}",
+    "取消与 {name} 的关联"
+  ],
+  "Asociar a {name}": [
+    "Link to {name}",
+    "关联到 {name}"
+  ],
+  "Sacar una al lado": [
+    "Place one beside",
+    "在旁边放置版本"
+  ],
+  "Sacar una debajo": [
+    "Place one below",
+    "在下方放置版本"
+  ],
+  "Transición: {how}": [
+    "Transition: {how}",
+    "过渡：{how}"
+  ],
+  "Esfuerzo: {level}": [
+    "Effort: {level}",
+    "推理强度：{level}"
+  ],
+  "El modelo del chat": [
+    "The chat model",
+    "聊天模型"
+  ],
+  "No pude abrir el prototipo": [
+    "Couldn’t open the prototype",
+    "无法打开原型"
+  ],
+  "No se pudo crear el código TypeScript": [
+    "Couldn’t create the TypeScript code",
+    "无法生成 TypeScript 代码"
+  ],
+  "// No se pudo crear este código": [
+    "// Couldn’t create this code",
+    "// 无法生成此代码"
+  ],
+  "Vista previa": [
+    "Preview",
+    "预览"
+  ],
+  "Código": [
+    "Code",
+    "代码"
+  ],
+  "Pantalla anterior": [
+    "Previous screen",
+    "上一个屏幕"
+  ],
+  "Desde el principio": [
+    "From the start",
+    "从头开始"
+  ],
+  "Copiado": [
+    "Copied",
+    "已拷贝"
+  ],
+  "Copiar el código": [
+    "Copy code",
+    "拷贝代码"
+  ],
+  "Guardar el archivo donde quieras": [
+    "Save the file wherever you like",
+    "将文件存储到任意位置"
+  ],
+  "Detener": [
+    "Stop",
+    "停止"
+  ],
+  "No se pudo preparar el archivo: {why}": [
+    "Couldn’t prepare the file: {why}",
+    "无法准备文件：{why}"
+  ],
+  "No se pudo guardar: {why}": [
+    "Couldn’t save: {why}",
+    "无法存储：{why}"
+  ],
+  "Exportar {what}…": [
+    "Export {what}…",
+    "导出 {what}…"
+  ],
+  "Quitar la referencia": [
+    "Remove reference",
+    "移除引用"
+  ],
+  "No enviarlo": [
+    "Don’t send it",
+    "不发送"
+  ],
+  "Va con tu mensaje": [
+    "Goes with your message",
+    "随消息一起发送"
+  ],
+  "{element} en {title}": [
+    "{element} in {title}",
+    "{title} 中的 {element}"
+  ],
+  "1 pieza": [
+    "1 item",
+    "1 个元素"
+  ],
+  "Mover a la papelera": [
+    "Move to Trash",
+    "移到废纸篓"
+  ],
+  "Lienzos": [
+    "Canvases",
+    "画布"
+  ],
+  "Lienzo nuevo": [
+    "New canvas",
+    "新建画布"
+  ],
+  "Aún no hay lienzos": [
+    "No canvases yet",
+    "还没有画布"
+  ],
+  "Ver menos": [
+    "Show less",
+    "收起"
+  ],
+  "{n} piezas": [
+    "{n} items",
+    "{n} 个元素"
+  ],
+  "una pieza": [
+    "one item",
+    "1 个元素"
+  ],
+  "ahora mismo": [
+    "just now",
+    "刚刚"
+  ],
+  "hace {when}": [
+    "{when} ago",
+    "{when}前"
+  ],
+  "Lienzo con {pieces}, {when}": [
+    "Canvas with {pieces}, {when}",
+    "包含 {pieces}的画布，{when}"
+  ],
+  "Ver más ({n})": [
+    "Show more ({n})",
+    "查看更多（{n}）"
+  ],
+  "No se pudo guardar la imagen pegada": [
+    "Couldn’t save the pasted image",
+    "无法存储粘贴的图片"
+  ],
+  "Imagen pegada": [
+    "Pasted image",
+    "粘贴的图片"
+  ],
+  "Captura": [
+    "Capture",
+    "截图"
+  ],
+  "Traer": [
+    "Import",
+    "导入"
+  ],
+  "Usar de referencia": [
+    "Use as reference",
+    "用作参考"
+  ],
+  "Pegar imagen": [
+    "Paste image",
+    "粘贴图片"
+  ],
+  "Captura de pantalla": [
+    "Screenshot",
+    "屏幕截图"
+  ],
+  "Imagen…": [
+    "Image…",
+    "图片…"
+  ],
+  "Enlace a una web": [
+    "Link to a website",
+    "网页链接"
+  ],
+  "Añadir referencia": [
+    "Add reference",
+    "添加参考"
+  ],
+  "Quitar": [
+    "Remove",
+    "移除"
+  ],
+  "Ese enlace no parece una dirección web": [
+    "That link doesn’t look like a web address",
+    "该链接看起来不是网址"
+  ],
+  "{name} no es una imagen": [
+    "{name} isn’t an image",
+    "{name} 不是图片"
+  ],
+  "No pude abrir {name}": [
+    "Couldn’t open {name}",
+    "无法打开 {name}"
+  ],
+  "No se pudo leer {name}": [
+    "Couldn’t read {name}",
+    "无法读取 {name}"
+  ],
+  "{name} no es una imagen, un vídeo ni una página": [
+    "{name} isn’t an image, a video or a page",
+    "{name} 不是图片、视频或网页"
+  ],
+  "Traer {name}": [
+    "Import {name}",
+    "导入 {name}"
+  ],
+  "No se pudo separar ese elemento": [
+    "Couldn’t separate that element",
+    "无法分离该元素"
+  ],
+  "Componente": [
+    "Component",
+    "组件"
+  ],
+  "Crear componente": [
+    "Create component",
+    "创建组件"
+  ],
+  "No pude ver los diseños: {why}": [
+    "Couldn’t view the designs: {why}",
+    "无法查看设计：{why}"
+  ],
+  "Esas dos piezas no se pueden conectar": [
+    "Those two items can’t be connected",
+    "这两个元素无法连接"
+  ],
+  "Conectar": [
+    "Connect",
+    "连接"
+  ],
+  "Comparar versiones": [
+    "Compare versions",
+    "比较版本"
+  ],
+  "Cambiar el enlace": [
+    "Change link",
+    "更改链接"
+  ],
+  "Vídeo nuevo": [
+    "New video",
+    "新视频"
+  ],
+  "1 clip": [
+    "1 clip",
+    "1 个片段"
+  ],
+  "Quitar «{name}»": [
+    "Remove “{name}”",
+    "移除“{name}”"
+  ],
+  "Duplicar «{name}»": [
+    "Duplicate “{name}”",
+    "复制“{name}”"
+  ],
+  "Añadir {what}": [
+    "Add {what}",
+    "添加{what}"
+  ],
+  "Añadir «{name}»": [
+    "Add “{name}”",
+    "添加“{name}”"
+  ],
+  "Volver a la v{n} de «{name}»": [
+    "Go back to v{n} of “{name}”",
+    "回到“{name}”的 v{n}"
+  ],
+  "Sacar la v{n}": [
+    "Pull out v{n}",
+    "取出 v{n}"
+  ],
+  "Enlazar con «{name}»": [
+    "Link to “{name}”",
+    "链接到“{name}”"
+  ],
+  "Une «{a}» con «{b}»": [
+    "Joins “{a}” with “{b}”",
+    "连接“{a}”与“{b}”"
+  ],
+  "Sigue a «{name}»": [
+    "Continues “{name}”",
+    "接续“{name}”"
+  ],
+  "De «{a}» a «{b}»": [
+    "From “{a}” to “{b}”",
+    "从“{a}”到“{b}”"
+  ],
+  "Empieza en «{name}»": [
+    "Starts on “{name}”",
+    "从“{name}”开始"
+  ],
+  "{n} clips": [
+    "{n} clips",
+    "{n} 个片段"
+  ],
+  "Preparando el diseño": [
+    "Preparing the design",
+    "正在准备设计"
+  ],
+  "Diseño vacío": [
+    "Empty design",
+    "空白设计"
+  ],
+  "Se montan uno detrás de otro": [
+    "They play one after another",
+    "按顺序依次拼接"
+  ],
+  "Desconectar": [
+    "Disconnect",
+    "断开连接"
+  ],
+  "{kind} sin crear": [
+    "{kind} not created yet",
+    "{kind}尚未创建"
+  ],
+  "¿Qué diseñamos?": [
+    "What shall we design?",
+    "想设计点什么？"
+  ],
+  "Nueva versión": [
+    "New version",
+    "新版本"
+  ],
+  "Diseño": [
+    "Design",
+    "设计"
+  ],
+  "Conversación": [
+    "Conversation",
+    "对话"
+  ],
+  "Te espera": [
+    "Waiting for you",
+    "等待你处理"
+  ],
+  "Hecho": [
+    "Done",
+    "完成"
+  ],
+  "Vuelve mañana": [
+    "Back tomorrow",
+    "明天再提醒"
+  ],
+  "De vuelta": [
+    "Reopened",
+    "已重新打开"
+  ],
+  "¿Qué hago con esto?": [
+    "What should I do with this?",
+    "这个要怎么处理？"
+  ],
+  "Con datos de muestra no se pregunta a nadie.": [
+    "With sample data, nobody is asked.",
+    "示例数据不会向任何人提问。"
+  ],
+  "No preparó ningún borrador.": [
+    "It didn’t prepare a draft.",
+    "未生成任何草稿。"
+  ],
+  "Con datos de muestra no se envía nada.": [
+    "With sample data, nothing is sent.",
+    "示例数据不会发送任何内容。"
+  ],
+  "Enviado": [
+    "Sent",
+    "已发送"
+  ],
+  "Bandeja": [
+    "Inbox",
+    "收件箱"
+  ],
+  "Volver al chat": [
+    "Back to chat",
+    "返回聊天"
+  ],
+  "Se detuvo. {last}": [
+    "It stopped. {last}",
+    "已停止。{last}"
+  ],
+  "{n} hechos": [
+    "{n} done",
+    "已完成 {n} 项"
+  ],
+  "{n} vuelven mañana": [
+    "{n} back tomorrow",
+    "{n} 项明天再提醒"
+  ],
+  "{who} silenciado": [
+    "{who} muted",
+    "已将 {who} 静音"
+  ],
+  "{n} silenciados": [
+    "{n} muted",
+    "已静音 {n} 项"
+  ],
+  "{n} de vuelta": [
+    "{n} reopened",
+    "已重新打开 {n} 项"
+  ],
+  "¿Qué hago con estos {n}?": [
+    "What should I do with these {n}?",
+    "这 {n} 项要怎么处理？"
+  ],
+  "Enviado a {name} por WhatsApp.": ["Sent to {name} with WhatsApp.", "已通过 WhatsApp 发送给 {name}。"],
+  "Muestra los nombres de tus contactos.": ["Show the names of your contacts.", "显示通讯录中的姓名。"],
+  "Evita avisos dobles de Mensajes.": ["Avoid double notifications from Messages.", "避免“信息”重复通知。"],
+  "Avisarme de mensajes nuevos": ["Notify me of new messages", "新消息通知"],
+  "No pude comprobar que Mensajes lo enviara.": ["I couldn’t check that Messages sent it.", "无法确认“信息”是否已发送。"],
+  "Bruh no encontró dónde se escribe en WhatsApp. No lo envié.": ["Bruh couldn’t find where to write in WhatsApp. I didn’t send it.", "Bruh 找不到 WhatsApp 的输入框，未发送。"],
+  "Ese chat ya tiene otro texto a medias en WhatsApp. No lo toqué.": ["That chat already has another draft in WhatsApp. I didn’t touch it.", "该聊天在 WhatsApp 中已有其他草稿，我没有改动。"],
+  "Falta dejar que Bruh use Mensajes: Ajustes del Sistema → Privacidad y seguridad → Automatización.": ["Bruh needs permission to use Messages: System Settings → Privacy & Security → Automation.", "请允许 Bruh 使用“信息”：系统设置 → 隐私与安全性 → 自动化。"],
+  "Mensajes no lo envió. Comprueba que tenga tu sesión iniciada y que esa persona use iMessage.": ["Messages didn’t send it. Check that you’re signed in and that this person uses iMessage.", "“信息”未发送。请确认已登录，且对方使用 iMessage。"],
+  "Mensajes no pudo entregarlo: esa persona quizá no usa iMessage.": ["Messages couldn’t deliver it: this person may not use iMessage.", "“信息”无法送达：对方可能未使用 iMessage。"],
+  "Enviar por Mensajes": ["Sending with Messages", "通过“信息”发送"],
+  "No pude comprobar que WhatsApp lo enviara.": ["I couldn’t check that WhatsApp sent it.", "无法确认 WhatsApp 是否已发送。"],
+  "Sin confirmar": ["Not confirmed", "未确认"],
+  "Enviado a {name} por Mensajes.": [
+    "Sent to {name} with Messages.",
+    "已通过“信息”发送给 {name}。"
+  ],
+  "El usuario no quiso enviarlo.": [
+    "The user chose not to send it.",
+    "用户选择不发送。"
+  ],
+  "Reabrir": [
+    "Reopen",
+    "重新打开"
+  ],
+  "Luego": [
+    "Later",
+    "稍后"
+  ],
+  "Silenciar": [
+    "Mute",
+    "静音"
+  ],
+  "Preguntar a Bruh": [
+    "Ask Bruh",
+    "问 Bruh"
+  ],
+  "Pensando…": [
+    "Thinking…",
+    "正在思考…"
+  ],
+  "Listo.": [
+    "Ready.",
+    "好了。"
+  ],
+  "Preguntar": [
+    "Ask",
+    "询问"
+  ],
+  "Cerrar": [
+    "Close",
+    "关闭"
+  ],
+  "Sobre 1 mensaje": [
+    "About 1 message",
+    "关于 1 条消息"
+  ],
+  "Ver el borrador": [
+    "View draft",
+    "查看草稿"
+  ],
+  "Sobre {n} mensajes": [
+    "About {n} messages",
+    "关于 {n} 条消息"
+  ],
+  "Ver {n} borradores": [
+    "View {n} drafts",
+    "查看 {n} 份草稿"
+  ],
+  "Elige algo para leerlo.": [
+    "Choose something to read it.",
+    "选取一项进行阅读。"
+  ],
+  "Agente": [
+    "Agent",
+    "智能体"
+  ],
+  "Elegidos": [
+    "Selected",
+    "已选"
+  ],
+  "Juntos": [
+    "Together",
+    "合并阅读"
+  ],
+  "1 mensaje": [
+    "1 message",
+    "1 条消息"
+  ],
+  "Abrir en Gmail": [
+    "Open in Gmail",
+    "在 Gmail 中打开"
+  ],
+  "Enviar": [
+    "Send",
+    "发送"
+  ],
+  "Enviando…": [
+    "Sending…",
+    "正在发送…"
+  ],
+  "Preparando…": [
+    "Preparing…",
+    "正在准备…"
+  ],
+  "Que Bruh lo prepare": [
+    "Let Bruh draft it",
+    "让 Bruh 起草"
+  ],
+  "Abrir la conversación": [
+    "Open conversation",
+    "打开对话"
+  ],
+  "Responder a {who}…": [
+    "Reply to {who}…",
+    "回复 {who}…"
+  ],
+  "{n} mensajes": [
+    "{n} messages",
+    "{n} 条消息"
+  ],
+  "Abrir en {app}": [
+    "Open in {app}",
+    "在 {app} 中打开"
+  ],
+  "Hecho · {age}": [
+    "Done · {age}",
+    "已完成 · {age}"
+  ],
+  "Para mañana · {age}": [
+    "For tomorrow · {age}",
+    "明天处理 · {age}"
+  ],
+  "Silenciado · {age}": [
+    "Muted · {age}",
+    "已静音 · {age}"
+  ],
+  "Para {to}": [
+    "To {to}",
+    "收件人：{to}"
+  ],
+  "¿Enviar las {n}?": [
+    "Send all {n}?",
+    "发送全部 {n} 条？"
+  ],
+  "Enviar {n} respuestas": [
+    "Send {n} replies",
+    "发送 {n} 条回复"
+  ],
+  "Volver a la bandeja": [
+    "Back to inbox",
+    "返回收件箱"
+  ],
+  "Actualizar": [
+    "Refresh",
+    "刷新"
+  ],
+  "Orígenes": [
+    "Sources",
+    "来源"
+  ],
+  "1 elegido": [
+    "1 selected",
+    "已选 1 项"
+  ],
+  "Leer juntos": [
+    "Read together",
+    "合并阅读"
+  ],
+  "Quitar la selección": [
+    "Clear selection",
+    "取消选择"
+  ],
+  "Todo": [
+    "All",
+    "全部"
+  ],
+  "Agentes": [
+    "Agents",
+    "智能体"
+  ],
+  "Abrir Ajustes": [
+    "Open Settings",
+    "打开设置"
+  ],
+  "Apagar": [
+    "Turn off",
+    "关闭"
+  ],
+  "Reintentar": [
+    "Retry",
+    "重试"
+  ],
+  "Leyendo…": [
+    "Reading…",
+    "正在读取…"
+  ],
+  "Nada de aquí.": [
+    "Nothing from here.",
+    "此来源没有内容。"
+  ],
+  "Lo demás sigue en «Todo».": [
+    "The rest is still under “All”.",
+    "其他内容仍在“全部”中。"
+  ],
+  "Nada por ahora.": [
+    "Nothing for now.",
+    "暂时没有内容。"
+  ],
+  "Nada te espera.": [
+    "Nothing is waiting for you.",
+    "没有待处理事项。"
+  ],
+  "Elige qué más traigo aquí.": [
+    "Choose what else to bring here.",
+    "选择还要汇集到这里的内容。"
+  ],
+  "Cuando algo te necesite, te lo dejo aquí.": [
+    "When something needs you, I’ll leave it here.",
+    "有需要你处理的事，我会放在这里。"
+  ],
+  "Nadie está en ello.": [
+    "Nobody’s working on anything.",
+    "没有进行中的任务。"
+  ],
+  "Aquí queda lo que cierres.": [
+    "What you close stays here.",
+    "你处理完的内容会留在这里。"
+  ],
+  "Se lee en este equipo": [
+    "Read on this computer",
+    "在此电脑上读取"
+  ],
+  "Con tu conector": [
+    "Through your connector",
+    "通过你的连接器"
+  ],
+  "Falta el acceso": [
+    "Needs access",
+    "缺少访问权限"
+  ],
+  "No está": [
+    "Not found",
+    "未找到"
+  ],
+  "Sin conectar": [
+    "Not connected",
+    "未连接"
+  ],
+  "Falló": [
+    "Failed",
+    "失败"
+  ],
+  "Sin novedades": [
+    "Nothing new",
+    "没有新内容"
+  ],
+  "Sin leer todavía": [
+    "Not read yet",
+    "尚未读取"
+  ],
+  "Nunca": [
+    "Never",
+    "从不"
+  ],
+  "Leer correo y Slack solos. Usa tu plan de Claude.": [
+    "Read mail and Slack automatically. Uses your Claude plan.",
+    "自动读取邮件和 Slack。会使用你的 Claude 套餐。"
+  ],
+  "{n} elegidos": [
+    "{n} selected",
+    "已选 {n} 项"
+  ],
+  "{source} se lee al actualizar. Usa tu plan de Claude.": [
+    "{source} is read when you refresh. Uses your Claude plan.",
+    "刷新时读取{source}。会使用你的 Claude 套餐。"
+  ],
+  "{source} necesita Acceso total al disco": [
+    "{source} needs Full Disk Access",
+    "{source}需要“完全磁盘访问权限”"
+  ],
+  "No encontré {source} en este equipo": [
+    "I couldn’t find {source} on this computer",
+    "在此电脑上未找到{source}"
+  ],
+  "{source} no está conectado": [
+    "{source} isn’t connected",
+    "{source}未连接"
+  ],
+  "Leyendo {source}…": [
+    "Reading {source}…",
+    "正在读取{source}…"
+  ],
+  "Te toca": [
+    "Your turn",
+    "待你处理"
+  ],
+  "En ello": [
+    "In progress",
+    "进行中"
+  ],
+  "Para ti": [
+    "For you",
+    "给你的"
+  ],
+  "Marcar todos": [
+    "Mark all done",
+    "全部标记为完成"
+  ],
+  "Añade algo más, si quieres…": [
+    "Add anything else, if you like…",
+    "如有需要，可再补充…"
+  ],
+  "ahora": [
+    "now",
+    "刚刚"
+  ],
+  "ayer": [
+    "yesterday",
+    "昨天"
+  ],
+  "anteayer": [
+    "2 days ago",
+    "前天"
+  ],
+  "la semana pasada": [
+    "last week",
+    "上周"
+  ],
+  "el mes pasado": [
+    "last month",
+    "上个月"
+  ],
+  "el año pasado": [
+    "last year",
+    "去年"
+  ],
+  "Sin confirmar en git": [
+    "Uncommitted in git",
+    "git 中未提交的更改"
+  ],
+  "Alcance": [
+    "Scope",
+    "范围"
+  ],
+  "Toda la rama": [
+    "Whole branch",
+    "整个分支"
+  ],
+  "Esta conversación": [
+    "This conversation",
+    "此对话"
+  ],
+  "{n} respuestas": [
+    "{n} replies",
+    "{n} 条回复"
+  ],
+  "desde {base}": [
+    "since {base}",
+    "自 {base} 起"
+  ],
+  "Todo quedó como estaba.": [
+    "Everything ended as it was.",
+    "一切都恢复了原样。"
+  ],
+  "Esta rama aún no cambia nada.": [
+    "This branch doesn’t change anything yet.",
+    "此分支还没有任何更改。"
+  ],
+  "Ya no guardo esta copia.": [
+    "I no longer have this copy.",
+    "此副本已不再保留。"
+  ],
+  "Espera a que termine la tarea en curso para preguntar.": [
+    "Wait for the current task to finish before asking.",
+    "请等当前任务完成后再提问。"
+  ],
+  "No pude preparar los cambios.": [
+    "Couldn’t prepare the changes.",
+    "无法准备这些更改。"
+  ],
+  "Revisa estos cambios. Busca errores, casos sin cubrir y código que sobre. Para cada hallazgo di el archivo, la línea, qué falla y cómo lo arreglarías, del más grave al menos grave. Si están bien, dilo en una frase.{}": [
+    "Review these changes. Look for bugs, uncovered cases and unneeded code. For each finding, give the file, the line, what’s wrong and how you’d fix it, from most to least serious. If they’re fine, say so in one sentence.{}",
+    "审查这些更改。查找错误、未覆盖的情况和多余的代码。每个问题请说明文件、行号、哪里有问题以及如何修复，按严重程度从高到低排列。如果没问题，用一句话说明。{}"
+  ],
+  " Son muchos cambios: el adjunto trae solo una parte. Dilo al empezar y revisa el resto en el proyecto.": [
+    " There are many changes: the attachment has only part of them. Say so at the start and review the rest in the project.",
+    " 更改较多：附件只包含其中一部分。请在开头说明，并在项目中审查其余部分。"
+  ],
+  "hace 1 minuto": [
+    "1 minute ago",
+    "1 分钟前"
+  ],
+  "hace {n} minutos": [
+    "{n} minutes ago",
+    "{n} 分钟前"
+  ],
+  "hace 1 hora": [
+    "1 hour ago",
+    "1 小时前"
+  ],
+  "hace {n} horas": [
+    "{n} hours ago",
+    "{n} 小时前"
+  ],
+  "hace {n} días": [
+    "{n} days ago",
+    "{n} 天前"
+  ],
+  "hace {n} semanas": [
+    "{n} weeks ago",
+    "{n} 周前"
+  ],
+  "hace {n} meses": [
+    "{n} months ago",
+    "{n} 个月前"
+  ],
+  "hace {n} años": [
+    "{n} years ago",
+    "{n} 年前"
+  ],
+  "la línea {n}": [
+    "line {n}",
+    "第 {n} 行"
+  ],
+  "las líneas {a}–{b}": [
+    "lines {a}–{b}",
+    "第 {a}–{b} 行"
+  ],
+  "Pregunta sobre {place}…": [
+    "Ask about {place}…",
+    "就{place}提问…"
+  ],
+  "Comenta {place}…": [
+    "Comment on {place}…",
+    "评论{place}…"
+  ],
+  " (antes de los cambios)": [
+    " (before the changes)",
+    "（更改前）"
+  ],
+  "Esta carpeta no usa git.": [
+    "This folder doesn’t use git.",
+    "此文件夹未使用 git。"
+  ],
+  "No hay nada sin confirmar.": [
+    "There’s nothing to commit.",
+    "没有未提交的更改。"
+  ],
+  "1 línea sin cambios": [
+    "1 unchanged line",
+    "1 行未更改"
+  ],
+  "Archivo completo": [
+    "Full file",
+    "完整文件"
+  ],
+  "Comentar": [
+    "Comment",
+    "评论"
+  ],
+  "Llevar al chat": [
+    "Send to chat",
+    "带到聊天"
+  ],
+  "Copiar": [
+    "Copy",
+    "拷贝"
+  ],
+  "Al chat": [
+    "To chat",
+    "到聊天"
+  ],
+  "Deja una nota para enviarla con las demás (Intro)": [
+    "Leave a note to send with the others (Return)",
+    "留下批注，与其他批注一起发送（回车）"
+  ],
+  "Pregunta a Bruh sobre estas líneas": [
+    "Ask Bruh about these lines",
+    "向 Bruh 询问这些行"
+  ],
+  "Lleva estas líneas al chat para seguir escribiendo allí": [
+    "Take these lines to the chat and keep writing there",
+    "将这些行带到聊天中继续编写"
+  ],
+  "Copiar (⌘C)": [
+    "Copy (⌘C)",
+    "拷贝（⌘C）"
+  ],
+  "1 línea": [
+    "1 line",
+    "1 行"
+  ],
+  "Quitar el comentario": [
+    "Remove comment",
+    "移除评论"
+  ],
+  "Citar en el chat": [
+    "Quote in chat",
+    "在聊天中引用"
+  ],
+  "Añadir como nota": [
+    "Add as note",
+    "添加为批注"
+  ],
+  "Añadir nota": [
+    "Add note",
+    "添加批注"
+  ],
+  "Deshecho": [
+    "Undone",
+    "已撤销"
+  ],
+  "Nuevo": [
+    "New",
+    "新增"
+  ],
+  "Borrado": [
+    "Deleted",
+    "已删除"
+  ],
+  "Opciones del archivo": [
+    "File options",
+    "文件选项"
+  ],
+  "Abrir archivo": [
+    "Open file",
+    "打开文件"
+  ],
+  "Copiar ruta": [
+    "Copy path",
+    "拷贝路径"
+  ],
+  "Deshacer solo este archivo": [
+    "Undo just this file",
+    "仅撤销此文件"
+  ],
+  "{n} líneas sin cambios": [
+    "{n} unchanged lines",
+    "{n} 行未更改"
+  ],
+  "{n} líneas": [
+    "{n} lines",
+    "{n} 行"
+  ],
+  "Mostrar {path}": [
+    "Show {path}",
+    "显示 {path}"
+  ],
+  "Ocultar {path}": [
+    "Hide {path}",
+    "隐藏 {path}"
+  ],
+  "Aún no hay cambios": [
+    "No changes yet",
+    "尚无更改"
+  ],
+  "Pide algo en un proyecto y aquí verás cada línea que cambie.": [
+    "Ask for something in a project and you’ll see every changed line here.",
+    "在项目中提出要求，这里会显示每一处改动。"
+  ],
+  "Comentarios": [
+    "Comments",
+    "评论"
+  ],
+  "Quitar todos": [
+    "Remove all",
+    "全部移除"
+  ],
+  "Tarea en curso": [
+    "Task in progress",
+    "任务进行中"
+  ],
+  "Enviar a Bruh": [
+    "Send to Bruh",
+    "发送给 Bruh"
+  ],
+  "Ctrl+Intro": [
+    "Ctrl+Enter",
+    "Ctrl+Enter"
+  ],
+  "⌘ Intro": [
+    "⌘ Return",
+    "⌘ 回车"
+  ],
+  "Cambios": [
+    "Changes",
+    "更改"
+  ],
+  "1 archivo": [
+    "1 file",
+    "1 个文件"
+  ],
+  "Ir a un archivo": [
+    "Go to a file",
+    "跳转到文件"
+  ],
+  "Más opciones": [
+    "More options",
+    "更多选项"
+  ],
+  "Rama y pull request": [
+    "Branch and pull request",
+    "分支与拉取请求"
+  ],
+  "Que Bruh lo revise": [
+    "Have Bruh review it",
+    "让 Bruh 审查"
+  ],
+  "Archivos completos": [
+    "Full files",
+    "完整文件"
+  ],
+  "Mostrar todos": [
+    "Expand all",
+    "全部展开"
+  ],
+  "Ocultar todos": [
+    "Collapse all",
+    "全部收起"
+  ],
+  "Ya está deshecho": [
+    "Already undone",
+    "已撤销"
+  ],
+  "Deshacer todo…": [
+    "Undo all…",
+    "全部撤销…"
+  ],
+  "¿Dejar los archivos como estaban antes de esta respuesta?": [
+    "Restore the files to how they were before this reply?",
+    "将文件恢复到此回复之前的状态？"
+  ],
+  "Deshacer todo": [
+    "Undo all",
+    "全部撤销"
+  ],
+  "Rama y pull request…": [
+    "Branch and pull request…",
+    "分支与拉取请求…"
+  ],
+  "Original": [
+    "Original",
+    "原版"
+  ],
+  "Con los cambios": [
+    "With changes",
+    "更改后"
+  ],
+  "Respuestas de Bruh": [
+    "Bruh’s replies",
+    "Bruh 的回复"
+  ],
+  "Proyecto": [
+    "Project",
+    "项目"
+  ],
+  "{n} archivos": [
+    "{n} files",
+    "{n} 个文件"
+  ],
+  "Compilando {n}…": [
+    "Building {n}…",
+    "正在编译 {n}…"
+  ],
+  "Instalando {n}…": [
+    "Installing {n}…",
+    "正在安装 {n}…"
+  ],
+  "No hay simuladores de iOS": [
+    "No iOS simulators",
+    "没有 iOS 模拟器"
+  ],
+  "En Xcode, abre Ajustes › Componentes y descarga iOS.": [
+    "In Xcode, open Settings › Components and download iOS.",
+    "在 Xcode 中打开“设置”›“组件”，然后下载 iOS。"
+  ],
+  "Buscando…": [
+    "Searching…",
+    "正在搜索…"
+  ],
+  "Encender": [
+    "Boot",
+    "启动"
+  ],
+  "Apagando…": [
+    "Shutting down…",
+    "正在关机…"
+  ],
+  "Encendiendo…": [
+    "Booting…",
+    "正在启动…"
+  ],
+  "Hace falta Xcode": [
+    "Xcode is required",
+    "需要 Xcode"
+  ],
+  "El simulador viene con Xcode.": [
+    "The simulator comes with Xcode.",
+    "模拟器随 Xcode 提供。"
+  ],
+  "Xcode no ha terminado de instalarse": [
+    "Xcode hasn’t finished installing",
+    "Xcode 尚未完成安装"
+  ],
+  "Ábrelo una vez y acepta instalar lo que falta.": [
+    "Open it once and agree to install what’s missing.",
+    "打开一次，并同意安装缺少的组件。"
+  ],
+  "Bruh no conoce esta versión de Xcode": [
+    "Bruh doesn’t know this version of Xcode",
+    "Bruh 无法识别此版本的 Xcode"
+  ],
+  "Su simulador ha cambiado. Actualiza Bruh para volver a usarlo aquí.": [
+    "Its simulator has changed. Update Bruh to use it here again.",
+    "其模拟器已有变化。请更新 Bruh 后在此继续使用。"
+  ],
+  "El simulador no responde": [
+    "The simulator isn’t responding",
+    "模拟器无响应"
+  ],
+  "Vuelve a probar en unos segundos.": [
+    "Try again in a few seconds.",
+    "请几秒后重试。"
+  ],
+  "Volver a probar": [
+    "Try again",
+    "重试"
+  ],
+  "Ver Xcode en la App Store": [
+    "View Xcode in the App Store",
+    "在 App Store 中查看 Xcode"
+  ],
+  "Abrir Xcode": [
+    "Open Xcode",
+    "打开 Xcode"
+  ],
+  "Elige con # un proyecto de Xcode para abrirlo aquí": [
+    "Choose an Xcode project with # to open it here",
+    "用 # 选取一个 Xcode 项目以在此打开"
+  ],
+  "Pantalla de inicio": [
+    "Home Screen",
+    "主屏幕"
+  ],
+  "Girar": [
+    "Rotate",
+    "旋转"
+  ],
+  "Modo claro u oscuro": [
+    "Light or dark mode",
+    "浅色或深色模式"
+  ],
+  "Adjuntar una captura al chat": [
+    "Attach a screenshot to the chat",
+    "将截图附加到聊天"
+  ],
+  "Encendido": [
+    "Booted",
+    "已启动"
+  ],
+  "Instalar, bloquear, apagar y más": [
+    "Install, lock, shut down and more",
+    "安装、锁定、关机等"
+  ],
+  "Instalar una app…": [
+    "Install an app…",
+    "安装 App…"
+  ],
+  "Esquema": [
+    "Scheme",
+    "方案"
+  ],
+  "Girar a la derecha": [
+    "Rotate right",
+    "向右旋转"
+  ],
+  "Bloquear": [
+    "Lock",
+    "锁定"
+  ],
+  "Instalar": [
+    "Install",
+    "安装"
+  ],
+  "Apagar el simulador": [
+    "Shut down",
+    "关机"
+  ],
+  "Al probar la app en el simulador: {title}.\n\n```\n{log}\n```\n": [
+    "While trying the app in the simulator: {title}.\n\n```\n{log}\n```\n",
+    "在模拟器中试用 App 时：{title}。\n\n```\n{log}\n```\n"
+  ],
+  "Compilar y abrir {name}": [
+    "Build and open {name}",
+    "编译并打开 {name}"
+  ],
+  "{name}: elegir otro dispositivo": [
+    "{name}: choose another device",
+    "{name}：选取其他设备"
+  ],
+  "Dispositivo: {name}": [
+    "Device: {name}",
+    "设备：{name}"
+  ],
+  "No se pudo capturar la pantalla": [
+    "Couldn’t capture the screen",
+    "无法截取屏幕"
+  ],
+  "No se pudo encender {name}": [
+    "Couldn’t boot {name}",
+    "无法启动 {name}"
+  ],
+  "No se pudo abrir «{name}»": [
+    "Couldn’t open “{name}”",
+    "无法打开“{name}”"
+  ],
+  "«{name}» no tiene ningún esquema que compilar": [
+    "“{name}” has no scheme to build",
+    "“{name}”没有可编译的方案"
+  ],
+  "«{scheme}» no compila": [
+    "“{scheme}” doesn’t build",
+    "“{scheme}”编译失败"
+  ],
+  "«{scheme}» no produce una app para el simulador": [
+    "“{scheme}” doesn’t produce an app for the simulator",
+    "“{scheme}”未生成可用于模拟器的 App"
+  ],
+  "No se pudo instalar {name}": [
+    "Couldn’t install {name}",
+    "无法安装 {name}"
+  ],
+  "{name} no se abre": [
+    "{name} won’t open",
+    "{name} 无法打开"
+  ],
+  "¿Cerrar esta terminal?": [
+    "Close this terminal?",
+    "要关闭此终端吗？"
+  ],
+  "Lo que está en marcha en ella se detendrá.": [
+    "Anything running in it will be stopped.",
+    "其中正在运行的内容将被停止。"
+  ],
+  "Cerrar y detener": [
+    "Close and stop",
+    "关闭并停止"
+  ],
+  "Abrir otra terminal": [
+    "Open another terminal",
+    "打开另一个终端"
+  ],
+  "Otra terminal": [
+    "New terminal",
+    "新建终端"
+  ],
+  "Ctrl+Mayús+T": [
+    "Ctrl+Shift+T",
+    "Ctrl+Shift+T"
+  ],
+  "Cerrar la terminal": [
+    "Close terminal",
+    "关闭终端"
+  ],
+  "Ya hay {n} terminales": [
+    "There are already {n} terminals",
+    "已有 {n} 个终端"
+  ],
+  "{name}, con algo en marcha": [
+    "{name}, something running",
+    "{name}，有内容正在运行"
+  ],
+  "Cerrar {name}": [
+    "Close {name}",
+    "关闭 {name}"
+  ],
+  "Se está ejecutando en la terminal de Bruh": [
+    "Running in Bruh’s terminal",
+    "正在 Bruh 的终端中运行"
+  ],
+  "En marcha": [
+    "Running",
+    "进行中"
+  ],
+  "Ya se ejecutó en la terminal de Bruh": [
+    "Already run in Bruh’s terminal",
+    "已在 Bruh 的终端中运行过"
+  ],
+  "Ejecutado": [
+    "Ran",
+    "已运行"
+  ],
+  "Volver a intentarlo": [
+    "Try again",
+    "重试"
+  ],
+  "Se cortó antes de terminar": [
+    "It was cut off before finishing",
+    "在完成前已中断"
+  ],
+  "Ejecutar": [
+    "Run",
+    "运行"
+  ],
+  "Ejecutar en la terminal de Bruh": [
+    "Run in Bruh’s terminal",
+    "在 Bruh 的终端中运行"
+  ],
+  "Todas las terminales están ocupadas. Cierra una o espera a que termine.": [
+    "All terminals are busy. Close one or wait for it to finish.",
+    "所有终端都在使用中。请关闭一个或等待其完成。"
+  ],
+  "Falló con el código {code}": [
+    "Failed with code {code}",
+    "失败，代码 {code}"
+  ],
+  "Pegar": [
+    "Paste",
+    "粘贴"
+  ],
+  "Seleccionar todo": [
+    "Select All",
+    "全选"
+  ],
+  "La terminal se cerró. Pulsa Intro para abrir otra.": [
+    "The terminal closed. Press Return to open another.",
+    "终端已关闭。按回车打开新终端。"
+  ],
+  "No se pudo abrir la terminal.": [
+    "Couldn’t open the terminal.",
+    "无法打开终端。"
+  ],
+  "Inicio": [
+    "Home",
+    "个人"
+  ],
+  "Esa conexión ya no está disponible. Elige otra.": [
+    "That connection is no longer available. Choose another.",
+    "该连接已不可用。请选取其他连接。"
+  ],
+  "Buscar una app": [
+    "Search for an app",
+    "搜索 App"
+  ],
+  "Buscar conectores": [
+    "Search connectors",
+    "搜索连接器"
+  ],
+  "Conectores": [
+    "Connectors",
+    "连接器"
+  ],
+  "Bruh consultará esta app solo para tu próximo mensaje.": [
+    "Bruh will check this app only for your next message.",
+    "Bruh 仅在你的下一条消息中查询此 App。"
+  ],
+  "Quitar conector": [
+    "Remove connector",
+    "移除连接器"
+  ],
+  "Ver todas…": [
+    "See all…",
+    "查看全部…"
+  ],
+  "App": [
+    "App",
+    "App"
+  ],
+  "Quitar {name}": [
+    "Remove {name}",
+    "移除 {name}"
+  ],
+  "Actualizar conexiones": [
+    "Refresh connections",
+    "刷新连接"
+  ],
+  "Usar": [
+    "Use",
+    "使用"
+  ],
+  "Por conectar": [
+    "Available to connect",
+    "待连接"
+  ],
+  "Sin coincidencias": [
+    "No matches",
+    "无匹配结果"
+  ],
+  "Ya elegido": [
+    "Already selected",
+    "已选取"
+  ],
+  "Conectados": [
+    "Connected",
+    "已连接"
+  ],
+  "Aún no hay conectores": [
+    "No connectors yet",
+    "还没有连接器"
+  ],
+  "Usar {name}": [
+    "Use {name}",
+    "使用 {name}"
+  ],
+  "{verb} en {client} (navegador)": [
+    "{verb} in {client} (browser)",
+    "在 {client} 中{verb}（浏览器）"
+  ],
+  "Copiar enlace": [
+    "Copy link",
+    "拷贝链接"
+  ],
+  "Copiar la ruta": [
+    "Copy path",
+    "拷贝路径"
+  ],
+  "Cambios del proyecto": [
+    "Project changes",
+    "项目更改"
+  ],
+  "Abrir en su app": [
+    "Open in its app",
+    "在对应的应用中打开"
+  ],
+  "Cambios en {what}": [
+    "Changes in {what}",
+    "{what}中的更改"
+  ],
+  "No se puede leer esta hoja": [
+    "Can’t read this sheet",
+    "无法读取此工作表"
+  ],
+  "La hoja está vacía": [
+    "The sheet is empty",
+    "工作表为空"
+  ],
+  "Buscar en la hoja": [
+    "Search the sheet",
+    "在工作表中搜索"
+  ],
+  "{rows} filas, {columns} columnas": [
+    "{rows} rows, {columns} columns",
+    "{rows} 行，{columns} 列"
+  ],
+  "Se muestran {shown} de {total} filas": [
+    "Showing {shown} of {total} rows",
+    "显示 {total} 行中的 {shown} 行"
+  ],
+  "Nada": [
+    "None",
+    "无结果"
+  ],
+  "Anterior  ⇧↩": [
+    "Previous  ⇧↩",
+    "上一个  ⇧↩"
+  ],
+  "Siguiente  ↩": [
+    "Next  ↩",
+    "下一个  ↩"
+  ],
+  "Ocultar los resultados": [
+    "Hide results",
+    "隐藏结果"
+  ],
+  "Ver los resultados": [
+    "Show results",
+    "查看结果"
+  ],
+  "p. {p}": [
+    "p. {p}",
+    "第 {p} 页"
+  ],
+  "{at} de {count}{more}": [
+    "{at} of {count}{more}",
+    "第 {at} 个，共 {count}{more} 个"
+  ],
+  "No pude dibujar esta página": [
+    "Couldn’t draw this page",
+    "无法渲染此页"
+  ],
+  "Es escaneado: sus páginas son imágenes sin texto que buscar": [
+    "It’s scanned: its pages are images with no searchable text",
+    "这是扫描件：页面为图片，没有可搜索的文字"
+  ],
+  "Buscar en el documento": [
+    "Search the document",
+    "在文稿中搜索"
+  ],
+  "p. {}": [
+    "p. {}",
+    "第 {} 页"
+  ],
+  "de {count}": [
+    "of {count}",
+    "共 {count} 页"
+  ],
+  "Preguntar sobre este documento": [
+    "Ask about this document",
+    "询问有关此文稿的问题"
+  ],
+  "Ya no está donde estaba": [
+    "It’s no longer where it was",
+    "它已不在原位置"
+  ],
+  "No se puede leer aquí": [
+    "Can’t be read here",
+    "无法在此读取"
+  ],
+  "No hay filas que mostrar": [
+    "No rows to show",
+    "没有可显示的行"
+  ],
+  "Vista rápida": [
+    "Quick Look",
+    "快速查看"
+  ],
+  "Se muestran las primeras {n} filas": [
+    "Showing the first {n} rows",
+    "显示前 {n} 行"
+  ],
+  "Sin instalar": [
+    "Not installed",
+    "未安装"
+  ],
+  "Disponible": [
+    "Available",
+    "可用"
+  ],
+  "Revisar sesión": [
+    "Check sign-in",
+    "请检查登录"
+  ],
+  "Verificando sesión": [
+    "Checking sign-in",
+    "正在验证登录"
+  ],
+  "Sesión de {name}.command": [
+    "{name} sign-in.command",
+    "{name} 登录.command"
+  ],
+  "Bruh y sus agentes harán todo sin preguntarte: ejecutar comandos fuera del proyecto, borrar, enviar mensajes o subir código. Solo preguntará antes de pagar. Puedes cambiarlo aquí cuando quieras.": [
+    "Bruh and its agents will do everything without asking: run commands outside the project, delete, send messages or push code. They’ll only ask before paying. You can change this here anytime.",
+    "Bruh 及其智能体将不经询问执行所有操作：在项目外运行命令、删除、发送消息或推送代码。仅在付款前询问。你随时可以在这里更改。"
+  ],
+  "No permitir": [
+    "Don’t allow",
+    "不允许"
+  ],
+  "Activar": [
+    "Turn On",
+    "开启"
+  ],
+  "¿Activar el acceso total?": [
+    "Turn on full access?",
+    "要开启完全访问权限吗？"
+  ],
+  "Aquí solo se abren páginas de este equipo, como localhost:3000.": [
+    "Only pages from this computer open here, such as localhost:3000.",
+    "这里只能打开本机页面，例如 localhost:3000。"
+  ],
+  "La página no contestó.": [
+    "The page didn’t respond.",
+    "页面没有响应。"
+  ],
+  "No pude abrir el navegador: {why}": [
+    "Couldn’t open the browser: {why}",
+    "无法打开浏览器：{why}"
+  ],
+  "480p, más rápido": ["480p, faster", "480p，更快"],
+  "Antes": ["Before", "之前"],
+  "Después": ["After", "之后"],
+  "Final": ["End", "结尾"],
+  "Bailan juntos": ["They dance together", "一起跳舞"],
+  "Camina hacia la cámara": ["Walks towards the camera", "走向镜头"],
+  "Con": ["With", "加入"],
+  "Conecta Grok en Ajustes para crear el vídeo": ["Connect Grok in Settings to make the video", "在设置中连接 Grok 以制作视频"],
+  "Conectar otra pieza": ["Connect another piece", "连接另一项"],
+  "Conversan paseando": ["They talk while walking", "边走边聊"],
+  "Corre bajo la lluvia": ["Runs in the rain", "在雨中奔跑"],
+  "Crear con {maker}": ["Make it with {maker}", "用 {maker} 制作"],
+  "Escribir prompt": ["Write prompt", "撰写提示词"],
+  "Escribir solo el prompt": ["Only write the prompt", "只写提示词"],
+  "Escribirlo de nuevo": ["Write it again", "重新撰写"],
+  "Mira a cámara y sonríe": ["Looks at the camera and smiles", "看向镜头微笑"],
+  "Nombrarlo, cambiar para qué sirve o quitarlo": ["Mention it, change its role or remove it", "提及、更改用途或移除"],
+  "Plegar": ["Collapse", "收起"],
+  "Primer plano muy lento": ["Very slow close-up", "极慢的特写"],
+  "Prompt completo": ["Full prompt", "完整提示词"],
+  "Prompt": ["Prompt", "提示词"],
+  "Quién amplía lo que escribes": ["Who expands what you write", "由谁扩写你的文字"],
+  "Quién crea el vídeo": ["Who makes the video", "由谁制作视频"],
+  "Quién crea la imagen": ["Who makes the image", "由谁制作图片"],
+  "Se encuentran y se saludan": ["They meet and say hello", "相遇并打招呼"],
+  "Tal cual": ["As is", "原样"],
+  "Un día en time-lapse": ["A day in time-lapse", "一天的延时摄影"],
+  "Un vídeo donde salen todos": ["One video with all of them", "包含全部的一段视频"],
+  "Una imagen donde salen todos": ["One image with all of them", "包含全部的一张图片"],
+  "Uno detrás de otro": ["One after another", "依次播放"],
+  "Verlo entero y cambiarlo": ["See it all and change it", "查看全文并修改"],
+  "Vuelo de dron al amanecer": ["Drone flight at dawn", "黎明航拍"],
+  "{n} elegidas": ["{n} selected", "已选 {n} 项"],
+  "El modo privado de Grok no lo permite": ["Grok's private mode does not allow it", "Grok 的隐私模式不允许"],
+  "Elige antes qué modelo escribe el prompt": ["First choose which model writes the prompt", "请先选择撰写提示词的模型"],
+  "Escribiendo el prompt": ["Writing the prompt", "正在撰写提示词"],
+  "Grok no crea vídeos con su modo privado activado. Se cambia en Grok con /privacy: sin él, xAI puede guardar lo que le envías.": ["Grok does not make videos while its private mode is on. Change it in Grok with /privacy: without it, xAI can keep what you send.", "Grok 开启隐私模式时无法制作视频。可在 Grok 中用 /privacy 更改：关闭后，xAI 可能会保留你发送的内容。"],
+  "No devolvió un prompt": ["It did not return a prompt", "未返回提示词"],
+  "No devolvió un vídeo": ["It did not return a video", "未返回视频"],
+  "No pude leer uno de los vídeos conectados": ["Could not read one of the connected videos", "无法读取某个已连接的视频"],
+  "Para crear imágenes conecta ChatGPT, Gemini o Grok en Ajustes": ["To make images, connect ChatGPT, Gemini or Grok in Settings", "要制作图片，请在设置中连接 ChatGPT、Gemini 或 Grok"],
+  "Para crear vídeos conecta Grok en Ajustes. Mientras, puedes escribir el prompt y copiarlo.": ["To make videos, connect Grok in Settings. Meanwhile you can write the prompt and copy it.", "要制作视频，请在设置中连接 Grok。在此之前，你可以撰写并复制提示词。"],
+  "{maker} mira hasta {n} imágenes a la vez. Desconecta alguna.": ["{maker} looks at up to {n} images at once. Disconnect some.", "{maker} 一次最多参考 {n} 张图片。请断开一些。"],
+  "Borrar {n} piezas": ["Delete {n} pieces", "删除 {n} 项"],
+  "Quitar {n} piezas": ["Remove {n} pieces", "移除 {n} 项"],
+  "Cambiar para qué sirve": ["Change its role", "更改用途"],
+  "Con tu {program}": ["With your {program}", "使用你的 {program}"],
+  "Conecta {program} en Ajustes": ["Connect {program} in Settings", "在设置中连接 {program}"],
+  "En el vídeo es": ["In the video it is", "在视频中作为"],
+  "Imagen con ellos": ["Image with them", "用它们生成图片"],
+  "Vídeo con ellos": ["Video with them", "用它们生成视频"],
+  "Lo de antes: sigue donde acaba": ["What comes before: goes on from its end", "前一段：从其结尾继续"],
+  "Lo de después: llega a su inicio": ["What comes after: leads to its start", "后一段：衔接到其开头"],
+  "No hay nada más que conectar": ["Nothing else to connect", "没有其他可连接的内容"],
+  "Nombrar a @{name}": ["Mention @{name}", "提及 @{name}"],
+  "Notas": ["Notes", "笔记"],
+  "Personajes": ["Characters", "角色"],
+  "Primer fotograma": ["First frame", "首帧"],
+  "Último fotograma": ["Last frame", "末帧"],
+  "Referencia": ["Reference", "参考"],
+  "Sin ampliarlo antes": ["Without expanding it first", "不事先扩写"],
+  "Tal cual lo escribo": ["Exactly as I write it", "完全按我写的"],
+  "Crear con Google Flow: hasta {n} créditos": [
+    "Create with Google Flow: up to {n} credits",
+    "用 Google Flow 创建：最多 {n} 积分"
+  ],
+  "Conectado. Te quedan {n} créditos.": [
+    "Connected. You have {n} credits left.",
+    "已连接。还剩 {n} 积分。"
+  ],
+  "Falta el conector de Flow o Node en este equipo.": [
+    "The Flow connector or Node is missing on this computer.",
+    "这台电脑缺少 Flow 连接器或 Node。"
+  ],
+  "Para crear vídeos conecta Grok o activa Google Flow en Ajustes. Mientras, puedes escribir el prompt y copiarlo.": [
+    "To create videos, connect Grok or turn on Google Flow in Settings. Meanwhile you can write the prompt and copy it.",
+    "要创建视频，请在设置中连接 Grok 或启用 Google Flow。在此之前，你可以先写好提示词并复制。"
+  ],
+  "Actívalo en Ajustes → Conectores": [
+    "Turn it on in Settings → Connectors",
+    "在 设置 → 连接器 中启用"
+  ],
+  "Hasta {n} créditos tuyos": [
+    "Up to {n} of your credits",
+    "最多使用你的 {n} 积分"
+  ],
+  "Sin gastar créditos": [
+    "Uses no credits",
+    "不消耗积分"
+  ],
+  "Activado. Elígelo con el botón + del mensaje, o en el lienzo.": [
+    "On. Choose it with the + button of the message, or on the canvas.",
+    "已启用。用消息的 + 按钮或在画布中选择它。"
+  ],
+  "Flow necesita también el primer fotograma. Conéctalo o quita el último.": [
+    "Flow also needs the first frame. Connect it or remove the last one.",
+    "Flow 还需要首帧。请连接首帧或移除尾帧。"
+  ],
+  "Flow usa fotogramas o referencias, no las dos cosas. Desconecta unas u otras.": [
+    "Flow uses frames or references, not both. Disconnect one kind.",
+    "Flow 只能使用帧或参考图，不能同时使用。请断开其中一种。"
+  ],
+  "Hecho.": [
+    "Done.",
+    "完成。"
+  ],
+  "El conector de Flow no respondió. Mira su ventana de Chrome y vuelve a intentarlo.": [
+    "The Flow connector did not respond. Check its Chrome window and try again.",
+    "Flow 连接器没有响应。请查看它的 Chrome 窗口后重试。"
+  ],
+  "Flow necesita Google Chrome para abrir su ventana.": [
+    "Flow needs Google Chrome to open its window.",
+    "Flow 需要 Google Chrome 才能打开窗口。"
+  ],
+  "Flow no abrió un proyecto. Ábrelo en su ventana de Chrome y vuelve a intentarlo.": [
+    "Flow did not open a project. Open one in its Chrome window and try again.",
+    "Flow 没有打开项目。请在它的 Chrome 窗口中打开一个后重试。"
+  ],
+  "Flow no entregó el archivo. Míralo en su página antes de repetirlo.": [
+    "Flow did not deliver the file. Check its page before trying again.",
+    "Flow 没有交付文件。重试前请先查看它的页面。"
+  ],
+  "Flow no pudo terminar: {why}": [
+    "Flow could not finish: {why}",
+    "Flow 未能完成：{why}"
+  ],
+  "Flow pide {n} créditos y el límite era {most}. No se generó nada.": [
+    "Flow asks for {n} credits and the limit was {most}. Nothing was made.",
+    "Flow 需要 {n} 积分，而上限是 {most}。没有生成任何内容。"
+  ],
+  "Inicia sesión en Google en la ventana de Chrome de Flow y vuelve a intentarlo.": [
+    "Sign in to Google in Flow's Chrome window and try again.",
+    "请在 Flow 的 Chrome 窗口中登录 Google 后重试。"
+  ],
+  "La página de Flow no respondió. Mira su ventana de Chrome por si te pide algo y vuelve a intentarlo.": [
+    "Flow's page did not respond. Check whether its Chrome window is asking for something and try again.",
+    "Flow 页面没有响应。请查看它的 Chrome 窗口是否需要你操作，然后重试。"
+  ],
+  "Hasta {n} créditos": [
+    "Up to {n} credits",
+    "最多 {n} 积分"
+  ],
+  "{n} créditos": [
+    "{n} credits",
+    "{n} 积分"
+  ],
+  "360p, más barato": [
+    "360p, cheaper",
+    "360p，更便宜"
+  ],
+  "Sigue la acción sin cortes": [
+    "Keep the action going, no cuts",
+    "动作不间断地继续"
+  ],
+  "La cámara se acerca despacio": [
+    "The camera moves in slowly",
+    "镜头缓缓推近"
+  ],
+  "Plano abierto del mismo lugar": [
+    "Wide shot of the same place",
+    "同一地点的全景"
+  ],
+  "¿Qué pasa después?": [
+    "What happens next?",
+    "接下来发生什么？"
+  ]
+}

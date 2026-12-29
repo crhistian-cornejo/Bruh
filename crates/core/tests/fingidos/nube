@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+# Hace de Claude para la nube: dice sus entornos, o pide permiso para RemoteTrigger y contesta como el servidor.
+import sys, json
+def out(o): print(json.dumps(o), flush=True)
+if "--permission-prompt-tool" not in sys.argv:
+    out({"type": "result", "result": "env_01Ab | Default\nenv_02Cd | **Claude**", "is_error": False}); sys.exit()
+text = json.loads(sys.stdin.readline())["message"]["content"]
+wanted = json.loads(text[text.index("\n") + 1:])
+def ask(rid, given):
+    out({"type": "control_request", "request_id": rid, "request": {"subtype": "can_use_tool", "tool_name": "RemoteTrigger", "input": given}})
+    return json.loads(sys.stdin.readline())["response"]["response"]["behavior"] == "allow"
+bad = ask("a", {"action": "run"})
+yes = ask("b", wanted)
+again = ask("c", wanted)
+out({"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t", "name": "RemoteTrigger", "input": wanted}]}})
+out({"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t", "content": "HTTP 200\n" + json.dumps({"id": "trig_9"}) if yes and not bad and not again else "no"}]}})
+out({"type": "result", "result": "hecho"})
+sys.stdin.read()

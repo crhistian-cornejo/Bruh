@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+# Hace de `agy acp`: un servidor ACP. Pide permisos, usa una herramienta y contesta.
+import sys, json, os
+log = os.environ.get("FINGIDO_LOG")
+def out(o): print(json.dumps({"jsonrpc": "2.0", **o}), flush=True)
+def read():
+    line = sys.stdin.readline()
+    return json.loads(line) if line else None
+def note(**what):
+    if log: open(log, "a").write(json.dumps(what) + "\n")
+def update(**u): out({"method": "session/update", "params": {"sessionId": "s1", "update": u}})
+def chunk(t): update(sessionUpdate="agent_message_chunk", content={"type": "text", "text": t})
+def permit(i, name, args):
+    out({"id": i, "method": "session/request_permission", "params": {"toolCall": {"name": name, "args": args}, "options": [{"kind": "allow_once", "optionId": "si"}, {"kind": "reject_once", "optionId": "no"}]}})
+    return read()["result"]["outcome"].get("optionId", "nada")
+note(args=sys.argv[1:])
+while (m := read()) is not None:
+    method = m.get("method")
+    if method == "initialize": out({"id": m["id"], "result": {"protocolVersion": 1}})
+    elif method == "session/new":
+        note(servers=m["params"]["mcpServers"]); out({"id": m["id"], "result": {"sessionId": "s1"}})
+    elif method == "session/set_model":
+        note(model=m["params"]["modelId"])
+        if "nope" in m["params"]["modelId"]: out({"id": m["id"], "error": {"code": 1, "message": "no such model"}})
+        else: out({"id": m["id"], "result": {}})
+    elif method == "session/set_mode": note(mode=m["params"]["modeId"]); out({"id": m["id"], "result": {}})
+    elif method == "session/prompt":
+        words = m["params"]["prompt"][0]["text"]
+        if "ocupado" in words:
+            chunk("Miro"); more = read()
+            # Reject concurrent prompt with busy error; client must defer it cleanly instead of aborting the turn.
+            out({"id": more["id"], "error": {"code": -32001, "message": "Session busy"}})
+            out({"id": m["id"], "result": {"stopReason": "end_turn"}})
+            again = read()
+            chunk(" y luego vi: " + again["params"]["prompt"][0]["text"])
+            out({"id": again["id"], "result": {"stopReason": "end_turn"}}); continue
+        if "espera" in words:
+            chunk("Miro"); more = read()
+            out({"id": m["id"], "result": {"stopReason": "end_turn"}})
+            chunk(" y vi: " + more["params"]["prompt"][0]["text"])
+            out({"id": more["id"], "result": {"stopReason": "end_turn"}}); continue
+        if "no está permitido" in words: chunk(f"Sigo. propio: {own}, mirar: {look}"); out({"id": m["id"], "result": {"stopReason": "end_turn", "usage": {"inputTokens": 100, "outputTokens": 20}}}); continue
+        update(sessionUpdate="agent_thought_chunk", content={"type": "text", "text": "…"})
+        chunk("Voy.")
+        update(sessionUpdate="tool_call", toolCallId="t1", title="run_command", rawInput={"CommandLine": "ls"}, status="pending")
+        own = permit(70, "call_mcp_tool", {"ServerName": "bruh_bruh", "ToolName": "mac_status"})
+        look = permit(72, "run_command", {"CommandLine": "ls"})
+        other = permit(71, "run_command", {"CommandLine": "touch x"})
+        update(sessionUpdate="tool_call_update", toolCallId="t1", status="completed", rawOutput="uno.txt")
+        # Un no corta el turno, sin decir nada.
+        if other == "no": out({"id": m["id"], "result": {"stopReason": "end_turn"}}); continue
+        chunk(f"propio: {own}, mirar: {look}, ajeno: {other}")
+        out({"id": m["id"], "result": {"stopReason": "end_turn", "usage": {"inputTokens": 100, "outputTokens": 20}}})

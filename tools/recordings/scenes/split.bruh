@@ -1,0 +1,7 @@
+agents demo
+agents board muchos
+agents hilo
+wait 0.6
+graba 600
+dividir 2
+graba 1900

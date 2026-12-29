@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>CFBundleURLTypes</key><array><dict>
+<key>CFBundleURLName</key><string>pe.corx.BruhNative.thread</string>
+<key>CFBundleURLSchemes</key><array><string>bruh</string></array>
+</dict></array>
+<key>CFBundleName</key><string>Bruh Native</string>
+<key>CFBundleDisplayName</key><string>Bruh Native</string>
+<key>CFBundleIdentifier</key><string>pe.corx.BruhNative</string>
+<key>CFBundleExecutable</key><string>bruh-native</string>
+<key>CFBundleIconFile</key><string>AppIcon</string>
+<key>CFBundleIconName</key><string>AppIcon</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleShortVersionString</key><string>0.0.1</string>
+<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleDevelopmentRegion</key><string>es</string>
+<key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>NSLocationUsageDescription</key><string>Bruh usa dónde estás para buscar sitios cerca y trazar rutas cuando se lo pides. No guarda tu ubicación.</string>
+<key>NSLocationWhenInUseUsageDescription</key><string>Bruh usa dónde estás para buscar sitios cerca y trazar rutas cuando se lo pides. No guarda tu ubicación.</string>
+<key>NSCalendarsFullAccessUsageDescription</key><string>Bruh consulta tu calendario y añade eventos cuando se lo pides.</string>
+<key>NSContactsUsageDescription</key><string>Bruh muestra el nombre de quien te escribe y busca a quién enviar un mensaje cuando se lo pides. No guarda ni envía tus contactos.</string>
+<key>NSRemindersFullAccessUsageDescription</key><string>Bruh crea recordatorios cuando se lo pides.</string>
+<key>NSMicrophoneUsageDescription</key><string>Bruh te escucha en las llamadas, al dictar y cuando dices «Hey Bro».</string>
+<key>NSSpeechRecognitionUsageDescription</key><string>Bruh convierte en texto lo que dices, en este equipo.</string>
+<key>NSLocalNetworkUsageDescription</key><string>Tu teléfono se conecta directamente con este ordenador.</string>
+<key>NSAppleEventsUsageDescription</key><string>Bruh muestra la canción, controla la música, lee la página del navegador y envía por Mensajes cuando se lo pides.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Bruh analiza en este equipo el ritmo de la música para bailar. No guarda el audio.</string>
+<key>NSScreenCaptureUsageDescription</key><string>Bruh mira la ventana que tienes delante cuando se lo pides. No guarda las imágenes.</string>
+<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+</dict></plist>

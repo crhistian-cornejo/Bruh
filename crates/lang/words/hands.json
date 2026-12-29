@@ -1,0 +1,474 @@
+{
+  "Pestaña nueva.": [
+    "New tab.",
+    "已新建标签页。"
+  ],
+  "Cerré la pestaña.": [
+    "I closed the tab.",
+    "已关闭标签页。"
+  ],
+  "Recargando.": [
+    "Reloading.",
+    "正在重新载入。"
+  ],
+  "Atrás.": [
+    "Back.",
+    "后退。"
+  ],
+  "Adelante.": [
+    "Forward.",
+    "前进。"
+  ],
+  "Pantalla completa.": [
+    "Full screen.",
+    "已进入全屏。"
+  ],
+  "Fuera de pantalla completa.": [
+    "Left full screen.",
+    "已退出全屏。"
+  ],
+  "Guardado.": [
+    "Saved.",
+    "已存储。"
+  ],
+  "Deshecho.": [
+    "Undone.",
+    "已撤销。"
+  ],
+  "Copiado.": [
+    "Copied.",
+    "已拷贝。"
+  ],
+  "Pegado.": [
+    "Pasted.",
+    "已粘贴。"
+  ],
+  "Todo seleccionado.": [
+    "Everything selected.",
+    "已全选。"
+  ],
+  "Buscando en la página.": [
+    "Searching the page.",
+    "正在页面中查找。"
+  ],
+  "Ventana nueva.": [
+    "New window.",
+    "已新建窗口。"
+  ],
+  "Cerré la ventana.": [
+    "I closed the window.",
+    "已关闭窗口。"
+  ],
+  "Oculta.": [
+    "Hidden.",
+    "已隐藏。"
+  ],
+  "Pulsé {words}.": [
+    "I pressed {words}.",
+    "已按下 {words}。"
+  ],
+  "Para {what} necesito Accesibilidad, en Ajustes → Permisos.": [
+    "To {what} I need Accessibility, in Settings → Permissions.",
+    "要{what}，需要辅助功能权限，请在“设置”→“权限”中开启。"
+  ],
+  "Abriendo {}.": [
+    "Opening {}.",
+    "正在打开 {}。"
+  ],
+  "No se pudo abrir {}.": [
+    "Couldn't open {}.",
+    "无法打开 {}。"
+  ],
+  "Cerrando {}.": [
+    "Closing {}.",
+    "正在关闭 {}。"
+  ],
+  "la app": [
+    "the app",
+    "应用"
+  ],
+  "No se dejó cerrar.": [
+    "It wouldn't close.",
+    "无法关闭。"
+  ],
+  "pulsar teclas": [
+    "press keys",
+    "按键"
+  ],
+  "No hay una app delante.": [
+    "There's no app in front.",
+    "当前没有前台应用。"
+  ],
+  "No pude pulsar esas teclas.": [
+    "I couldn't press those keys.",
+    "无法按下这些键。"
+  ],
+  "mover la página": [
+    "scroll the page",
+    "滚动页面"
+  ],
+  "No pude mover la página.": [
+    "I couldn't scroll the page.",
+    "无法滚动页面。"
+  ],
+  "Bajando.": [
+    "Scrolling down.",
+    "向下滚动。"
+  ],
+  "Subiendo.": [
+    "Scrolling up.",
+    "向上滚动。"
+  ],
+  "No pude cambiar el volumen.": [
+    "I couldn't change the volume.",
+    "无法调节音量。"
+  ],
+  "Silenciado.": [
+    "Muted.",
+    "已静音。"
+  ],
+  "Volumen al {level} %.": [
+    "Volume at {level}%.",
+    "音量已设为 {level}%。"
+  ],
+  "Más volumen.": [
+    "Volume up.",
+    "音量调高。"
+  ],
+  "Menos volumen.": [
+    "Volume down.",
+    "音量调低。"
+  ],
+  "Abriendo {site}.": [
+    "Opening {site}.",
+    "正在打开 {site}。"
+  ],
+  "Abriendo el canal «{query}».": [
+    "Opening the channel “{query}”.",
+    "正在打开频道“{query}”。"
+  ],
+  "Buscando «{query}» en {site}.": [
+    "Searching for “{query}” on {site}.",
+    "正在 {site} 上搜索“{query}”。"
+  ],
+  "bloquear la pantalla": [
+    "lock the screen",
+    "锁定屏幕"
+  ],
+  "Pantalla bloqueada.": [
+    "Screen locked.",
+    "屏幕已锁定。"
+  ],
+  "No pude bloquear la pantalla.": [
+    "I couldn't lock the screen.",
+    "无法锁定屏幕。"
+  ],
+  "No hay una aplicación activa.": [
+    "There's no active app.",
+    "当前没有活动应用。"
+  ],
+  "una app": [
+    "an app",
+    "某个应用"
+  ],
+  "Está abierta {name}. Para ver sus controles necesito el permiso de Accesibilidad.": [
+    "{name} is open. To see its controls I need Accessibility permission.",
+    "{name} 已打开。要查看其中的控件，需要辅助功能权限。"
+  ],
+  "La aplicación activa es {name}.": [
+    "The active app is {name}.",
+    "当前应用是 {name}。"
+  ],
+  "Estás en {name}.": [
+    "You're in {name}.",
+    "你正在使用 {name}。"
+  ],
+  "Estás en {name}, en la ventana {title}.": [
+    "You're in {name}, in the {title} window.",
+    "你正在使用 {name}，窗口是 {title}。"
+  ],
+  "Falta {}": [
+    "{} is needed",
+    "需要{}权限"
+  ],
+  "Dar permiso": [
+    "Grant permission",
+    "授予权限"
+  ],
+  "Permitir": [
+    "Allow",
+    "允许"
+  ],
+  "Parece que envía, borra, paga o acepta algo. Si lo hago, puede que no se pueda deshacer.": [
+    "This looks like it sends, deletes, pays for, or accepts something. If I do it, it may not be reversible.",
+    "这似乎会发送、删除、付款或接受某项内容。一旦执行，可能无法撤销。"
+  ],
+  "Hazlo": [
+    "Do it",
+    "执行"
+  ],
+  "En {name} lo que escribo se ejecuta como un comando.": [
+    "In {name}, what I type runs as a command.",
+    "在 {name} 中，我输入的内容会作为命令执行。"
+  ],
+  "«Permitir» vale hasta que termine la charla.": [
+    "“Allow” lasts until the conversation ends.",
+    "“允许”在本次对话结束前有效。"
+  ],
+  "«Permitir» vale hasta que termine esta tarea.": [
+    "“Allow” lasts until this task ends.",
+    "“允许”在本任务结束前有效。"
+  ],
+  "{until} Para enviar, borrar o pagar te preguntaré cada vez.": [
+    "{until} I'll ask every time before sending, deleting, or paying.",
+    "{until}发送、删除或付款前，我每次都会询问你。"
+  ],
+  "¿Dejo que Bruh use el ratón y el teclado en {name}?": [
+    "Let Bruh use the mouse and keyboard in {name}?",
+    "要允许 Bruh 在“{name}”中使用鼠标和键盘吗？"
+  ],
+  "Abre «{}» y elige «{}»": [
+    "Open “{}” and choose “{}”",
+    "打开“{}”，然后选择“{}”"
+  ],
+  "Haz clic aquí": [
+    "Click here",
+    "点按此处"
+  ],
+  "Haz clic en «{}»": [
+    "Click “{}”",
+    "点按“{}”"
+  ],
+  "¿Hago clic donde señalo, en {name}?": [
+    "Click where I'm pointing, in {name}?",
+    "要在 {name} 中点按我指的位置吗？"
+  ],
+  "¿Pulso «{}» en {name}?": [
+    "Click “{}” in {name}?",
+    "要在 {name} 中点按“{}”吗？"
+  ],
+  "¿Escribo esto y pulso Intro en {name}?": [
+    "Type this in {name} and press Return?",
+    "要在 {name} 中输入这些内容并按回车键吗？"
+  ],
+  "¿Escribo esto en {name}?": [
+    "Type this in {name}?",
+    "要在 {name} 中输入这些内容吗？"
+  ],
+  "¿Pulso {text} en {name}?": [
+    "Press {text} in {name}?",
+    "要在 {name} 中按 {text} 吗？"
+  ],
+  "Activa Accesibilidad en Ajustes → Permisos.": [
+    "Turn on Accessibility in Settings → Permissions.",
+    "请在“设置”→“权限”中开启辅助功能。"
+  ],
+  "Primero abre la aplicación.": [
+    "Open the app first.",
+    "请先打开应用。"
+  ],
+  "Minimicé {name}.": [
+    "I minimized {name}.",
+    "已将 {name} 最小化。"
+  ],
+  "Ajusté la ventana de {name}.": [
+    "I adjusted the {name} window.",
+    "已调整 {name} 的窗口。"
+  ],
+  "No encuentro una ventana activa de {name}.": [
+    "I can't find an active {name} window.",
+    "找不到 {name} 的活动窗口。"
+  ],
+  "Esa ventana no permite minimizar.": [
+    "That window can't be minimized.",
+    "该窗口无法最小化。"
+  ],
+  "La ventana no admite ese tamaño.": [
+    "The window doesn't support that size.",
+    "该窗口不支持此尺寸。"
+  ],
+  "No pude mover esa ventana.": [
+    "I couldn't move that window.",
+    "无法移动该窗口。"
+  ],
+  "¿Leo lo que tienes copiado?": [
+    "Read what you’ve copied?",
+    "要读取你拷贝的内容吗？"
+  ],
+  "Permitir una vez": [
+    "Allow once",
+    "仅允许一次"
+  ],
+  "¿Abro este enlace?": [
+    "Open this link?",
+    "要打开此链接吗？"
+  ],
+  "Una dirección puede llevar datos.": [
+    "An address can carry data.",
+    "网址可能携带数据。"
+  ],
+  "Abrir": [
+    "Open",
+    "打开"
+  ],
+  "Mirando {name}…": [
+    "Looking at {name}…",
+    "正在查看 {name}…"
+  ],
+  "Paso {n} en {name}…": [
+    "Step {n} in {name}…",
+    "{name}：第 {n} 步…"
+  ],
+  "Abro «{next}»": [
+    "Opening “{next}”",
+    "正在打开“{next}”"
+  ],
+  "Otros datos": [
+    "Other data",
+    "其他数据"
+  ],
+  "Aplicaciones": [
+    "Applications",
+    "应用程序"
+  ],
+  "Documentos": [
+    "Documents",
+    "文稿"
+  ],
+  "Descargas": [
+    "Downloads",
+    "下载"
+  ],
+  "Música": [
+    "Music",
+    "音乐"
+  ],
+  "Vídeos": [
+    "Videos",
+    "视频"
+  ],
+  "Fotos": [
+    "Photos",
+    "照片"
+  ],
+  "Temporales": [
+    "Temporary files",
+    "临时文件"
+  ],
+  "Desarrollo": [
+    "Development",
+    "开发"
+  ],
+  "Cachés": [
+    "Caches",
+    "缓存"
+  ],
+  "Extras macOS": [
+    "macOS extras",
+    "macOS 附加内容"
+  ],
+  "Se ejecuta como administrador: puede cambiar cualquier cosa del PC.": [
+    "Runs as administrator: it can change anything on the PC.",
+    "以管理员身份运行：可更改 PC 上的任何内容。"
+  ],
+  "Se ejecuta como administrador: puede cambiar cualquier cosa del Mac.": [
+    "Runs as administrator: it can change anything on the Mac.",
+    "以管理员身份运行：可更改 Mac 上的任何内容。"
+  ],
+  "Cambia algo en GitHub, donde otros lo verán.": [
+    "Changes something on GitHub, where others will see it.",
+    "会更改 GitHub 上的内容，他人可见。"
+  ],
+  "Borra archivos para siempre: no pasan por la Papelera.": [
+    "Deletes files permanently: they don't go to the Trash.",
+    "永久删除文件：不经过废纸篓。"
+  ],
+  "Sube tus cambios al repositorio remoto, donde otros los verán.": [
+    "Pushes your changes to the remote repository, where others will see them.",
+    "将你的更改推送到远程仓库，他人可见。"
+  ],
+  "Descarta cambios sin guardar en git. No se pueden recuperar.": [
+    "Discards uncommitted git changes. They can't be recovered.",
+    "丢弃 git 中未提交的更改，无法恢复。"
+  ],
+  "Toca discos o particiones. Un error puede borrar un disco entero.": [
+    "Touches disks or partitions. A mistake can erase a whole disk.",
+    "操作磁盘或分区。一旦出错可能抹掉整个磁盘。"
+  ],
+  "Apaga o reinicia el PC.": [
+    "Shuts down or restarts the PC.",
+    "关闭或重启 PC。"
+  ],
+  "Apaga o reinicia el Mac.": [
+    "Shuts down or restarts the Mac.",
+    "关闭或重启 Mac。"
+  ],
+  "Cierra apps a la fuerza. Lo no guardado se pierde.": [
+    "Force quits apps. Unsaved work is lost.",
+    "强制退出应用，未存储的内容会丢失。"
+  ],
+  "Envía datos a internet.": [
+    "Sends data to the internet.",
+    "向互联网发送数据。"
+  ],
+  "Descarga y ejecuta un script de internet sin que lo leas antes.": [
+    "Downloads and runs a script from the internet without you reading it first.",
+    "从互联网下载脚本并直接运行，你无法事先查看。"
+  ],
+  "Se conecta a otra máquina.": [
+    "Connects to another machine.",
+    "连接到另一台计算机。"
+  ],
+  "Deja algo funcionando solo en segundo plano, también tras reiniciar.": [
+    "Leaves something running in the background, even after a restart.",
+    "让某个程序在后台持续运行，重启后依然如此。"
+  ],
+  "Cambia ajustes del sistema.": [
+    "Changes system settings.",
+    "更改系统设置。"
+  ],
+  "Publica un paquete para todo el mundo.": [
+    "Publishes a package for everyone.",
+    "向所有人发布软件包。"
+  ],
+  "Desinstala software.": [
+    "Uninstalls software.",
+    "卸载软件。"
+  ],
+  "Toca claves, contraseñas o sesiones guardadas.": [
+    "Touches saved keys, passwords, or sessions.",
+    "访问已存储的密钥、密码或登录会话。"
+  ],
+  "Cambia la configuración de la terminal o del sistema.": [
+    "Changes the terminal or system configuration.",
+    "更改终端或系统配置。"
+  ],
+  "Controla otras apps con AppleScript.": [
+    "Controls other apps with AppleScript.",
+    "通过 AppleScript 控制其他应用。"
+  ],
+  "Cambia de dueño archivos.": [
+    "Changes who owns files.",
+    "更改文件所有者。"
+  ],
+  "Es un comando delicado. Revisa qué hace antes de permitirlo.": [
+    "This is a sensitive command. Check what it does before allowing it.",
+    "这是敏感命令。请先确认它的作用再允许。"
+  ],
+  "Accesibilidad": [
+    "Accessibility",
+    "辅助功能"
+  ],
+  "Grabación de pantalla": [
+    "Screen Recording",
+    "屏幕录制"
+  ],
+  "Para señalar y pulsar en tus apps.": [
+    "To point and click in your apps.",
+    "用于在应用中指示和点按。"
+  ],
+  "Para ver la ventana que tienes delante.": [
+    "To see the window in front of you.",
+    "用于查看你面前的窗口。"
+  ]
+}

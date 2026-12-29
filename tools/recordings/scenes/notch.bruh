@@ -1,0 +1,22 @@
+# zona: 0 0 1 0.5
+notch on camera
+wait 0.8
+notch music
+notch thaw
+wait 0.6
+notch-foto 900
+notch open
+wait 0.9
+notch-foto 1500
+notch clear
+notch work 3 1
+wait 0.8
+notch-foto 1000
+notch list
+wait 0.9
+notch-foto 1600
+notch list off
+notch work off
+notch ask
+wait 1
+notch-foto 1800

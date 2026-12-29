@@ -1,0 +1,150 @@
+name: Windows
+
+# Bruh on a real Windows: its tests, and the app built, installed as anyone would, opened, photographed and removed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop/**"
+      - "crates/**"
+      - "bridges/whatsapp/**"
+      - "vendor/**"
+      - "scripts/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  CARGO_TERM_COLOR: never
+  CARGO_INCREMENTAL: 0
+  CARGO_TARGET_DIR: ${{ github.workspace }}\target
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update; rustup default stable; cargo --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Test everything except the window
+        run: cargo test --locked --workspace --exclude bruh-native --no-fail-fast
+
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update; rustup default stable; cargo --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: app-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Build
+        run: ./scripts/build.ps1
+      - name: Check what it needs from Windows
+        run: |
+          $tools = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -find "VC\Tools\MSVC\**\bin\Hostx64\x64\dumpbin.exe" | Select-Object -First 1
+          $needs = & $tools /nologo /dependents "$env:LOCALAPPDATA\bruh-build\Bruh Native\bruh-native.exe" | Select-String "\.dll" | ForEach-Object { $_.Line.Trim() }
+          $needs
+          if ($needs -match "vcruntime|msvcp") { Write-Error "It needs the Visual C++ libraries, which a clean PC does not have"; exit 1 }
+      - name: Make the installer
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          ./scripts/installer.ps1 -Built
+      - name: Install it
+        run: |
+          $setup = (Get-ChildItem "$env:LOCALAPPDATA\bruh-build\instaladores\*.exe").FullName
+          $done = Start-Process $setup "/VERYSILENT", "/SUPPRESSMSGBOXES", "/CURRENTUSER" -Wait -PassThru
+          if ($done.ExitCode -ne 0) { Write-Error "The installer ended with code $($done.ExitCode)"; exit 1 }
+          foreach ($it in "$env:LOCALAPPDATA\Programs\Bruh Native\bruh-native.exe", "$env:LOCALAPPDATA\Programs\Bruh Native\Licencias.txt", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Bruh Native.lnk") { if (-not (Test-Path $it)) { Write-Error "Missing $it"; exit 1 } }
+      - name: Open it and take screenshots
+        run: |
+          $out = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\screenshots"
+          $env:BRUH_NATIVE_HOME = "$env:RUNNER_TEMP\home"
+          $env:BRUH_NATIVE_COPIES = "$env:RUNNER_TEMP\copies"
+          $env:RUST_BACKTRACE = "1"
+          $env:BRUH_TIMES = "1"
+          $app = Start-Process "$env:LOCALAPPDATA\Programs\Bruh Native\bruh-native.exe" -PassThru -RedirectStandardError "$out\errors.txt" -RedirectStandardOutput "$out\output.txt"
+          $null = $app.Handle
+          Start-Sleep 25
+          $app.Refresh()
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $all = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $picture = New-Object System.Drawing.Bitmap $all.Width, $all.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($all.Location, [System.Drawing.Point]::Empty, $all.Size)
+          $picture.Save("$out\screen.png")
+          # The first time it shows the welcome window. Closing it leaves the app open, with him on the desktop and in the tray, as on the Mac.
+          Get-Content "$out\errors.txt", "$out\output.txt"
+          if ($app.HasExited) { Write-Error "It closed by itself with code $($app.ExitCode)"; exit 1 }
+          "Window: '$($app.MainWindowTitle)' ($($app.MainWindowHandle)), $([int]($app.WorkingSet64 / 1MB)) MB, $($app.TotalProcessorTime.TotalSeconds) s of CPU time"
+          if ($app.MainWindowHandle -eq 0) { Write-Error "It is running but has no window"; exit 1 }
+          Add-Type -Namespace Taskbar -Name Native -MemberDefinition @'
+          [StructLayout(LayoutKind.Sequential)] public struct BarData { public int cbSize; public IntPtr hWnd; public uint uCallbackMessage; public uint uEdge; public int l, t, r, b; public IntPtr lParam; }
+          [DllImport("shell32.dll")] public static extern IntPtr SHAppBarMessage(uint what, ref BarData data);
+          [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string name);
+          [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint what, IntPtr a, IntPtr b);
+          '@
+          # The app follows the language of Windows, and so does the title.
+          $welcome = "Bienvenida", "Welcome", "欢迎" | ForEach-Object { [Taskbar.Native]::FindWindow([NullString]::Value, $_) } | Where-Object { $_ -ne 0 } | Select-Object -First 1
+          if (-not $welcome) { Write-Error "The welcome window was not found"; exit 1 }
+          $null = [Taskbar.Native]::PostMessage($welcome, 0x10, [IntPtr]::Zero, [IntPtr]::Zero)
+          Start-Sleep 8
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($all.Location, [System.Drawing.Point]::Empty, $all.Size)
+          $picture.Save("$out\after.png")
+          # His keys open the small chat from any app.
+          [System.Windows.Forms.SendKeys]::SendWait("^%b")
+          Start-Sleep 6
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($all.Location, [System.Drawing.Point]::Empty, $all.Size)
+          $picture.Save("$out\chat.png")
+          # He stands on the taskbar while it is visible, and drops to the edge of the screen when it hides.
+          $data = New-Object Taskbar.Native+BarData
+          $data.cbSize = [Runtime.InteropServices.Marshal]::SizeOf($data)
+          $data.hWnd = [Taskbar.Native]::FindWindow("Shell_TrayWnd", $null)
+          $data.lParam = [IntPtr]1
+          $null = [Taskbar.Native]::SHAppBarMessage(10, [ref]$data)
+          Start-Sleep 4
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($all.Location, [System.Drawing.Point]::Empty, $all.Size)
+          $picture.Save("$out\taskbar-hidden.png")
+          Get-Content "$out\errors.txt"
+          if ($app.HasExited -and $app.ExitCode -ne 0) { Write-Error "It crashed when the window was closed, with code $($app.ExitCode)"; exit 1 }
+          if (-not $app.HasExited) { $app.Kill(); $app.WaitForExit() }
+      - name: Uninstall it
+        run: |
+          $data_folder = "$env:RUNNER_TEMP\home"
+          $before = (Get-ChildItem $data_folder -Recurse -File).Count
+          Start-Process "$env:LOCALAPPDATA\Programs\Bruh Native\unins000.exe" "/VERYSILENT", "/SUPPRESSMSGBOXES" -Wait
+          # It goes on from a copy of itself for a moment.
+          foreach ($n in 1..20) { if (-not (Test-Path "$env:LOCALAPPDATA\Programs\Bruh Native\bruh-native.exe")) { break }; Start-Sleep 1 }
+          if (Test-Path "$env:LOCALAPPDATA\Programs\Bruh Native\bruh-native.exe") { Write-Error "It is still there after uninstalling"; exit 1 }
+          if ((Get-ChildItem $data_folder -Recurse -File).Count -ne $before) { Write-Error "Uninstalling removed the user data"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}\screenshots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: ~\AppData\Local\bruh-build\instaladores
+          if-no-files-found: error

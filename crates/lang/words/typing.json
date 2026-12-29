@@ -1,0 +1,2010 @@
+{
+  "Buscar modelo": [
+    "Search models",
+    "搜索模型"
+  ],
+  "Adjuntar": [
+    "Attach",
+    "附加"
+  ],
+  "Archivos…": [
+    "Files…",
+    "文件…"
+  ],
+  "PDF, Word, Excel, imágenes, audio…": [
+    "PDF, Word, Excel, images, audio…",
+    "PDF、Word、Excel、图片、音频…"
+  ],
+  "La ventana de delante": [
+    "The front window",
+    "最前面的窗口"
+  ],
+  "Usar": [
+    "Use",
+    "使用"
+  ],
+  "Objetivo": [
+    "Goal",
+    "目标"
+  ],
+  "Comparar modelos": [
+    "Compare models",
+    "比较模型"
+  ],
+  "Resumir la conversación ({} %)": [
+    "Summarize chat ({}%)",
+    "总结对话（{}%）"
+  ],
+  "Sin proyecto": [
+    "No project",
+    "无项目"
+  ],
+  "Lienzo…": [
+    "Canvas…",
+    "画布…"
+  ],
+  "Proyecto": [
+    "Project",
+    "项目"
+  ],
+  "Elegir proyecto": [
+    "Choose project",
+    "选择项目"
+  ],
+  "En una copia aparte": [
+    "In a separate copy",
+    "在单独的副本中"
+  ],
+  "Añadir": [
+    "Add",
+    "添加"
+  ],
+  "Qué puede hacer Bruh": [
+    "What Bruh can do",
+    "Bruh 能做什么"
+  ],
+  "Acceso: {name}": [
+    "Access: {name}",
+    "访问权限：{name}"
+  ],
+  "Contexto al {} %": [
+    "Context at {}%",
+    "上下文已用 {}%"
+  ],
+  "{} de {}": [
+    "{} of {}",
+    "{} / {}"
+  ],
+  "Resumir la conversación": [
+    "Summarize chat",
+    "总结对话"
+  ],
+  "Gratis": [
+    "Free",
+    "免费"
+  ],
+  "Ve imágenes": [
+    "Sees images",
+    "可识别图片"
+  ],
+  "Rápido": [
+    "Fast",
+    "快速"
+  ],
+  "Lo elige Bruh": [
+    "Bruh decides",
+    "由 Bruh 决定"
+  ],
+  "Esfuerzo": [
+    "Effort",
+    "推理强度"
+  ],
+  "{} por tarea del índice · {} · {}": [
+    "{} per index task · {} · {}",
+    "每个指数任务 {} · {} · {}"
+  ],
+  "Artificial Analysis aún no publica su coste por tarea": [
+    "Artificial Analysis doesn’t publish its cost per task yet",
+    "Artificial Analysis 尚未公布其单任务成本"
+  ],
+  "Artificial Analysis aún no mide este modelo": [
+    "Artificial Analysis doesn’t measure this model yet",
+    "Artificial Analysis 尚未评测此模型"
+  ],
+  "IA {}": [
+    "AI {}",
+    "AI {}"
+  ],
+  "Cada punto es un esfuerzo · Artificial Analysis": [
+    "Each dot is an effort level · Artificial Analysis",
+    "每个点代表一个推理强度 · Artificial Analysis"
+  ],
+  "{} modelos": [
+    "{} models",
+    "{} 个模型"
+  ],
+  "al terminar": [
+    "when done",
+    "完成后"
+  ],
+  "La tarea en curso sigue con su modelo; este contesta lo siguiente": [
+    "The current task keeps its model; this one answers what comes next",
+    "当前任务继续使用原模型；此模型回答之后的内容"
+  ],
+  "Elegir modelo y esfuerzo": [
+    "Choose model and effort",
+    "选择模型和推理强度"
+  ],
+  "Modelo: {name}": [
+    "Model: {name}",
+    "模型：{name}"
+  ],
+  "Elegir el modelo automáticamente": [
+    "Choose the model automatically",
+    "自动选择模型"
+  ],
+  " · sin cupo": [
+    " · out of quota",
+    " · 额度用尽"
+  ],
+  "Sin cupo": [
+    "Out of quota",
+    "额度用尽"
+  ],
+  "Usar solo {name_of}": [
+    "Use only {name_of}",
+    "仅使用 {name_of}"
+  ],
+  "Elegir {name_of} (⇧ clic para comparar)": [
+    "Choose {name_of} (⇧-click to compare)",
+    "选择 {name_of}（⇧ 点按以比较）"
+  ],
+  "Añadir para comparar": [
+    "Add to compare",
+    "添加以比较"
+  ],
+  "Quitar de la comparación": [
+    "Remove from comparison",
+    "从比较中移除"
+  ],
+  "Modelo activo": [
+    "Active model",
+    "当前模型"
+  ],
+  "Sin coincidencias": [
+    "No matches",
+    "无匹配结果"
+  ],
+  "{} no está instalado": [
+    "{} isn’t installed",
+    "未安装 {}"
+  ],
+  "No pude leer sus modelos. Revisa la sesión en Ajustes → Cuentas.": [
+    "I couldn’t read its models. Check the session in Settings → Accounts.",
+    "无法读取其模型。请在“设置 → 账户”中检查登录状态。"
+  ],
+  "{n} modelos": [
+    "{n} models",
+    "{n} 个模型"
+  ],
+  "Comparando {} modelos": [
+    "Comparing {} models",
+    "正在比较 {} 个模型"
+  ],
+  "Solo 1": [
+    "Only 1",
+    "仅 1 个"
+  ],
+  "Mostrar en el Explorador": [
+    "Show in Explorer",
+    "在文件资源管理器中显示"
+  ],
+  "Mostrar en Finder": [
+    "Show in Finder",
+    "在访达中显示"
+  ],
+  "1 archivo": [
+    "1 file",
+    "1 个文件"
+  ],
+  "{files} archivos": [
+    "{files} files",
+    "{files} 个文件"
+  ],
+  "Sin confirmar en git: {many}, {added} líneas nuevas y {removed} quitadas": [
+    "Not committed in git: {many}, {added} lines added and {removed} removed",
+    "git 中尚未提交：{many}，新增 {added} 行，删除 {removed} 行"
+  ],
+  "Rama de git: {}": [
+    "Git branch: {}",
+    "Git 分支：{}"
+  ],
+  "Quitar el proyecto": [
+    "Remove project",
+    "移除项目"
+  ],
+  "Quitar el proyecto {name}": [
+    "Remove project {name}",
+    "移除项目 {name}"
+  ],
+  "Abrir la terminal": [
+    "Open terminal",
+    "打开终端"
+  ],
+  "Proyectos": [
+    "Projects",
+    "项目"
+  ],
+  "↑ ↓  Elegir    ⇥  Añadir": [
+    "↑ ↓  Choose    ⇥  Add",
+    "↑ ↓  选择    ⇥  添加"
+  ],
+  "Sin proyectos. Revisa la raíz en Ajustes.": [
+    "No projects. Check the root folder in Settings.",
+    "没有项目。请在“设置”中检查根文件夹。"
+  ],
+  "Tareas": [
+    "Tasks",
+    "任务"
+  ],
+  "Todo hecho": [
+    "All done",
+    "全部完成"
+  ],
+  "Plegar la lista · {count} de {} hechas": [
+    "Collapse list · {count} of {} done",
+    "折叠列表 · 已完成 {count}/{}"
+  ],
+  "Desplegar la lista · {count} de {} hechas": [
+    "Expand list · {count} of {} done",
+    "展开列表 · 已完成 {count}/{}"
+  ],
+  "Tareas, {} por ciento": [
+    "Tasks, {} percent",
+    "任务，已完成百分之 {}"
+  ],
+  "Mostrar «{name}» en el Explorador": [
+    "Show “{name}” in Explorer",
+    "在文件资源管理器中显示“{name}”"
+  ],
+  "Mostrar «{name}» en Finder": [
+    "Show “{name}” in Finder",
+    "在访达中显示“{name}”"
+  ],
+  "Documento de la respuesta: {name}": [
+    "Document from the answer: {name}",
+    "回答中的文档：{name}"
+  ],
+  "Adjunto: {name}": [
+    "Attachment: {name}",
+    "附件：{name}"
+  ],
+  "Quitar": [
+    "Remove",
+    "移除"
+  ],
+  "Quitar {name}": [
+    "Remove {name}",
+    "移除 {name}"
+  ],
+  "Imagen pegada.{end}": [
+    "Pasted image.{end}",
+    "粘贴的图片.{end}"
+  ],
+  "Intro": [
+    "Enter",
+    "回车"
+  ],
+  "Te escucho…": [
+    "Listening…",
+    "正在聆听…"
+  ],
+  "Descartar": [
+    "Discard",
+    "丢弃"
+  ],
+  "Escribirlo en el mensaje": [
+    "Write it in the message",
+    "写入消息"
+  ],
+  "Enviar": [
+    "Send",
+    "发送"
+  ],
+  "Conectando…": [
+    "Connecting…",
+    "正在连接…"
+  ],
+  "Bruh está hablando": [
+    "Bruh is talking",
+    "Bruh 正在说话"
+  ],
+  "Micrófono apagado": [
+    "Microphone off",
+    "麦克风已关闭"
+  ],
+  "Te escucho. Habla cuando quieras.": [
+    "I’m listening. Talk whenever you like.",
+    "我在听，随时开口。"
+  ],
+  "Encender el micrófono": [
+    "Turn microphone on",
+    "打开麦克风"
+  ],
+  "Apagar el micrófono": [
+    "Turn microphone off",
+    "关闭麦克风"
+  ],
+  "Tú": [
+    "You",
+    "你"
+  ],
+  "Terminar la charla": [
+    "End talk",
+    "结束语音对话"
+  ],
+  "Música": [
+    "Music",
+    "音乐"
+  ],
+  "Volver al chat": [
+    "Back to chat",
+    "返回聊天"
+  ],
+  "Seguir lo que suena": [
+    "Follow what’s playing",
+    "跟随正在播放的内容"
+  ],
+  "En pausa": [
+    "Paused",
+    "已暂停"
+  ],
+  "Introducción": [
+    "Intro",
+    "前奏"
+  ],
+  "Verso": [
+    "Verse",
+    "主歌"
+  ],
+  "Subida": [
+    "Build",
+    "渐强"
+  ],
+  "Ritmo": [
+    "Groove",
+    "律动"
+  ],
+  "Instrumental": [
+    "Instrumental",
+    "纯音乐"
+  ],
+  "Prueba · ": [
+    "Test · ",
+    "测试 · "
+  ],
+  "Bailar con el audio del PC": [
+    "Dance to the PC’s audio",
+    "随 PC 的声音跳舞"
+  ],
+  "Bailar con el audio del Mac": [
+    "Dance to the Mac’s audio",
+    "随 Mac 的声音跳舞"
+  ],
+  "Sin usar el micrófono.": [
+    "Without using the microphone.",
+    "不使用麦克风。"
+  ],
+  "Avisar si suena música y no bailo": [
+    "Tell me when music plays and I’m not dancing",
+    "播放音乐而未跳舞时提醒"
+  ],
+  "Una vez al día como mucho.": [
+    "Once a day at most.",
+    "每天最多一次。"
+  ],
+  "Intensidad": [
+    "Intensity",
+    "强度"
+  ],
+  "Bailando…": [
+    "Dancing…",
+    "正在跳舞…"
+  ],
+  "Probar": [
+    "Try it",
+    "试一试"
+  ],
+  "Probar el baile": [
+    "Try the dance",
+    "试试舞蹈"
+  ],
+  "Automático": [
+    "Automatic",
+    "自动"
+  ],
+  "Solo reproductores": [
+    "Players only",
+    "仅播放器"
+  ],
+  "Filtro musical": [
+    "Music filter",
+    "音乐过滤"
+  ],
+  "Qué sonidos lo hacen bailar": [
+    "Which sounds make it dance",
+    "哪些声音会让它跳舞"
+  ],
+  "Solo baila con Apple Music, Spotify, YouTube Music y Ableton Live.": [
+    "Only dances to Apple Music, Spotify, YouTube Music and Ableton Live.",
+    "仅随 Apple Music、Spotify、YouTube Music 和 Ableton Live 跳舞。"
+  ],
+  "Prioriza Spotify, Apple Music, YouTube Music y Ableton Live. En otras apps filtra la voz hablada.": [
+    "Favors Spotify, Apple Music, YouTube Music and Ableton Live. In other apps it filters out speech.",
+    "优先响应 Spotify、Apple Music、YouTube Music 和 Ableton Live。在其他应用中会过滤人声对话。"
+  ],
+  "Burbuja": [
+    "Bubble",
+    "气泡"
+  ],
+  "Con voz": [
+    "Spoken",
+    "语音"
+  ],
+  "No": [
+    "No",
+    "否"
+  ],
+  "Ondas, puntas y glitch": [
+    "Waves, spikes and glitch",
+    "波纹、尖刺与故障效果"
+  ],
+  "Comentarios del avatar": [
+    "Avatar comments",
+    "头像评论"
+  ],
+  "Sugerencias ocasionales": [
+    "Occasional suggestions",
+    "偶尔推荐"
+  ],
+  "Con un tempo parecido.": [
+    "With a similar tempo.",
+    "节奏相近的歌曲。"
+  ],
+  "Buscar en el reproductor": [
+    "Search in the player",
+    "在播放器中搜索"
+  ],
+  "Disco": [
+    "Record",
+    "唱片"
+  ],
+  "Reproductor": [
+    "Player",
+    "播放器"
+  ],
+  "Letra": [
+    "Lyrics",
+    "歌词"
+  ],
+  "La portada, y los controles al pasar el puntero": [
+    "The cover, with controls on hover",
+    "封面，悬停时显示控制项"
+  ],
+  "Portada, tiempo y controles": [
+    "Cover, time and controls",
+    "封面、时间和控制项"
+  ],
+  "La letra mientras suena": [
+    "Lyrics as the song plays",
+    "随播放显示歌词"
+  ],
+  "Encima de las ventanas": [
+    "Above windows",
+    "置于窗口上方"
+  ],
+  "Quitar widget": [
+    "Remove widget",
+    "移除小组件"
+  ],
+  "Pon algo y aquí sale la letra": [
+    "Play something and the lyrics show up here",
+    "播放点什么，歌词会显示在这里"
+  ],
+  "Sin letra": [
+    "No lyrics",
+    "无歌词"
+  ],
+  "En el escritorio": [
+    "On the desktop",
+    "在桌面上"
+  ],
+  "Pulsa uno para ponerlo o quitarlo. Arrástralo a donde quieras.": [
+    "Click one to add or remove it. Drag it wherever you like.",
+    "点按即可添加或移除，可拖到任意位置。"
+  ],
+  "En la pantalla de bloqueo": [
+    "On the lock screen",
+    "在锁定屏幕上"
+  ],
+  "Sale al bloquear el Mac si hay una canción. Quien esté delante verá qué suena y podrá pausarlo.": [
+    "Appears when you lock the Mac if a song is on. Whoever is there will see what’s playing and can pause it.",
+    "锁定 Mac 时若有歌曲在播放便会显示。旁人能看到正在播放的内容并可暂停。"
+  ],
+  "Vista previa": [
+    "Preview",
+    "预览"
+  ],
+  "Pensando…": [
+    "Thinking…",
+    "正在思考…"
+  ],
+  "Recomiéndame": [
+    "Recommend",
+    "帮我推荐"
+  ],
+  "Otras": [
+    "Others",
+    "换一批"
+  ],
+  "Tres canciones para ti": [
+    "Three songs for you",
+    "为你推荐三首歌"
+  ],
+  "Recomendadas": [
+    "Recommended",
+    "推荐"
+  ],
+  "Parecidas a lo que suena": [
+    "Similar to what’s playing",
+    "与当前播放相似"
+  ],
+  "Busco canciones que encajen y compruebo que existan.": [
+    "Looking for songs that fit and checking they exist.",
+    "正在寻找合适的歌曲并确认它们确实存在。"
+  ],
+  "Bruh elige tres según lo que suena y lo que sueles escuchar.": [
+    "Bruh picks three based on what’s playing and what you usually listen to.",
+    "Bruh 会根据当前播放和你的收听习惯挑选三首。"
+  ],
+  "Hecho para ti": [
+    "Made for you",
+    "为你打造"
+  ],
+  "Tus playlists": [
+    "Your playlists",
+    "你的歌单"
+  ],
+  "Volver a buscar": [
+    "Search again",
+    "重新搜索"
+  ],
+  "Buscando…": [
+    "Searching…",
+    "正在搜索…"
+  ],
+  "Abre Apple Music, Spotify o YouTube Music y vuelve a buscar.": [
+    "Open Apple Music, Spotify or YouTube Music and search again.",
+    "请打开 Apple Music、Spotify 或 YouTube Music 后重新搜索。"
+  ],
+  "Pega el enlace de una playlist": [
+    "Paste a playlist link",
+    "粘贴歌单链接"
+  ],
+  "hace un momento": [
+    "a moment ago",
+    "刚刚"
+  ],
+  "hace 1 minuto": [
+    "1 minute ago",
+    "1 分钟前"
+  ],
+  "hace {n} minutos": [
+    "{n} minutes ago",
+    "{n} 分钟前"
+  ],
+  "hace 1 hora": [
+    "1 hour ago",
+    "1 小时前"
+  ],
+  "hace {n} horas": [
+    "{n} hours ago",
+    "{n} 小时前"
+  ],
+  "hace 1 día": [
+    "1 day ago",
+    "1 天前"
+  ],
+  "hace {n} días": [
+    "{n} days ago",
+    "{n} 天前"
+  ],
+  "1 vez": [
+    "1 time",
+    "1 次"
+  ],
+  "{n} veces": [
+    "{n} times",
+    "{n} 次"
+  ],
+  "Quitar de guardadas": [
+    "Remove from saved",
+    "从已保存中移除"
+  ],
+  "Guardadas": [
+    "Saved",
+    "已保存"
+  ],
+  "Y {} más.": [
+    "And {} more.",
+    "另有 {} 首。"
+  ],
+  "Hoy": [
+    "Today",
+    "今天"
+  ],
+  "7 días": [
+    "7 days",
+    "7 天"
+  ],
+  "30 días": [
+    "30 days",
+    "30 天"
+  ],
+  "Escuchado": [
+    "Listened",
+    "收听记录"
+  ],
+  "Aún no hay escuchas en este periodo. Pon algo en Spotify, Apple Music o YouTube Music.": [
+    "Nothing played in this period yet. Play something on Spotify, Apple Music or YouTube Music.",
+    "此时间段内还没有收听记录。请在 Spotify、Apple Music 或 YouTube Music 中播放。"
+  ],
+  "El historial está en pausa.": [
+    "History is paused.",
+    "历史记录已暂停。"
+  ],
+  "escuchado": [
+    "listened",
+    "收听时长"
+  ],
+  "canción": [
+    "song",
+    "首歌曲"
+  ],
+  "canciones": [
+    "songs",
+    "首歌曲"
+  ],
+  "BPM medio": [
+    "average BPM",
+    "平均 BPM"
+  ],
+  "Artistas": [
+    "Artists",
+    "艺人"
+  ],
+  "Canciones": [
+    "Songs",
+    "歌曲"
+  ],
+  "Última:": [
+    "Last:",
+    "上一首："
+  ],
+  "Guardar lo que escucho": [
+    "Save what I listen to",
+    "保存我的收听记录"
+  ],
+  "Se guarda solo en este Mac. Las recomendaciones las escribe el modelo de tu Mac y se comprueban en el catálogo de Apple, al que solo llega la idea.": [
+    "Saved only on this Mac. Your Mac’s model writes the recommendations and they’re checked against Apple’s catalog, which only receives the idea.",
+    "仅保存在这台 Mac 上。推荐内容由你 Mac 上的模型生成，并在 Apple 目录中核对，目录只会收到推荐构想。"
+  ],
+  "Borrar…": [
+    "Delete…",
+    "删除…"
+  ],
+  "¿Borrar el historial de escucha?": [
+    "Delete listening history?",
+    "删除收听历史记录？"
+  ],
+  "No se puede deshacer.": [
+    "This can’t be undone.",
+    "此操作无法撤销。"
+  ],
+  "Borrar {total} escucha": [
+    "Delete {total} play",
+    "删除 {total} 条收听记录"
+  ],
+  "Borrar {total} escuchas": [
+    "Delete {total} plays",
+    "删除 {total} 条收听记录"
+  ],
+  "Cancelar": [
+    "Cancel",
+    "取消"
+  ],
+  "Pausar": [
+    "Pause",
+    "暂停"
+  ],
+  "Reproducir": [
+    "Play",
+    "播放"
+  ],
+  "Anterior": [
+    "Previous",
+    "上一个"
+  ],
+  "Siguiente": [
+    "Next",
+    "下一个"
+  ],
+  "Letra en el busto": [
+    "Lyrics on the bust",
+    "头像上的歌词"
+  ],
+  "Sincronía": [
+    "Sync",
+    "同步"
+  ],
+  "Retrasar 0,1 s": [
+    "Delay 0.1 s",
+    "延后 0.1 秒"
+  ],
+  "Restablecer": [
+    "Reset",
+    "重置"
+  ],
+  "Adelantar 0,1 s": [
+    "Advance 0.1 s",
+    "提前 0.1 秒"
+  ],
+  "El ajuste se recuerda para esta canción.": [
+    "The adjustment is remembered for this song.",
+    "此调整会为这首歌记住。"
+  ],
+  "Esperando una canción": [
+    "Waiting for a song",
+    "正在等待歌曲"
+  ],
+  "Traducir a tu idioma": [
+    "Translate to your language",
+    "翻译成你的语言"
+  ],
+  "Traduce la letra con los idiomas instalados en el Mac": [
+    "Translates lyrics with the languages installed on your Mac",
+    "使用 Mac 上已安装的语言翻译歌词"
+  ],
+  "Buscar en LRCLIB": [
+    "Search LRCLIB",
+    "在 LRCLIB 中搜索"
+  ],
+  "Busca la letra en internet cuando el reproductor no la tiene": [
+    "Looks up lyrics online when the player doesn’t have them",
+    "播放器没有歌词时联网查找"
+  ],
+  "LRCLIB recibe el título y el artista, y su respuesta se guarda en el Mac. La traducción y el audio se procesan en tu Mac.": [
+    "LRCLIB receives the title and artist, and its answer is saved on your Mac. Translation and audio are processed on your Mac.",
+    "LRCLIB 会收到歌名和艺人，返回结果保存在 Mac 上。翻译和音频均在你的 Mac 上处理。"
+  ],
+  "Para ti": [
+    "For you",
+    "给你的"
+  ],
+  "Baile": [
+    "Dance",
+    "舞蹈"
+  ],
+  "Historial": [
+    "History",
+    "历史记录"
+  ],
+  "Widgets": [
+    "Widgets",
+    "小组件"
+  ],
+  "Volver": [
+    "Back",
+    "返回"
+  ],
+  "Ver en grande": [
+    "View larger",
+    "放大查看"
+  ],
+  "Volver al reproductor": [
+    "Back to the player",
+    "返回播放器"
+  ],
+  "Leer la pestaña del navegador": [
+    "Read the browser tab",
+    "读取浏览器标签页"
+  ],
+  "Abrir en Apple Music": [
+    "Open in Apple Music",
+    "在 Apple Music 中打开"
+  ],
+  "Elegir reproductor": [
+    "Choose player",
+    "选择播放器"
+  ],
+  "Quitar de favoritas": [
+    "Remove from Favorites",
+    "从喜爱项目中移除"
+  ],
+  "Añadir a favoritas": [
+    "Add to favorites",
+    "添加到喜爱"
+  ],
+  "Guardar en Bruh": [
+    "Save in Bruh",
+    "存到 Bruh"
+  ],
+  "Quitar aleatorio": [
+    "Turn shuffle off",
+    "关闭随机播放"
+  ],
+  "Aleatorio": [
+    "Shuffle",
+    "随机播放"
+  ],
+  "Quitar repetir": [
+    "Turn off repeat",
+    "关闭重复播放"
+  ],
+  "Repetir": [
+    "Repeat",
+    "重复播放"
+  ],
+  "Pintar esta canción": [
+    "Paint this song",
+    "为这首歌作画"
+  ],
+  "Genera una imagen: {}": [
+    "Generate an image: {}",
+    "生成一张图片：{}"
+  ],
+  "Pedir al chat algo parecido": [
+    "Ask the chat for something similar",
+    "让聊天推荐类似歌曲"
+  ],
+  "Estoy escuchando «{track}». Recomiéndame tres canciones con un ritmo parecido y dime por qué.": [
+    "I’m listening to “{track}”. Recommend three songs with a similar rhythm and tell me why.",
+    "我正在听“{track}”。请推荐三首节奏相近的歌曲，并说明理由。"
+  ],
+  "Para ver el tiempo, la letra y tus playlists: Safari › Ajustes › Desarrollador › Permitir JavaScript de eventos de Apple.": [
+    "To see the time, lyrics and your playlists: Safari › Settings › Developer › Allow JavaScript from Apple Events.",
+    "要查看播放时间、歌词和歌单：Safari 浏览器 › 设置 › 开发者 › 允许来自 Apple 事件的 JavaScript。"
+  ],
+  "Para ver el tiempo, la letra y tus playlists: menú Ver › Opciones para desarrolladores › Permitir JavaScript de eventos de Apple.": [
+    "To see the time, lyrics and your playlists: View menu › Developer › Allow JavaScript from Apple Events.",
+    "要查看播放时间、歌词和歌单：“显示”菜单 › 开发者 › 允许来自 Apple 事件的 JavaScript。"
+  ],
+  "Falta un permiso en tu navegador": [
+    "Your browser is missing a permission",
+    "你的浏览器缺少一项权限"
+  ],
+  "Con eso, las apps que autorices en Automatización podrán leer y manejar tus pestañas.": [
+    "With that on, apps you allow under Automation can read and control your tabs.",
+    "开启后，你在“自动化”中授权的应用可以读取并控制你的标签页。"
+  ],
+  "Aspecto: Portada. Cambiar a Vinilo": [
+    "Look: Cover. Switch to Vinyl",
+    "外观：封面。切换为黑胶"
+  ],
+  "Aspecto: Vinilo. Cambiar a Halo": [
+    "Look: Vinyl. Switch to Halo",
+    "外观：黑胶。切换为光环"
+  ],
+  "Aspecto: Halo. Cambiar a Portada": [
+    "Look: Halo. Switch to Cover",
+    "外观：光环。切换为封面"
+  ],
+  "Mensaje": [
+    "Message",
+    "消息"
+  ],
+  "nombre": [
+    "name",
+    "名称"
+  ],
+  "Decirle algo": [
+    "Say something",
+    "跟它说点什么"
+  ],
+  "Mensaje para {name}": [
+    "Message {name}",
+    "发消息给 {name}"
+  ],
+  "{client} · Automático": [
+    "{client} · Automatic",
+    "{client} · 自动"
+  ],
+  "Proyecto del chat": [
+    "Chat’s project",
+    "聊天的项目"
+  ],
+  "Solo lectura": [
+    "Read-only",
+    "只读"
+  ],
+  "Volver a Agentes": [
+    "Back to Agents",
+    "返回智能体"
+  ],
+  "Agentes": [
+    "Agents",
+    "智能体"
+  ],
+  "Crear un agente": [
+    "Create an agent",
+    "创建智能体"
+  ],
+  "Última tarea": [
+    "Last task",
+    "上一个任务"
+  ],
+  "Contando…": [
+    "Counting…",
+    "正在统计…"
+  ],
+  "Aún sin gasto": [
+    "Nothing used yet",
+    "尚无用量"
+  ],
+  "Ahora": [
+    "Now",
+    "本次"
+  ],
+  "Última": [
+    "Last",
+    "上次"
+  ],
+  "1 tarea": [
+    "1 task",
+    "1 个任务"
+  ],
+  "{n} tareas": [
+    "{n} tasks",
+    "{n} 个任务"
+  ],
+  "Escríbele aquí o llámalo en el chat con @{}.": [
+    "Write to it here or call it in the chat with @{}.",
+    "在这里给它发消息，或在聊天中用 @{} 呼叫它。"
+  ],
+  "Mostrar mensajes anteriores": [
+    "Show earlier messages",
+    "显示更早的消息"
+  ],
+  "Rehacer los cambios": [
+    "Redo changes",
+    "重做更改"
+  ],
+  "Responder en el chat": [
+    "Reply in chat",
+    "在聊天中回复"
+  ],
+  "Copiar modelo": [
+    "Copy model",
+    "拷贝模型"
+  ],
+  "Reaccionar": [
+    "React",
+    "添加回应"
+  ],
+  "Responder": [
+    "Reply",
+    "回复"
+  ],
+  "Copiado": [
+    "Copied",
+    "已拷贝"
+  ],
+  "Copiar": [
+    "Copy",
+    "拷贝"
+  ],
+  "Escuchar": [
+    "Listen",
+    "朗读"
+  ],
+  "Más acciones": [
+    "More actions",
+    "更多操作"
+  ],
+  "Borrar": [
+    "Delete",
+    "删除"
+  ],
+  "Borrar conversación": [
+    "Delete conversation",
+    "删除对话"
+  ],
+  "Editar agente": [
+    "Edit agent",
+    "编辑智能体"
+  ],
+  "Quitar la cita": [
+    "Remove quote",
+    "移除引用"
+  ],
+  "Detener": [
+    "Stop",
+    "停止"
+  ],
+  "Poner en espera": [
+    "Queue",
+    "加入队列"
+  ],
+  "Adjuntar archivos": [
+    "Attach files",
+    "附加文件"
+  ],
+  "Su color": [
+    "Its color",
+    "它的颜色"
+  ],
+  "Lo llamas con @nombre": [
+    "Call it with @name",
+    "用 @名称 呼叫它"
+  ],
+  "Sus instrucciones": [
+    "Its instructions",
+    "它的指令"
+  ],
+  "Función": [
+    "Role",
+    "职能"
+  ],
+  "¿A qué se dedica? Por ejemplo: revisa errores de audio.": [
+    "What does it do? For example: checks for audio bugs.",
+    "它负责什么？例如：检查音频错误。"
+  ],
+  "Su carácter y lo que aprende": [
+    "Its character and what it learns",
+    "它的性格与所学内容"
+  ],
+  "Alma": [
+    "Soul",
+    "灵魂"
+  ],
+  "Quién es y cómo habla. Por ejemplo: directo, con humor seco, prefiere arreglos pequeños.": [
+    "Who it is and how it talks. For example: direct, dry humor, prefers small fixes.",
+    "它是谁、怎么说话。例如：直接、冷幽默、偏好小修小改。"
+  ],
+  "El agente también la reescribe": [
+    "The agent rewrites it too",
+    "智能体也会改写它"
+  ],
+  "Cliente": [
+    "Client",
+    "客户端"
+  ],
+  "Qué cuenta y programa usa el agente": [
+    "Which account and program the agent uses",
+    "智能体使用的账户和程序"
+  ],
+  "{client} no está instalado en este PC.": [
+    "{client} isn’t installed on this PC.",
+    "这台 PC 上未安装 {client}。"
+  ],
+  "{client} no está instalado en este Mac.": [
+    "{client} isn’t installed on this Mac.",
+    "这台 Mac 上未安装 {client}。"
+  ],
+  "Modelo": [
+    "Model",
+    "模型"
+  ],
+  "Automático usa el modelo predeterminado del cliente": [
+    "Automatic uses the client’s default model",
+    "“自动”使用客户端的默认模型"
+  ],
+  "Más esfuerzo piensa mejor, pero tarda y gasta más": [
+    "More effort thinks better, but takes longer and uses more",
+    "强度越高思考越好，但耗时和用量更多"
+  ],
+  "Sin sonido": [
+    "No sound",
+    "无声音"
+  ],
+  "El suyo ({})": [
+    "Its own ({})",
+    "专属（{}）"
+  ],
+  "Sonido": [
+    "Sound",
+    "声音"
+  ],
+  "Lo que suena cuando termina": [
+    "What plays when it finishes",
+    "完成时播放的声音"
+  ],
+  "Elegir otra carpeta…": [
+    "Choose another folder…",
+    "选择其他文件夹…"
+  ],
+  "Trabaja en el proyecto activo del chat": [
+    "Works in the chat’s active project",
+    "在聊天的当前项目中工作"
+  ],
+  "Carpeta": [
+    "Folder",
+    "文件夹"
+  ],
+  "Apagado, solo lee": [
+    "When off, it only reads",
+    "关闭时仅可读取"
+  ],
+  "Puede hacer cambios": [
+    "Can make changes",
+    "可以进行更改"
+  ],
+  "Edita y ejecuta comandos en su carpeta": [
+    "Edits and runs commands in its folder",
+    "在其文件夹中编辑和运行命令"
+  ],
+  "Consulta sin preguntar. Crear, enviar o borrar pide tu permiso": [
+    "Looks things up without asking. Creating, sending or deleting needs your permission",
+    "查询无需询问。创建、发送或删除需要你的许可"
+  ],
+  "Solo consulta": [
+    "Look up only",
+    "仅查询"
+  ],
+  "Las apps que puede usar. «Según su función» elige las que nombra su descripción": [
+    "The apps it can use. “Based on its role” picks the ones its description names",
+    "它可以使用的应用。“按职能”会选用描述中提到的应用"
+  ],
+  "Apps": [
+    "Apps",
+    "应用"
+  ],
+  "Programar…": [
+    "Schedule…",
+    "设置定时…"
+  ],
+  "1 programada": [
+    "1 scheduled",
+    "1 个定时任务"
+  ],
+  "{n} programadas": [
+    "{n} scheduled",
+    "{n} 个定时任务"
+  ],
+  "Automatizaciones": [
+    "Automations",
+    "自动化"
+  ],
+  "Lo que hace solo, a una hora, y te envía al teléfono": [
+    "What it does on its own, at a set time, and sends to your phone",
+    "它按时自动执行并发送到你手机的任务"
+  ],
+  "¿Eliminar el agente y su chat?": [
+    "Delete the agent and its chat?",
+    "删除该智能体及其聊天？"
+  ],
+  "Eliminar": [
+    "Delete",
+    "删除"
+  ],
+  "Elimina también su chat": [
+    "Also deletes its chat",
+    "同时删除它的聊天"
+  ],
+  "Eliminar…": [
+    "Delete…",
+    "删除…"
+  ],
+  "Guardar": [
+    "Save",
+    "保存"
+  ],
+  "Crear agente": [
+    "Create agent",
+    "创建智能体"
+  ],
+  "{} sin conectar": [
+    "{} not connected",
+    "{} 个未连接"
+  ],
+  "{n} apps": [
+    "{n} apps",
+    "{n} 个应用"
+  ],
+  "Todas": [
+    "All",
+    "全部"
+  ],
+  "Según su función": [
+    "Based on its role",
+    "按职能"
+  ],
+  "Ninguna": [
+    "None",
+    "无"
+  ],
+  "Solo estas": [
+    "Only these",
+    "仅限这些"
+  ],
+  "No sigue ninguna": [
+    "Follows none",
+    "不使用任何技能"
+  ],
+  "Sin una fija: busca la que haga falta": [
+    "None fixed: finds the one it needs",
+    "无固定技能：按需查找"
+  ],
+  "Las sigue en cada tarea": [
+    "Follows them in every task",
+    "每个任务都会遵循"
+  ],
+  "Las instrucciones que sigue siempre. «Según su función» elige las que encajan": [
+    "The instructions it always follows. “Based on its role” picks the ones that fit",
+    "它始终遵循的说明。“按职能”会选用合适的说明"
+  ],
+  "{} sin instalar": [
+    "{} not installed",
+    "{} 个未安装"
+  ],
+  "{n} skills": [
+    "{n} skills",
+    "{n} 个技能"
+  ],
+  "Dar acceso": [
+    "Give access",
+    "授予访问权限"
+  ],
+  "Mostrar los agentes: {}": [
+    "Show agents: {}",
+    "显示智能体：{}"
+  ],
+  "Plegar los agentes": [
+    "Collapse agents",
+    "收起智能体"
+  ],
+  "Terminó en {}": [
+    "Finished in {}",
+    "用时 {} 完成"
+  ],
+  "No pudo terminar": [
+    "Couldn’t finish",
+    "未能完成"
+  ],
+  "Detenido": [
+    "Stopped",
+    "已停止"
+  ],
+  "Ver lo que hace": [
+    "See what it’s doing",
+    "查看它在做什么"
+  ],
+  "Ver lo que hace: {}": [
+    "See what it’s doing: {}",
+    "查看它在做什么：{}"
+  ],
+  "{} agentes listos": [
+    "{} agents done",
+    "{} 个智能体已完成"
+  ],
+  "{left} agentes trabajando": [
+    "{left} agents working",
+    "{left} 个智能体工作中"
+  ],
+  "{} de {} listos": [
+    "{} of {} done",
+    "{} / {} 已完成"
+  ],
+  "Uno te necesita": [
+    "One needs you",
+    "有一个需要你"
+  ],
+  "Ver el avance": [
+    "See progress",
+    "查看进度"
+  ],
+  "Ver el avance: {}": [
+    "See progress: {}",
+    "查看进度：{}"
+  ],
+  "Sin tareas todavía": [
+    "No tasks yet",
+    "还没有任务"
+  ],
+  "Crea tu primer agente": [
+    "Create your first agent",
+    "创建你的第一个智能体"
+  ],
+  "Elige su modelo, su esfuerzo y su carpeta. Después llámalo en el chat con @ y su nombre.": [
+    "Choose its model, effort and folder. Then call it in the chat with @ and its name.",
+    "选择它的模型、思考强度和文件夹，然后在聊天中用 @ 加名称呼叫它。"
+  ],
+  "Nuevo agente": [
+    "New agent",
+    "新建智能体"
+  ],
+  "Parar solo a Bruh": [
+    "Stop Bruh only",
+    "仅停止 Bruh"
+  ],
+  "Detener a Bruh": [
+    "Stop Bruh",
+    "停止 Bruh"
+  ],
+  "+{} en espera": [
+    "+{} queued",
+    "+{} 排队中"
+  ],
+  "Revisar": [
+    "Review",
+    "审查"
+  ],
+  "Ver el chat y el avance": [
+    "See chat and progress",
+    "查看聊天和进度"
+  ],
+  "Ver el chat y el avance: {}": [
+    "See chat and progress: {}",
+    "查看聊天和进度：{}"
+  ],
+  "Editar": [
+    "Edit",
+    "编辑"
+  ],
+  "Nuevo agente…": [
+    "New agent…",
+    "新建智能体…"
+  ],
+  "Ver agentes…": [
+    "View agents…",
+    "查看智能体…"
+  ],
+  "Agente": [
+    "Agent",
+    "智能体"
+  ],
+  "Agente · {}": [
+    "Agent · {}",
+    "智能体 · {}"
+  ],
+  "Conector": [
+    "Connector",
+    "连接器"
+  ],
+  "Aplicación": [
+    "App",
+    "应用程序"
+  ],
+  "Crear el agente «{new}»…": [
+    "Create the agent “{new}”…",
+    "创建智能体“{new}”…"
+  ],
+  "Agentes y aplicaciones": [
+    "Agents and apps",
+    "智能体与应用"
+  ],
+  "Aquí verás lo que hace cada subagente mientras trabaja.": [
+    "Here you’ll see what each subagent does while it works.",
+    "这里会显示每个子智能体工作时的动态。"
+  ],
+  "Este subagente terminó con su tarea.": [
+    "This subagent finished along with its task.",
+    "此子智能体已随任务结束。"
+  ],
+  "Detener este agente": [
+    "Stop this agent",
+    "停止此智能体"
+  ],
+  "Copiar la respuesta": [
+    "Copy the answer",
+    "拷贝回答"
+  ],
+  "Repetir su parte con": [
+    "Redo its part with",
+    "让它的部分改用以下模型重做"
+  ],
+  "Cambiar de modelo": [
+    "Change model",
+    "更换模型"
+  ],
+  "Decirle algo a {name}": [
+    "Say something to {name}",
+    "跟 {name} 说点什么"
+  ],
+  "Ejecutando": [
+    "Running",
+    "运行中"
+  ],
+  "Editando": [
+    "Editing",
+    "编辑中"
+  ],
+  "Trabajando": [
+    "Working",
+    "工作中"
+  ],
+  "Trabaja en paralelo contigo": [
+    "Works alongside you",
+    "与你并行工作"
+  ],
+  "Desanclar": [
+    "Unpin",
+    "取消置顶"
+  ],
+  "Anclar arriba": [
+    "Pin to top",
+    "置顶"
+  ],
+  "Anclar en el lugar de {n}": [
+    "Pin in place of {n}",
+    "置顶并替换 {n}"
+  ],
+  "Ver menos": [
+    "Show less",
+    "收起"
+  ],
+  "Ver todos ({})": [
+    "View all ({})",
+    "查看全部（{}）"
+  ],
+  "Abrir": [
+    "Open",
+    "打开"
+  ],
+  "Conversación": [
+    "Conversation",
+    "对话"
+  ],
+  "Nueva conversación": [
+    "New chat",
+    "新对话"
+  ],
+  "Ampliar": [
+    "Zoom",
+    "缩放"
+  ],
+  "Cerrar": [
+    "Close",
+    "关闭"
+  ],
+  "Conversaciones": [
+    "Conversations",
+    "对话"
+  ],
+  "Conectores": [
+    "Connectors",
+    "连接器"
+  ],
+  "Recientes": [
+    "Recent",
+    "最近"
+  ],
+  "Todas las conversaciones…": [
+    "All conversations…",
+    "所有对话…"
+  ],
+  "Lienzo": [
+    "Canvas",
+    "画布"
+  ],
+  "Bandeja": [
+    "Inbox",
+    "收件箱"
+  ],
+  "Ajustes…": [
+    "Settings…",
+    "设置…"
+  ],
+  "Ver": [
+    "View",
+    "查看"
+  ],
+  "«{name}» se detuvo": [
+    "“{name}” stopped",
+    "“{name}”已停止"
+  ],
+  "«{name}» terminó": [
+    "“{name}” finished",
+    "“{name}”已完成"
+  ],
+  "«{}» sigue en marcha": [
+    "“{}” is still running",
+    "“{}”仍在运行"
+  ],
+  "{n} conversaciones siguen en marcha": [
+    "{n} conversations are still running",
+    "{n} 个对话仍在运行"
+  ],
+  "Gmail, Drive y más": [
+    "Gmail, Drive and more",
+    "Gmail、云端硬盘等"
+  ],
+  "¿Qué hacemos?": [
+    "What shall we do?",
+    "我们做点什么？"
+  ],
+  "{hour},": [
+    "{hour},",
+    "{hour}，"
+  ],
+  "{first}.": [
+    "{first}.",
+    "{first}。"
+  ],
+  "Enciende primero el acceso desde el teléfono.": [
+    "Turn on phone access first.",
+    "请先开启手机访问。"
+  ],
+  "No se pudo encender el acceso.": [
+    "Couldn’t turn on access.",
+    "无法开启访问。"
+  ],
+  "El simulador no abrió el enlace. ¿Está Bruh instalado en él?": [
+    "The simulator didn’t open the link. Is Bruh installed on it?",
+    "模拟器未打开链接。它是否已安装 Bruh？"
+  ],
+  "Esa conversación ya no está.": [
+    "That conversation is gone.",
+    "该对话已不存在。"
+  ],
+  "Esos cambios ya no están.": [
+    "Those changes are gone.",
+    "这些更改已不存在。"
+  ],
+  "Ese archivo no está entre los cambios.": [
+    "That file isn’t among the changes.",
+    "该文件不在更改列表中。"
+  ],
+  "Aquí suele haber claves: míralo en el ordenador.": [
+    "This usually holds keys: view it on the computer.",
+    "这里通常含有密钥：请在电脑上查看。"
+  ],
+  "Ya no guardo esta copia.": [
+    "I no longer have this copy.",
+    "此副本已不再保留。"
+  ],
+  "Esa imagen ya no está en el ordenador.": [
+    "That image is no longer on the computer.",
+    "该图片已不在电脑上。"
+  ],
+  "La imagen pesa demasiado para el teléfono: mírala en el ordenador.": [
+    "The image is too large for the phone: view it on the computer.",
+    "图片过大，手机无法显示：请在电脑上查看。"
+  ],
+  "Ese cliente no está en el ordenador.": [
+    "That client isn’t on the computer.",
+    "电脑上没有该客户端。"
+  ],
+  "Ese modelo no está en el ordenador.": [
+    "That model isn’t on the computer.",
+    "电脑上没有该模型。"
+  ],
+  "Ese agente ya no está.": [
+    "That agent is gone.",
+    "该智能体已不存在。"
+  ],
+  "Ese modelo no tiene ese esfuerzo.": [
+    "That model doesn’t have that effort level.",
+    "该模型没有此思考强度。"
+  ],
+  "Ese proyecto ya no está en Bruh.": [
+    "That project is no longer in Bruh.",
+    "该项目已不在 Bruh 中。"
+  ],
+  "Ese sonido no está.": [
+    "That sound isn’t available.",
+    "没有这个声音。"
+  ],
+  "El mensaje al que respondes ya no está.": [
+    "The message you’re replying to is gone.",
+    "你回复的消息已不存在。"
+  ],
+  "Esa reacción no está entre las de Bruh.": [
+    "That reaction isn’t one of Bruh’s.",
+    "该回应不在 Bruh 的表情中。"
+  ],
+  "Ese mensaje ya no está.": [
+    "That message is gone.",
+    "该消息已不存在。"
+  ],
+  "Bruh se está cerrando.": [
+    "Bruh is quitting.",
+    "Bruh 正在退出。"
+  ],
+  "Un agente siempre tiene un cliente.": [
+    "An agent always has a client.",
+    "智能体必须有一个客户端。"
+  ],
+  "Eso ya no espera respuesta.": [
+    "That is no longer waiting for an answer.",
+    "这项请求已无需回复。"
+  ],
+  "No se entiende el agente.": [
+    "The agent couldn’t be read.",
+    "无法解析该智能体。"
+  ],
+  "Esa tarea ya terminó.": [
+    "That task has already finished.",
+    "该任务已结束。"
+  ],
+  "El teléfono pidió algo que no conozco.": [
+    "The phone asked for something unknown.",
+    "手机请求了未知的操作。"
+  ],
+  "Interludio": [
+    "Break",
+    "间奏"
+  ],
+  "Terminado": [
+    "Done",
+    "已完成"
+  ],
+  "Sin conversaciones": [
+    "No conversations",
+    "暂无对话"
+  ],
+  "Trabaja en su worktree, en la rama {branch}": [
+    "Works in its own worktree, on branch {branch}",
+    "在自己的 worktree 中工作，分支 {branch}"
+  ],
+  "Con permiso de solo mirar no hace falta": [
+    "Not needed when it can only look",
+    "仅查看权限下不需要"
+  ],
+  "Al comparar, cada modelo trabaja en el suyo": [
+    "When comparing, each model works in its own",
+    "对比时，每个模型各用一个"
+  ],
+  "Trabajará en una copia, sin tocar tu carpeta": [
+    "It will work in a copy, without touching your folder",
+    "将在副本中工作，不动你的文件夹"
+  ],
+  "Trabajará en tu carpeta": [
+    "It will work in your folder",
+    "将直接在你的文件夹中工作"
+  ],
+  "Cambiar de rama o worktree": [
+    "Switch branch or worktree",
+    "切换分支或 worktree"
+  ],
+  "En tu carpeta": [
+    "In your folder",
+    "在你的文件夹中"
+  ],
+  "En el servidor": [
+    "On the server",
+    "在服务器上"
+  ],
+  "Más ramas": [
+    "More branches",
+    "更多分支"
+  ],
+  "{} de {} · auto {} %": [
+    "{} of {} · auto {}%",
+    "{} / {} · {}% 自动压缩"
+  ],
+  "{} de {} · compactando": [
+    "{} of {} · compacting",
+    "{} / {} · 压缩中"
+  ],
+  "Fijo en este chat": [
+    "Fixed for this chat",
+    "本对话固定"
+  ],
+  "Nuevo proyecto": [
+    "New project",
+    "新建项目"
+  ],
+  "Nombre del proyecto": [
+    "Project name",
+    "项目名称"
+  ],
+  "Busca en tus repositorios o pega una dirección": [
+    "Search your repositories or paste an address",
+    "搜索你的仓库或粘贴地址"
+  ],
+  "En blanco": [
+    "Blank",
+    "空白"
+  ],
+  "Desde GitHub": [
+    "From GitHub",
+    "从 GitHub"
+  ],
+  "Buscando tus repositorios…": [
+    "Looking for your repositories…",
+    "正在查找你的仓库…"
+  ],
+  "Se clonará la dirección escrita.": [
+    "The address you wrote will be cloned.",
+    "将克隆你输入的地址。"
+  ],
+  "Se guardará en {path}": [
+    "It will be saved in {path}",
+    "将保存到 {path}"
+  ],
+  "Clonar": [
+    "Clone",
+    "克隆"
+  ],
+  "Clonando…": [
+    "Cloning…",
+    "正在克隆…"
+  ],
+  "Crear proyecto": [
+    "Create project",
+    "创建项目"
+  ],
+  "Creando…": [
+    "Creating…",
+    "正在创建…"
+  ],
+  "Se clonó {name}. Elígelo en el proyecto.": [
+    "{name} was cloned. Choose it as the project.",
+    "已克隆 {name}。请在项目中选择它。"
+  ],
+  "No pude clonar {name}: {why}": [
+    "Couldn’t clone {name}: {why}",
+    "无法克隆 {name}：{why}"
+  ],
+  "Proyecto en blanco…": [
+    "Blank project…",
+    "空白项目…"
+  ],
+  "Clonar de GitHub…": [
+    "Clone from GitHub…",
+    "从 GitHub 克隆…"
+  ],
+  "Bruh Ciencia…": [
+    "Bruh Science…",
+    "Bruh 科研…"
+  ],
+  "Bruh Ciencia": [
+    "Bruh Science",
+    "Bruh 科研"
+  ],
+  "Activa Bruh Ciencia": [
+    "Turn on Bruh Science",
+    "开启 Bruh 科研"
+  ],
+  "Papers similares y referencias a tu manera.": [
+    "Similar papers, and references your way.",
+    "查找相似论文，按你的方式引用。"
+  ],
+  "Configurar": [
+    "Set up",
+    "设置"
+  ],
+  "Ahora no": [
+    "Not now",
+    "暂不"
+  ],
+  "Activar": [
+    "Turn On",
+    "开启"
+  ],
+  "Desactivar": [
+    "Turn Off",
+    "关闭"
+  ],
+  "Investiga con cualquier modelo. Elige una vez y Bruh no te lo vuelve a preguntar.": [
+    "Research with any model. Choose once and Bruh won’t ask again.",
+    "用任何模型做研究。选一次，Bruh 不再询问。"
+  ],
+  "Papers similares": [
+    "Similar papers",
+    "相似论文"
+  ],
+  "A partir de tu PDF, ordenados por parecido": [
+    "From your PDF, the most alike first",
+    "根据你的 PDF，按相似度排序"
+  ],
+  "Seis fuentes académicas": [
+    "Six academic sources",
+    "六个学术来源"
+  ],
+  "OpenAlex, Crossref, arXiv, Europe PMC y más": [
+    "OpenAlex, Crossref, arXiv, Europe PMC and more",
+    "OpenAlex、Crossref、arXiv、Europe PMC 等"
+  ],
+  "Referencias con norma": [
+    "References by the rules",
+    "规范的参考文献"
+  ],
+  "Con los datos de la fuente, no de memoria": [
+    "From the source’s data, not from memory",
+    "依据来源数据，而非凭记忆"
+  ],
+  "Formato de las referencias": [
+    "Reference style",
+    "参考文献格式"
+  ],
+  "Qué papers buscar": [
+    "Which papers to look for",
+    "查找哪些论文"
+  ],
+  "Solo gratuitos": [
+    "Free only",
+    "仅免费"
+  ],
+  "También de pago": [
+    "Paid ones too",
+    "包括付费"
+  ],
+  "Tus documentos no se envían: solo su DOI y lo que se busca.": [
+    "Your documents are not sent: only their DOI and your search.",
+    "不会发送你的文档：只发送其 DOI 和搜索内容。"
+  ],
+  "Se envía en cuanto llegue el archivo.": [
+    "It goes as soon as the file is here.",
+    "文件到达后立即发送。"
+  ],
+  "{had} de {all}": [
+    "{had} of {all}",
+    "{had} / {all}"
+  ],
+  "Copiando…": [
+    "Copying…",
+    "正在复制…"
+  ],
+  "No se descargaron {n}: {why}": [
+    "{n} were not downloaded: {why}",
+    "{n} 个未能下载：{why}"
+  ],
+  "Bases de ciencias de la vida": [
+    "Life science databases",
+    "生命科学数据库"
+  ],
+  "UniProt, PDB, ChEMBL, PubChem, ensayos clínicos y más": [
+    "UniProt, PDB, ChEMBL, PubChem, clinical trials and more",
+    "UniProt、PDB、ChEMBL、PubChem、临床试验等"
+  ],
+  "Abrir Claude Science": [
+    "Open Claude Science",
+    "打开 Claude Science"
+  ],
+  "El de Anthropic, en el navegador. Pide un plan de pago de Claude.": [
+    "Anthropic’s own, in the browser. Needs a paid Claude plan.",
+    "Anthropic 的版本，在浏览器中打开。需要 Claude 付费方案。"
+  ],
+  "1 cita": [
+    "1 citation",
+    "1 处引用"
+  ],
+  "{n} citas": [
+    "{n} citations",
+    "{n} 处引用"
+  ],
+  "1 no coincide": [
+    "1 doesn’t match",
+    "1 处不符"
+  ],
+  "{n} no coinciden": [
+    "{n} don’t match",
+    "{n} 处不符"
+  ],
+  "De esta conversación": [
+    "From this conversation",
+    "来自此对话"
+  ],
+  "Mencionado": [
+    "Mentioned",
+    "已提及"
+  ],
+  "Agentes, documentos y aplicaciones": [
+    "Agents, documents and apps",
+    "智能体、文档与应用"
+  ],
+  "Pregunta, o ↩ y lo explica": [
+    "Ask, or ↩ to explain",
+    "提问，或按 ↩ 让它解释"
+  ],
+  "Automatización": [
+    "Automation",
+    "自动化"
+  ],
+  "Crea un documento de Word sobre": [
+    "Create a Word document about",
+    "创建一份 Word 文档，主题是"
+  ],
+  "Crea una hoja de Excel con": [
+    "Create an Excel sheet with",
+    "创建一个 Excel 表格，包含"
+  ],
+  "Crea una presentación sobre": [
+    "Create a presentation about",
+    "创建一份演示文稿，主题是"
+  ],
+  "Haz una gráfica de": [
+    "Make a chart of",
+    "制作图表："
+  ],
+  "Hoja de cálculo": [
+    "Spreadsheet",
+    "电子表格"
+  ],
+  "Presentación": [
+    "Presentation",
+    "演示文稿"
+  ],
+  "Conectar apps": [
+    "Connect apps",
+    "连接应用"
+  ],
+  "Usar tus apps": [
+    "Use your apps",
+    "使用你的应用"
+  ],
+  "1 app conectada": [
+    "1 app connected",
+    "已连接 1 个应用"
+  ],
+  "{all} apps conectadas": [
+    "{all} apps connected",
+    "已连接 {all} 个应用"
+  ],
+  "Para tu próximo mensaje": [
+    "For your next message",
+    "用于你的下一条消息"
+  ],
+  "{name}, para tu próximo mensaje": [
+    "{name}, for your next message",
+    "{name}，用于你的下一条消息"
+  ],
+  "Elegir otra app": [
+    "Choose another app",
+    "选择其他应用"
+  ],
+  "Ver conectores": [
+    "See connectors",
+    "查看连接器"
+  ],
+  "Se detuvo en el paso {n}": [
+    "Stopped at step {n}",
+    "停在第 {n} 步"
+  ],
+  "Seguir desde aquí": [
+    "Continue from here",
+    "从这里继续"
+  ],
+  "Según el chat": [
+    "As in the chat",
+    "与聊天一致"
+  ],
+  "Lo mismo que la conversación que lo llama": [
+    "The same as the conversation that calls it",
+    "与呼叫它的对话相同"
+  ],
+  "Este agente hará todo sin preguntarte: ejecutar comandos, borrar, enviar mensajes o subir código. Solo preguntará antes de pagar. Puedes cambiarlo aquí cuando quieras.": [
+    "This agent will do everything without asking you: run commands, delete, send messages or push code. It will only ask before paying. You can change it here whenever you like.",
+    "这个智能体将不经询问完成一切操作：运行命令、删除、发送消息或推送代码。只有在付款前才会询问。你可以随时在这里更改。"
+  ],
+  "Permisos: {name}": [
+    "Permissions: {name}",
+    "权限：{name}"
+  ],
+  "Qué puede hacer sin preguntar": [
+    "What it can do without asking",
+    "无需询问即可执行的操作"
+  ],
+  "Lo que hace sin pedirte permiso": [
+    "What it does without asking for your permission",
+    "无需征求你的许可即可执行的操作"
+  ],
+  "Consulta, crea y envía sin preguntar": [
+    "Looks things up, creates and sends without asking",
+    "查询、创建和发送均无需询问"
+  ],
+  "En «{title}»": [
+    "In “{title}”",
+    "在“{title}”中"
+  ],
+  "Ir a la conversación": [
+    "Go to the conversation",
+    "前往对话"
+  ],
+  "Sus conversaciones": [
+    "Its conversations",
+    "它的对话"
+  ]
+}

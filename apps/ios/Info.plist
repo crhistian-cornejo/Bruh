@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- A phone in a language Bruh does not speak gets English, not the Spanish the code is written in. -->
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array><string>es</string><string>en</string><string>zh-Hans</string></array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array><string>pe.corx.Bruh.movil.mirar</string></array>
+	<key>UIBackgroundModes</key>
+	<array><string>fetch</string></array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>pe.corx.Bruh.movil</string>
+			<key>CFBundleURLSchemes</key>
+			<array><string>bruh</string></array>
+		</dict>
+	</array>
+	<!-- Only to know whether they are installed, and offer them for the way to a place. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array><string>comgooglemaps</string><string>waze</string></array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

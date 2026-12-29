@@ -1,0 +1,13 @@
+cards ui places
+wait 2
+graba 1500
+cards sample charts
+graba 2200
+cards scroll 640 300 0 -420
+graba 1300
+cards ui results
+graba 1700
+cards ui timeline
+graba 1500
+cards ui ask
+graba 1700

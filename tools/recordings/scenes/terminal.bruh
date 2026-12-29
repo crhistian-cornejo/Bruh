@@ -1,0 +1,10 @@
+# tema: oscuro
+agents demo
+agents hilo
+wait 0.8
+graba 400
+term show
+term feed \e[2J\e[H\e[32m~/cometa\e[0m $ cargo test
+graba 900
+term feed \r\n   Compiling cometa v0.3.0\r\n    Finished in 2.1s\r\n     Running 48 tests\r\n................................................\r\n\e[32mtest result: ok.\e[0m 48 passed; 0 failed\r\n\r\n\e[32m~/cometa\e[0m $ 
+graba 1900

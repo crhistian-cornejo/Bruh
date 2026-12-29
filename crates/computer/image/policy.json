@@ -1,0 +1,5 @@
+{ "PasswordManagerEnabled": false, "AutofillCreditCardEnabled": false, "AutofillAddressEnabled": false, "BrowserSignin": 0,
+  "DefaultBrowserSettingEnabled": false, "MetricsReportingEnabled": false, "PromotionsEnabled": false,
+  "DefaultNotificationsSetting": 2, "DefaultGeolocationSetting": 2, "ExtensionInstallBlocklist": ["*"],
+  "URLBlocklist": ["file://*", "chrome://*", "view-source:*", "javascript://*"],
+  "DownloadDirectory": "/home/bruh/files/descargas", "PromptForDownloadLocation": false }

@@ -1,0 +1,818 @@
+{
+  "Resumiendo": [
+    "Compacting",
+    "正在压缩"
+  ],
+  "Anclar en la barra": [
+    "Pin to sidebar",
+    "固定到侧边栏"
+  ],
+  "Leyendo la página {}": [
+    "Reading page {}",
+    "正在阅读第 {} 页"
+  ],
+  "Conecta WhatsApp": [
+    "Connect WhatsApp",
+    "连接 WhatsApp"
+  ],
+  "Instala WhatsApp para Mac.": [
+    "Install WhatsApp for Mac.",
+    "安装 Mac 版 WhatsApp。"
+  ],
+  "Descargar": [
+    "Download",
+    "下载"
+  ],
+  "En el teléfono: Ajustes › Dispositivos vinculados, y escanea el código.": [
+    "On your phone: Settings › Linked devices, then scan the code.",
+    "在手机上打开“设置 › 已关联的设备”，然后扫描二维码。"
+  ],
+  "Cuando cargue tus chats, vuelve aquí.": [
+    "Once your chats load, come back here.",
+    "聊天加载完成后，回到这里。"
+  ],
+  "{name} está vacío": [
+    "{name} is empty",
+    "“{name}”是空的"
+  ],
+  "Abre Mensajes e inicia sesión con tu cuenta.": [
+    "Open Messages and sign in with your account.",
+    "打开“信息”并登录你的账户。"
+  ],
+  "Cuando veas tus chats, vuelve aquí.": [
+    "Once you see your chats, come back here.",
+    "看到聊天后，回到这里。"
+  ],
+  "Permite leer {name}": [
+    "Allow reading {name}",
+    "允许读取“{name}”"
+  ],
+  "En «Acceso total al disco», activa {app}.": [
+    "Under “Full Disk Access”, turn on {app}.",
+    "在“完全磁盘访问权限”中打开 {app}。"
+  ],
+  "¿No está en la lista? Pulsa + y elígelo.": [
+    "Not in the list? Press + and choose it.",
+    "列表里没有？点按 + 并选择它。"
+  ],
+  "Mostrar app": [
+    "Show app",
+    "显示应用"
+  ],
+  "Reabre Bruh para que valga.": [
+    "Reopen Bruh for it to take effect.",
+    "重新打开 Bruh 后生效。"
+  ],
+  "Reabrir": [
+    "Reopen",
+    "重新打开"
+  ],
+  "Se lee solo en tu Mac: los chats de 14 días sin contestar.": [
+    "Read only on your Mac: unanswered chats from the last 14 days.",
+    "只在你的 Mac 上读取：最近 14 天未回复的聊天。"
+  ],
+  "Aquí llegan correos, mensajes sin contestar y lo que te pidan tus agentes.": [
+    "Emails, unanswered messages and requests from your agents arrive here.",
+    "邮件、未回复的消息和智能体的请求都会出现在这里。"
+  ],
+  "Aquí ves lo que tus agentes están haciendo.": [
+    "See what your agents are doing here.",
+    "在这里查看智能体正在做的事。"
+  ],
+  "En curso": [
+    "In progress",
+    "进行中"
+  ],
+  "Nada en curso.": [
+    "Nothing in progress.",
+    "没有进行中的内容。"
+  ],
+  "Nada resuelto todavía.": [
+    "Nothing resolved yet.",
+    "还没有已解决的内容。"
+  ],
+  "Pendientes": [
+    "Pending",
+    "待处理"
+  ],
+  "Resueltos": [
+    "Resolved",
+    "已解决"
+  ],
+  "1 espera respuesta": [
+    "1 waiting for a reply",
+    "1 条待回复"
+  ],
+  "{n} esperan respuesta": [
+    "{n} waiting for a reply",
+    "{n} 条待回复"
+  ],
+  "Todo al día.": [
+    "All caught up.",
+    "全部处理完毕。"
+  ],
+  "¿Descargo este paper en Documentos/{}?": [
+    "Download this paper to Documents/{}?",
+    "将这篇论文下载到“文稿/{}”吗？"
+  ],
+  "¿Descargo {} papers en Documentos/{}?": [
+    "Download {} papers to Documents/{}?",
+    "将 {} 篇论文下载到“文稿/{}”吗？"
+  ],
+  "Abrir en WhatsApp": [
+    "Open in WhatsApp",
+    "在 WhatsApp 中打开"
+  ],
+  "Ayer": [
+    "Yesterday",
+    "昨天"
+  ],
+  "No está en este Mac": [
+    "Not on this Mac",
+    "不在这台 Mac 上"
+  ],
+  "Se descarga en WhatsApp": [
+    "Download it in WhatsApp",
+    "请在 WhatsApp 中下载"
+  ],
+  "Se lee solo en tu Mac, sin marcar nada como leído.": [
+    "Read only on your Mac, without marking anything as read.",
+    "仅在你的 Mac 上读取，不会将任何内容标为已读。"
+  ],
+  "Vincula WhatsApp para enviar": [
+    "Link WhatsApp to send",
+    "关联 WhatsApp 以发送"
+  ],
+  "Se hace una vez, con tu teléfono. Después sale desde aquí, sin abrir WhatsApp. Tu mensaje queda escrito.": [
+    "You do it once, with your phone. After that it sends from here, without opening WhatsApp. Your message stays written.",
+    "只需用手机操作一次。之后直接从这里发送，无需打开 WhatsApp。你的消息会保留。"
+  ],
+  "Entorno": [
+    "Environment",
+    "环境"
+  ],
+  "Ocultar el entorno": [
+    "Hide the environment",
+    "隐藏环境"
+  ],
+  "Acciones": [
+    "Actions",
+    "操作"
+  ],
+  "Entregado": [
+    "Delivered",
+    "已送达"
+  ],
+  "Leído {time}": [
+    "Read {time}",
+    "已读 {time}"
+  ],
+  "Ya no guardo estas copias, solo cuánto cambió.": [
+    "I no longer keep these copies, only how much changed.",
+    "我已不再保留这些副本，只记得改动了多少。"
+  ],
+  "Ese proyecto tiene tareas en marcha. Páralas o espera.": [
+    "That project has tasks in progress. Stop them or wait.",
+    "该项目有正在进行的任务。请停止任务或等待。"
+  ],
+  "El artista": [
+    "The artist",
+    "歌手"
+  ],
+  "Ajustes de música": [
+    "Music settings",
+    "音乐设置"
+  ],
+  "Eligiendo lo siguiente…": [
+    "Choosing what's next…",
+    "正在挑选接下来的歌…"
+  ],
+  "Sigue: {next}": [
+    "Next: {next}",
+    "接下来：{next}"
+  ],
+  "Dejar de bailar": [
+    "Stop dancing",
+    "停止跳舞"
+  ],
+  "Dame un momento, elijo.": [
+    "Give me a moment, I'm choosing.",
+    "稍等，我来挑。"
+  ],
+  "¿Probamos con {title}?": [
+    "Shall we try {title}?",
+    "试试《{title}》？"
+  ],
+  "Buena elección. ¿Seguimos por ahí?": [
+    "Good choice. Shall we go on that way?",
+    "选得好。继续这个感觉？"
+  ],
+  "¿Qué te pongo?": [
+    "What shall I play?",
+    "想听什么？"
+  ],
+  "Dejarlo": [
+    "Never mind",
+    "算了"
+  ],
+  "Pedir": [
+    "Ask",
+    "点歌"
+  ],
+  "Algo parecido a lo que suena": [
+    "Something like what's playing",
+    "类似正在播放的"
+  ],
+  "Más tranquilo": [
+    "Calmer",
+    "更安静"
+  ],
+  "Con más energía": [
+    "More energy",
+    "更有活力"
+  ],
+  "Para concentrarme": [
+    "To focus",
+    "适合专注"
+  ],
+  "Para cocinar": [
+    "For cooking",
+    "适合做饭"
+  ],
+  "Lo que hace tiempo no oyes": [
+    "What you haven't heard in a while",
+    "很久没听的歌"
+  ],
+  "Sale de tu historial, sin salir de tu equipo": [
+    "From your history, without leaving your computer",
+    "来自你的历史记录，不会离开你的电脑"
+  ],
+  "Qué ver": [
+    "What to see",
+    "查看内容"
+  ],
+  "Ocultar la letra": [
+    "Hide lyrics",
+    "隐藏歌词"
+  ],
+  "Ver la letra": [
+    "Show lyrics",
+    "显示歌词"
+  ],
+  "Sin esto Bruh no mira tus reproductores.": [
+    "Without this Bruh doesn't look at your players.",
+    "关闭后 Bruh 不会查看你的播放器。"
+  ],
+  "Inteligencia": [
+    "Intelligence",
+    "智能"
+  ],
+  "Elegir con tu agente": [
+    "Choose with your agent",
+    "由你的智能体挑选"
+  ],
+  "Recibe lo que pides, lo que suena y lo que Bruh recuerda de ti, nunca tu historial.": [
+    "It gets your request, what’s playing and what Bruh remembers about you, never your history.",
+    "它会收到你的请求、正在播放的内容和 Bruh 对你的记忆，但绝不包含历史记录。"
+  ],
+  "Comentarios de Bruh": [
+    "Bruh's comments",
+    "Bruh 的点评"
+  ],
+  "Quien esté delante verá qué suena y podrá pausarlo.": [
+    "Anyone in front of it will see what's playing and can pause it.",
+    "屏幕前的人能看到正在播放的内容并可暂停。"
+  ],
+  "Recibe el título y el artista cuando el reproductor no trae la letra.": [
+    "It gets the title and the artist when the player has no lyrics.",
+    "播放器没有歌词时，它会收到歌名和歌手。"
+  ],
+  "Con los idiomas instalados en tu equipo.": [
+    "With the languages installed on your computer.",
+    "使用电脑上已安装的语言。"
+  ],
+  "En otras apps filtra la voz hablada.": [
+    "In other apps it filters out speech.",
+    "在其他应用中会过滤说话声。"
+  ],
+  "Termina en tu navegador.": [
+    "Finish in your browser.",
+    "请在浏览器中完成。"
+  ],
+  "Conectado. Tus playlists y lo que más escuchas.": [
+    "Connected. Your playlists and what you listen to most.",
+    "已连接。你的歌单和最常听的内容。"
+  ],
+  "Tu biblioteca, desde la app Música.": [
+    "Your library, from the Music app.",
+    "你的资料库，来自“音乐”应用。"
+  ],
+  "Lee la pestaña de tu navegador.": [
+    "Reads your browser's tab.",
+    "读取浏览器标签页。"
+  ],
+  "Reproducir en": [
+    "Play in",
+    "播放位置"
+  ],
+  "Automático sigue al que esté sonando.": [
+    "Automatic follows whichever is playing.",
+    "自动会跟随正在播放的应用。"
+  ],
+  "Servicios": [
+    "Services",
+    "服务"
+  ],
+  "Puesto": [
+    "Added",
+    "已添加"
+  ],
+  "Poner": [
+    "Add",
+    "添加"
+  ],
+  "Solo en este PC.": [
+    "Only on this PC.",
+    "仅在这台电脑上。"
+  ],
+  "Solo en este Mac.": [
+    "Only on this Mac.",
+    "仅在这台 Mac 上。"
+  ],
+  "Borrar el historial": [
+    "Delete history",
+    "删除历史记录"
+  ],
+  "canción reproductor spotify apple music youtube": [
+    "song player spotify apple music youtube",
+    "歌曲 播放器 spotify apple music youtube"
+  ],
+  "Spotify": [
+    "Spotify",
+    "Spotify"
+  ],
+  "youtube music safari chrome": [
+    "youtube music safari chrome",
+    "youtube music safari chrome 浏览器"
+  ],
+  "reproductor spotify apple music youtube": [
+    "player spotify apple music youtube",
+    "播放器 spotify apple music youtube"
+  ],
+  "ia recomendaciones canciones sesión dj": [
+    "ai recommendations songs session dj",
+    "ai 推荐 歌曲 歌单 dj"
+  ],
+  "burbuja voz canción": [
+    "bubble voice song",
+    "气泡 语音 歌曲"
+  ],
+  "canciones tempo parecido": [
+    "songs similar tempo",
+    "歌曲 相似 节奏"
+  ],
+  "widget canción bloquear": [
+    "widget song lock",
+    "小组件 歌曲 锁定"
+  ],
+  "karaoke canción pecho": [
+    "karaoke song chest",
+    "卡拉OK 歌曲"
+  ],
+  "letra internet": [
+    "lyrics internet",
+    "歌词 网络"
+  ],
+  "letra canción traducción": [
+    "lyrics song translation",
+    "歌词 歌曲 翻译"
+  ],
+  "Bailar con la música": [
+    "Dance to the music",
+    "随音乐跳舞"
+  ],
+  "baile audio ritmo sonido": [
+    "dance audio rhythm sound",
+    "跳舞 音频 节奏 声音"
+  ],
+  "baile fuerza": [
+    "dance strength",
+    "跳舞 强度"
+  ],
+  "historial privacidad": [
+    "history privacy",
+    "历史记录 隐私"
+  ],
+  "escuchas olvidar": [
+    "plays forget",
+    "收听 忘记"
+  ],
+  "Discos": [
+    "Albums",
+    "专辑"
+  ],
+  "Elegidas por Bruh": [
+    "Picked by Bruh",
+    "Bruh 精选"
+  ],
+  "Lo último": [
+    "Latest",
+    "最新发行"
+  ],
+  "Pedir algo parecido": [
+    "Ask for something similar",
+    "来点类似的"
+  ],
+  "Pídele música a Bruh": [
+    "Ask Bruh for music",
+    "向 Bruh 点歌"
+  ],
+  "Seguir al que esté sonando": [
+    "Follow whichever is playing",
+    "跟随正在播放的应用"
+  ],
+  "Suena ahora": [
+    "Playing now",
+    "正在播放"
+  ],
+  "Sus canciones": [
+    "Their songs",
+    "TA 的歌曲"
+  ],
+  "Volver a Inicio": [
+    "Back to Home",
+    "返回首页"
+  ],
+  "Pide o pega un enlace": [
+    "Ask or paste a link",
+    "点歌或粘贴链接"
+  ],
+  "Ya suena y se controla. Con tu cuenta, además, tus playlists y la foto del artista.": [
+    "It already plays and can be controlled. With your account, also your playlists and the artist's photo.",
+    "已经可以播放和控制。连接账号后，还有你的歌单和歌手照片。"
+  ],
+  "Falta el permiso de Automatización.": [
+    "The Automation permission is missing.",
+    "缺少自动化权限。"
+  ],
+  "Conectado. Tu biblioteca y tus playlists.": [
+    "Connected. Your library and your playlists.",
+    "已连接。你的资料库和歌单。"
+  ],
+  "Se conecta sola al abrir la app Música.": [
+    "It connects by itself when you open the Music app.",
+    "打开“音乐”App 后会自动连接。"
+  ],
+  "Copiar y abrir Spotify": [
+    "Copy and open Spotify",
+    "复制并打开 Spotify"
+  ],
+  "conectar cuenta playlists": [
+    "connect account playlists",
+    "连接 账号 歌单"
+  ],
+  "Quién elige la música": [
+    "Who picks the music",
+    "由谁选歌"
+  ],
+  "{n} oyentes al mes": [
+    "{n} monthly listeners",
+    "每月 {n} 位听众"
+  ],
+  "Quien oye a {name} también oye": [
+    "Fans of {name} also like",
+    "喜欢 {name} 的人也听"
+  ],
+  "Listas donde suena": [
+    "Playlists it's on",
+    "收录的歌单"
+  ],
+  "Radio de {name}": [
+    "{name} radio",
+    "{name} 电台"
+  ],
+  "Pedir su radio": [
+    "Ask for their radio",
+    "点播其电台"
+  ],
+  "Lo último que sonó": [
+    "Last played",
+    "最近播放"
+  ],
+  "Conectado con tu cuenta.": [
+    "Connected to your account.",
+    "已连接到你的账号。"
+  ],
+  "Se conecta sola con la app. Tus playlists públicas y las que abriste hace poco.": [
+    "Connects by itself with the app. Your public playlists and the ones you opened lately.",
+    "随应用自动连接。显示你的公开歌单和最近打开的歌单。"
+  ],
+  "Búsqueda": [
+    "Search",
+    "搜索"
+  ],
+  "Busca o pídele música a Bruh": [
+    "Search or ask Bruh for music",
+    "搜索，或让 Bruh 选音乐"
+  ],
+  "No pude poner «{name}» desde aquí.": [
+    "I couldn’t play “{name}” from here.",
+    "无法从这里播放“{name}”。"
+  ],
+  "Buscando": [
+    "Searching",
+    "正在搜索"
+  ],
+  "Buscar música": [
+    "Search for music",
+    "搜索音乐"
+  ],
+  "Comprobando que se puedan oír": [
+    "Checking they can be played",
+    "正在确认能否播放"
+  ],
+  "Con esas palabras": [
+    "Matching those words",
+    "匹配这些词的歌曲"
+  ],
+  "De tu historial": [
+    "From your history",
+    "来自你的收听记录"
+  ],
+  "Eligiendo canciones": [
+    "Choosing songs",
+    "正在挑选歌曲"
+  ],
+  "Los que más escuchas": [
+    "Your most played",
+    "你最常听的艺人"
+  ],
+  "1 canción": [
+    "1 song",
+    "1 首歌"
+  ],
+  "Ver al artista": [
+    "See the artist",
+    "查看艺人"
+  ],
+  "Busca o pega un enlace": [
+    "Search or paste a link",
+    "搜索或粘贴链接"
+  ],
+  "Canciones de quien se le parece": [
+    "Songs by similar artists",
+    "相似艺人的歌曲"
+  ],
+  "Hace 1 semana": [
+    "1 week ago",
+    "1 周前"
+  ],
+  "Hace {n} días": [
+    "{n} days ago",
+    "{n} 天前"
+  ],
+  "Hace {n} meses": [
+    "{n} months ago",
+    "{n} 个月前"
+  ],
+  "Hace {n} semanas": [
+    "{n} weeks ago",
+    "{n} 周前"
+  ],
+  "Lo más nuevo": [
+    "Latest releases",
+    "最新发行"
+  ],
+  "No encontré su música ahora.": [
+    "I couldn’t find their music right now.",
+    "现在找不到这位艺人的音乐。"
+  ],
+  "Populares": [
+    "Popular",
+    "热门歌曲"
+  ],
+  "Radio": [
+    "Radio",
+    "电台"
+  ],
+  "Sencillo": [
+    "Single",
+    "单曲"
+  ],
+  "Ver más": [
+    "Show more",
+    "显示更多"
+  ],
+  "con {names}": [
+    "with {names}",
+    "合作：{names}"
+  ],
+  "Álbum": [
+    "Album",
+    "专辑"
+  ],
+  "Ese archivo ya no está en el ordenador.": [
+    "That file is no longer on the computer.",
+    "电脑上已经没有这个文件了。"
+  ],
+  "El archivo pesa demasiado para el teléfono: míralo en el ordenador.": [
+    "The file is too big for the phone: look at it on the computer.",
+    "文件对手机来说太大了：请在电脑上查看。"
+  ],
+  "Ese mensaje es más antiguo.": [
+    "That message is older.",
+    "那条消息更早。"
+  ],
+  "Imagen copiada": [
+    "Image copied",
+    "图片已复制"
+  ],
+  "Leído": [
+    "Read",
+    "已读"
+  ],
+  "No pude copiar la imagen.": [
+    "Couldn’t copy the image.",
+    "无法复制图片。"
+  ],
+  "Respondes a tu mensaje": [
+    "Replying to your message",
+    "回复你的消息"
+  ],
+  "Respondes a {who}": [
+    "Replying to {who}",
+    "回复 {who}"
+  ],
+  "Escuchar {name}": [
+    "Play {name}",
+    "播放 {name}"
+  ],
+  "Pausar {name}": [
+    "Pause {name}",
+    "暂停 {name}"
+  ],
+  "Hilos y agentes en el notch": [
+    "Threads and agents in the notch",
+    "刘海中的话题与智能体"
+  ],
+  "Quién trabaja y qué acaba de terminar.": [
+    "Who’s working and what just finished.",
+    "谁在工作、刚完成了什么。"
+  ],
+  "isla dinámica dynamic island tareas trabajando subagentes progreso cámara": [
+    "dynamic island tasks working subagents progress camera",
+    "灵动岛 任务 工作中 子智能体 进度 摄像头"
+  ],
+  "{n} trabajando": [
+    "{n} working",
+    "{n} 个正在工作"
+  ],
+  "{done} de {all} listos": [
+    "{done} of {all} done",
+    "已完成 {done}/{all}"
+  ],
+  "Revisar la respuesta": [
+    "Review",
+    "查看回答"
+  ],
+  "Quién trabaja": [
+    "Who is working",
+    "谁在工作"
+  ],
+  "y {more} más": [
+    "and {more} more",
+    "还有 {more} 个"
+  ],
+  "1 pregunta para ti": [
+    "1 question for you",
+    "1 个问题等你回答"
+  ],
+  "{n} preguntas para ti": [
+    "{n} questions for you",
+    "{n} 个问题等你回答"
+  ],
+  "1 tarea en marcha": [
+    "1 task running",
+    "1 个任务进行中"
+  ],
+  "{n} tareas en marcha": [
+    "{n} tasks running",
+    "{n} 个任务进行中"
+  ],
+  "1 respuesta sin leer": [
+    "1 unread answer",
+    "1 条未读回复"
+  ],
+  "{n} respuestas sin leer": [
+    "{n} unread answers",
+    "{n} 条未读回复"
+  ],
+  "Ponle un nombre": [
+    "Give it a name",
+    "起个名字"
+  ],
+  "En 1 día": [
+    "In 1 day",
+    "1 天后"
+  ],
+  "En {n} días": [
+    "In {n} days",
+    "{n} 天后"
+  ],
+  "En {n} h": [
+    "In {n} h",
+    "{n} 小时后"
+  ],
+  "En {n} min": [
+    "In {n} min",
+    "{n} 分钟后"
+  ],
+  "Con acceso total: no se paran a pedirte permiso.": [
+    "With full access: they don’t stop to ask permission.",
+    "拥有完全访问权限：不会停下来请求许可。"
+  ],
+  "Aunque esté apagado. Solo busca en internet": [
+    "Even when it is off. Only searches the web",
+    "电脑关机也能运行，只能搜索网络"
+  ],
+  "Busca en internet y nada más: no lleva tus apps ni tus archivos, y gasta tu plan de Claude. Al guardarla, Claude te pide permiso.": [
+    "It only searches the web: it does not carry your apps or files, and it uses your Claude plan. Claude asks for your permission when you save it.",
+    "它只能搜索网络：不带你的应用和文件，并会消耗你的 Claude 套餐。保存时 Claude 会征求你的许可。"
+  ],
+  "Usa tus archivos y apps, con Bruh abierto": [
+    "Uses your files and apps, with Bruh open",
+    "可使用你的文件和应用，需打开 Bruh"
+  ],
+  "Elige un agente": [
+    "Choose an agent",
+    "选择智能体"
+  ],
+  "Elige un proyecto": [
+    "Choose a project",
+    "选择项目"
+  ],
+  "En GitHub": [
+    "On GitHub",
+    "在 GitHub"
+  ],
+  "Hace la tarea sin pararse a pedirte permiso": [
+    "It does the task without stopping to ask you",
+    "执行任务时不会停下来征求许可"
+  ],
+  "Hasta las {time}": [
+    "Until {time}",
+    "直到 {time}"
+  ],
+  "La guarda y la ejecuta ahora": [
+    "Saves it and runs it now",
+    "保存并立即运行"
+  ],
+  "Solo con agentes de Claude": [
+    "Only with Claude agents",
+    "仅限 Claude 智能体"
+  ],
+  "Trabaja en una copia aparte del proyecto.": [
+    "It works in a separate copy of the project.",
+    "它在项目的独立副本中工作。"
+  ],
+  "Una hora menos": [
+    "One hour earlier",
+    "早一小时"
+  ],
+  "Una hora más": [
+    "One hour later",
+    "晚一小时"
+  ],
+  "Minutos": [
+    "Minutes",
+    "分钟"
+  ],
+  "Mes anterior": [
+    "Previous month",
+    "上个月"
+  ],
+  "Mes siguiente": [
+    "Next month",
+    "下个月"
+  ],
+  "Repetición": [
+    "Repeat",
+    "重复"
+  ],
+  "Frecuencia": [
+    "Frequency",
+    "频率"
+  ],
+  "Cada semana": [
+    "Every week",
+    "每周"
+  ],
+  "Ver el chat": [
+    "View chat",
+    "查看对话"
+  ],
+  "Trabaja sola y con acceso total: no te pedirá permiso.": [
+    "It works on its own with full access: it will not ask you.",
+    "它自动运行并拥有完全访问权限，不会征求许可。"
+  ]
+}

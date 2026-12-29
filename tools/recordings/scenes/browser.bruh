@@ -1,0 +1,12 @@
+# web: site
+size 1240x740
+visit http://127.0.0.1:8765/
+wait 2.5
+web 1000
+web-design on
+web-move .title
+wait 0.5
+web 900
+web-at .cta
+wait 0.8
+web 2200

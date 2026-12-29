@@ -1,0 +1,9 @@
+agents demo
+agents board muchos
+agents list
+wait 0.8
+graba 2600
+cards scroll 640 400 0 -260
+graba 1600
+agents about revisor
+graba 1300

@@ -1,0 +1,502 @@
+use super::*;
+use bruh_core::crew::{Member, Profile};
+#[test]
+fn what_the_phone_sees_and_touches_of_replies_reactions_and_agents() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-{}", bruh_core::model::id()));
+    // A program that does nothing stands for every client, so that no model is ever called.
+    let programs = Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect();
+    std::fs::create_dir_all(&home).unwrap();
+    let ana = Member { profile: Profile { name: "Ana".into(), role: "Revisa".into(), ..Profile::default() }, items: vec![Item { agent: "Ana".into(), ..Item::note("Hola", false) }], ..Member::default() };
+    store::keep(&home.join("agentes.json"), &vec![ana]).unwrap();
+    let desk = Desk::open(home.clone(), programs);
+    let chat = desk.start(New::default());
+    let said = Item { model: "claude-opus-5-6".into(), client: Some(Client::Claude), ..Item::note("Las **pruebas** pasan.", false) };
+    let asked = Item::mine(&Quote { text: said.text.clone(), author: "Claude Opus 5.6".into() }.wrap("¿Todas?"));
+    desk.edit(&chat, |c| c.items = vec![said.clone(), asked]);
+    let remote = Remote::new(desk.clone(), "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+
+    let state: State = serde_json::from_value(door.answer(json!({"op": "state"})).unwrap()).unwrap();
+    let agent = &state.agents[0];
+    assert_eq!((agent.name.as_str(), agent.role.as_str(), agent.colors.len(), agent.status), ("Ana", "Revisa", 7, words::Status::Idle));
+    let page: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": chat})).unwrap()).unwrap();
+    let reply = page.items[1].reply.clone().unwrap();
+    assert_eq!((page.items[1].text.as_str(), reply.to.as_str(), reply.text.as_str()), ("¿Todas?", said.id.as_str(), "Las pruebas pasan."));
+    assert!(remote.answering(&chat, &said.id, "Vale").unwrap().contains("Las **pruebas** pasan."));
+    assert!(remote.answering(&chat, "otro", "Vale").is_err());
+
+    let react = |talk: &str, item: &str, emoji: &str| door.answer(json!({"op": "react", "talk": talk, "item": item, "emoji": emoji}));
+    let mine = || desk.read(|s| s.chats[0].items[0].reactions.iter().map(|r| r.emoji.clone()).collect::<Vec<_>>());
+    react(&chat, &said.id, "👍").unwrap();
+    // The same again is not a way of taking it off.
+    react(&chat, &said.id, "👍").unwrap();
+    assert_eq!(mine(), ["👍"]);
+    react(&chat, &said.id, "🎉").unwrap();
+    assert_eq!(mine(), ["🎉"]);
+    react(&chat, &said.id, "").unwrap();
+    assert!(mine().is_empty());
+    assert!(react(&chat, &said.id, "🔥").is_err());
+    let hers = desk.read(|s| s.crew.members[0].items[0].id.clone());
+    assert!(react(&chat, &hers, "👍").is_err());
+    react(&state.agents[0].id, &hers, "👍").unwrap();
+    assert!(desk.read(|s| !s.crew.members[0].items[0].reactions.is_empty()));
+    let theirs: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": state.agents[0].id})).unwrap()).unwrap();
+    assert_eq!((theirs.items[0].agent.as_str(), theirs.items[0].reactions.len()), ("Ana", 1));
+    assert!(door.answer(json!({"op": "send", "talk": "agente:nadie", "text": "x"})).is_err());
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn what_the_phone_sets_of_agents_models_skills_and_files() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-edit-{}", bruh_core::model::id()));
+    let programs = Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect();
+    let project = home.join("tienda-web");
+    std::fs::create_dir_all(project.join("src")).unwrap();
+    std::fs::write(project.join("src/pago.ts"), "x").unwrap();
+    let desk = Desk::open(home.clone(), programs);
+    desk.add_project(&project);
+    desk.know_skills(vec![bruh_core::skills::Skill { name: "diseño:revisar".into(), path: "/x".into(), enabled: true, scope: "user".into(), ..Default::default() }]);
+    let remote = Remote::new(desk.clone(), "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let ask = |v: Value| door.answer(v);
+
+    let setup: words::Setup = serde_json::from_value(ask(json!({"op": "setup"})).unwrap()).unwrap();
+    let claude = setup.families.iter().find(|f| f.id == "claude").unwrap();
+    assert!(claude.models.iter().any(|m| m.id == "opus" && m.levels.iter().any(|l| l.id == "high")));
+    assert!(setup.sounds.iter().any(|s| s.id == "arpa"));
+    assert_eq!(ask(json!({"op": "skills"})).unwrap(), json!({"skills": [{"name": "revisar", "detail": "diseño"}]}));
+    assert_eq!(ask(json!({"op": "files", "project": "0", "query": "pag"})).unwrap(), json!({"files": ["src/pago.ts"]}));
+    assert_eq!(ask(json!({"op": "files", "project": "7", "query": ""})).unwrap(), json!({"files": []}));
+
+    let mut sheet = words::Sheet { name: "Eva la nueva".into(), role: " Revisa ".into(), model: "opus".into(), effort: "high".into(), folder: "0".into(), ..words::Sheet::default() };
+    let save = |sheet: &words::Sheet| ask(json!({"op": "save", "agent": sheet}));
+    let id = save(&sheet).unwrap()["agent"].as_str().unwrap().to_owned();
+    let read = || -> words::Sheet { serde_json::from_value(ask(json!({"op": "sheet", "id": id})).unwrap()).unwrap() };
+    let made = read();
+    assert_eq!((made.name.as_str(), made.role.as_str(), made.folder.as_str(), made.folder_name.as_str(), made.colors.len()), ("Eva-la-nueva", "Revisa", "0", "tienda-web", 7));
+    // What the computer does not offer is refused, and nothing changes.
+    for (field, value) in [("model", "gpt-1"), ("effort", "enorme"), ("folder", "9"), ("sound", "bocina"), ("client", "nadie")] {
+        let mut bad = serde_json::to_value(&made).unwrap();
+        bad[field] = json!(value);
+        assert!(ask(json!({"op": "save", "agent": bad})).is_err(), "{field}");
+    }
+    assert_eq!(read(), made);
+    // A folder of its own, chosen on the computer, stays when the phone changes something else.
+    let mut kept = desk.read(|s| s.crew.members[0].profile.clone());
+    kept.folder = Some("/otra/carpeta".into());
+    desk.put_agent(kept).unwrap();
+    let mut sheet_of_its_own = read();
+    assert_eq!((sheet_of_its_own.folder.as_str(), sheet_of_its_own.folder_name.as_str()), ("*", "carpeta"));
+    (sheet_of_its_own.can_edit, sheet_of_its_own.apps) = (false, Some(vec!["Inventada".into()]));
+    save(&sheet_of_its_own).unwrap();
+    desk.read(|s| { let p = &s.crew.members[0].profile; assert_eq!((p.folder.as_deref(), p.can_edit, p.apps.clone()), (Some("/otra/carpeta"), false, Some(vec![]))) });
+    // Two cannot share a name.
+    sheet.name = "eva-la-nueva".into();
+    assert!(save(&sheet).is_err());
+    // Naming an agent in a new task sends it to the agent.
+    let new = ask(json!({"op": "new", "text": "@Eva-la-nueva mira esto", "client": "claude", "model": "opus", "effort": "low"})).unwrap()["talk"].as_str().unwrap().to_owned();
+    desk.read(|s| { let c = s.chat(&new).unwrap(); assert_eq!((c.engine.model.as_str(), c.engine.effort.as_str(), c.items[0].mine), ("opus", "low", true)); });
+    assert!(ask(json!({"op": "new", "text": "x", "client": "claude", "model": "gpt-1"})).is_err());
+    // The model of an open conversation and of an agent is changed from the phone, and the phone reads it back.
+    let change = |talk: &str, client: &str, model: &str, effort: &str| ask(json!({"op": "engine", "talk": talk, "client": client, "model": model, "effort": effort}));
+    change(&new, "claude", "sonnet", "max").unwrap();
+    desk.read(|s| { let c = s.chat(&new).unwrap(); assert_eq!((c.engine.model.as_str(), c.engine.effort.as_str()), ("sonnet", "max")); });
+    let told = || -> State { serde_json::from_value(ask(json!({"op": "state"})).unwrap()).unwrap() };
+    assert_eq!(told().talks.iter().find(|t| t.id == new).unwrap().engine, words::Engine { client: "claude".into(), model: "sonnet".into(), effort: "max".into() });
+    change(&new, "", "", "").unwrap();
+    assert_eq!((told().talks.iter().find(|t| t.id == new).unwrap().engine.clone(), told().auto), (words::Engine::default(), desk.expected(&Engine::default()).client.command().to_owned()));
+    change(&id, "claude", "haiku", "").unwrap();
+    assert_eq!(read().model, "haiku");
+    for (talk, client, model) in [(new.as_str(), "claude", "gpt-1"), (new.as_str(), "nadie", ""), ("no-está", "claude", "opus"), (id.as_str(), "", "")] {
+        assert!(change(talk, client, model, "").is_err(), "{talk} {client} {model}");
+    }
+
+    ask(json!({"op": "remove", "id": id})).unwrap();
+    assert!(ask(json!({"op": "sheet", "id": id})).is_err() && ask(json!({"op": "remove", "id": id})).is_err());
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn what_the_phone_reads_of_changes_and_pictures() {
+    let base = std::env::temp_dir().join(format!("bruh-remote-{}", bruh_core::model::id()));
+    let (home, folder) = (base.join("casa"), base.join("a/proyecto"));
+    std::fs::create_dir_all(&home).unwrap();
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("uno.ts"), "const a = 1;\nconst b = 2;\n").unwrap();
+    std::fs::write(base.join("fuera.gif"), b"GIF89a-fuera").unwrap();
+    let album = Album::open(&home, &folder).unwrap();
+    let before = album.take().unwrap();
+    std::fs::write(folder.join("uno.ts"), "const a = 1;\nconst b = 3;\n").unwrap();
+    std::fs::write(folder.join(".env"), "CLAVE=secreta\n").unwrap();
+    std::fs::write(folder.join("gato.gif"), b"GIF89a-gato").unwrap();
+    std::fs::write(folder.join("falso.png"), "no soy una imagen").unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(base.join("fuera.gif"), folder.join("salida.gif")).unwrap();
+    let after = album.take().unwrap();
+    let files = album.between(&before, &after).unwrap();
+    let desk = Desk::open(home, Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
+    let chat = desk.start(New::default());
+    let done = Item { changes: Some(Changes { folder: folder.to_string_lossy().into_owned(), before, after, files, ..Changes::default() }), ..Item::note("Hecho", false) };
+    desk.edit(&chat, |c| c.items = vec![done.clone()]);
+    let remote = Remote::new(desk, "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+
+    for item in ["", done.id.as_str()] {
+        let told: words::Files = serde_json::from_value(door.answer(json!({"op": "changes", "talk": chat, "item": item})).unwrap()).unwrap();
+        assert!(told.files.iter().any(|f| f.path == "uno.ts" && (f.added, f.removed, f.kind.as_str()) == (1, 1, "M")));
+    }
+    let diff = |path: &str| door.answer(json!({"op": "diff", "talk": chat, "item": done.id, "path": path})).map(|v| serde_json::from_value::<words::Diff>(v).unwrap());
+    let told = diff("uno.ts").unwrap();
+    assert_eq!(told.rows.iter().map(|r| (r.kind, r.old, r.new, r.text.as_str())).collect::<Vec<_>>(), [(0, 1, 1, "const a = 1;"), (2, 2, 0, "const b = 2;"), (1, 0, 2, "const b = 3;")]);
+    assert!(!told.longer && told.rows[2].mark.len() == 2);
+    // A file with keys never travels, and only what the answer changed can be named.
+    let secret = diff(".env").unwrap();
+    assert!(secret.rows.is_empty() && secret.note.contains("claves"));
+    assert!(diff("../fuera.gif").is_err() && diff("otro.ts").is_err());
+    assert!(door.answer(json!({"op": "changes", "talk": "otra"})).is_err());
+    // A file too long for a phone travels cut, and says so.
+    let long = rows(&format!("@@ -0,0 +1,2500 @@\n{}", "+x\n".repeat(2500)));
+    assert!(long.longer && long.rows.len() == ROWS);
+
+    let page: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": chat})).unwrap()).unwrap();
+    let pictures = &page.items[0].pictures;
+    let picture = |name: &str| door.answer(json!({"op": "picture", "talk": chat, "item": done.id, "index": pictures.iter().position(|p| p == name).unwrap()}));
+    assert_eq!(picture("gato.gif").unwrap()["data"], STANDARD.encode(b"GIF89a-gato"));
+    // What only says it is a picture, and a link that leads out of the project, stay here.
+    assert!(picture("falso.png").is_err());
+    #[cfg(unix)]
+    assert!(picture("salida.gif").is_err());
+    assert!(door.answer(json!({"op": "picture", "talk": chat, "item": done.id, "index": 40})).is_err());
+    let _ = std::fs::remove_dir_all(base);
+}
+#[test]
+fn the_work_of_an_answer_travels_without_its_keys() {
+    let base = std::env::temp_dir().join(format!("bruh-remote-work-{}", bruh_core::model::id()));
+    let home = base.join("home");
+    std::fs::create_dir_all(&base).unwrap();
+    std::fs::write(base.join("informe.md"), "# Ventas").unwrap();
+    std::fs::write(base.join(".env"), "CLAVE=secreta").unwrap();
+    let desk = Desk::open(home, Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
+    let chat = desk.start(New::default());
+    let step = |detail: &str, output: &str| Step { kind: bruh_core::model::Kind::Command, title: "Ejecutó un comando".into(), detail: detail.into(), output: output.into(), ..Step::default() };
+    let done = Item { steps: vec![step("env", "\u{1b}[32mAPI_KEY=abcdef123456\u{1b}[0m\n10%\r100%"), step("cat .env", "CLAVE=secreta")], files: [".env", "informe.md"].map(|f| base.join(f).to_string_lossy().into_owned()).into(), ..Item::note("Hecho", false) };
+    desk.edit(&chat, |c| c.items = vec![done.clone()]);
+    let remote = Remote::new(desk, "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+
+    for item in ["", done.id.as_str(), "vivo-ya-acabado"] {
+        let told: words::Work = serde_json::from_value(door.answer(json!({"op": "work", "talk": chat, "item": item})).unwrap()).unwrap();
+        assert_eq!((told.item.as_str(), told.steps.len(), told.more), (done.id.as_str(), 2, 0));
+        assert_eq!((told.steps[0].output.as_str(), told.steps[0].hidden), ("API_KEY=•••\n100%", false));
+        assert!(told.steps[1].hidden && told.steps[1].output.is_empty() && told.steps[1].detail.is_empty());
+        assert_eq!(told.files.iter().map(|f| (f.name.as_str(), f.index, f.size)).collect::<Vec<_>>(), [("informe.md", 1, 8)]);
+    }
+    let file = |index: u32| door.answer(json!({"op": "file", "talk": chat, "item": done.id, "index": index}));
+    assert_eq!(file(1).unwrap()["data"], STANDARD.encode("# Ventas"));
+    assert!(file(0).is_err() && file(9).is_err());
+    assert!(door.answer(json!({"op": "work", "talk": chat, "item": "otro"})).is_err());
+    // User-attached and assistant-produced videos, audio and documents travel in `page.items[*].files` without secrets.
+    std::fs::write(base.join("clip.mp4"), b"fake-mp4").unwrap();
+    std::fs::write(base.join("Nota.m4a"), b"fake-m4a").unwrap();
+    let asked = Item { files: [base.join("clip.mp4"), base.join("Nota.m4a"), base.join(".env")].map(|p| p.to_string_lossy().into_owned()).into(), ..Item::mine("Mira esto") };
+    remote.desk.edit(&chat, |c| c.items.push(asked.clone()));
+    let page: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": chat})).unwrap()).unwrap();
+    let mine = page.items.iter().find(|i| i.id == asked.id).unwrap();
+    assert_eq!(mine.files.iter().map(|f| (f.name.as_str(), f.kind.as_str(), f.index)).collect::<Vec<_>>(), [("clip.mp4", "video", 0), ("Nota.m4a", "audio", 1)]);
+    let answer_item = page.items.iter().find(|i| i.id == done.id).unwrap();
+    assert_eq!(answer_item.files.iter().map(|f| (f.name.as_str(), f.kind.as_str(), f.index)).collect::<Vec<_>>(), [("informe.md", "file", 1)]);
+    assert_eq!(door.answer(json!({"op": "file", "talk": chat, "item": asked.id, "index": 0})).unwrap()["data"], STANDARD.encode(b"fake-mp4"));
+    assert!(door.answer(json!({"op": "file", "talk": chat, "item": asked.id, "index": 2})).is_err());
+    let _ = std::fs::remove_dir_all(base);
+}
+#[test]
+fn a_day_counts_only_what_the_user_sent_since_it_began() {
+    let at = |created: f64, mine: bool, auto: bool| Item { created, mine, auto, ..Item::default() };
+    let one = [at(5.0, true, false), at(20.0, true, false), at(21.0, false, false), at(22.0, true, true)];
+    let two = [at(30.0, true, false), at(31.0, true, false)];
+    let told = day([("a", Some("/x/tienda"), &one[..]), ("b", Some("/x/informes"), &two[..]), ("c", None, &one[..1])].into_iter(), 10.0).unwrap();
+    assert_eq!((told.sent, told.talks, told.project.as_str()), (3, 2, "informes"));
+    assert!(day([("a", None, &one[..1])].into_iter(), 10.0).is_none());
+    let by = |model: &str, seconds: f64, part: bool| Item { created: 40.0, model: model.into(), client: Some(Client::Claude), seconds, part, ..Item::default() };
+    let worked = [at(30.0, true, false), by("claude-opus-5-6", 60.4, false), by("claude-opus-5-6", 0.0, true), by("claude-sonnet-5-6", 12.0, false), by("claude-sonnet-5-6", 8.0, false), by("claude-opus-5-6", 3.0, false), by("claude-opus-5-6", 3.0, false)];
+    let told = day([("a", None, &worked[..])].into_iter(), 10.0).unwrap();
+    assert_eq!((told.model.as_str(), told.client.as_str(), told.seconds), ("Opus 5.6", "claude", 86));
+}
+#[test]
+fn what_the_phone_is_told_of_colours_done_ones_and_tokens() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-new-{}", bruh_core::model::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    let spent = (0..20).map(|n| crew::Spent { at: n as f64, sent: n, cached: 1, written: 0 }).collect();
+    let ana = Member { profile: Profile { name: "Ana".into(), sound: "arpa".into(), ..Profile::default() }, spent, ..Member::default() };
+    store::keep(&home.join("agentes.json"), &vec![ana]).unwrap();
+    let desk = Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
+    let (old, fresh) = (desk.start(New::default()), desk.start(New::default()));
+    for chat in [&old, &fresh] { desk.edit(chat, |c| c.items = vec![Item::mine("Hola"), Item::note("Hecho", false)]); }
+    desk.edit(&old, |c| c.updated = bruh_core::model::now() - 2.0 * crate::sides::marks::REST);
+    let remote = Remote::new(desk, "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let told = || -> State { serde_json::from_value(door.answer(json!({"op": "state"})).unwrap()).unwrap() };
+    let done = |state: &State, id: &str| state.talks.iter().find(|t| t.id == id).unwrap().done;
+    let first = told();
+    assert_eq!((done(&first, &old), done(&first, &fresh), first.theme), (true, false, None));
+    let ana = &first.agents[0];
+    assert_eq!((ana.sound.as_str(), ana.spent.tasks, ana.spent.bars.len(), ana.spent.bars[15], ana.spent.total, ana.spent.now), ("arpa", 20, TASKS, 20, 210, false));
+    // What the window keeps: opened just now it is not done any more, and closed by hand it is.
+    let mut marks = Marks::default();
+    marks.touch(&old, bruh_core::model::now());
+    marks.close(&fresh, bruh_core::model::now() + 1.0);
+    remote.marks(&marks);
+    assert_eq!((done(&told(), &old), done(&told(), &fresh)), (false, true));
+    let theme = crate::scenery::phone_theme(crate::scenery::backdrop_of("sand")).unwrap();
+    assert!(theme.light.ground != theme.dark.ground && theme.light.accent.is_some() && crate::scenery::phone_theme(crate::scenery::backdrop_of("natural")).is_none());
+    remote.theme(Some(theme));
+    assert_eq!(told().theme, Some(theme));
+    let (tell, opened) = std::sync::mpsc::channel();
+    remote.on_deed(move |deed| { let _ = tell.send(deed); });
+    door.answer(json!({"op": "seen", "talk": old})).unwrap();
+    assert_eq!(opened.try_recv().ok(), Some(Deed::Used(old)));
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn the_song_is_told_only_when_it_changes() {
+    use bruh_system::music::{Song, View};
+    let song = |position: f64, playing: bool| View { song: Some(Song { title: "Persiana Americana".into(), artist: "Soda Stereo".into(), duration: 290.0, position, playing, ..Song::default() }), ..View::default() };
+    assert!(tune_of(&View::default(), 0.0).is_none());
+    let one = tune_of(&song(10.0, true), 0.0).unwrap();
+    assert!((bruh_core::model::now() - one.began - 10.0).abs() < 0.5 && one.colors.iter().all(|c| *c != 0 && *c <= 0xFFFFFF));
+    assert!(one.like(&tune_of(&song(10.9, true), 0.0).unwrap()));
+    for other in [song(60.0, true), song(10.0, false)] { assert!(!one.like(&tune_of(&other, 0.0).unwrap())); }
+    assert!(!one.like(&tune_of(&song(10.0, true), 128.0).unwrap()));
+}
+#[test]
+fn what_the_phone_puts_in_order() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-order-{}", bruh_core::model::id()));
+    let programs = Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect();
+    let (shop, notes) = (home.join("tienda-web"), home.join("notas"));
+    for folder in [&shop, &notes] { std::fs::create_dir_all(folder).unwrap(); std::fs::write(folder.join("algo.txt"), "x").unwrap(); }
+    let desk = Desk::open(home.join("casa"), programs);
+    for folder in [&shop, &notes] { desk.add_project(folder); }
+    let chat = |folder: Option<&std::path::Path>| {
+        let id = desk.start(New { project: folder.map(|f| f.to_string_lossy().into_owned()), ..New::default() });
+        desk.edit(&id, |c| c.items = vec![Item::note("Hola", true), Item::note("Listo", false)]);
+        id
+    };
+    let (loose, one, two, note) = (chat(None), chat(Some(&shop)), chat(Some(&shop)), chat(Some(&notes)));
+    let remote = Remote::new(desk.clone(), "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let (tell, deeds) = std::sync::mpsc::channel();
+    remote.on_deed(move |deed| { let _ = tell.send(deed); });
+    let ask = |v: Value| door.answer(v);
+    let told = || -> State { serde_json::from_value(ask(json!({"op": "state"})).unwrap()).unwrap() };
+    let row = |id: &str| told().talks.into_iter().find(|t| t.id == id);
+
+    ask(json!({"op": "rename", "talk": one, "title": "  El pago  "})).unwrap();
+    assert_eq!(row(&one).unwrap().title, "El pago");
+    ask(json!({"op": "close", "talk": one, "done": true})).unwrap();
+    assert!(row(&one).unwrap().done);
+    ask(json!({"op": "close", "talk": one, "done": false})).unwrap();
+    assert!(!row(&one).unwrap().done);
+    assert_eq!(ask(json!({"op": "erase", "talk": loose})).unwrap(), json!({"kept": 0}));
+    assert!(row(&loose).is_none() && ask(json!({"op": "erase", "talk": loose})).is_err());
+    assert_eq!(deeds.try_iter().collect::<Vec<_>>(), [Deed::Closed(one.clone(), true), Deed::Closed(one.clone(), false), Deed::Gone(loose)]);
+    for op in ["rename", "close"] { assert!(ask(json!({"op": op, "talk": "no-está", "title": "x", "done": true})).is_err()); }
+
+    // The place and the name have to agree: the list may have moved since the phone read it.
+    assert!(ask(json!({"op": "unlink", "project": "1", "name": "tienda-web", "erase": true})).is_err());
+    // Let go, its conversations stay; erased, they go. Its folder is there in both.
+    ask(json!({"op": "unlink", "project": "1", "name": "notas"})).unwrap();
+    assert!(row(&note).is_some());
+    ask(json!({"op": "unlink", "project": "0", "name": "tienda-web", "erase": true})).unwrap();
+    assert!(row(&one).is_none() && row(&two).is_none() && row(&note).is_some() && told().projects.is_empty());
+    assert!(desk.read(|s| s.prefs.project.is_none()) && shop.join("algo.txt").exists() && notes.join("algo.txt").exists());
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn what_was_put_away_comes_back_and_what_was_asked_apart_is_told() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-away-{}", bruh_core::model::id()));
+    let desk = Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
+    let note = bruh_core::model::QuickNote { id: "q".into(), question: "¿Cuánto falta?".into(), answer: "Dos pasos.".into(), client: Some(Client::Claude), model: "claude-haiku-5-5".into() };
+    let chat = |title: &str| {
+        let id = desk.start(New::default());
+        desk.edit(&id, |c| (c.title, c.items) = (title.into(), vec![Item::mine("Hola"), Item { quick: vec![note.clone()], client: Some(Client::Claude), ..Item::note("Listo\nY más", false) }]));
+        id
+    };
+    let (one, two) = (chat("Uno"), chat("Dos"));
+    desk.edit(&two, |c| c.automation = Some("rutina".into()));
+    let remote = Remote::new(desk.clone(), "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let (tell, deeds) = std::sync::mpsc::channel();
+    remote.on_deed(move |deed| { let _ = tell.send(deed); });
+    let ask = |v: Value| door.answer(v);
+    let row = |id: &str| serde_json::from_value::<State>(ask(json!({"op": "state"})).unwrap()).unwrap().talks.into_iter().find(|t| t.id == id);
+    let away = || serde_json::from_value::<words::Archive>(ask(json!({"op": "archived"})).unwrap()).unwrap().talks;
+    assert!(!row(&one).unwrap().auto && row(&two).unwrap().auto);
+    // One that ended badly says so without another status, which a phone of before would not read.
+    desk.edit(&two, |c| { c.news = true; if let Some(i) = c.items.last_mut() { i.failed = true; } });
+    assert!(!row(&one).unwrap().failed && row(&two).is_some_and(|t| t.failed && t.status == words::Status::Ready));
+
+    // The automations are told, with no word of what they do.
+    let told = || serde_json::from_value::<State>(ask(json!({"op": "state"})).unwrap()).unwrap().automations;
+    assert!(told().is_empty());
+    let daily = bruh_core::routine::Routine { id: "r".into(), name: "Ventas".into(), prompt: "Lee el secreto".into(), on: true, ..Default::default() };
+    desk.routine(daily.clone());
+    desk.routine(bruh_core::routine::Routine { id: "s".into(), on: false, failed: true, name: "Precios".into(), ..daily.clone() });
+    // Routine::title falls back to the prompt when no name was given. Never send that fallback.
+    desk.routine(bruh_core::routine::Routine { id: "unnamed".into(), name: String::new(), ..daily });
+    let all = told();
+    assert_eq!(all.iter().map(|a| (a.name.as_str(), a.on, a.next.is_some(), a.failed)).collect::<Vec<_>>(), [("Ventas", true, true, false), ("Precios", false, false, false), (t!("Automatización"), true, true, false)]);
+    assert!(!all[0].when.is_empty() && !serde_json::to_string(&all).unwrap().contains("secreto"));
+
+    let page: Page = serde_json::from_value(ask(json!({"op": "page", "talk": one})).unwrap()).unwrap();
+    assert_eq!(page.items[1].quick, [words::Quick { id: "q".into(), question: "¿Cuánto falta?".into(), answer: "Dos pasos.".into(), model: "Claude Haiku 5.5".into(), client: "claude".into(), pending: false }]);
+    assert!(page.quick.is_empty() && ask(json!({"op": "promote", "talk": one, "id": "q"})).is_err());
+
+    assert_eq!(ask(json!({"op": "archive", "talk": one})).unwrap(), json!({"kept": 0}));
+    assert!(row(&one).is_none() && ask(json!({"op": "archive", "talk": one})).is_err());
+    let kept = away();
+    assert_eq!((kept.len(), kept[0].id.as_str(), kept[0].title.as_str(), kept[0].client.as_str(), kept[0].messages), (1, one.as_str(), "Uno", "claude", 2));
+    assert_eq!(ask(json!({"op": "restore", "id": one})).unwrap(), json!({"talk": one}));
+    assert!(away().is_empty() && row(&one).is_some_and(|t| t.title == "Uno") && ask(json!({"op": "restore", "id": one})).is_err());
+    assert_eq!(deeds.try_iter().collect::<Vec<_>>(), [Deed::Gone(one.clone()), Deed::Closed(one.clone(), false)]);
+    // One that was put away meanwhile is erased all the same.
+    desk.archive(&two, false).unwrap();
+    assert_eq!(ask(json!({"op": "erase", "talk": two})).unwrap(), json!({"kept": 0}));
+    assert!(away().is_empty() && row(&two).is_none());
+    let _ = std::fs::remove_dir_all(home);
+}
+/// What was kept before there were levels goes on as it was, and what is chosen with the access off is kept too.
+#[test]
+fn a_phone_of_before_keeps_everything_until_the_user_limits_it() {
+    use words::Access;
+    let home = std::env::temp_dir().join(format!("bruh-remote-limit-{}", bruh_core::model::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    let identity = Identity::new().unwrap();
+    std::fs::write(home.join("movil.json"), json!({"on": false, "identity": identity, "devices": [{"id": "a", "name": "iPhone", "since": 1, "seen": 2}, {"id": "b", "name": "Pixel", "since": 1, "seen": 2}]}).to_string()).unwrap();
+    let open = || Remote::new(Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect()), "Mac".into());
+    let remote = open();
+    assert!(remote.devices().iter().all(|(d, _)| (d.access, d.until, d.days) == (Access::All, None, 0)));
+    remote.limit("a", |d| { d.access = Access::View; d.lend(7); }).unwrap();
+    remote.limit("nadie", |d| d.access = Access::View).unwrap();
+    drop(remote);
+    let again = open();
+    let kept: Vec<_> = again.devices().into_iter().map(|(d, _)| (d.name.clone(), d.access, d.days, d.until.is_some())).collect();
+    assert_eq!(kept, [("iPhone".into(), Access::View, 7, true), ("Pixel".into(), Access::All, 0, false)]);
+    assert_eq!(again.kept.lock().unwrap().data.identity.as_ref().unwrap().fingerprint().unwrap(), identity.fingerprint().unwrap());
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn stale_seen_revision_never_overwrites_revocation_and_errors_are_not_ignored() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-rev-{}", bruh_core::model::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    let desk = Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
+    let remote = Remote::new(desk, "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let phone = Device { id: "p1".into(), name: "iPhone".into(), since: 1, seen: 10, ..Device::default() };
+
+    // Revision 1 pairs the phone, revision 2 revokes it.
+    door.devices_at(1, std::slice::from_ref(&phone)).unwrap();
+    door.devices_at(2, &[]).unwrap();
+
+    // A delayed `seen` update carrying an older revision (1) or equal revision (2) must NOT resurrect the phone.
+    remote.joined.store(false, Ordering::Relaxed);
+    let mut stale_seen = phone.clone();
+    stale_seen.seen = 999;
+    door.devices_at(1, std::slice::from_ref(&stale_seen)).unwrap();
+    door.devices_at(2, std::slice::from_ref(&stale_seen)).unwrap();
+    assert!(remote.devices().is_empty());
+    let on_disk: Kept = store::load(&home.join("movil.json")).unwrap();
+    assert!(on_disk.devices.is_empty());
+    assert!(!remote.joined.load(Ordering::Relaxed));
+
+    // A callback from an older host generation must also be ignored.
+    remote.kept.lock().unwrap().generation = 1;
+    remote.kept.lock().unwrap().revision = 0;
+    door.devices_at(99, std::slice::from_ref(&stale_seen)).unwrap();
+    assert!(remote.devices().is_empty());
+
+    // Persistence failures must propagate instead of being discarded with `let _ =`, and must not mutate in-memory state.
+    std::fs::remove_file(home.join("movil.json")).unwrap();
+    std::fs::create_dir(home.join("movil.json")).unwrap();
+    assert!(remote.remove("p1").is_err());
+    assert!(remote.limit("p1", |d| d.access = words::Access::View).is_err());
+    let current_door = Behind { remote: Arc::downgrade(&remote), generation: 1 };
+    assert!(current_door.devices_at(1, std::slice::from_ref(&phone)).is_err());
+    assert!(remote.devices().is_empty());
+    assert!(!remote.joined.load(Ordering::Relaxed));
+
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn a_booted_simulator_is_told_by_its_runtime() {
+    let said = |runtime: &str, state: &str| any_booted(&json!({"devices": {runtime: [{"state": state}]}}));
+    assert!(said("com.apple.CoreSimulator.SimRuntime.iOS-27-0", "Booted"));
+    assert!(!said("com.apple.CoreSimulator.SimRuntime.iOS-27-0", "Shutdown") && !said("com.apple.CoreSimulator.SimRuntime.watchOS-12-0", "Booted") && !any_booted(&json!({})));
+}
+#[test]
+fn windows_by_their_names() {
+    assert_eq!(["5 horas", "Semana", "3 días", "Plan", "Semana Opus"].map(minutes), [300, 10080, 4320, 0, 10080]);
+}
+#[test]
+fn what_an_agent_saw_travels_by_its_name_and_no_larger_than_asked() {
+    use bruh_core::{model::Step, pictures::Picture};
+    let base = std::env::temp_dir().join(format!("bruh-remote-sight-{}", bruh_core::model::id()));
+    let home = base.join("casa");
+    std::fs::create_dir_all(&home).unwrap();
+    let (shot, note) = (base.join("captura.png"), base.join("nota.png"));
+    image::RgbImage::from_fn(1600, 1000, |x, y| image::Rgb([x as u8, y as u8, (x * y) as u8])).save(&shot).unwrap();
+    std::fs::write(&note, "no soy una imagen").unwrap();
+    let picture = |path: &Path| Picture { path: path.to_string_lossy().into_owned(), wide: 1600, high: 1000 };
+    let steps = vec![Step { id: "uno".into(), title: "Leyó total.ts".into(), ..Step::default() }, Step { id: "dos".into(), title: "Miró la pantalla".into(), pictures: vec![picture(&shot), picture(&note)], ..Step::default() }];
+    let desk = Desk::open(home, Client::ALL.into_iter().map(|c| (c, std::path::PathBuf::from("/usr/bin/false"))).collect());
+    let chat = desk.start(New::default());
+    let done = Item { steps, ..Item::note("Hecho", false) };
+    desk.edit(&chat, |c| c.items = vec![done.clone()]);
+    let remote = Remote::new(desk, "Mac".into());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let page: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": chat})).unwrap()).unwrap();
+    let sights = &page.items[0].sights;
+    assert_eq!((sights.len(), sights[0].wide, sights[0].high, sights[0].step), (2, 1600, 1000, 1));
+    let ask = |item: &str, id: &str, side: u32| door.answer(json!({"op": "sight", "talk": chat, "item": item, "id": id, "side": side})).map(|v| STANDARD.decode(v["data"].as_str().unwrap()).unwrap());
+    let (small, whole) = (ask(&done.id, &sights[0].id, 240).unwrap(), ask(&done.id, &sights[0].id, 0).unwrap());
+    assert_eq!(image::load_from_memory(&small).unwrap().to_rgb8().dimensions(), (240, 150));
+    assert_eq!(whole, std::fs::read(&shot).unwrap());
+    // The turn it was asked of has ended: its message has it with the same name.
+    assert!(ask("vivo-otro", &sights[0].id, 240).is_ok());
+    // A path is not a name, and what is not a picture stays here.
+    assert!(ask(&done.id, &shot.to_string_lossy(), 0).is_err() && ask(&done.id, &sights[1].id, 0).is_err());
+    let _ = std::fs::remove_dir_all(base);
+}
+
+/// What the window shows of the work of an answer, stretch by stretch, is what the phone is told.
+#[test]
+fn the_work_of_an_answer_is_told_by_stretches() {
+    use bruh_core::{model::{Kind as Does, Step}, webs::Web};
+    let step = |id: &str, tool: &str, title: &str, detail: &str| Step { id: id.into(), kind: Does::Tool, tool: tool.into(), title: title.into(), detail: detail.into(), ..Step::default() };
+    let steps = vec![
+        Step { brought: 286, began: 10.0, ended: 12.0, ..step("a", "read", "Leyó total.ts", "/x/total.ts") },
+        Step { kind: Does::Command, ..step("b", "bash", "Leyó las claves", "cat /x/.env") },
+        Step { kind: Does::Note, ..step("c", "", "", "El fallo está en el redondeo.") },
+        Step { running: true, webs: vec![Web::new("", "https://web.dev/a"), Web::new("", "https://www.w3.org/b")], ..step("d", "websearch", "Buscó en internet", "redondeo IVA") },
+    ];
+    let (parts, rest) = strides::stretches(&steps, &[], crate::speech::split(&steps, "El fallo está en el redondeo.", true), Some(true));
+    assert_eq!((parts.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), rest.as_deref()), (vec!["wa", "tc", "wd"], Some("")));
+    let first = &parts[0];
+    assert_eq!((first.live, first.count, first.strides[0].name.as_str(), first.strides[0].meta[0].text.as_str()), (false, 2, "total.ts", "286 líneas"));
+    // What was asked of a file with keys does not leave.
+    assert!(!serde_json::to_string(&parts).unwrap().contains(".env"));
+    assert_eq!(parts[1].words, "El fallo está en el redondeo.");
+    let last = &parts[2];
+    assert_eq!((last.live, last.whole, last.told.as_str(), last.strides[0].sites.as_slice()), (true, true, "Buscando en internet", ["web.dev".to_owned(), "w3.org".to_owned()].as_slice()));
+    // While it writes, nothing of it is what it is doing.
+    let (parts, rest) = strides::stretches(&steps, &[], crate::speech::split(&steps, "El fallo está en el redondeo. Ya está", true), Some(true));
+    assert!(parts.iter().all(|p| !p.live) && rest.as_deref() == Some("Ya está"));
+    // Only the icon of a site it looked at can be asked for.
+    assert_eq!(strides::looked(steps.iter(), "w3.org").as_deref(), Some("https://www.w3.org/b"));
+    assert!(strides::looked(steps.iter(), "otro.com").is_none() && strides::looked(steps.iter(), "").is_none());
+}
+/// The phone hears of both pools of Antigravity: that of Gemini and that of the models of others.
+#[test]
+fn the_limits_of_only_some_models_are_told_too() {
+    let kept = (String::new(), vec![("Semana · Otros".to_owned(), 0.4, 0.0)]);
+    let all = told::spent(Client::Antigravity, &[("5 horas".to_owned(), 0.1, 9.0)], Some(&kept));
+    assert_eq!(all.iter().map(|u| (u.name.as_str(), u.span.as_str(), u.minutes, u.resets)).collect::<Vec<_>>(),
+        [("Antigravity", "5 horas", 300, Some(9)), ("Antigravity", "Semana · Otros", 10_080, None)]);
+}

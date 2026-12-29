@@ -1,0 +1,339 @@
+//! The settings, in the place of the whole window, as `SettingsView.swift`: a bar with a search field and the pages, and the page
+//! under its name with the buttons to go back and forward. Only the pages that have something to set are in the bar.
+mod accounts;
+pub mod automations;
+mod bar;
+mod browser;
+mod computer;
+mod git;
+mod company;
+mod connectors;
+pub(crate) mod kit;
+mod memory;
+mod more_accounts;
+mod pages;
+mod roots;
+mod trust;
+pub mod vault;
+mod bring;
+
+use super::*;
+use crate::feel::{Moving, ease_out};
+use gpui_component::input::{InputEvent, InputState};
+use std::time::Duration;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Page { Accounts, General, Avatar, Look, Sound, Music, Trust, Memory, Projects, Git, Companion, Connectors, Vault, Screen, Browser, Computer, Phone, Automations, Live, Keys }
+/// The accounts go apart, over these.
+pub const GROUPS: [&[Page]; 3] = [&[Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music], &[Page::Trust, Page::Memory, Page::Projects, Page::Git, Page::Companion], &[Page::Connectors, Page::Vault, Page::Screen, Page::Browser, Page::Computer, Page::Phone, Page::Automations, Page::Live, Page::Keys]];
+impl Page {
+    pub fn title(self) -> &'static str { bruh_lang::tr(self.name()) }
+    fn name(self) -> &'static str { match self { Page::Accounts => mark!("Cuentas"), Page::General => mark!("General"), Page::Avatar => mark!("Avatar"), Page::Look => mark!("Fondo"), Page::Sound => mark!("Voz y sonidos"), Page::Music => mark!("Música"), Page::Trust => mark!("Permisos"), Page::Memory => mark!("Memoria"), Page::Projects => mark!("Proyectos"), Page::Companion => mark!("Compañía"), Page::Connectors => mark!("Conectores"), Page::Vault => mark!("Contraseñas"), Page::Git => "Git", Page::Screen => mark!("Pantalla"), Page::Browser => mark!("Navegador"), Page::Computer => mark!("Control del equipo"), Page::Phone => mark!("Acceso remoto"), Page::Automations => mark!("Automatizaciones"), Page::Live => mark!("En vivo"), Page::Keys => mark!("Atajos") } }
+    pub fn symbol(self) -> &'static str { match self { Page::Accounts => "circle-user-round", Page::General => "settings", Page::Avatar => "face-slightly-smiling", Page::Look => "mountain", Page::Sound => "volume-2", Page::Music => "music", Page::Trust => "shield-check", Page::Memory => "brain", Page::Projects => "folder", Page::Companion => "eye", Page::Connectors => "puzzle", Page::Vault => "key", Page::Git => "git-branch", Page::Screen => "app-window", Page::Browser => "globe", Page::Computer => "monitor", Page::Phone => "smartphone", Page::Automations => "calendar-clock", Page::Live => "audio-lines", Page::Keys => "keyboard" } }
+    #[cfg(feature = "puppet")]
+    pub fn named(name: &str) -> Option<Page> {
+        let all = ["accounts", "general", "avatar", "look", "sound", "music", "trust", "memory", "projects", "git", "companion", "connectors", "vault", "screen", "browser", "computer", "phone", "automations", "live", "keys"];
+        let order = [Page::Accounts, Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music, Page::Trust, Page::Memory, Page::Projects, Page::Git, Page::Companion, Page::Connectors, Page::Vault, Page::Screen, Page::Browser, Page::Computer, Page::Phone, Page::Automations, Page::Live, Page::Keys];
+        all.iter().position(|n| *n == name).map(|i| order[i])
+    }
+}
+
+/// Every setting that can be looked for, with the other words it may be asked by.
+const SETTINGS: [(&str, Page, &str); 118 + cfg!(target_os = "macos") as usize] = [
+    (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
+    (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
+    (mark!("Preparar las copias"), Page::Projects, mark!("worktree script instalar dependencias npm setup copia apartada")),
+    (mark!("Tope de los subagentes"), Page::General, mark!("gasto límite tokens cupo agentes presupuesto")),
+    (mark!("Tema"), Page::General, mark!("apariencia claro oscuro color")),
+    (mark!("Fondo del chat"), Page::General, mark!("aspecto apariencia paisaje")),
+    (mark!("Zoom"), Page::General, mark!("tamaño escala letra texto grande pequeño agrandar porcentaje apariencia")),
+    (mark!("Tipo de letra"), Page::General, mark!("fuente tipografía font inter geist letra apariencia")),
+    (mark!("Esquinas"), Page::General, mark!("bordes redondos radio radius cuadrado curvas apariencia")),
+    (mark!("Iconos"), Page::General, mark!("estilo phosphor duotone normal regular trazos apariencia")),
+    #[cfg(target_os = "macos")]
+    (mark!("Icono vivo en el Dock"), Page::General, mark!("dock icono animado dinámico progreso aviso")),
+    (mark!("Puntero de Bruh"), Page::General, mark!("ratón cursor flecha mouse apariencia")),
+    (mark!("Idioma"), Page::General, mark!("lengua language español english inglés chino 语言 中文")),
+    (mark!("Splash y bienvenida"), Page::General, mark!("splash again ver de nuevo inicio onboarding bienvenida apariencia intro seda")),
+    (mark!("Abrir al iniciar sesión"), Page::General, mark!("arranque encender inicio")),
+    (mark!("Avisarme cuando termine"), Page::General, mark!("notificaciones aviso")),
+    (mark!("Retomar al abrir"), Page::General, mark!("reanudar continuar seguir tareas interrumpidas cierre fallo reinicio")),
+    (mark!("Mostrar el proceso"), Page::General, mark!("razonamiento comandos cambios detalle pensamiento")),
+    (mark!("Compactar el contexto"), Page::General, mark!("autocompactar compactación automática resumir tokens ventana memoria porcentaje límite")),
+    (mark!("Archivar por inactividad"), Page::General, mark!("archivar autoarchivar inactividad horas tiempo automatico conversaciones comprimidas")),
+    (mark!("Archivar también los chats"), Page::General, mark!("archivar autoarchivar chats sueltos sin carpeta manual automatico")),
+    (mark!("Archivos en el notch"), Page::Music, mark!("bandeja arrastrar soltar archivos guardar")),
+    (mark!("Hilos y agentes en el notch"), Page::Music, mark!("isla dinámica dynamic island tareas trabajando subagentes progreso cámara")),
+    (mark!("Música en el notch"), Page::Music, mark!("canción reproductor cámara spotify")),
+    (mark!("Porcentaje de uso"), Page::General, mark!("barra de menús límite cuota")),
+    (mark!("Icono en color"), Page::General, mark!("barra de menús")),
+    (mark!("Avisos de reinicio y reserva"), Page::General, mark!("barra de menús reset reinicio cuota reserva créditos aviso")),
+    (mark!("Crédito de Claude Duet"), Page::General, mark!("barra de menús promoción uso")),
+    (mark!("Introducción de inicio"), Page::General, mark!("splash inicio presentacion seda animacion intro")),
+    (mark!("Bienvenida"), Page::General, mark!("primeros pasos tutorial configurar")),
+    (mark!("Forma"), Page::Avatar, mark!("figura silueta aspecto cara")),
+    (mark!("Estilo"), Page::Avatar, mark!("colorido blanco y negro color")),
+    (mark!("Cambiar con su expresión"), Page::Avatar, mark!("colores ánimo")),
+    (mark!("Paleta"), Page::Avatar, mark!("colores")),
+    (mark!("Textura"), Page::Avatar, mark!("puntos ascii lisa")),
+    (mark!("Mostrar busto"), Page::Avatar, mark!("cuerpo cabeza hombros")),
+    (mark!("Tamaño"), Page::Avatar, mark!("grande pequeño")),
+    (mark!("Posición"), Page::Avatar, mark!("borde sitio esquina pantalla mover")),
+    (mark!("Se esconde en"), Page::Avatar, mark!("esconder ocultar pestaña")),
+    (mark!("Paisajes"), Page::Look, mark!("fondo chat escenas animadas aurora dunas")),
+    (mark!("Gradientes"), Page::Look, mark!("fondo degradado grano textura color difuminado")),
+    (mark!("Letras en las esquinas"), Page::Look, mark!("trama ascii texto fondo sólido")),
+    (mark!("Temas"), Page::Look, mark!("fondo colores paletas tema editor")),
+    (mark!("Arte ASCII"), Page::Look, mark!("tema estaciones primavera verano otoño invierno nieve montañas desierto dunas zen torii bosque niebla observatorio estrellas dibujo")),
+    (mark!("Mantener en el chat"), Page::Look, mark!("paisaje landscape chat conversación fondo atenuado leer")),
+    (mark!("Celebraciones"), Page::Look, mark!("navidad año nuevo halloween fiestas nieve fuegos artificiales")),
+    (mark!("Material"), Page::Look, mark!("cristal transparente sólido liquid glass")),
+    (mark!("Imagen propia"), Page::Look, mark!("foto fondo pantalla")),
+    (mark!("Escuchar «Hey Bro»"), Page::Sound, mark!("micrófono hablar dictado frase")),
+    (mark!("Leer respuestas en voz alta"), Page::Sound, mark!("voz hablar altavoz")),
+    (mark!("Micrófono"), Page::Sound, mark!("audífonos bluetooth entrada")),
+    (mark!("Sonidos del chat"), Page::Sound, mark!("efectos silencio ruido interfaz")), (mark!("Estilo de los sonidos"), Page::Sound, mark!("papel fieltro latón gota retro paquete tema")), (mark!("Toques de la interfaz"), Page::Sound, mark!("sonidos pulsar clic")), (mark!("Teclado al escribir"), Page::Sound, mark!("teclas mecanico asmr sonido")), (mark!("Oír los sonidos"), Page::Sound, mark!("agentes timbre")),
+    (mark!("Volumen"), Page::Sound, mark!("sonidos bajo alto")),
+    (mark!("Seguir lo que suena"), Page::Music, mark!("canción reproductor spotify apple music youtube")),
+    (mark!("Spotify"), Page::Music, mark!("conectar cuenta playlists")),
+    (mark!("Leer la pestaña del navegador"), Page::Music, mark!("youtube music safari chrome")),
+    (mark!("Reproducir en"), Page::Music, mark!("reproductor spotify apple music youtube")),
+    (mark!("Elegir con tu agente"), Page::Music, mark!("ia recomendaciones canciones sesión dj")),
+    (mark!("Comentarios de Bruh"), Page::Music, mark!("burbuja voz canción")),
+    (mark!("Sugerencias ocasionales"), Page::Music, mark!("canciones tempo parecido")),
+    (mark!("En la pantalla de bloqueo"), Page::Music, mark!("widget canción bloquear")),
+    (mark!("Letra en el busto"), Page::Music, mark!("karaoke canción pecho")),
+    (mark!("Buscar en LRCLIB"), Page::Music, mark!("letra internet")),
+    (mark!("Traducir a tu idioma"), Page::Music, mark!("letra canción traducción")),
+    (mark!("Bailar con la música"), Page::Music, mark!("baile audio ritmo sonido")),
+    (mark!("Intensidad"), Page::Music, mark!("baile fuerza")),
+    (mark!("Guardar lo que escucho"), Page::Music, mark!("historial privacidad")),
+    (mark!("Borrar el historial"), Page::Music, mark!("escuchas olvidar")),
+    (mark!("Cuánto hace sin preguntar"), Page::Trust, mark!("acceso completo automático preguntar autorizar comandos")),
+    (mark!("Plan rápido"), Page::Trust, mark!("tareas cortas modelo pequeño")),
+    (mark!("Permitido para siempre"), Page::Trust, mark!("siempre apps comandos olvidar")),
+    (mark!("Permisos de macOS"), Page::Trust, mark!("accesibilidad pantalla micrófono disco privacidad autorizar")),
+    (mark!("Lo que recuerda de ti"), Page::Memory, mark!("recuerdos datos borrar olvidar")),
+    (mark!("Caminos aprendidos"), Page::Memory, mark!("rutinas pasos apps olvidar")),
+    (mark!("Proyecto activo"), Page::Projects, mark!("carpeta repositorio finder")),
+    (mark!("Traer conversaciones"), Page::Projects, mark!("importar historial sesiones terminal claude code codex")),
+    (mark!("Dónde buscar"), Page::Projects, mark!("carpeta raíz developer icloud")),
+    (mark!("Copias para deshacer"), Page::Projects, mark!("espacio disco almacenamiento ocupa liberar limpiar cambios instantáneas")),
+    (mark!("Avisar de errores en pantalla"), Page::Companion, mark!("mirar ventana ayuda")),
+    (mark!("Modelo que mira"), Page::Companion, mark!("haiku apple intelligence privacidad")),
+    (mark!("Cada cuánto revisa"), Page::Companion, mark!("frecuencia minutos")),
+    (mark!("Leer avisos en voz alta"), Page::Companion, mark!("voz")),
+    (mark!("Ventana activa"), Page::Companion, mark!("revisar ahora")),
+    (mark!("Google Flow"), Page::Connectors, mark!("imágenes vídeos google")),
+    (mark!("Conectados"), Page::Connectors, mark!("apps gmail drive mcp servidores")),
+    (mark!("Skills"), Page::Connectors, mark!("habilidades instaladas")),
+    (mark!("Importar contraseñas"), Page::Vault, mark!("contraseñas claves csv llavero apple 1password nordpass chrome bitwarden")),
+    (mark!("Tus accesos"), Page::Vault, mark!("contraseñas claves usuarios sitios agentes entrar iniciar sesión permiso")),
+    (mark!("Cómo exportarlas"), Page::Vault, mark!("contraseñas exportar csv apple 1password nordpass")),
+    (mark!("Programadas"), Page::Automations, mark!("agentes rutinas horario tareas")),
+    (mark!("Mensajes"), Page::Automations, mark!("imessage número avisos")),
+    (mark!("Añadir a Bruh como coautor"), Page::Git, "commits"),
+    (mark!("Corregir automáticamente"), Page::Git, "pull requests checks auto-fix"),
+    (mark!("Enlazar la conversación"), Page::Git, mark!("enlace hilo pull requests")),
+    (mark!("Prefijo de las ramas"), Page::Git, "worktrees branches"),
+    (mark!("Adjuntar la ventana activa"), Page::Screen, mark!("captura pantalla atajo grabación accesibilidad permisos")),
+    (mark!("Permitir el uso del navegador"), Page::Browser, mark!("pestañas")),
+    (mark!("Navegadores disponibles"), Page::Browser, "Safari Chrome Chromium Firefox"),
+    (mark!("Sitios bloqueados"), Page::Browser, mark!("sitios web bloqueados dominios pestañas")),
+    (mark!("Permitir el control del ordenador"), Page::Computer, "Mac PC"),
+    (mark!("Aplicaciones bloqueadas"), Page::Computer, mark!("apps bloqueadas aplicaciones mac ordenador pc")),
+    (mark!("Acceso remoto"), Page::Phone, mark!("teléfono móvil emparejar iphone android dispositivos revocar")),
+    (mark!("Fuera de casa"), Page::Phone, mark!("relevo cloudflare teléfono remoto wifi internet")),
+    (mark!("Mantener la Mac despierta"), Page::Automations, mark!("dormir suspender cargador")),
+    (mark!("Seguir con la tapa cerrada"), Page::Automations, mark!("tapa batería")),
+    (mark!("Entorno en la nube"), Page::Automations, mark!("claude cloud")),
+    (mark!("Clave de Phonic"), Page::Live, mark!("api llavero charla llamada")),
+    (mark!("Dónde se habla"), Page::Live, mark!("llamada charla general global chat centro mascota hablar voz")),
+    (mark!("Quién contesta"), Page::Live, mark!("llamada claude sonnet modelo chat voz")),
+    (mark!("Saldo de Phonic"), Page::Live, mark!("dinero crédito minutos")),
+    (mark!("Voz en Phonic"), Page::Live, mark!("valeria eduardo timbre")),
+    (mark!("Clave de Gemini"), Page::Live, mark!("api llavero charla")),
+    (mark!("Subir bajo el notch"), Page::Live, mark!("llamada arriba subtítulos")),
+    (mark!("Desde cualquier app"), Page::Keys, mark!("teclado teclas atajos globales")),
+    (mark!("En el chat"), Page::Keys, mark!("teclado teclas atajos")),
+];
+/// Those that have every word typed, whole or in part. The ones with them in their own name go first.
+pub fn search(text: &str) -> Vec<(&'static str, Page)> {
+    let asked: Vec<String> = crate::sides::list::fold(text).split_whitespace().map(Into::into).collect();
+    if asked.is_empty() { return vec![]; }
+    // In Spanish and in the language of the app: whoever changed it may still ask by the old name.
+    let has = |words: &[&'static str]| { let t = crate::sides::list::fold(&words.iter().flat_map(|&w| [w, bruh_lang::tr(w)]).collect::<Vec<_>>().join(" ")); asked.iter().all(|w| t.contains(w.as_str())) };
+    let found: Vec<_> = SETTINGS.iter().filter(|s| {
+        has(&[s.0, s.1.name(), s.2]) || (s.1 == Page::Look && crate::scenery::matches_card(s.0, &|title| has(&[s.0, s.1.name(), title])))
+    }).collect();
+    found.iter().filter(|s| has(&[s.0])).chain(found.iter().filter(|s| !has(&[s.0]))).map(|s| (s.0, s.1)).collect()
+}
+
+/// Where the settings are, where they were and what is being looked for.
+pub struct Nav {
+    pub past: Vec<Page>, pub next: Vec<Page>, pub lit: Option<&'static str>, pub picked: usize,
+    /// The page of the passwords.
+    pub vault: vault::View,
+    /// What there is to bring from a terminal.
+    pub(crate) bring: bring::View,
+    /// The keys being changed.
+    pub recording: Option<crate::hotkeys::Recording>,
+    /// The keys are of the settings while they are open, not of the field of the chat under them.
+    pub seat: Option<FocusHandle>,
+    pub open: bool, pub shown: Moving, pub search: Option<Entity<InputState>>, pub volume: Option<Entity<bool>>,
+    pub login: bruh_system::login::Login,
+    /// Where Messages writes to, while it is typed.
+    pub number: Option<Entity<InputState>>,
+    /// Where the server for the phone far away is written.
+    pub relay: Option<Entity<InputState>>,
+    /// How far down the page is.
+    pub scroll: ScrollHandle,
+    /// The page of the automations.
+    pub auto: automations::Auto,
+}
+impl Default for Nav {
+    fn default() -> Nav { Nav { vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, volume: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
+}
+
+impl Room {
+    /// Goes to a page, remembering where it was.
+    pub fn open_page(&mut self, page: Page, cx: &mut Context<Self>) {
+        let nav = &mut self.parts.sides.nav;
+        nav.lit = None;
+        if page != self.page { nav.vault.leave(); nav.auto.removing = None; nav.auto.places.leave(); nav.scroll.set_offset(point(px(0.0), px(0.0))); nav.past.push(self.page); nav.next.clear(); self.page = page; }
+        cx.notify();
+    }
+    pub fn step_page(&mut self, back: bool, cx: &mut Context<Self>) {
+        let nav = &mut self.parts.sides.nav;
+        let Some(to) = (if back { nav.past.pop() } else { nav.next.pop() }) else { return };
+        if back { nav.next.push(self.page) } else { nav.past.push(self.page) }
+        nav.vault.leave();
+        (nav.lit, self.page) = (None, to);
+        cx.notify();
+    }
+    /// The one just found lights up for a moment.
+    fn find_setting(&mut self, name: &'static str, page: Page, cx: &mut Context<Self>) {
+        self.open_page(page, cx);
+        self.parts.sides.nav.lit = Some(name);
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(Duration::from_millis(1500)).await;
+            let _ = this.update(cx, |room, cx| if room.parts.sides.nav.lit == Some(name) { room.parts.sides.nav.lit = None; cx.notify(); });
+        }).detach();
+    }
+    pub fn configure(&mut self, page: Option<Page>, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(page) = page { self.open_page(page, cx); }
+        self.side = Some(Side::Settings);
+        // They have the big window.
+        if !self.parts.stage.roomy() { crate::stage::grow(self, window, cx); }
+        window.refresh();
+        cx.notify();
+    }
+    /// Opens settings directly on a page and briefly highlights a specific setting row.
+    pub fn configure_setting(&mut self, name: &'static str, page: Page, window: &mut Window, cx: &mut Context<Self>) {
+        self.configure(Some(page), window, cx);
+        self.find_setting(name, page, cx);
+    }
+    /// On the way in: the field to search, the name of the user and what is on this computer.
+    fn enter_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.parts.sides.nav.login = bruh_system::login::state();
+        self.parts.sides.nav.auto.places.leave();
+        self.parts.sides.nav.vault.leave();
+        crate::clients::load_skills(self, false, cx);
+        self.placeholders(window, cx);
+        self.parts.sides.nav.seat.get_or_insert_with(|| cx.focus_handle()).focus(window, cx);
+        if self.parts.sides.nav.search.is_none() {
+            let field = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Buscar ajustes…")));
+            cx.subscribe(&field, |room, _, e: &InputEvent, cx| match e {
+                InputEvent::Change => { room.parts.sides.nav.picked = 0; cx.notify() }
+                InputEvent::PressEnter { .. } => {
+                    let text = room.parts.sides.nav.search.as_ref().map(|f| f.read(cx).value().to_string()).unwrap_or_default();
+                    if let Some(&(name, page)) = search(&text).get(room.parts.sides.nav.picked) { room.find_setting(name, page, cx) }
+                }
+                _ => {}
+            }).detach();
+            self.parts.sides.nav.search = Some(field);
+        }
+        self.ensure_address_fields(window, cx);
+    }
+    /// Ensures the Messages address and cloud relay fields exist, whether reached from Settings or the standalone Automations page.
+    pub(crate) fn ensure_address_fields(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.parts.sides.nav.number.is_none() {
+            let number = cx.new(|cx| InputState::new(window, cx).placeholder("+34 600 000 000"));
+            cx.subscribe(&number, |room, _, e: &InputEvent, cx| match e { InputEvent::Change => cx.notify(), InputEvent::PressEnter { .. } => room.save_messages(cx), _ => {} }).detach();
+            self.parts.sides.nav.number = Some(number);
+        }
+        if self.parts.sides.nav.relay.is_none() {
+            let relay = cx.new(|cx| InputState::new(window, cx).placeholder("relevo.workers.dev"));
+            cx.subscribe(&relay, |room, _, e: &InputEvent, cx| match e { InputEvent::Change => cx.notify(), InputEvent::PressEnter { .. } => room.save_relay(cx), _ => {} }).detach();
+            self.parts.sides.nav.relay = Some(relay);
+        }
+    }
+    /// What was written once is written again: the menus of the Mac, the words of the components and the fields of these pages.
+    pub(crate) fn say_in_the_new_language(&mut self, cx: &mut Context<Self>) {
+        crate::set_component_locale();
+        crate::shortcuts::menus(cx);
+        if let Some(voice) = self.body.awake_voice() { voice.follow_language(); }
+        let nav = &mut self.parts.sides.nav;
+        (nav.search, nav.number, nav.vault.search, nav.open) = (None, None, None, false);
+        cx.refresh_windows();
+    }
+    /// Back to the chat.
+    pub fn leave_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.parts.sides.nav.auto.places.leave();
+        self.side = self.parts.sides.beside();
+        self.fields.text.update(cx, |f, cx| f.focus(window, cx));
+        cx.notify();
+    }
+    /// The settings over the whole window, fading in and out. Nothing while they are away.
+    pub fn settings_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let on = self.side == Some(Side::Settings);
+        if on && !self.parts.sides.nav.open { self.enter_settings(window, cx); }
+        self.parts.sides.nav.open = on;
+        if !on || self.page != Page::Keys && !(self.page == Page::Screen && self.parts.sides.nav.recording.as_ref().is_some_and(|r| r.act == crate::hotkeys::Act::Capture)) { self.parts.sides.nav.recording = None; }
+        let shown = &mut self.parts.sides.nav.shown;
+        if cx.reduce_motion() { shown.jump(if on { 1.0 } else { 0.0 }) } else { shown.ease(if on { 1.0 } else { 0.0 }, 0.14, ease_out) }
+        let (value, moving) = (shown.value(), shown.moving());
+        if moving { window.request_animation_frame(); }
+        if value <= 0.001 && !on { return None; }
+        let l = Look::of(cx);
+        let bar = self.settings_bar(cx);
+        let sheet = self.settings_sheet(window, cx);
+        Some(div().id("settings").when_some(self.parts.sides.nav.seat.as_ref(), |d, seat| d.track_focus(seat)).absolute().inset_0().occlude().flex().text_color(l.ink).opacity(value)
+            .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| {
+                let k = &e.keystroke;
+                let command = k.modifiers.platform || k.modifiers.control;
+                match k.key.as_str() {
+                    "escape" => { let field = room.parts.sides.nav.search.clone(); match field.filter(|f| !f.read(cx).value().is_empty()) { Some(f) => f.update(cx, |f, cx| f.set_value("", window, cx)), None => room.leave_settings(window, cx) } cx.stop_propagation(); }
+                    "f" if command => if let Some(f) = room.parts.sides.nav.search.clone() { f.update(cx, |f, cx| f.focus(window, cx)) },
+                    "[" if command => room.step_page(true, cx),
+                    "]" if command => room.step_page(false, cx),
+                    _ => {}
+                }
+            }))
+            .child(div().w(px(crate::sides::geometry::BAR)).h_full().flex_none().child(bar))
+            .child(sheet).into_any_element())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // Not `super::*`: GPUI brings a `test` of its own.
+    use super::{Page, search};
+    #[test]
+    fn agent_settings_are_searchable() {
+        for (query, page) in [("coautor", Page::Git), ("captura", Page::Screen), ("dominios", Page::Browser), ("apps bloqueadas", Page::Computer), ("teléfono", Page::Phone)] {
+            assert!(search(query).iter().any(|s| s.1 == page), "{query}");
+        }
+    }
+    #[test]
+    fn the_gallery_is_searchable_by_card_name() {
+        for (query, target) in [("ascii", "Arte ASCII"), ("garua", "Temas"), ("tema nord", "Temas"), ("medianoche", "Temas"), ("paletas", "Temas"), ("jacaranda", "Paisajes"), ("cobalto", "Gradientes"), ("estuario", "Paisajes"), ("andenes", "Paisajes"), ("grano", "Gradientes"), ("pradera", "Gradientes"), ("globos", "Arte ASCII")] {
+            assert!(search(query).contains(&(target, Page::Look)), "{query}");
+        }
+    }
+    #[test]
+    fn the_copies_to_undo_are_found_by_the_room_they_take() {
+        for asked in ["espacio", "liberar disco", "copias deshacer", "Almacenamiento"] { assert!(search(asked).contains(&("Copias para deshacer", Page::Projects)), "{asked}"); }
+        assert!(search("carpeta").iter().all(|found| found.0 != "Copias para deshacer"));
+    }
+}

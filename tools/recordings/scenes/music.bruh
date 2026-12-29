@@ -1,0 +1,14 @@
+# tema: oscuro
+# entorno: BRUH_COVERS=$CASA/portadas
+# antes: covers.sh
+music shelf 0
+card music
+grow
+wait 1.2
+graba 1500
+music shelf 1
+graba 1500
+music lyrics 64
+music large
+wait 0.8
+graba 3600

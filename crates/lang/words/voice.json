@@ -1,0 +1,202 @@
+{
+  "Activa «Reconocimiento de voz en línea» en Configuración → Privacidad y seguridad → Voz.": [
+    "Turn on “Online speech recognition” in Settings → Privacy & security → Speech.",
+    "请在“设置”→“隐私和安全性”→“语音”中打开“联机语音识别”。"
+  ],
+  "Autoriza el micrófono en Configuración → Privacidad y seguridad → Micrófono.": [
+    "Allow the microphone in Settings → Privacy & security → Microphone.",
+    "请在“设置”→“隐私和安全性”→“麦克风”中允许使用麦克风。"
+  ],
+  "Instala la voz en español en Configuración → Hora e idioma → Voz.": [
+    "Install the English voice in Settings → Time & language → Speech.",
+    "请在“设置”→“时间和语言”→“语音”中安装中文语音。"
+  ],
+  "Windows no pudo preparar el reconocimiento de voz en español.": [
+    "Windows couldn't set up English speech recognition.",
+    "Windows 无法准备中文语音识别。"
+  ],
+  "El reconocimiento terminó ({}).": [
+    "Speech recognition ended ({}).",
+    "语音识别已结束（{}）。"
+  ],
+  "Autoriza el micrófono en Configuración → Privacidad → Micrófono.": [
+    "Allow the microphone in Settings → Privacy → Microphone.",
+    "请在“设置”→“隐私”→“麦克风”中允许使用麦克风。"
+  ],
+  "Otra app está usando el micrófono.": [
+    "Another app is using the microphone.",
+    "另一个应用正在使用麦克风。"
+  ],
+  "Micrófono no disponible.": [
+    "Microphone unavailable.",
+    "麦克风不可用。"
+  ],
+  "El micrófono usa un formato que no conozco: {other}.": [
+    "The microphone uses a format I don't know: {other}.",
+    "麦克风使用了无法识别的格式：{other}。"
+  ],
+  "No hay altavoz.": [
+    "There's no speaker.",
+    "没有扬声器。"
+  ],
+  "El altavoz usa un formato que no conozco: {other}.": [
+    "The speaker uses a format I don't know: {other}.",
+    "扬声器使用了无法识别的格式：{other}。"
+  ],
+  "≈ {money}. Se guarda como margen.": [
+    "≈ {money}. Kept as a reserve.",
+    "≈ {money}。保留作为余量。"
+  ],
+  "unas {n} h": [
+    "about {n} h",
+    "约 {n} 小时"
+  ],
+  "unos {n} min": [
+    "about {n} min",
+    "约 {n} 分钟"
+  ],
+  "≈ {money}, {time} de charla": [
+    "≈ {money}, {time} of talk",
+    "≈ {money}，可通话{time}"
+  ],
+  "No hay conexión a internet.": [
+    "No internet connection.",
+    "没有网络连接。"
+  ],
+  "Agrega tu clave de Phonic o de Gemini en Ajustes → En vivo.": [
+    "Add your Phonic or Gemini key in Settings → Live.",
+    "请在“设置”→“实时”中添加 Phonic 或 Gemini 密钥。"
+  ],
+  "Escribe tu saldo de Phonic en Ajustes → En vivo, para no pasarte.": [
+    "Enter your Phonic balance in Settings → Live so you don't overspend.",
+    "请在“设置”→“实时”中填写 Phonic 余额，以免超支。"
+  ],
+  "Queda poco saldo en Phonic. Agrega una clave de Gemini en Ajustes → En vivo para seguir.": [
+    "Your Phonic balance is low. Add a Gemini key in Settings → Live to continue.",
+    "Phonic 余额不足。请在“设置”→“实时”中添加 Gemini 密钥后继续。"
+  ],
+  "No pude leer la clave de {}.": [
+    "I couldn't read the {} key.",
+    "无法读取 {} 的密钥。"
+  ],
+  "{} no aceptó la clave.": [
+    "{} didn't accept the key.",
+    "{} 不接受此密钥。"
+  ],
+  "Cerré la charla porque nadie hablaba.": [
+    "I ended the conversation because nobody was talking.",
+    "没有人说话，我已结束对话。"
+  ],
+  "El saldo de Phonic llegó al margen.": [
+    "The Phonic balance reached the reserve.",
+    "Phonic 余额已到保留额度。"
+  ],
+  " Agrega una clave de Gemini en Ajustes → En vivo para seguir.": [
+    " Add a Gemini key in Settings → Live to continue.",
+    " 请在“设置”→“实时”中添加 Gemini 密钥后继续。"
+  ],
+  "{why} Sigo con Gemini.": [
+    "{why} Continuing with Gemini.",
+    "{why} 改用 Gemini 继续。"
+  ],
+  "La charla terminó.": [
+    "The conversation ended.",
+    "对话已结束。"
+  ],
+  "Phonic dice que no queda saldo.": [
+    "Phonic says there's no balance left.",
+    "Phonic 提示余额已用完。"
+  ],
+  "Gemini llegó a su límite gratis por ahora.": [
+    "Gemini has reached its free limit for now.",
+    "Gemini 暂时已达到免费额度上限。"
+  ],
+  "{name} cortó la conexión.": [
+    "{name} closed the connection.",
+    "{name} 断开了连接。"
+  ],
+  "{name} cortó la conexión: {reason}": [
+    "{name} closed the connection: {reason}",
+    "{name} 断开了连接：{reason}"
+  ],
+  "Perdí el micrófono. {why}": [
+    "I lost the microphone. {why}",
+    "麦克风已断开。{why}"
+  ],
+  "{} no responde": [
+    "{} isn't responding",
+    "{} 没有响应"
+  ],
+  "dirección no válida": [
+    "invalid address",
+    "地址无效"
+  ],
+  "Error de Phonic": [
+    "Phonic error",
+    "Phonic 错误"
+  ],
+  "Este sistema no trae reconocimiento de voz.": [
+    "This system has no speech recognition.",
+    "此系统没有语音识别功能。"
+  ],
+  "Este sistema no trae voces.": [
+    "This system has no voices.",
+    "此系统没有语音。"
+  ],
+  "Te escucho.": [
+    "I'm listening.",
+    "我在听。"
+  ],
+  "Solicitando permiso…": [
+    "Asking for permission…",
+    "正在请求权限…"
+  ],
+  "Hablando…": [
+    "Speaking…",
+    "正在朗读…"
+  ],
+  "Te escucho…": [
+    "Listening…",
+    "正在聆听…"
+  ],
+  "Di «Hey Bro» + tu pedido": [
+    "Say “Hey Bro” + your request",
+    "说“Hey Bro”+ 你的要求"
+  ],
+  "Escuchando…": [
+    "Listening…",
+    "正在聆听…"
+  ],
+  "No puedo escucharte. Revisa el idioma y el micrófono.": [
+    "I can't hear you. Check the language and the microphone.",
+    "我听不到你。请检查语言和麦克风。"
+  ],
+  "Dictando…": [
+    "Dictating…",
+    "正在听写…"
+  ],
+  "Falta {key} en el Info.plist de la app.": [
+    "{key} is missing from the app's Info.plist.",
+    "应用的 Info.plist 中缺少 {key}。"
+  ],
+  "Autoriza el micrófono en Ajustes → Permisos.": [
+    "Allow the microphone in Settings → Permissions.",
+    "请在“设置”→“权限”中允许使用麦克风。"
+  ],
+  "Formato de sonido no válido.": [
+    "Invalid audio format.",
+    "音频格式无效。"
+  ],
+  "Autoriza el micrófono y el reconocimiento de voz en Privacidad y seguridad.": [
+    "Allow the microphone and speech recognition in Privacy & Security.",
+    "请在“隐私与安全性”中允许使用麦克风和语音识别。"
+  ],
+  "Activa el reconocimiento de voz en español en Ajustes de macOS.": [
+    "Turn on English speech recognition in macOS Settings.",
+    "请在 macOS 设置中打开中文语音识别。"
+  ],
+  "Micrófono no disponible": [
+    "Microphone unavailable",
+    "麦克风不可用"
+  ]
+}

@@ -1,0 +1,17 @@
+# The computer of an agent: a screen, a browser and a terminal. Nothing of the user's is inside.
+FROM docker.io/library/debian:trixie-slim
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends \
+    bash ca-certificates chromium curl dbus-x11 file fluxbox fonts-dejavu-core fonts-liberation fonts-noto-cjk fonts-noto-color-emoji git \
+    imagemagick iproute2 jq nftables procps python3 python3-venv python3-websockets socat unzip util-linux x11-utils \
+    x11-xserver-utils x11vnc xauth xdotool xvfb \
+  && rm -rf /var/lib/apt/lists/* \
+  && printf '#!/bin/sh\nexec xsetroot -solid "#1c1c1e"\n' > /usr/bin/fbsetbg && chmod 755 /usr/bin/fbsetbg \
+  && ln -sf /bin/true /usr/bin/xmessage \
+  && useradd --uid 1000 --no-create-home --shell /bin/bash screen \
+  && useradd --uid 1001 --no-create-home --shell /bin/bash bruh && groupadd --gid 1002 web \
+  && find / -xdev -type f -perm /6000 -exec chmod a-s {} +
+COPY policy.json /etc/chromium/policies/managed/bruh.json
+COPY start.sh desk.sh hand.py /usr/local/lib/bruh/
+RUN chmod 755 /usr/local/lib/bruh/*
+ENV LANG=C.UTF-8
+CMD ["/usr/local/lib/bruh/start.sh"]

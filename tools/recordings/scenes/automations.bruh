@@ -1,0 +1,10 @@
+# antes: automations.sh
+agents demo
+wait 0.6
+card automations
+grow
+wait 1
+graba 1300
+shot $CASA/antes.png
+click 885 66
+graba 2600

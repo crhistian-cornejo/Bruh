@@ -1,0 +1,136 @@
+{
+ "results": [
+  {
+   "doi": "https://doi.org/10.1007/s11092-008-9068-5",
+   "title": "Developing the theory of formative assessment",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Paul Black"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Dylan Wiliam"
+     }
+    }
+   ],
+   "publication_year": 2009,
+   "publication_date": "2009-01-23",
+   "type": "article",
+   "biblio": {
+    "volume": "21",
+    "issue": "1",
+    "first_page": "5",
+    "last_page": "31"
+   },
+   "primary_location": {
+    "landing_page_url": "https://doi.org/10.1007/s11092-008-9068-5",
+    "pdf_url": null,
+    "license": null,
+    "version": "publishedVersion",
+    "source": {
+     "display_name": "Educational Assessment, Evaluation and Accountability",
+     "type": "journal",
+     "host_organization_name": "Springer Science+Business Media"
+    }
+   },
+   "best_oa_location": {
+    "landing_page_url": "https://kclpure.kcl.ac.uk/portal/en/publications/fcd445d2-fe8b-48c8-9b8d-2578f6d8ddd0",
+    "pdf_url": "https://kclpure.kcl.ac.uk/ws/files/9119063/Black2009_Developing_the_theory_of_formative_assessment.pdf",
+    "license": null,
+    "version": "publishedVersion",
+    "source": {
+     "display_name": "Research Portal (King's College London)",
+     "type": "repository",
+     "host_organization_name": "King's College London"
+    }
+   },
+   "is_retracted": false,
+   "cited_by_count": 7239,
+   "abstract_inverted_index": {}
+  },
+  {
+   "doi": "https://doi.org/10.7275/kmcq-dj31",
+   "title": "The Concept of Formative Assessment",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Carol Boston"
+     }
+    }
+   ],
+   "publication_year": 2002,
+   "publication_date": "2002-01-01",
+   "type": "article",
+   "biblio": {
+    "volume": "8",
+    "issue": "9",
+    "first_page": "1",
+    "last_page": "4"
+   },
+   "primary_location": {
+    "landing_page_url": "http://www.nohum.k12.ca.us/thrive/resources/A%20peer.pdf",
+    "pdf_url": null,
+    "license": null,
+    "version": null,
+    "source": {
+     "display_name": "Practical assessment, research & evaluation",
+     "type": "journal",
+     "host_organization_name": null
+    }
+   },
+   "best_oa_location": {
+    "landing_page_url": "https://scholarworks.umass.edu/pare/vol8/iss1/9",
+    "pdf_url": null,
+    "license": "cc-by-nc-nd",
+    "version": "submittedVersion",
+    "source": {
+     "display_name": "ScholarWorks@UMassAmherst (University of Massachusetts Amherst)",
+     "type": "repository",
+     "host_organization_name": "University of Massachusetts Amherst"
+    }
+   },
+   "is_retracted": false,
+   "cited_by_count": 377,
+   "abstract_inverted_index": {
+    "While": [
+     0
+    ],
+    "many": [
+     1
+    ],
+    "educators": [
+     2
+    ],
+    "are": [
+     3
+    ],
+    "highly": [
+     4
+    ],
+    "focused": [
+     5
+    ],
+    "on": [
+     6
+    ],
+    "state": [
+     7
+    ],
+    "tests,": [
+     8
+    ],
+    "it": [
+     9
+    ],
+    "is": [
+     10
+    ],
+    "important": [
+     11
+    ]
+   }
+  }
+ ]
+}

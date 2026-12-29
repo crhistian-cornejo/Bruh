@@ -1,0 +1,20 @@
+name: Bug report
+description: Tell us what happened and how to repeat it
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened. Remove personal data from screenshots.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Bruh version and macOS or Windows version
+      placeholder: Bruh 0.0.1, macOS 27.1
+    validations:
+      required: true
+  - type: dropdown
+    attributes:
+      label: Which client
+      options: [Claude, ChatGPT (Codex), Gemini (Antigravity), Grok, OpenCode, Devin, Cursor, None]

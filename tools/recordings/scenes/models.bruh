@@ -1,0 +1,17 @@
+new
+escribe |Explícame este error
+graba 300
+picker
+graba 1500
+mouse 560 380
+graba 500
+mouse 560 420
+graba 700
+picker
+graba 300
+engine claude claude-opus-5-6 high
+graba 900
+engine codex gpt-6.3-astra medium
+graba 900
+engine grok grok-4.7
+graba 1100

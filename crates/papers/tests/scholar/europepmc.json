@@ -1,0 +1,193 @@
+{
+ "resultList": {
+  "result": [
+   {
+    "id": "43119714",
+    "source": "MED",
+    "pmcid": "PMC13823436",
+    "doi": "10.1111/tct.70573",
+    "title": "Systems of Assessment: Ensuring Contextual Relevance.",
+    "authorList": {
+     "author": [
+      {
+       "fullName": "Kemp S",
+       "lastName": "Kemp",
+       "firstName": "Sandra",
+       "initials": "S"
+      },
+      {
+       "fullName": "Norcini J",
+       "lastName": "Norcini",
+       "firstName": "John",
+       "initials": "J"
+      }
+     ]
+    },
+    "journalInfo": {
+     "issue": "1",
+     "volume": "24",
+     "journalIssueId": 4320213,
+     "dateOfPublication": "2027 Feb",
+     "monthOfPublication": 2,
+     "yearOfPublication": 2027,
+     "journal": {
+      "medlineAbbreviation": "Clin Teach",
+      "title": "The clinical teacher",
+      "essn": "1743-498X",
+      "issn": "1743-4971",
+      "isoabbreviation": "Clin Teach",
+      "nlmid": "101227511"
+     },
+     "printPublicationDate": "2027-02-01"
+    },
+    "pubYear": "2027",
+    "pageInfo": "e70573",
+    "pubTypeList": {
+     "pubType": [
+      "other",
+      "Journal Article"
+     ]
+    },
+    "fullTextUrlList": {
+     "fullTextUrl": [
+      {
+       "availability": "Subscription required",
+       "availabilityCode": "S",
+       "documentStyle": "doi",
+       "site": "DOI",
+       "url": "https://doi.org/10.1111/tct.70573"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "html",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13823436"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "pdf",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13823436?pdf=render"
+      }
+     ]
+    },
+    "isOpenAccess": "Y",
+    "citedByCount": 0,
+    "license": "cc by-nc-nd",
+    "firstPublicationDate": "2027-02-01",
+    "authMan": "N",
+    "abstractText": ""
+   },
+   {
+    "id": "43185923",
+    "source": "MED",
+    "pmcid": "PMC13868169",
+    "doi": "10.2196/90593",
+    "title": "The eFI-CGA Web App for Web-Based Implementation of Comprehensive Geriatric Assessment for Frailty: Development and Formative Evaluation.",
+    "authorList": {
+     "author": [
+      {
+       "fullName": "Song X",
+       "lastName": "Song",
+       "firstName": "Xiaowei",
+       "initials": "X"
+      },
+      {
+       "fullName": "Sepehri K",
+       "lastName": "Sepehri",
+       "firstName": "Katayoun",
+       "initials": "K"
+      },
+      {
+       "fullName": "Kianpoor K",
+       "lastName": "Kianpoor",
+       "firstName": "Kiarash",
+       "initials": "K"
+      },
+      {
+       "fullName": "Khodabakhshi K",
+       "lastName": "Khodabakhshi",
+       "firstName": "Kiarash",
+       "initials": "K"
+      },
+      {
+       "fullName": "Kwok S",
+       "lastName": "Kwok",
+       "firstName": "Stanley",
+       "initials": "S"
+      },
+      {
+       "fullName": "Park G",
+       "lastName": "Park",
+       "firstName": "Grace",
+       "initials": "G"
+      },
+      {
+       "fullName": "Rockwood K",
+       "lastName": "Rockwood",
+       "firstName": "Kenneth",
+       "initials": "K"
+      }
+     ]
+    },
+    "journalInfo": {
+     "volume": "10",
+     "journalIssueId": 4323341,
+     "dateOfPublication": "2026 Dec",
+     "monthOfPublication": 12,
+     "yearOfPublication": 2026,
+     "journal": {
+      "medlineAbbreviation": "JMIR Form Res",
+      "title": "JMIR formative research",
+      "essn": "2561-326X",
+      "issn": "2561-326X",
+      "isoabbreviation": "JMIR Form Res",
+      "nlmid": "101726394"
+     },
+     "printPublicationDate": "2026-12-01"
+    },
+    "pubYear": "2026",
+    "pageInfo": "e90593",
+    "abstractText": "<h4>Background</h4>Timely identification of health changes in older adults may support functional independence and quality of life while addressing pressures on",
+    "pubTypeList": {
+     "pubType": [
+      "research-article",
+      "Journal Article"
+     ]
+    },
+    "fullTextUrlList": {
+     "fullTextUrl": [
+      {
+       "availability": "Subscription required",
+       "availabilityCode": "S",
+       "documentStyle": "doi",
+       "site": "DOI",
+       "url": "https://doi.org/10.2196/90593"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "html",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13868169"
+      },
+      {
+       "availability": "Open access",
+       "availabilityCode": "OA",
+       "documentStyle": "pdf",
+       "site": "Europe_PMC",
+       "url": "https://europepmc.org/articles/PMC13868169?pdf=render"
+      }
+     ]
+    },
+    "isOpenAccess": "Y",
+    "citedByCount": 0,
+    "license": "cc by",
+    "firstPublicationDate": "2026-12-14",
+    "authMan": "N"
+   }
+  ]
+ }
+}
