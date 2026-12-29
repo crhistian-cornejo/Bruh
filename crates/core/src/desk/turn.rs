@@ -484,10 +484,10 @@ impl Desk {
             // What it did not get to read was for this same task: it is kept with it, owed like the rest, and not given to a
             // client that cannot answer.
             if answer.halted { c.items.extend(unread); }
-            // Its client left room in the middle of the work: said over the answer, as when it is Bruh who does it.
+            // Its client left room in the middle of the work: the line where it did says how much, now that it is known.
             let head = c.context.unwrap_or_default().clamped_used();
             let summed = end.compacted.then(|| live.summed.map_or((0, head), |(before, after)| (before, if after > 0 { after } else { head })));
-            if let Some((before, after)) = summed { c.items.push(Item { auto: true, ..Item::note(&crate::compact::told(before, after), false) }); }
+            if let (Some((before, after)), Some(line)) = (summed, answer.steps.iter_mut().rev().find(|s| s.is_compacted())) { line.detail = crate::compact::told(before, after); line.title = line.detail.clone(); }
             c.items.push(answer);
             c.updated = now();
             if let Some(path) = wandered { let no = c.space.take().map(|s| s.no).unwrap_or_default(); c.space = Some(Space { path, item: key.clone(), how: Found::Offer, fresh: false, no }); }

@@ -213,6 +213,7 @@ fn mine(room: &mut Room, i: &Item, window: &Window, cx: &mut Context<Room>) -> A
 }
 fn answer(room: &mut Room, chat: &str, i: &Item, last: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     if i.cut { return room.cut_line(chat, i, last, cx); }
+    if i.compacted { return crate::speech::compacted::line(&i.id, &i.text, i.created, window, cx).into_any_element(); }
     let l = Look::of(cx);
     let (client, name) = crate::room::who(i.client, &i.model);
     let (mut parts, rest): (Vec<Passage>, String) = crate::speech::split_item(i);

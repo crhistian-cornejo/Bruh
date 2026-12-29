@@ -244,7 +244,7 @@ fn question(room: &mut Room, agent: &str, mut item: Item, window: &mut Window, c
 fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     // A turn interrupted by a follow-up may only have text in its last note.
-    if item.files.is_empty() && item.text.trim().is_empty() && let Some(note) = item.steps.iter().rev().find(|s| s.kind == Kind::Note && !s.detail.trim().is_empty()) {
+    if item.files.is_empty() && item.text.trim().is_empty() && let Some(note) = item.steps.iter().rev().find(|s| s.kind == Kind::Note && !s.is_compacted() && !s.detail.trim().is_empty()) {
         item.text = note.detail.clone();
     }
     let client = item.client.unwrap_or(Client::Claude);

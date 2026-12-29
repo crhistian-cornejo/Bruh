@@ -201,7 +201,7 @@ impl Desk {
                     else if why == Sums::Idle { crate::compact::told_idle(before, after) }
                     else { crate::compact::told(before, after) };
                 // A note, not an answer: the session still ends where it did.
-                let note = Item { auto: true, ..Item::note(&text, !succeeded) };
+                let note = Item { auto: true, compacted: succeeded, ..Item::note(&text, !succeeded) };
                 for s in &mut c.sessions { if succeeded { s.last = note.id.clone(); } }
                 c.items.push(note);
             });

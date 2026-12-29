@@ -102,14 +102,12 @@ fn notice(r: &mut Read, method: &str, params: &Value, hear: &mut dyn FnMut(Heard
         }
         "thread/compacted" => {
             // The older of its two ways to say it. With both, it is one.
-            if !std::mem::replace(&mut r.out.compacted, true) { hear(Heard::Summed(0, 0)); }
-            hear(Heard::Compacting(false));
+            if r.out.compacted { hear(Heard::Compacting(false)); } else { r.compacted(0, 0, hear); }
         }
         "item/started" | "item/completed" => {
             let (item, done) = (&params["item"], method == "item/completed");
             if text(item, "type") == "contextCompaction" {
-                if done { r.out.compacted = true; hear(Heard::Summed(0, 0)); }
-                hear(Heard::Compacting(!done));
+                if done { r.compacted(0, 0, hear); } else { hear(Heard::Compacting(true)); }
                 return;
             }
             if text(item, "type") == "userMessage" {

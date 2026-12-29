@@ -7,6 +7,7 @@ pub(crate) mod ask;
 mod belt;
 pub(crate) use ask::{joined, sign};
 mod blocks;
+pub(crate) mod compacted;
 pub mod brand;
 pub(crate) mod cites;
 pub(crate) mod webs;

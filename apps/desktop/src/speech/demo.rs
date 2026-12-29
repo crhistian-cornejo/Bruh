@@ -417,6 +417,27 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
                 room.show(Some(id), window, cx);
             }
         }
+        // A turn at work that its client compacts half way: «compactando», then the line; «hecha» closes it, and «sola» is between turns.
+        "compactar" => if let Some(id) = room.chat.clone() {
+            let read = |file: &str| Step { tool: "read".into(), brought: 120, began: now() - 9.0, ended: now() - 7.0, ..step(Kind::Tool, &format!("Leyó {file}"), &format!("/x/{file}"), "…") };
+            let line = || Step { ended: now(), ..Step::compacted(bruh_core::compact::told(369_157, 18_679)) };
+            match rest {
+                "sola" => push(room, &id, Item { auto: true, compacted: true, ..Item::note(&bruh_core::compact::told_idle(250_000, 9_000), false) }),
+                "hecha" => { room.desk.stand(|s| { s.live.remove(&id); }); push(room, &id, answer("Listo, todo sigue en su sitio.", vec![read("rows.rs"), line(), read("talk.rs")])); }
+                _ => {
+                    let mut steps = vec![read("rows.rs")];
+                    if rest == "ya" { steps.extend([line(), Step { running: true, ended: 0.0, ..read("talk.rs") }]); }
+                    room.desk.stand(|s| {
+                        let mut live = bruh_core::desk::Live::pretend("", steps);
+                        if rest != "ya" { (live.compacting, live.phase) = (true, t!("Compactando el contexto…").into()); }
+                        s.live.insert(id.clone(), live);
+                        s.todos.insert(id.clone(), vec![bruh_core::todo::Todo { text: "Comprobar que la nueva tiene todo".into(), state: bruh_core::todo::Stage::Doing, ..Default::default() }]);
+                    });
+                }
+            }
+            room.remeasure();
+            cx.notify();
+        },
         "medir" => {
             let times: usize = rest.parse().unwrap_or(120);
             cx.spawn_in(window, async move |_, cx| {

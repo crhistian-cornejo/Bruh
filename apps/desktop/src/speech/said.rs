@@ -260,9 +260,9 @@ pub fn sentence(thought: &str) -> Option<String> {
 pub fn errors(steps: &[Step]) -> Option<String> { match steps.iter().filter(|s| s.failed).count() { 0 => None, 1 => Some(t!("1 error").into()), n => Some(tf!("{n} errores", n = n)) } }
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Passage { Work(Vec<Step>), Words(String, String) }
+pub enum Passage { Work(Vec<Step>), Words(String, String), /** Where its client compacted the conversation. */ Compacted(Step) }
 impl Passage {
-    pub fn id(&self) -> String { match self { Passage::Work(steps) => format!("w{}", steps.first().map(|s| s.id.as_str()).unwrap_or("")), Passage::Words(id, _) => format!("t{id}") } }
+    pub fn id(&self) -> String { match self { Passage::Work(steps) => format!("w{}", steps.first().map(|s| s.id.as_str()).unwrap_or("")), Passage::Words(id, _) => format!("t{id}"), Passage::Compacted(s) => format!("c{}", s.id) } }
 }
 /// A thought nobody told what it was is still time that went by.
 pub fn visible(s: &Step) -> bool { s.running || !matches!(s.kind, Kind::Thinking | Kind::Note) || !s.detail.is_empty() || s.kind == Kind::Thinking && lasted(std::slice::from_ref(s)).is_some() }
@@ -273,8 +273,13 @@ pub fn split_item(item: &Item) -> (Vec<Passage>, String) { cut(&item.steps, &ite
 fn cut(steps: &[Step], text: &str, live: bool, closes: bool) -> (Vec<Passage>, String) {
     let (mut parts, mut group, mut rest) = (vec![], vec![], text.trim().to_owned());
     let shown: Vec<&Step> = steps.iter().filter(|s| visible(s)).collect();
-    let last = shown.iter().rposition(|s| s.kind != Kind::Note).map(|i| i as isize).unwrap_or(-1);
+    let last = shown.iter().rposition(|s| s.kind != Kind::Note || s.is_compacted()).map(|i| i as isize).unwrap_or(-1);
     for (i, step) in shown.iter().enumerate() {
+        if step.is_compacted() {
+            if !group.is_empty() { parts.push(Passage::Work(std::mem::take(&mut group))); }
+            parts.push(Passage::Compacted((*step).clone()));
+            continue;
+        }
         if step.kind != Kind::Note { group.push((*step).clone()); continue; }
         let said = step.detail.trim();
         if said.is_empty() { continue; }
@@ -359,6 +364,12 @@ mod tests {
     }
     #[test]
     fn what_was_said_between_the_steps() {
+        let line = || bruh_core::model::Step::compacted("Conversación compactada".into());
+        let halved = [step(Kind::Tool, "Leyó a", ""), line(), step(Kind::Tool, "Leyó b", "")];
+        for live in [true, false] { let (parts, rest) = split(&halved, if live { "" } else { "Hecho." }, live); assert!(matches!(&parts[..], [Passage::Work(a), Passage::Compacted(_), Passage::Work(b)] if a.len() == 1 && b.len() == 1) && rest == if live { "" } else { "Hecho." }); }
+        // An answer never takes the words of the line for its own.
+        let (parts, rest) = split(&[step(Kind::Tool, "Leyó a", ""), line()], "", false);
+        assert!(matches!(&parts[..], [Passage::Work(_), Passage::Compacted(_)]) && rest.is_empty());
         let steps = [step(Kind::Note, "n", "Miro."), step(Kind::Tool, "Leyó a", ""), step(Kind::Note, "m", "Hecho.")];
         let (parts, rest) = split(&steps, "Miro.\n\nHecho.", false);
         assert_eq!(rest, "Hecho.");

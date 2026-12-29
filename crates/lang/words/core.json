@@ -1167,21 +1167,21 @@
     "I couldn’t summarize it: {}",
     "无法总结对话：{}"
   ],
-  "Resumí la conversación para dejar sitio: de {} a {} mil tokens.": [
-    "I summarized the conversation to make room: from {}k to {}k tokens.",
-    "为腾出空间，我总结了对话：从 {} 千个 token 减至 {} 千个。"
+  "Conversación compactada: de {} a {} mil tokens": [
+    "Conversation compacted: from {}k to {}k tokens",
+    "对话已压缩：从 {} 千个 token 减至 {} 千个"
   ],
-  "Resumí la conversación mientras no la usabas, para que seguir gaste menos: de {} a {} mil tokens.": [
-    "I summarized the conversation while you were away, so going on costs less: from {}k to {}k tokens.",
-    "我在你离开时总结了对话，让后续消耗更少：从 {} 千个 token 减至 {} 千个。"
+  "Conversación compactada mientras no la usabas: de {} a {} mil tokens": [
+    "Conversation compacted while you were away: from {}k to {}k tokens",
+    "你离开时对话已压缩：从 {} 千个 token 减至 {} 千个"
   ],
-  "Resumí la conversación mientras no la usabas, para que seguir gaste menos.": [
-    "I summarized the conversation while you were away, so going on costs less.",
-    "我在你离开时总结了对话，让后续消耗更少。"
+  "Conversación compactada mientras no la usabas": [
+    "Conversation compacted while you were away",
+    "你离开时对话已压缩"
   ],
-  "Resumí la conversación para dejar sitio.": [
-    "I summarized the conversation to make room.",
-    "为腾出空间，我总结了对话。"
+  "Conversación compactada": [
+    "Conversation compacted",
+    "对话已压缩"
   ],
   "Compactando el contexto…": [
     "Compacting context…",

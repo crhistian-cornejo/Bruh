@@ -805,6 +805,7 @@ fn detail_message(room: &mut Room, meta_id: &str, item: &bruh_core::model::Item,
                 room.author(&format!("m{cid}"), &name, cx);
                 Some(crate::cards::sourced(&said, &cid, false, &[], (&webs, false), window, cx))
             }
+            crate::speech::Passage::Compacted(s) => Some(crate::speech::compacted::line(&s.id, &s.detail, s.ended, window, cx).into_any_element()),
             crate::speech::Passage::Work(_) => None,
         }).collect();
         room.author(&format!("m{base_id}"), &name, cx);

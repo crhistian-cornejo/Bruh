@@ -519,7 +519,7 @@ fn compacts_and_remembers_after_closing() {
     p.desk.compact(&id).unwrap();
     p.until("resumen", |s| s.live.is_empty());
     let c = p.get(&id);
-    assert_eq!((c.context.unwrap().used, c.items.last().unwrap().text.as_str()), (4000, "Resumí la conversación para dejar sitio: de 90 a 4 mil tokens."));
+    assert_eq!((c.context.unwrap().used, c.items.last().unwrap().text.as_str()), (4000, "Conversación compactada: de 90 a 4 mil tokens"));
     let session = c.sessions[0].id.clone();
     p.run(&id, "otra");
     assert_eq!(p.get(&id).sessions[0].id, session);
@@ -548,7 +548,7 @@ fn sums_up_what_nobody_uses() {
     p.desk.tick(read + IDLE_FROM + 1.0);
     p.until("resumen", |s| s.live.is_empty());
     let c = p.get(&id);
-    assert_eq!((c.items.len(), c.items.last().unwrap().text.as_str()), (said + 1, "Resumí la conversación mientras no la usabas, para que seguir gaste menos: de 250 a 4 mil tokens."));
+    assert_eq!((c.items.len(), c.items.last().unwrap().text.as_str()), (said + 1, "Conversación compactada mientras no la usabas: de 250 a 4 mil tokens"));
     assert!(c.items.last().unwrap().auto && c.compaction.as_ref().unwrap().auto && !c.news);
     // Not again, though it were as big.
     p.desk.edit(&id, |c| c.context = Some(Head { used: IDLE + 50_000, window: 1_000_000 }));
@@ -1213,8 +1213,11 @@ fn says_when_it_was_summed_up_by_itself() {
     let c = p.get(&id);
     let sum = c.compaction.clone().unwrap();
     assert!(sum.auto && sum.before == 380_000 && (9_000..380_000).contains(&sum.after), "{sum:?}");
-    let all: Vec<_> = c.items.iter().map(|i| (i.mine, i.auto, i.text.clone())).collect();
-    assert_eq!(all[1..], [(false, true, format!("Resumí la conversación para dejar sitio: de 380 a {} mil tokens.", sum.after / 1000)), (false, false, "Hecho".into())]);
+    // Not as a message of its own: as a line in the answer, where it happened.
+    let (said, lines) = (c.items.last().unwrap(), c.items.last().unwrap().steps.iter().filter(|s| s.is_compacted()).collect::<Vec<_>>());
+    assert_eq!((c.items.len(), said.text.as_str(), lines.len()), (2, "Hecho", 1));
+    assert_eq!(lines[0].detail, format!("Conversación compactada: de 380 a {} mil tokens", sum.after / 1000));
+    assert!(lines[0].ended > 0.0);
 }
 /// The limit the user chose goes from the first message on, and only to the model whose head was counted.
 #[test]

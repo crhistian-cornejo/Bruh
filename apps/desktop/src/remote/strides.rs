@@ -40,6 +40,7 @@ pub(super) fn stretches(steps: &[Step], sights: &[words::Sight], (parts, rest): 
     let (last, mut room) = (parts.len(), MOST);
     let mut out: Vec<words::Stretch> = parts.iter().enumerate().rev().map(|(at, part)| match part {
         Passage::Words(id, said) => words::Stretch { id: format!("t{id}"), words: bruh_core::ui::mapped(said).into_owned(), ..words::Stretch::default() },
+        Passage::Compacted(s) => words::Stretch { id: part.id(), words: s.detail.clone(), ..words::Stretch::default() },
         Passage::Work(steps) => {
             let rows = rows::rows(steps);
             let count = rows.iter().filter(|r| r.what != What::Think).count() as u32;

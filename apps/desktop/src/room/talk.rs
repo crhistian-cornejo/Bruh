@@ -214,6 +214,7 @@ impl Room {
             // Going on by itself is already said by the line of the cut.
             Some(i) if i.mine && after_cut => None,
             Some(i) if i.cut => Some(div().child(self.cut_line(id, &i, at + 1 == all, cx))),
+            Some(i) if i.compacted => Some(div().child(speech::compacted::line(&i.id, &i.text, i.created, window, cx))),
             Some(i) if i.mine => { let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window)); Some(shine(lit, cx).relative().top(px((1.0 - t) * 26.0)).opacity(t).child(self.mine(i, window, cx))) }
             Some(i) => {
                 let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window));
@@ -328,12 +329,13 @@ impl Room {
     /// over: its steps go up under it, and it folds where it is when something is said.
     pub(crate) fn passages(&mut self, owner: &str, parts: Vec<Passage>, author: &str, doing: Option<Doing>, webs: &[bruh_core::webs::Web], window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let count = parts.len();
-        let slides = speech::slides(parts.iter().flat_map(|p| match p { Passage::Work(steps) => steps.as_slice(), Passage::Words(..) => &[] }));
+        let slides = speech::slides(parts.iter().flat_map(|p| match p { Passage::Work(steps) => steps.as_slice(), _ => &[] }));
         parts.into_iter().enumerate().map(|(i, p)| match p {
             Passage::Work(steps) => match doing.as_ref().filter(|_| i + 1 == count) {
                 Some(d) => self.step_list(List { key: d.key.clone(), owner, steps: &steps, working: true, faced: false, doing: d.doing.clone(), shape: Some(d.shape), listed: true, quiet: true, open: d.open, since: d.since, slides: &slides }, window, cx),
                 None => self.step_list(List { key: String::new(), owner, steps: &steps, working: false, faced: false, doing: String::new(), shape: None, listed: true, quiet: true, open: false, since: None, slides: &slides }, window, cx),
             },
+            Passage::Compacted(s) => speech::compacted::line(&s.id, &s.detail, s.ended, window, cx).into_any_element(),
             Passage::Words(ref id, ref said) => {
                 let key = format!("{owner}:t{id}");
                 // Completed intermediate text uses the same block renderer as the final answer so tables, code and charts match.
@@ -449,9 +451,9 @@ impl Room {
                     let _ = (&shared, e, window);
                 }))))
                 .child(tip(tip_more.clone(), t!("Más acciones")).child(action(tip_more.into(), "ellipsis", false, cx).on_click(cx.listener(move |room, e: &ClickEvent, _, cx| room.more(&more, e.position(), cx)))))
+                .children(tokens(&i, &l))
         });
         let (copy, cite, author, aloud, read, mark) = (i.text.clone(), i.text.clone(), name.clone(), i.text.clone(), i.id.clone(), format!("c{}", i.id));
-                .children(tokens(&i, &l))
         let rest_column = words.map(|w| div().w_full().flex().flex_col().gap(px(5.0)).children(source).child(div().w_full().when(i.failed, |d| d.text_color(l.bad)).child(w)));
         div().id(SharedString::from(format!("row {key}"))).w_full().flex().flex_col().gap(px(7.0)).px(px(4.0))
             .on_hover(move |on, _, cx| state.update(cx, |s, cx| { s.0 = *on; cx.notify(); }))
@@ -617,8 +619,8 @@ impl Room {
             let webs = crate::speech::webs::behind(&live.steps, &live.draft, cx);
             let phase = live.phase.trim_matches(['…', ' ']);
             let doing = if !asks.is_empty() { t!("Esperando tu respuesta").into() } else if !phase.is_empty() && phase != "Pensando" && phase != t!("Pensando") { phase.to_owned() } else if !written { t!("Pensando").into() } else { t!("Escribiendo la respuesta").into() };
-            // The step of the plan says more than the word for what it does.
-            let doing = self.desk.read(|s| s.todos.get(id).and_then(|l| l.iter().find(|t| t.state == bruh_core::todo::Stage::Doing)).map(|t| t.text.clone())).unwrap_or(doing);
+            // The step of the plan says more than the word for what it does, but not that it stopped to leave room.
+            let doing = if live.compacting { doing } else { self.desk.read(|s| s.todos.get(id).and_then(|l| l.iter().find(|t| t.state == bruh_core::todo::Stage::Doing)).map(|t| t.text.clone())).unwrap_or(doing) };
             let shape = crate::speech::matrix::Shape::from_activity(&live.steps, if written { &live.draft } else { "" }, &doing, live.compacting, !asks.is_empty());
             let doing = Doing { key: format!("{}:wait", live.turn), doing, shape, open: self.body.prefs.on("verbose", false), since };
             let (client, name) = if engine.model.is_empty() { (Some(engine.client), engine.client.name().to_owned()) } else { who(Some(engine.client), &engine.model) };

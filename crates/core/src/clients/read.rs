@@ -114,6 +114,13 @@ impl<'a> Read<'a> {
     }
     pub fn thought_over(&mut self, hear: &mut dyn FnMut(Heard)) { if let Some(mut step) = self.thought.take() { step.running = false; self.put(step, hear); } }
     pub fn note(&mut self, key: String, said: &str, hear: &mut dyn FnMut(Heard)) { self.put(Step { id: key, kind: Kind::Note, title: "Nota".into(), detail: said.into(), ..Step::default() }, hear) }
+    /// Its client left room by itself, here. Some say it twice, and it is one.
+    pub fn compacted(&mut self, before: u64, after: u64, hear: &mut dyn FnMut(Heard)) {
+        self.out.compacted = true;
+        if !self.steps.last().is_some_and(Step::is_compacted) { self.put(Step::compacted(crate::compact::told(before, after)), hear); }
+        hear(Heard::Summed(before, after));
+        hear(Heard::Compacting(false));
+    }
     pub fn draft(&mut self, hear: &mut dyn FnMut(Heard)) {
         if let Some(stream) = &mut self.stream {
             stream(&self.out.text, self.delivered);

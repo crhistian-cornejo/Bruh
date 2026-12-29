@@ -61,12 +61,10 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
                 else if status.is_empty() { hear(Heard::Compacting(false)); }
             }
             if text(event, "subtype") == "compact_boundary" {
-                r.out.compacted = true;
-                hear(Heard::Compacting(false));
                 let meta = &event["compact_metadata"];
                 let n = |a: &str, b: &str| meta[a].as_u64().or_else(|| meta[b].as_u64()).filter(|&u| u > 0);
                 let after = n("post_tokens", "postTokens");
-                hear(Heard::Summed(n("pre_tokens", "preTokens").unwrap_or(0), after.map_or(0, |u| u + r.fixed)));
+                r.compacted(n("pre_tokens", "preTokens").unwrap_or(0), after.map_or(0, |u| u + r.fixed), hear);
                 if let Some(used) = after {
                     // It only counts what was said, and its orders and tools are still there.
                     hear(Heard::Context(Head { used: used + r.fixed, window: 0 }));

@@ -74,14 +74,14 @@ pub fn has_native(chat: &Chat, client: Client) -> bool {
 
 /// What the conversation says of having left room.
 pub fn told(before: u64, after: u64) -> String {
-    if after > 0 && after < before { tf!("Resumí la conversación para dejar sitio: de {} a {} mil tokens.", before / 1000, after / 1000) }
-    else { t!("Resumí la conversación para dejar sitio.").into() }
+    if after > 0 && after < before { tf!("Conversación compactada: de {} a {} mil tokens", before / 1000, after / 1000) }
+    else { t!("Conversación compactada").into() }
 }
 
 /// The same, of one that was summed up while nobody used it.
 pub fn told_idle(before: u64, after: u64) -> String {
-    if after > 0 && after < before { tf!("Resumí la conversación mientras no la usabas, para que seguir gaste menos: de {} a {} mil tokens.", before / 1000, after / 1000) }
-    else { t!("Resumí la conversación mientras no la usabas, para que seguir gaste menos.").into() }
+    if after > 0 && after < before { tf!("Conversación compactada mientras no la usabas: de {} a {} mil tokens", before / 1000, after / 1000) }
+    else { t!("Conversación compactada mientras no la usabas").into() }
 }
 
 /// Whether this conversation has enough history or a live session to be compacted.

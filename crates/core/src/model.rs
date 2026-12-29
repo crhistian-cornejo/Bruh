@@ -124,9 +124,14 @@ pub struct Step { pub id: String, pub kind: Kind, pub title: String, pub detail:
     #[serde(skip_serializing_if = "nothing")] pub brought: u32,
     /// The lines an edit put and took away, as its client told them; both 0 when it did not.
     #[serde(skip_serializing_if = "nothing")] pub added: u32, #[serde(skip_serializing_if = "nothing")] pub removed: u32 }
+const COMPACTED: &str = "compacted";
 fn none(time: &f64) -> bool { *time == 0.0 }
 fn nothing(count: &u32) -> bool { *count == 0 }
 impl Step {
+    /// Its client left room at this point of the work: a line across what it says, with these words. It is a note so that an earlier
+    /// Bruh, and a phone, read it as one.
+    pub fn compacted(words: String) -> Step { Step { id: id(), kind: Kind::Note, title: words.clone(), detail: words, tool: COMPACTED.into(), ..Step::default() } }
+    pub fn is_compacted(&self) -> bool { self.kind == Kind::Note && self.tool == COMPACTED }
     /// Goes to its place among the ones of its turn, with the hour it began and the one it ended.
     pub(crate) fn join(mut self, all: &mut Vec<Step>) {
         let (old, now) = (all.iter_mut().find(|s| s.id == self.id), now());
@@ -250,19 +255,19 @@ pub struct Item {
     /// The emoji on it, one for each who reacted.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub reactions: Vec<crate::reply::Reaction>,
-}
-impl Item {
-    pub fn mine(text: &str) -> Item { Item { id: id(), mine: true, text: text.into(), created: now(), ..Item::default() } }
-    pub fn note(text: &str, failed: bool) -> Item { Item { id: id(), text: text.into(), created: now(), failed, ..Item::default() } }
-}
     /// The tokens it took: sent, read from the cache and written. All zeros when its client does not count them, or it is from before.
     #[serde(skip_serializing_if = "unspent")]
     pub spent: [u64; 3],
     /// Bruh says here that the conversation was summed up between two turns.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub compacted: bool,
-
+}
 fn unspent(n: &[u64; 3]) -> bool { *n == [0; 3] }
+impl Item {
+    pub fn mine(text: &str) -> Item { Item { id: id(), mine: true, text: text.into(), created: now(), ..Item::default() } }
+    pub fn note(text: &str, failed: bool) -> Item { Item { id: id(), text: text.into(), created: now(), failed, ..Item::default() } }
+}
+
 /// The copy of the project where a conversation works apart.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
