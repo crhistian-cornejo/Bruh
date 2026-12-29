@@ -145,6 +145,8 @@ impl Room {
         // And at the end, whatever else can be opened.
         all.push((Side::Home, "plus", t!("Inicio del panel")));
         let selected = if results { Side::Changes } else { side };
+        // With no folder, only what it made, and what is open.
+        if sides::loose(self) { all.retain(|t| t.0 == selected || t.0 == Side::Changes); }
         let words_of = |to: Side| -> Option<SharedString> { match to { Side::Threads => Some(t!("Hilos").into()), Side::Pulls => Some(t!("Pull requests").into()), Side::Pull => pull.map(|n| format!("#{n}").into()), _ => None } };
         // What is in front goes by its name. When there is no room for all of them, only the one being looked at.
         let wider = |words: &SharedString| words.chars().count() as f32 * 6.6 + 38.0 - 30.0;
@@ -353,6 +355,7 @@ impl Room {
 
         let has_changes = self.of(|c| c.project.as_deref().is_some_and(|p| bruh_core::snapshot::Album::suits(std::path::Path::new(p)))).unwrap_or(false);
         let ctx = ThreadPanelContext {
+            loose: sides::loose(self),
             has_any_helpers: !any_helpers.is_empty(),
             has_jobs: jobs::any(self),
             has_outputs: !self.parts.outputs.all.is_empty(),
@@ -388,6 +391,8 @@ impl Room {
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct ThreadPanelContext {
+    /// It has no folder: beside it goes what it made, and nothing else comes along from the one before.
+    pub loose: bool,
     pub has_any_helpers: bool,
     pub has_jobs: bool,
     pub has_outputs: bool,
@@ -424,6 +429,7 @@ pub(crate) fn choose_panel(prev: Option<Side>, saved: Option<Side>, ctx: ThreadP
     if matches!(prev, Some(Side::Settings | Side::Routines)) { return prev; }
     let prev = prev?;
     let remembered = saved.filter(|&s| s != Side::Home && panel_valid_for_thread(s, ctx));
+    if ctx.loose { return remembered.or(ctx.has_outputs.then_some(Side::File)); }
     Some(remembered.unwrap_or(match prev {
         _ if panel_valid_for_thread(prev, ctx) => prev,
         // From an agent or from another pull request, the nearest thing this one has.
@@ -451,6 +457,16 @@ mod panel_switch_tests {
         assert!(super::tab_limit(560.0, Side::Web, true) >= 9);
     }
 
+    #[test]
+    fn with_no_folder_only_what_it_made_is_beside_it() {
+        let loose = ThreadPanelContext { loose: true, ..Default::default() };
+        for prev in [Side::Home, Side::Terminal, Side::Web, Side::Changes] { assert_eq!(choose_panel(Some(prev), None, loose), None); }
+        let made = ThreadPanelContext { has_outputs: true, ..loose };
+        assert_eq!(choose_panel(Some(Side::Terminal), None, made), Some(Side::File));
+        // What the user opened there comes back, and closed stays closed.
+        assert_eq!(choose_panel(Some(Side::Home), Some(Side::Web), made), Some(Side::Web));
+        assert_eq!(choose_panel(None, None, made), None);
+    }
     #[test]
     fn switching_from_helper_to_empty_thread_opens_home_not_other_agent() {
         let empty = ThreadPanelContext::default();

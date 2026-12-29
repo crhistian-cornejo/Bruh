@@ -1,7 +1,7 @@
 //! The surroundings of the conversation: where it works, with what and how full it is. A column of its own beside the chat, with its
 //! button beside the one of the panel. What is opened in the panel takes its place, and it comes back after.
 use super::super::*;
-use crate::{sides::geometry::{self, HEAD, PLACE}, speech::tip::Named as _};
+use crate::{sides::geometry::{HEAD, PLACE}, speech::tip::Named as _};
 use std::path::PathBuf;
 use super::home::grouped;
 
@@ -18,7 +18,7 @@ impl Room {
         // Divided, each thread has its own in its header.
         if self.divided() { return 0.0; }
         let s = &self.parts.sides;
-        (geometry::CORNER + geometry::SECOND) * (1.0 - s.panel.value().clamp(0.0, 1.0)) * (1.0 - s.place_in.value().clamp(0.0, 1.0))
+        crate::sides::corner_takes(self) * (1.0 - s.panel.value().clamp(0.0, 1.0)) * (1.0 - s.place_in.value().clamp(0.0, 1.0))
     }
     /// Laid out once at its whole width and uncovered by the edge of the chat, as the panel.
     pub(crate) fn place_slot(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {

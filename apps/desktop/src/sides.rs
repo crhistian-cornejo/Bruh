@@ -302,6 +302,12 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 pub struct Place { pub folder: String, pub branch: String, pub rules: Vec<PathBuf> }
 /// The folder the open conversation works in, or the one the new one will.
 fn works_in(room: &Room) -> Option<String> { room.of(|c| c.copy.as_ref().map(|k| k.root.clone()).or_else(|| c.project.clone())).unwrap_or_else(|| room.new.folder()) }
+/// A conversation with no folder: it has no surroundings to tell, and beside it goes only what it made.
+pub fn loose(room: &Room) -> bool { room.parts.sides.agent.is_none() && works_in(room).is_none() }
+/// Whether there is something for the button of the panel to open, or to shut.
+fn has_panel(room: &Room) -> bool { room.side.is_some() || !loose(room) || !room.parts.outputs.all.is_empty() }
+/// What the buttons of the corner take, when the panel and the surroundings are away.
+pub fn corner_takes(room: &Room) -> f32 { (if has_panel(room) { geometry::CORNER } else { 0.0 }) + if loose(room) { 0.0 } else { geometry::SECOND } }
 /// The counts of the home of the panel and of the surroundings, looked for again every five seconds while one of them shows.
 fn count_project(room: &mut Room, cx: &mut Context<Room>) {
     let folder = works_in(room);
@@ -435,6 +441,9 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     room.follow_front(cx);
     // Automations live in the settings, and these cover the window: what is beside the chat stays as it was.
     if room.side == Some(Side::Routines) { (room.side, room.page) = (Some(Side::Settings), crate::room::settings::Page::Automations); }
+    let loose = loose(room);
+    // The tools of the panel are for a folder: here its place is of what was made, and with nothing there is no panel.
+    if loose && room.side == Some(Side::Home) && !crate::outputs::first(room, cx) { room.side = None; }
     let covered = room.side == Some(Side::Settings);
     room.parts.sides.covered = covered;
     // The music and the inbox have the window for themselves. What was beside the chat waits, and comes back with it; something opened from there, as
@@ -466,7 +475,7 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let plus_goal = if s.plus.open { 1.0 } else { 0.0 };
     if still { s.plus.shown.jump(plus_goal) } else { s.plus.shown.to(plus_goal, crate::feel::smooth(0.16)) }
     // What is opened in the panel takes the place of the surroundings; closing it brings them back if they were still on.
-    let place = s.marks.place && !divided && side.is_none() && !covered && chatting && geometry::place_fits(total);
+    let place = s.marks.place && !loose && !divided && side.is_none() && !covered && chatting && geometry::place_fits(total);
     s.floating = !geometry::roomy(total, side.is_some() && !under || place);
     if side == Some(Side::Canvas) { s.floating = crate::canvas::floating(total, room.parts.canvas.lone); }
     // Without room for both, the bar goes away by itself and leaves the chat in sight; called over it, it goes once something is chosen.
@@ -477,7 +486,7 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if side.is_none() && !s.panel.moving() { s.drawn = None; }
     if still { s.place_in.jump(if place { 1.0 } else { 0.0 }) } else { s.place_in.ease(if place { 1.0 } else { 0.0 }, geometry::TRIP, geometry::glide) }
     if s.panel.moving() || s.place_in.moving() || s.rail.moving() || s.width.moving() || s.plus.shown.moving() { window.request_animation_frame(); }
-    if s.lantern.tick(divided && !covered && chatting, still) { window.request_animation_frame(); }
+    if s.lantern.tick(divided && !loose && !covered && chatting, still) { window.request_animation_frame(); }
     let told = s.lantern.open;
     sweep(room, window, cx);
     if opened && side == Some(Side::Home) || place || told { count_project(room, cx) }
@@ -597,14 +606,14 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     }
     // Its button gives way to the panel too, and it is only of the chat.
     let away = room.parts.sides.panel.value().clamp(0.0, 1.0);
-    if !covered && room.parts.stage.page == crate::stage::Page::Chat && away < 0.999 && !room.divided() {
+    if !covered && room.parts.stage.page == crate::stage::Page::Chat && away < 0.999 && !room.divided() && !loose(room) {
         let on = room.parts.sides.marks.place;
         all = all.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0 + geometry::SECOND)).opacity(1.0 - away)
             .child(action("place-button", "layout-list", if on { t!("Ocultar el entorno") } else { t!("Entorno") }, on, cx).on_click(cx.listener(|room, _, _, cx| if room.side.is_none() { toggle_place(room, cx) }))));
     }
     // A divided chat has it in the header of the thread it is of, while the panel is not over this corner.
     let own = room.divided() && (room.side.is_none() || room.panel_under(window));
-    all = all.when(!covered && !alone(room) && !own, |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
+    all = all.when(!covered && !alone(room) && !own && has_panel(room), |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
     if let Some(offset) = dragging {
         let me = cx.entity().downgrade();
         all = all.child(canvas(|_, _, _| {}, move |_, _, window, _| {
@@ -628,12 +637,12 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
 /// The buttons of the corner in the header of a thread, when the chat is divided: they are of that thread and not of the window.
 pub fn own_corner(room: &Room, window: &Window, cx: &mut Context<Room>) -> AnyElement {
     let (neck, on) = (room.parts.sides.lantern.neck.clone(), room.parts.sides.lantern.open);
-    let place = div().relative().child(action("place-button", "layout-list", if on { t!("Ocultar el entorno") } else { t!("Entorno") }, on, cx).on_click(cx.listener(|room, _, _, cx| room.toggle_lantern(cx))))
-        .child(canvas(move |b, _, _| neck.set(b), |_, _, _, _| {}).absolute().inset_0());
+    let place = (!loose(room)).then(|| div().relative().child(action("place-button", "layout-list", if on { t!("Ocultar el entorno") } else { t!("Entorno") }, on, cx).on_click(cx.listener(|room, _, _, cx| room.toggle_lantern(cx))))
+        .child(canvas(move |b, _, _| neck.set(b), |_, _, _, _| {}).absolute().inset_0()));
     let tip = if room.side.is_some() { t!("Ocultar el panel") } else { t!("Abrir el panel") };
-    let panel = (room.side.is_none() || room.panel_under(window)).then(|| action("panel-button", if room.panel_under(window) { "split-bottom" } else { "panel-right" }, crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), room.side.is_some(), cx)
+    let panel = (has_panel(room) && (room.side.is_none() || room.panel_under(window))).then(|| action("panel-button", if room.panel_under(window) { "split-bottom" } else { "panel-right" }, crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), room.side.is_some(), cx)
         .on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))));
-    div().flex_none().flex().items_center().gap(px(2.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(place).children(panel).into_any_element()
+    div().flex_none().flex().items_center().gap(px(2.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).children(place).children(panel).into_any_element()
 }
 /// Which width is remembered for what is in the panel.
 pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Helper => "helper", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Pulls | Side::Pull => "pulls", _ => "page" } }

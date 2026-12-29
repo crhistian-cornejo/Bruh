@@ -231,6 +231,8 @@ pub fn first(room: &mut Room, cx: &mut Context<Room>) -> bool {
 /// The button of the panel: it shuts it, or opens it on the newest result.
 pub fn toggle(room: &mut Room, cx: &mut Context<Room>) {
     use bruh_system::chime::Chime;
+    // With no folder there are no tools to show, only results.
+    if room.side.is_none() && room.parts.outputs.all.is_empty() && crate::sides::loose(room) { return; }
     room.body.chimes.play(if room.side.is_some() { Chime::Fold } else { Chime::Unfold });
     if room.side.is_some() { room.side = None; return cx.notify(); }
     // What was made is of the conversation behind: of an agent, what it has under way.
