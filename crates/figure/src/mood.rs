@@ -102,6 +102,7 @@ impl Mood {
         }
     }
     /// Width and height of the eyes, the lid and how different they are from each other.
+    /// No lid is under zero: it falls outwards and the face looks sad.
     pub fn eyes(self) -> V {
         match self {
             Self::Calm => [0.15, 0.175, 0.0, 0.0],
@@ -109,11 +110,11 @@ impl Mood {
             Self::Listening => [0.19, 0.24, 0.0, 0.04],
             Self::Curious => [0.16, 0.21, 0.0, 0.23],
             Self::Thinking => [0.14, 0.15, 0.0, -0.12],
-            Self::Unsure => [0.15, 0.19, -0.38, 0.2],
+            Self::Unsure => [0.15, 0.19, 0.0, 0.2],
             Self::Delighted => [0.22, 0.21, 0.61, 0.0],
             Self::Startled => [0.22, 0.28, 0.0, 0.0],
-            Self::Angry => [0.19, 0.2, -0.63, 0.0],
-            Self::Deflated => [0.14, 0.13, -0.54, 0.0],
+            Self::Angry => [0.19, 0.2, 0.0, 0.0],
+            Self::Deflated => [0.14, 0.13, 0.0, 0.0],
         }
     }
 }
@@ -325,5 +326,14 @@ impl Perch {
     }
     pub fn lift(self) -> f32 {
         if self == Self::Top { -16.0 } else { 0.0 }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Mood;
+    #[test]
+    fn no_mood_looks_sad() {
+        for mood in Mood::ALL { assert!(mood.eyes()[2] >= 0.0, "{mood:?}"); }
     }
 }

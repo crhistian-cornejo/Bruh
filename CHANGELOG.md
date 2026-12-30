@@ -4,6 +4,7 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- No face looks sad any more: when something fails, a limit runs out or there is no connection, the eyes stay open and level, on the computer and on the phone.
 - Agents can be in groups. A group has its name, its cover (the faces of its members, or one of twelve emblems with them at its foot) and its chat, and is kept in the bar and in the page of the agents. Everyone answers, or only the one you choose, who asks the others for help. With @ you speak to one alone. Its message field is a single line: attach, write, dictate and send.
 - Your agents are alive when they rest: now and then they look around, tilt their head, blink or hop, and they hop when the pointer comes over them and when they finish something. They stay still with Reduce motion, in Low Power Mode, behind other windows and when nobody is at the computer.
 - The canvas draws better things. The model starts from the pictures you give it, sees them beside its own design and corrects what does not match. It has gradients, nineteen materials (meshes, auroras, contour lines, halftones, dunes, patterns…) that are vectors, and can draw its own.

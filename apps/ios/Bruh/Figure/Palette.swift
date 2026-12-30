@@ -24,11 +24,11 @@ extension Mood {
         case .listening: return V(0.19,0.24,0,0.04)
         case .curious: return V(0.16,0.21,0,0.23)
         case .thinking: return V(0.14,0.15,0,-0.12)
-        case .unsure: return V(0.15,0.19,-0.38,0.2)
+        case .unsure: return V(0.15,0.19,0,0.2)
         case .delighted: return V(0.22,0.21,0.61,0)
         case .startled: return V(0.22,0.28,0,0)
-        case .angry: return V(0.19,0.2,-0.63,0)
-        case .deflated: return V(0.14,0.13,-0.54,0)
+        case .angry: return V(0.19,0.2,0,0)
+        case .deflated: return V(0.14,0.13,0,0)
         default: return V(0.15,0.175,0,0)
         }
     }
