@@ -620,7 +620,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     }
     // A divided chat has it in the header of the thread it is of, while the panel is not over this corner.
     let own = room.divided() && (room.side.is_none() || room.panel_under(window));
-    all = all.when(!covered && !alone(room) && !own && has_panel(room) && !crate::canvas::hosts(room), |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
+    all = all.when(!covered && !alone(room) && !own && has_panel(room) && room.side != Some(Side::Canvas), |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
     if let Some(offset) = dragging {
         let me = cx.entity().downgrade();
         all = all.child(canvas(|_, _, _| {}, move |_, _, window, _| {

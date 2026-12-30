@@ -60,13 +60,18 @@ pub fn title(html: &str) -> Option<String> {
 }
 
 /// What makes a design good here, told with the canvas.
-pub const RULES: &str = "- Sin red: nada de fuentes, imágenes, estilos ni scripts de fuera. Usa fuentes del sistema con su familia de repuesto (-apple-system, ui-rounded, ui-serif, ui-monospace, \"Avenir Next\", \"Helvetica Neue\", Georgia, Didot, Futura) y dibuja con SVG, CSS o canvas.
-- Todo el CSS en un solo <style>, con los colores, tamaños y radios como variables en :root. JavaScript sólo si aporta algo, en un <script> al final y sin atributos onclick.
-- Etiquetas semánticas y un id corto en cada sección. Textos alternativos, contraste suficiente, foco visible y prefers-reduced-motion.
+pub const RULES: &str = "- Sin red: nada de fuentes, imágenes, estilos ni scripts de fuera; las imágenes y los dibujos, con su dirección del lienzo. Fuentes del sistema con su repuesto, elegidas por carácter y no por costumbre: \"Avenir Next\", \"Helvetica Neue\", Futura, Optima, \"Gill Sans\", Didot, \"Bodoni 72\", \"Hoefler Text\", \"Iowan Old Style\", Charter, Georgia, \"American Typewriter\", ui-rounded, ui-monospace, -apple-system.
+- Todo el CSS en un solo <style>. En :root, una escala corta y con nombre: tinta, papel, un acento y sus matices, 6 tamaños de letra, espacios de 4 en 4, 3 radios, 3 sombras y las curvas de movimiento. JavaScript sólo si aporta algo, en un <script> al final y sin atributos onclick.
+- Letra: contraste de verdad entre el titular y el texto (4 a 1 o más en una portada), titulares con interlineado de 0,95 a 1,1 y letras algo juntas, texto de 16 a 19 px a 1,5 con líneas de 45 a 75 caracteres, cifras tabulares en datos, text-wrap: balance en títulos y pretty en párrafos.
+- Color: neutros teñidos hacia el acento, nunca gris puro ni negro puro por defecto; el acento en menos del 10 % de la página. Los degradados, entre colores cercanos o con un tono de paso (in oklch), con grano encima si son grandes para que no hagan bandas.
+- Profundidad con oficio: sombras de dos o tres capas del color del fondo, bordes de un pixel con opacidad, luces interiores finas. El vidrio (backdrop-filter) solo sobre algo que se vea detrás.
+- Composición: una retícula clara y al menos una ruptura con intención (algo a sangre, un solape, una escala enorme, una columna vacía). Alterna el ritmo de las secciones: no repitas dos veces seguidas la misma distribución.
+- Dibujos e iconos en SVG propio, de un mismo trazo y una misma retícula, con currentColor; paths con curvas de verdad y degradados o máscaras donde den volumen.
 - Contenido real y concreto, en el idioma del pedido. Nada de texto de relleno, ni clientes, cifras o testimonios inventados que parezcan reales.
-- Diseña con criterio: una idea visual fuerte, jerarquía tipográfica clara, alineación exacta, espacio generoso. Evita lo de siempre: el degradado morado, las tarjetas iguales con un icono, los emojis como iconos y todo centrado.
+- Fuera lo de siempre: el degradado morado, las tres tarjetas iguales con un icono, los emojis como iconos, las etiquetas en mayúsculas sobre cada título, las píldoras de «novedad», todo centrado, un brillo detrás de todo.
 - Que funcione de verdad: cada botón y enlace con sus estados de hover, pulsado, foco y desactivado, con transiciones de 120 a 240 ms. Los menús, pestañas, acordeones, diálogos, interruptores y campos responden al usarlos. Los iconos sin texto llevan un tooltip propio, hecho con CSS, que también sale con el foco.
-- Una entrada breve y suave de los elementos principales al cargar, escalonada, que respete prefers-reduced-motion y deje todo visible al terminar.
+- Una entrada breve y escalonada de los elementos principales al cargar, que respete prefers-reduced-motion y deje todo visible al terminar.
+- Etiquetas semánticas, un id corto en cada sección, textos alternativos, contraste suficiente y foco visible. Bien a 390 y a 1440, sin nada que se salga.
 - Si un botón lleva a otra pantalla, que su texto sea el nombre de esa pantalla: en el lienzo se enlazan así.";
 
 pub fn swift(html: &str, name: &str, errors: Option<(&str, &str)>) -> String {

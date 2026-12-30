@@ -13,30 +13,32 @@ pub const GLUE: &str = r#"
 const bed=`(()=>{${rest}const sig=e=>e.nodeType===1?e.nodeName+'#'+(e.id||'')+'.'+(e.getAttribute('class')||''):e.nodeName;let fresh=[];
 const attrs=(a,b)=>{let c=0;for(const x of[...a.attributes])if(!b.hasAttribute(x.name)){a.removeAttribute(x.name);c=1}
  for(const x of b.attributes)if(a.getAttribute(x.name)!==x.value){a.setAttribute(x.name,x.value);if(x.name!=='data-b')c=1}return c};
+let added=[];const deep=e=>{let c=0;for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)if(p.dataset.b!==undefined)c++;return c};
 const morph=(a,b)=>{if(attrs(a,b)&&a!==document.body)fresh.push(a);let o=a.firstChild;
  for(let n=b.firstChild,next;n;n=next){next=n.nextSibling;if(n.nodeName==='SCRIPT')continue;
   if(o&&sig(o)===sig(n)){if(n.nodeType===1)morph(o,n);else if(o.data!==n.data){o.data=n.data;fresh.push(a)}o=o.nextSibling;continue}
   let later=false;if(o)for(let k=next;k;k=k.nextSibling)if(sig(k)===sig(o)){later=true;break}
   const c=document.importNode(n,true);if(o&&!later){const d=o;o=o.nextSibling;a.replaceChild(c,d)}else a.insertBefore(c,o);
-  if(c.nodeType===1)fresh.push(c,...c.querySelectorAll('*'));else if(c.data&&c.data.trim())fresh.push(a)}
+  if(c.nodeType===1){const all=[c,...c.querySelectorAll('*')];fresh.push(...all);added.push(...all)}else if(c.data&&c.data.trim())fresh.push(a)}
  while(o){const d=o;o=o.nextSibling;d.remove()}};
 const brief=t=>{t=(t||'').trim().replace(/\\s+/g,' ');return t.length>34?t.slice(0,34).replace(/\\s+\\S*$/,'')+'…':t};
-const all=()=>[...document.body.querySelectorAll('[data-b]')].slice(0,900).map(e=>{const r=e.getBoundingClientRect(),h=e.matches('section,article,header,footer,main,nav,aside,form,div')&&e.querySelector('h1,h2,h3,h4');return{n:+e.dataset.b,tag:e.tagName.toLowerCase(),name:brief(e.getAttribute('aria-label')||(h?h.textContent:'')||e.textContent||e.getAttribute('alt')),x:r.x,y:r.y,w:r.width,h:r.height}});
+const all=()=>[...document.body.querySelectorAll('[data-b]')].slice(0,900).map(e=>{const r=e.getBoundingClientRect(),h=e.matches('section,article,header,footer,main,nav,aside,form,div')&&e.querySelector('h1,h2,h3,h4');return{n:+e.dataset.b,tag:e.tagName.toLowerCase(),name:brief(e.getAttribute('aria-label')||(h?h.textContent:'')||e.textContent||e.getAttribute('alt')),x:r.x,y:r.y,w:r.width,h:r.height,d:deep(e)}});
 const own=document.getElementById('bruh-still');
 addEventListener('load',e=>{if(e.target.nodeName==='IMG')parent.postMessage({bruh:1,again:1},'*')},true);
-addEventListener('message',m=>{const g=m.data;if(!g||!g.bruh||!g.text)return;const d=new DOMParser().parseFromString(g.text,'text/html');fresh=[];
+addEventListener('message',m=>{const g=m.data;if(!g||!g.bruh||!g.text)return;const d=new DOMParser().parseFromString(g.text,'text/html');fresh=[];added=[];
  attrs(document.documentElement,d.documentElement);const css=[...d.querySelectorAll('style')].map(s=>s.textContent);
  d.body.querySelectorAll('style').forEach(s=>s.remove());let had=[...document.head.querySelectorAll('style:not(#bruh-still)')];
  css.forEach((t,i)=>{if(!had[i]){had[i]=document.createElement('style');document.head.insertBefore(had[i],own)}if(had[i].textContent!==t)had[i].textContent=t});had.slice(css.length).forEach(s=>s.remove());
  morph(document.body,d.body);rest();const b=document.body,r=b.getBoundingClientRect(),s=document.documentElement.scrollHeight;let h=r.bottom+(parseFloat(getComputedStyle(b).marginBottom)||0);if(s>innerHeight+1)h=Math.max(h,s);
- parent.postMessage({bruh:1,grown:1,job:g.job,h:Math.ceil(h),found:all(),fresh:[...new Set(fresh)].filter(e=>{const r=e.getBoundingClientRect();return e.isConnected&&e.dataset.b!==undefined&&r.width>8&&r.height>8}).map(e=>+e.dataset.b)},'*')})})()`;
+ parent.postMessage({bruh:1,grown:1,job:g.job,h:Math.ceil(h),found:all(),fresh:[...new Set(fresh)].filter(e=>{const r=e.getBoundingClientRect();return e.isConnected&&e.dataset.b!==undefined&&r.width>8&&r.height>8}).map(e=>+e.dataset.b),added:[...new Set(added)].filter(e=>e.isConnected&&e.dataset.b!==undefined).map(e=>+e.dataset.b)},'*')})})()`;
 const beds=new Map();let above=1;
+function raise(piece){const b=beds.get(piece);if(b)b.f.style.zIndex=++above}
 function live(id,piece,text,w,tall){job=id;let b=beds.get(piece);
  if(!b){if(beds.size>3){const[k,x]=beds.entries().next().value;x.f.remove();beds.delete(k)}
   const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.style.cssText='position:absolute;left:0;top:0;border:0;background:#fff;height:'+tall+'px';b={f,born:true};beds.set(piece,b);
   f.srcdoc=dress('<body></body>',tall,false).replace(/<script>[^]*?<\/script>/g,'').replace('</head>','<style id="bruh-still">*,*::before,*::after{animation-duration:.001s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}</style></head>').replace('</body>',()=>'<script>'+bed+'<\/script></body>');
   addEventListener('message',m=>{const d=m.data;if(!d||d.bruh!==1||m.source!==f.contentWindow)return;if(d.again)return say({k:'again',piece});
-   if(d.grown){f.style.height=Math.max(b.tall,d.h)+'px';const born=b.born;b.born=false;say({k:'grown',job:d.job,h:d.h,found:d.found,fresh:d.fresh,born})}});
+   if(d.grown){f.style.height=Math.max(b.tall,d.h)+'px';const born=b.born;b.born=false;say({k:'grown',job:d.job,h:d.h,found:d.found,fresh:d.fresh,added:d.added,born})}});
   f.onload=()=>{b.ready=true;b.give()};b.give=()=>f.contentWindow.postMessage({bruh:1,job:b.job,text:b.text},'*');document.body.append(f)}
  b.job=id;b.tall=tall;b.text=dress(text,tall,false);b.f.style.width=w+'px';b.f.style.zIndex=++above;if(b.ready)b.give()}
 "#;
@@ -144,12 +146,12 @@ pub fn applied(room: &mut Room, id: &str, was: &str, input: &Value, cx: &mut Con
     lay(s, &mut shots.drafts, id);
     if seen || cx.reduce_motion() || !s.drawing { return; }
     let (board, id, was, input) = (s.board.id.clone(), id.to_owned(), was.to_owned(), input.clone());
-    let steps = (weight(&input) / 160).clamp(4, 22);
+    let steps = (weight(&input) / 160).clamp(3, 14);
     // From the first moment, so the whole one is not seen before it grows.
     if let Some(first) = step(&was, &input, 1.0 / steps as f64) { shots.drafts.insert(id.clone(), first); }
     let task = cx.spawn({ let id = id.clone(); async move |this, cx| {
         for n in 2..=steps {
-            cx.background_executor().timer(Duration::from_millis(55)).await;
+            cx.background_executor().timer(Duration::from_millis(32)).await;
             let shown = desks::within(&this, cx, &board, |room, cx| {
                 let shots = &mut room.parts.canvas.ui.shots;
                 if n == steps { shots.drafts.remove(&id); } else if let Some(next) = step(&was, &input, n as f64 / steps as f64) { shots.drafts.insert(id.clone(), next); }
@@ -188,17 +190,19 @@ fn upto(input: &Value, share: f64) -> Value {
     out
 }
 
-/// The top of what the page shows, as the screen wants it.
+/// The top of what the page shows, as the screen wants it: two dots for each point.
 #[cfg(target_os = "macos")]
-pub fn snap(view: &WebView, (w, h): (f64, f64), across: f64, done: impl Fn(Option<Arc<RenderImage>>) + 'static) {
+pub fn snap(view: &WebView, (w, h): (f64, f64), across: f64, done: impl Fn(Option<Arc<RenderImage>>) + 'static) { part(view, (0.0, 0.0, w, h), across * 2.0, done) }
+/// A part of it, that many dots wide. The page draws it again at that size: its letters and its curves are as sharp as they can be.
+#[cfg(target_os = "macos")]
+pub fn part(view: &WebView, (x, y, w, h): (f64, f64, f64, f64), dots: f64, done: impl Fn(Option<Arc<RenderImage>>) + 'static) {
     use block2::RcBlock;
     use objc2::{AnyThread, class, msg_send, rc::Retained, runtime::AnyObject};
     use objc2_app_kit::{NSBitmapFormat, NSBitmapImageRep, NSDeviceRGBColorSpace, NSGraphicsContext, NSImage};
     use objc2_foundation::{NSNumber, NSPoint, NSRect, NSSize};
     use wry::WebViewExtMacOS;
     let web = view.webview();
-    // Two dots for each point, as the screens of today.
-    let (wide, tall) = ((across * 2.0).round() as isize, (across * 2.0 * h / w).round().max(1.0) as isize);
+    let (wide, tall) = (dots.round().max(1.0) as isize, (dots * h / w).round().max(1.0) as isize);
     let block = RcBlock::new(move |image: *mut NSImage, _: *mut AnyObject| {
         let made = (|| {
             // SAFETY: WebKit hands over an image that lives while this runs, or nothing.
@@ -222,12 +226,15 @@ pub fn snap(view: &WebView, (w, h): (f64, f64), across: f64, done: impl Fn(Optio
     // SAFETY: a configuration made here, and the selectors of WKSnapshotConfiguration and WKWebView with their own types.
     unsafe {
         let config: Retained<AnyObject> = msg_send![class!(WKSnapshotConfiguration), new];
-        let width = NSNumber::new_f64(across);
+        let width = NSNumber::new_f64(dots / 2.0);
         let _: () = msg_send![&*config, setSnapshotWidth: &*width];
-        let _: () = msg_send![&*config, setRect: NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(w, h))];
+        let _: () = msg_send![&*config, setRect: NSRect::new(NSPoint::new(x, y), NSSize::new(w, h))];
         let _: () = msg_send![&*web, takeSnapshotWithConfiguration: &*config, completionHandler: &*block];
     }
 }
+/// Only the whole of it can be taken there.
+#[cfg(not(target_os = "macos"))]
+pub fn part(_: &WebView, _: (f64, f64, f64, f64), _: f64, done: impl Fn(Option<Arc<RenderImage>>) + 'static) { done(None); }
 /// WebView2 takes all it shows: what is under the design is cut.
 #[cfg(not(target_os = "macos"))]
 pub fn snap(view: &WebView, (w, h): (f64, f64), across: f64, done: impl Fn(Option<Arc<RenderImage>>) + 'static) {

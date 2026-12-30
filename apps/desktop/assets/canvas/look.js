@@ -1,12 +1,14 @@
 // What a design is like once it is laid out, read inside its own frame: how each element looks, to change it by hand, and what in it
 // would keep somebody from using it.
 window.bruhLook=(()=>{
-const text=['color','background-color'],plain=['font-family','font-size','font-weight','line-height','letter-spacing','text-align','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left','row-gap','border-top-left-radius','opacity','display'];
+const text=['color','background-color'],plain=['font-family','font-size','font-weight','line-height','letter-spacing','text-align','padding-top','padding-right','padding-bottom','padding-left','margin-top','margin-right','margin-bottom','margin-left','row-gap','border-top-left-radius','opacity','display','border-top-width','border-top-style','width','height','flex-direction','justify-content','align-items'],tinted=['border-top-color','background-image','box-shadow'];
 // Whatever way a colour is written, the four numbers it ends up being.
 const pen=Object.assign(document.createElement('canvas'),{width:1,height:1}).getContext('2d',{willReadFrequently:true}),known=new Map();
 const rgba=c=>{if(!known.has(c)){pen.clearRect(0,0,1,1);pen.fillStyle='#000';pen.fillStyle=c;pen.fillRect(0,0,1,1);const d=pen.getImageData(0,0,1,1).data;known.set(c,[d[0],d[1],d[2],d[3]/255])}return known.get(c)};
 const hex=c=>{const[r,g,b,a]=rgba(c);return a===0?'':'#'+[r,g,b,...(a<.995?[Math.round(a*255)]:[])].map(n=>n.toString(16).padStart(2,'0')).join('')};
-const style=e=>{const c=getComputedStyle(e);return[...text.map(k=>hex(c.getPropertyValue(k))),...plain.map(k=>c.getPropertyValue(k))]};
+const style=e=>{const c=getComputedStyle(e);return[...text.map(k=>hex(c.getPropertyValue(k))),...plain.map(k=>c.getPropertyValue(k)),...tinted.map(k=>told(c.getPropertyValue(k)))]};
+// The same with every colour told as the others are.
+const told=v=>v.length>1500?'?':v.replace(/\b(?:rgba?|hsla?|hwb|oklch|oklab|lch|lab|color|color-mix)\((?:[^()]|\([^()]*\))*\)/g,c=>hex(c)||'transparent');
 const over=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])).concat(1);
 const light=c=>{const[r,g,b]=c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
 const ratio=(a,b)=>{const x=light(a),y=light(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};

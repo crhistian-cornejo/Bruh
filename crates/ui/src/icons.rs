@@ -137,6 +137,7 @@ const ALL: &[Entry] = &[
     entry("arrow-down", ph!(ARROW_DOWN), false, false, &["arrow.down"]),
     entry("arrow-down-right", ph!(ARROW_DOWN_RIGHT), false, false, &["arrow.down.right"]),
     entry("arrow-left-right", ph!(ARROWS_LEFT_RIGHT), false, false, &["arrow.left.and.right", "arrow.left.arrow.right"]),
+    entry("arrow-left", ph!(ARROW_LEFT), false, false, &["arrow.left"]),
     entry("arrow-right", ph!(ARROW_RIGHT), false, false, &["arrow.right"]),
     entry("arrow-right-to-line", ph!(ARROW_LINE_RIGHT), false, false, &["arrow.right.to.line"]),
     entry("arrow-up", ph!(ARROW_UP), true, false, &["arrow.up", "arrow"]),
@@ -414,7 +415,7 @@ fn lookup(raw: &str) -> Option<&'static Entry> {
 /// Signs made only of strokes: there is no body to tint, and the Duotone of Phosphor puts a gray square behind them or closes their
 /// arrow heads. In Duotone they stay as they are in Regular.
 const STROKES: &[&str] = &[
-    "arrow-down", "arrow-down-right", "arrow-left-right", "arrow-right", "arrow-right-to-line", "corner-down-left", "corner-down-right", "corner-up-right", "fold-vertical", "unfold-vertical",
+    "arrow-down", "arrow-down-right", "arrow-left", "arrow-left-right", "arrow-right", "arrow-right-to-line", "corner-down-left", "corner-down-right", "corner-up-right", "fold-vertical", "unfold-vertical",
     "maximize-2", "minimize-2", "minus", "move", "plus", "redo-2", "undo", "undo-2", "refresh-cw", "rotate-ccw", "rotate-cw", "repeat", "reply", "shuffle", "text-wrap",
     "menu", "list", "list-checks", "text-align-start", "code", "diff", "hash", "ratio", "ellipsis", "loader-circle", "power", "activity",
     "audio-lines", "chart-line", "command",
@@ -470,7 +471,7 @@ fn gesture(key: &str, t: f32) -> (f32, f32, f32) {
         "refresh-cw" | "disc" | "repeat" | "hourglass" => (0.0, 0.0, t * PI),
         "rotate-cw" => (0.0, 0.0, t * TAU),
         "rotate-ccw" | "rotate-ccw-clock" => (0.0, 0.0, -t * TAU),
-        "chevron-left" | "undo" | "undo-2" | "reply" => (-1.5 * t, 0.0, 0.0),
+        "arrow-left" | "chevron-left" | "undo" | "undo-2" | "reply" => (-1.5 * t, 0.0, 0.0),
         "chevron-right" | "redo-2" | "skip-forward" | "corner-down-right" | "arrow-right" | "arrow-right-to-line" => (1.5 * t, 0.0, 0.0),
         "skip-back" => (-1.5 * t, 0.0, 0.0),
         // The board is lifted on its legs.

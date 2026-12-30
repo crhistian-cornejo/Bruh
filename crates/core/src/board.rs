@@ -1,6 +1,8 @@
 //! The canvas: its pieces, how they feed each other and where a new one goes (`Sources/Canvas/Board.swift`). It draws nothing.
 pub mod arrange;
+pub mod art;
 pub mod design;
+pub mod fill;
 pub mod film;
 pub mod history;
 pub mod layers;

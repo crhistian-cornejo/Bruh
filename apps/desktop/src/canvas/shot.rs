@@ -1,7 +1,7 @@
 //! The designs are web pages and everything else on the canvas is drawn here, so each design is looked at once in a page out
 //! of sight: its picture, its height and where its elements are. The same page runs the functions of `CanvasPage.swift` that
 //! change the source. The page is there only while there is something to do.
-use super::{studio::Pick, *};
+use super::{sharp::{self, Patch}, studio::Pick, *};
 use crate::room::Room;
 use bruh_core::board::{layers, Kind, design, store as boards};
 use futures::{StreamExt, channel::{mpsc, oneshot}};
@@ -16,7 +16,8 @@ const GLUE: &str = r#"
 const say=m=>window.ipc.postMessage(JSON.stringify(m));
 const rest=`const rest=()=>{for(const a of document.getAnimations())try{a.finish()}catch(x){}};`;
 const probe=`(()=>{${rest}const brief=t=>{t=t.trim().replace(/\\s+/g,' ');return t.length>34?t.slice(0,34).replace(/\\s+\\S*$/,'')+'…':t};
-const all=()=>[...document.body.querySelectorAll('[data-b]')].slice(0,900).map(e=>{const r=e.getBoundingClientRect(),h=e.matches('section,article,header,footer,main,nav,aside,form,div')&&e.querySelector('h1,h2,h3,h4');return{n:+e.dataset.b,tag:e.tagName.toLowerCase(),name:brief(e.getAttribute('aria-label')||(h?h.innerText:'')||e.innerText||e.getAttribute('alt')||''),x:r.x,y:r.y,w:r.width,h:r.height,s:bruhLook.style(e)}}).filter(e=>e.w>1&&e.h>1);
+const deep=e=>{let c=0;for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement)if(p.dataset.b!==undefined)c++;return c};
+const all=()=>[...document.body.querySelectorAll('[data-b]')].slice(0,900).map(e=>{const r=e.getBoundingClientRect(),h=e.matches('section,article,header,footer,main,nav,aside,form,div')&&e.querySelector('h1,h2,h3,h4');return{n:+e.dataset.b,tag:e.tagName.toLowerCase(),name:brief(e.getAttribute('aria-label')||(h?h.innerText:'')||e.innerText||e.getAttribute('alt')||''),x:r.x,y:r.y,w:r.width,h:r.height,d:deep(e),s:bruhLook.style(e)}}).filter(e=>e.w>1&&e.h>1);
 addEventListener('message',m=>{if(!m.data||!m.data.bruh||!m.data.all)return;rest();setTimeout(()=>parent.postMessage({bruh:1,found:all(),review:bruhLook.review()},'*'),30)})})()`;
 let frame=null,job=0;
 function load(id,text,w,tall){job=id;if(frame)frame.remove();const f=frame=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');
@@ -36,11 +37,15 @@ fn page() -> String {
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize, PartialEq)]
 pub struct Element { pub n: usize, pub tag: String, pub name: String, pub x: f64, pub y: f64, pub w: f64, pub h: f64,
+    /// How many elements it is inside of.
+    #[serde(default)]
+    pub d: usize,
     /// How it looks, in the order of `LOOKS`. Empty while it is being drawn.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub s: Vec<String> }
 /// What is known of the look of an element, in the order `look.js` tells it.
-const LOOKS: [&str; 20] = ["color", "background-color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-align", "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left", "row-gap", "border-top-left-radius", "opacity", "display"];
+const LOOKS: [&str; 30] = ["color", "background-color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-align", "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left", "row-gap", "border-top-left-radius", "opacity", "display",
+    "border-top-width", "border-top-style", "width", "height", "flex-direction", "justify-content", "align-items", "border-top-color", "background-image", "box-shadow"];
 /// Something in a design that would keep somebody from using it (`review` in `look.js`).
 #[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize, PartialEq)]
 #[serde(default)]
@@ -61,11 +66,13 @@ struct Kept { h: f64, elements: Vec<Element>, #[serde(default)] review: Vec<Issu
 pub enum Take { Look, Png, Pdf }
 struct Job { number: u64, piece: String, key: u64, html: String, width: f64, low: f64, height: f64, elements: Vec<Element>, review: Vec<Issue>, started: Instant, /// A look asked by a model: the picture goes there and nothing is kept.
     tell: Option<(Take, Seen)>, /// Drawn as it is written.
-    quick: bool }
+    quick: bool, /// Only this part of it, for who sees it from near.
+    part: Option<sharp::Part> }
 type Seen = oneshot::Sender<Option<Vec<u8>>>;
-enum Msg { Said(Value), Quick(u64, Option<Arc<RenderImage>>), Picture(u64, Option<Vec<u8>>), Answer(u64, String) }
+enum Msg { Said(Value), Quick(u64, Option<Arc<RenderImage>>), Part(u64, Option<Arc<RenderImage>>), Picture(u64, Option<Vec<u8>>), Answer(u64, String) }
 type Then = Box<dyn FnOnce(&mut Room, String, &mut Context<Room>)>;
-struct Bench { view: WebView, tell: mpsc::UnboundedSender<Msg>, _reader: Task<()>, ready: bool, room: (f64, f64) }
+struct Bench { view: WebView, tell: mpsc::UnboundedSender<Msg>, _reader: Task<()>, ready: bool, room: (f64, f64), /// The design that is laid out in it, whole and at its height.
+    laid: Option<(String, u64)> }
 
 pub struct Shots {
     bench: Option<Bench>,
@@ -83,15 +90,29 @@ pub struct Shots {
     waiting: HashMap<u64, Then>,
     next: u64,
     /// The elements of the last one drawn that were not there before.
-    fresh: Option<(String, Vec<usize>)>,
+    fresh: Option<(String, Vec<usize>, Vec<usize>)>,
+    /// What is on the screen of each design, taken as near as it is seen; and one that waits for the whole of it.
+    patches: HashMap<String, Patch>, held: Option<Patch>,
+    pub rest: sharp::Rest,
+    /// The dots of the screen for each of its points.
+    scale: f32,
     /// Why there are no pictures, once.
     broken: bool,
 }
-impl Default for Shots { fn default() -> Shots { Shots { bench: None, thumbs: HashMap::new(), job: None, looking: false, reviewed: None, drafts: HashMap::new(), playing: HashMap::new(), looks: VecDeque::new(), calls: VecDeque::new(), waiting: HashMap::new(), next: 0, fresh: None, broken: false } } }
+impl Default for Shots { fn default() -> Shots { Shots { bench: None, thumbs: HashMap::new(), job: None, looking: false, reviewed: None, drafts: HashMap::new(), playing: HashMap::new(), looks: VecDeque::new(), calls: VecDeque::new(), waiting: HashMap::new(), next: 0, fresh: None, patches: HashMap::new(), held: None, rest: Default::default(), scale: 2.0, broken: false } } }
 impl Shots {
     pub fn picture(&self, piece: &str) -> Option<&Path> { self.thumbs.get(piece).and_then(|t| t.path.as_deref()) }
     /// As it was drawn a moment ago.
     pub fn quick(&self, piece: &str) -> Option<Arc<RenderImage>> { self.thumbs.get(piece)?.quick.clone() }
+    /// The part in sight, as near as it is seen.
+    pub fn patch(&self, piece: &str) -> Option<(sharp::Part, Arc<RenderImage>)> {
+        let p = self.patches.get(piece).filter(|p| self.thumbs.get(piece).is_some_and(|t| t.key == p.key))?;
+        Some((p.part, p.image.clone()?))
+    }
+    fn lay(&mut self, piece: String, patch: Option<Patch>, cx: &mut Context<Room>) {
+        let old = match patch { Some(new) => self.patches.insert(piece, new), None => self.patches.remove(&piece) };
+        if let Some(old) = old.and_then(|p| p.image) { cx.defer(move |cx| cx.drop_image(old, None)); }
+    }
     pub fn elements(&self, piece: &str) -> &[Element] { self.thumbs.get(piece).map_or(&[], |t| t.elements.as_slice()) }
     pub fn element(&self, piece: &str, n: usize) -> Option<&Element> { self.thumbs.get(piece)?.elements.iter().find(|e| e.n == n) }
     /// What would keep somebody from using it. Nothing is known while it is being drawn.
@@ -126,8 +147,9 @@ pub fn smallest(all: &[Element], x: f64, y: f64) -> Option<usize> {
 fn sized(s: Option<&super::Studio>, piece: &str) -> bool { s.and_then(|s| s.board.piece(piece)).is_some_and(|p| p.sized) }
 fn key(html: &str, width: f64, set: Option<f64>) -> u64 {
     let mut h = DefaultHasher::new();
-    // The third way of taking them: some of the first had a design half written over them, and the second did not say how each element looks.
-    3u8.hash(&mut h);
+    // The fifth way of taking them: some of the first had a design half written over them, the second did not say how each element looks
+    // the third said nothing of its border, its shadow or what it is filled with and the fourth of what is inside of what.
+    5u8.hash(&mut h);
     html.hash(&mut h);
     (width as u64).hash(&mut h);
     // Without a height of its own, it does not count.
@@ -151,7 +173,7 @@ pub fn work(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if shots.job.is_none() && !shots.looking && let Some((html, width, take, tell)) = shots.looks.pop_front() {
         let low = design::fold(width);
         shots.next += 1;
-        shots.job = Some(Job { number: shots.next, piece: String::new(), key: 0, html, width, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: Some((take, tell)), quick: false });
+        shots.job = Some(Job { number: shots.next, piece: String::new(), key: 0, html, width, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: Some((take, tell)), quick: false, part: None });
     }
     // The canvas in front, if there is one: a look may be asked of one that waits aside.
     let front = state.studio.as_deref().filter(|s| s.ready);
@@ -166,7 +188,7 @@ pub fn work(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         if let Some((_, p, key, html)) = next {
             shots.next += 1;
             let low = if p.sized { p.h } else { design::fold(p.w) };
-            shots.job = Some(Job { number: shots.next, piece: p.id.clone(), key, html: html.clone(), width: p.w, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick: true });
+            shots.job = Some(Job { number: shots.next, piece: p.id.clone(), key, html: html.clone(), width: p.w, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick: true, part: None });
         }
     }
     if shots.job.is_none() && !shots.looking && let Some(s) = front.filter(|s| !s.drawing) {
@@ -196,19 +218,53 @@ pub fn work(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
                             shots.seen(piece.clone(), Thumb::new(k, Some(image), (kept.elements, kept.review)), cx);
                             if let Some(s) = &mut room.parts.canvas.studio { let h = kept.h; s.adjust(|b| if let Some(p) = b.piece_mut(&piece).filter(|p| !p.sized) { p.h = h }); }
                         }
-                        None => shots.job = Some(Job { number, piece, key: k, html, width, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick: false }),
+                        None => shots.job = Some(Job { number, piece, key: k, html, width, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick: false, part: None }),
                     }
                     cx.notify();
                 });
             }).detach();
         }
     }
-    let wanted = front.is_some_and(|s| s.drawing) && shots.bench.is_some() || shots.job.is_some() || !shots.calls.is_empty();
+    shots.scale = window.scale_factor();
+    near(room, cx);
+    let state = &mut room.parts.canvas;
+    let (front, shots) = (state.studio.as_deref().filter(|s| s.ready), &mut state.ui.shots);
+    let wanted = (front.is_some_and(|s| s.drawing) || shots.rest.stays()) && shots.bench.is_some() || shots.job.is_some() || !shots.calls.is_empty();
     if wanted && shots.bench.is_none() { open(room, window, cx); }
     let shots = &mut room.parts.canvas.ui.shots;
     // Nothing left to do: the page goes away.
     if !wanted && shots.waiting.is_empty() && !shots.looking { shots.bench = None; return; }
     pump(room);
+}
+
+/// The dots each point of a design has in its picture.
+fn dots(quick: bool, width: f64, height: f64) -> f64 { (if quick { across(width, height) } else { width.min(720.0) }) * 2.0 / width }
+/// How wide the picture of one being written is, in points of two dots.
+fn across(width: f64, height: f64) -> f64 { width.min(if height > 3000.0 { 480.0 } else { 640.0 }) }
+/// Whoever looks at a design from near sees it as sharp as from afar: what is in sight is taken again when the view rests.
+fn near(room: &mut Room, cx: &mut Context<Room>) {
+    if !cfg!(target_os = "macos") { return; }
+    let state = &mut room.parts.canvas;
+    let (ui, Some(s)) = (&mut state.ui, state.studio.as_deref().filter(|s| s.ready && s.open.is_none())) else { return };
+    let (view, size) = (ui.camera.view(), (f32::from(ui.bounds.size.width), f32::from(ui.bounds.size.height)));
+    let (shots, moving) = (&mut ui.shots, ui.camera.moving() || ui.drag.is_some());
+    let still = shots.rest.still(view, moving, cx);
+    // Seen from afar again, what was taken from near goes.
+    let gone: Vec<String> = shots.patches.keys().filter(|id| s.board.piece(id).is_none_or(|p| (view.z * shots.scale) as f64 <= dots(false, p.w, p.h) * 0.8)).cloned().collect();
+    if still { for id in gone { shots.lay(id, None, cx); } }
+    if !still || shots.job.is_some() || shots.looking || !shots.looks.is_empty() { return; }
+    // What is on top is what is looked at.
+    let next = s.board.pieces.iter().rev().filter(|p| p.kind == Kind::Page && !p.hidden).find_map(|p| {
+        let t = shots.thumbs.get(&p.id)?;
+        let html = shots.drafts.get(&p.id).unwrap_or(&p.html);
+        // Only of what is already seen as it is now.
+        if html.is_empty() || t.key != key(html, p.w, p.sized.then_some(p.h)) || (!t.careful && !s.drawing) { return None; }
+        let part = sharp::next(view, size, (p.x, p.y, p.w, p.h), shots.scale, dots(!t.careful, p.w, p.h), t.key, shots.patches.get(&p.id))?;
+        Some((p, t.key, html.clone(), !t.careful, part))
+    });
+    let Some((p, key, html, quick, part)) = next else { return };
+    shots.next += 1;
+    shots.job = Some(Job { number: shots.next, piece: p.id.clone(), key, html, width: p.w, low: p.h, height: p.h, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick, part: Some(part) });
 }
 
 /// A picture of a design laid out at that width, as PNG. It never comes when this computer cannot take them.
@@ -239,6 +295,12 @@ fn pump(room: &mut Room) {
     if let Some(job) = &mut shots.job {
         if !job.html.is_empty() {
             let html = std::mem::take(&mut job.html);
+            // It is there already, laid out: only the picture is missing.
+            if let Some(part) = job.part.filter(|_| job.quick || bench.laid.as_ref() == Some(&(job.piece.clone(), job.key))) {
+                if job.quick { let _ = bench.view.evaluate_script(&format!("raise({})", json!(job.piece))); }
+                return take(bench, job.number, part);
+            }
+            bench.laid = None;
             let high = if sized(state.studio.as_deref(), &job.piece) { job.low } else { tall(job.width) };
             if job.quick {
                 let _ = bench.view.evaluate_script(&format!("live({},{},{},{},{})", job.number, json!(job.piece), json!(local(&html)), job.width, high));
@@ -249,6 +311,10 @@ fn pump(room: &mut Room) {
             let _ = bench.view.evaluate_script(&format!("load({},{},{},{})", job.number, json!(local(&html)), job.width, high));
         }
     }
+}
+fn take(bench: &Bench, number: u64, part: sharp::Part) {
+    let tell = bench.tell.clone();
+    super::live::part(&bench.view, part.at, part.at.2 * part.dots, move |image| { let _ = tell.unbounded_send(Msg::Part(number, image)); });
 }
 /// Far off the window, where it cannot be seen or touched.
 fn bounds(width: f64, height: f64) -> Rect { Rect { position: LogicalPosition::new(-30000.0, 0.0).into(), size: LogicalSize::new(width, height).into() } }
@@ -271,7 +337,7 @@ fn open(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let reader = cx.spawn(async move |this, cx| while let Some(msg) = told.next().await {
         if this.update(cx, |room, cx| hear(room, msg, cx)).is_err() { return; }
     });
-    room.parts.canvas.ui.shots.bench = Some(Bench { view, tell, _reader: reader, ready: false, room: (1280.0, 800.0) });
+    room.parts.canvas.ui.shots.bench = Some(Bench { view, tell, _reader: reader, ready: false, room: (1280.0, 800.0), laid: None });
 }
 /// A picture of the canvas, asked by a design.
 pub fn serve(home: &Path, url: String) -> wry::http::Response<std::borrow::Cow<'static, [u8]>> {
@@ -317,8 +383,10 @@ fn hear(room: &mut Room, msg: Msg, cx: &mut Context<Room>) {
             if let Some(s) = &mut room.parts.canvas.studio { s.adjust(|b| if let Some(p) = b.piece_mut(&piece).filter(|p| !p.sized) { if (p.h - height).abs() > 1.0 { p.h = height } }); }
         }
         Msg::Said(v) if v["k"] == "fitted" => {
-            let shots = &room.parts.canvas.ui.shots;
-            let Some((job, bench)) = shots.job.as_ref().filter(|j| v["job"] == j.number).zip(shots.bench.as_ref()) else { return };
+            let shots = &mut room.parts.canvas.ui.shots;
+            let Some((job, bench)) = shots.job.as_ref().filter(|j| v["job"] == j.number).zip(shots.bench.as_mut()) else { return };
+            if !job.piece.is_empty() { bench.laid = Some((job.piece.clone(), job.key)); }
+            if let Some(part) = job.part { return take(bench, job.number, part); }
             // No bigger than it is ever seen, unless it is to be kept.
             let take = job.tell.as_ref().map(|t| t.0);
             let most = match take { None => 720.0, Some(Take::Look) => 1280.0, Some(_) => f64::MAX };
@@ -339,23 +407,46 @@ fn hear(room: &mut Room, msg: Msg, cx: &mut Context<Room>) {
                 let _ = bench.view.set_bounds(bounds(bench.room.0, bench.room.1));
             }
             let (number, tell) = (job.number, bench.tell.clone());
-            super::live::snap(&bench.view, (job.width, job.height), job.width.min(if job.height > 3000.0 { 480.0 } else { 640.0 }), move |image| { let _ = tell.unbounded_send(Msg::Quick(number, image)); });
+            // Whoever follows it from near sees that part sharp from the first moment: it goes before, and is shown with the whole.
+            let (view, size) = (state.ui.camera.view(), (f32::from(state.ui.bounds.size.width), f32::from(state.ui.bounds.size.height)));
+            if let Some(p) = state.studio.as_deref().and_then(|s| s.board.piece(&job.piece)).filter(|_| cfg!(target_os = "macos")) {
+                if let Some(part) = sharp::wanted(view, size, (p.x, p.y, job.width, job.height), shots.scale, dots(true, job.width, job.height)) { job.part = Some(part); take(bench, job.number, part); }
+            }
+            super::live::snap(&bench.view, (job.width, job.height), across(job.width, job.height), move |image| { let _ = tell.unbounded_send(Msg::Quick(number, image)); });
             // A design that was already there is not drawn again from nothing.
             let known = v["born"] == true && shots.thumbs.contains_key(&job.piece);
-            let (piece, fresh) = (job.piece.clone(), if known { vec![] } else { serde_json::from_value::<Vec<usize>>(v["fresh"].clone()).unwrap_or_default() });
-            shots.fresh = Some((piece, fresh));
+            let of = |k: &str| if known { vec![] } else { serde_json::from_value::<Vec<usize>>(v[k].clone()).unwrap_or_default() };
+            shots.fresh = Some((job.piece.clone(), of("fresh"), of("added")));
         }
         // A picture of the design arrived: it is seen again.
         Msg::Said(v) if v["k"] == "again" => if let Some(t) = v["piece"].as_str().and_then(|id| room.parts.canvas.ui.shots.thumbs.get_mut(id)).filter(|t| !t.careful) { t.key = 0; },
         Msg::Said(_) => {}
+        Msg::Part(number, image) => {
+            let shots = &mut room.parts.canvas.ui.shots;
+            let Some(job) = shots.job.as_ref().filter(|j| j.number == number) else { return };
+            let Some(part) = job.part else { return };
+            let patch = Patch { key: job.key, part, image };
+            // One of a design that has just grown waits for the whole of it, so that both are seen at once.
+            if job.quick && shots.thumbs.get(&job.piece).is_none_or(|t| t.key != job.key) { shots.held = Some(patch); return; }
+            let piece = job.piece.clone();
+            shots.job = None;
+            shots.rest.took(cx);
+            shots.lay(piece, Some(patch), cx);
+        }
         Msg::Quick(number, image) => {
             let state = &mut room.parts.canvas;
             let shots = &mut state.ui.shots;
             let Some(job) = shots.job.take_if(|j| j.number == number) else { return };
             let (piece, height) = (job.piece, job.height);
             let path = shots.thumbs.get(&piece).and_then(|t| t.path.clone()).filter(|_| image.is_none());
+            let held = shots.held.take().filter(|p| p.key == job.key);
+            shots.lay(piece.clone(), held, cx);
             shots.seen(piece.clone(), Thumb { key: job.key, path, elements: job.elements, review: vec![], quick: image, careful: false, at: Instant::now() }, cx);
-            let fresh = shots.fresh.take().filter(|f| f.0 == piece).map(|f| f.1).unwrap_or_default();
+            let (fresh, added) = shots.fresh.take().filter(|f| f.0 == piece).map(|f| (f.1, f.2)).unwrap_or_default();
+            #[cfg(feature = "puppet")]
+            eprintln!("canvas: drawn in {} ms, {} new", job.started.elapsed().as_millis(), added.len());
+            let ground = |e: &Element| shots.quick(&piece).and_then(|i| super::glow::ground(&i, e, job.width));
+            let births: Vec<_> = added.iter().filter_map(|n| shots.element(&piece, *n)).map(|e| (e.clone(), ground(e))).collect();
             if let Some(s) = &mut state.studio {
                 if s.board.piece(&piece).is_some_and(|p| !p.sized && (p.h - height).abs() > 1.0) {
                     s.adjust(|b| if let Some(p) = b.piece_mut(&piece) { p.h = height });
@@ -363,6 +454,7 @@ fn hear(room: &mut Room, msg: Msg, cx: &mut Context<Room>) {
                     if s.aim.is_none() && state.ui.framed.is_some_and(|f| f.0 == state.ui.camera.goal()) { s.aim = Some(super::studio::Aim::Fit(false)); }
                 }
                 s.drew(&piece, &fresh);
+                if s.drawing { s.born(&piece, births); }
             }
         }
         Msg::Picture(number, bytes) => {
@@ -535,7 +627,7 @@ mod tests {
     }
     #[test]
     fn the_point_picks_what_is_on_top() {
-        let e = |n, x, w: f64| Element { n, tag: "div".into(), name: String::new(), x, y: 0.0, w, h: 100.0, s: vec![] };
+        let e = |n, x, w: f64| Element { n, tag: "div".into(), name: String::new(), x, y: 0.0, w, h: 100.0, d: 0, s: vec![] };
         let all = [e(0, 0.0, 500.0), e(1, 10.0, 100.0), e(2, 10.0, 100.0)];
         assert_eq!((smallest(&all, 20.0, 5.0), smallest(&all, 300.0, 5.0), smallest(&all, 900.0, 5.0)), (Some(2), Some(0), None));
     }

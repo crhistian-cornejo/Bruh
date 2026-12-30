@@ -6,6 +6,8 @@ mod camera;
 mod clipboard;
 mod composer;
 mod editor;
+mod fills;
+mod glow;
 mod float;
 mod gesture;
 mod handles;
@@ -22,6 +24,7 @@ mod desks;
 mod open;
 mod pointed;
 mod refs;
+mod sharp;
 mod shot;
 pub mod studio;
 mod surface;
@@ -114,6 +117,12 @@ pub struct Ui {
     /// The piece whose name is being written in the list of layers.
     pub layer: Option<String>,
     pub typed: inspector::Typed,
+    /// The system asks for less movement, as it was the last time it was drawn.
+    pub calm: bool,
+    /// The designs whose parts the user opened or closed in the list of layers.
+    pub spread: std::collections::HashMap<String, bool>,
+    /// The parts of the inspector that the user folded.
+    pub folded: std::collections::HashSet<&'static str>,
     /// The fields that change an element of a design by hand.
     pub hand: Option<hand::Hand>,
     /// What is already made and is being asked for again from the chat.

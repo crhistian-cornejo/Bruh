@@ -92,7 +92,7 @@ impl Shape {
             "edit" | "multiedit" | "notebookedit" | "edit_file" | "write" | "write_to_file" | "write_file"
                 | "search_replace" | "replace_file_content" | "multi_replace_file_content" | "apply_patch"
                 | "filechange" | "change_setting" | "imagegeneration" | "generate_image" | "make_figure"
-                | "add_design" | "edit_design" | "arrange_canvas" | "add_media" | "type_text" | "write_on_screen" => Self::Making,
+                | "add_design" | "edit_design" | "arrange_canvas" | "add_media" | "make_art" | "type_text" | "write_on_screen" => Self::Making,
             "ask_user" => Self::Waiting,
             _ => match step.kind {
                 Kind::Command => Self::Running,

@@ -97,13 +97,6 @@ fn slide(id: &'static str, what: Div, from: f32, cx: &App) -> AnyElement {
     if cx.reduce_motion() { return what.into_any_element(); }
     crate::feel::arrive(id, what, 0.16, point(from, 0.0), crate::feel::ease_out).into_any_element()
 }
-/// A round button at a corner of the surface, to bring a panel back.
-fn corner_button(id: &'static str, icon: &'static str, name: &'static str, which: Panel, cx: &mut Context<Room>) -> Div {
-    let ink = paint(cx).primary;
-    floating(15.0, cx).p(px(2.0)).occlude().child(hover(id, name, "", Edge::Trailing, cx, move |s| div().size(px(26.0 * s)).flex().items_center().justify_center().child(glyph(icon, 15.0 * s, ink)))
-        .below().click(cx.listener(move |room, _, _, cx| toggle(room, which, cx))).done())
-}
-
 pub fn draw(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let p = paint(cx);
     let opened = room.parts.canvas.studio.as_ref().is_some_and(|s| s.open.is_some() || !s.ready);
@@ -133,7 +126,6 @@ pub fn draw(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Ro
     let shown = s.open.as_ref().map(|o| o.piece.clone());
     let opened = shown.is_some();
     let ready = s.ready;
-    let chosen = !s.chosen().is_empty();
     let mut center = div().flex_1().min_w_0().h_full().relative().overflow_hidden().child(surface);
     if !opened && ready {
         center = center.children(overlay(room, size, window, cx));
@@ -146,7 +138,6 @@ pub fn draw(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Ro
         if bar::column(size.0 - aside) > 0.0 { center = center.child(div().absolute().right(px(12.0)).top_0().bottom_0().flex().items_center().child(bar::media(cx))); }
         if low { center = center.child(div().absolute().right(px(12.0)).map(|d| if beside { d.bottom(px(16.0)) } else { d.top(px(top)) }).child(bar::zoom(room, cx))); }
         let under = if beside { top } else { top + 40.0 };
-        if chosen && !inspector_on { center = center.child(div().absolute().right(px(12.0)).top(px(under)).child(corner_button("canvas-inspector-open", "panel-right", t!("Mostrar el inspector"), Panel::Inspector, cx))); }
         // At the top, where it covers neither the box nor the tools.
         if let Some(notice) = bar::notice(room, cx) { center = center.child(div().absolute().top(px(under)).left(px(aside)).right_0().flex().justify_center().px(px(12.0)).child(notice)); }
     }

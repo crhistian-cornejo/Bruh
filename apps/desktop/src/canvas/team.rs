@@ -36,7 +36,7 @@ impl Craft {
 
 /// The most boxes one goes by for each picture, how long it is in each, and how long they take to go out.
 const HOPS: usize = 6;
-const HOP: Duration = Duration::from_millis(45);
+const HOP: Duration = Duration::from_millis(28);
 const FADE: f32 = 0.42;
 /// One that has had nothing to do for this long leaves the canvas to the others.
 const IDLE: Duration = Duration::from_millis(2500);
@@ -49,7 +49,11 @@ pub struct Mate {
     /// The boxes it has just drawn, which go out behind it.
     boxes: Vec<(usize, Instant)>,
 }
-impl Mate { fn new(craft: Craft, work: Option<String>, piece: &str) -> Mate { Mate { craft, work, piece: piece.into(), layer: None, x: Moving::new(0.0), y: Moving::new(0.0), light: Moving::new(0.0), placed: false, at: Instant::now(), trail: VecDeque::new(), hop: Instant::now(), boxes: vec![] } } }
+impl Mate { 
+    /// Whether it draws in that design, and how much it is seen.
+    pub fn draws(&self, piece: &str) -> bool { self.work.is_none() && self.piece == piece }
+    pub fn shine(&self) -> f32 { self.light.value().clamp(0.0, 1.0) }
+    fn new(craft: Craft, work: Option<String>, piece: &str) -> Mate { Mate { craft, work, piece: piece.into(), layer: None, x: Moving::new(0.0), y: Moving::new(0.0), light: Moving::new(0.0), placed: false, at: Instant::now(), trail: VecDeque::new(), hop: Instant::now(), boxes: vec![] } } }
 
 impl Studio {
     /// Sends one to a piece, or to a part of it.
@@ -72,8 +76,8 @@ impl Studio {
     }
     /// What has just been drawn in a design: who was at it goes by all of it, quickly.
     pub fn drew(&mut self, piece: &str, fresh: &[usize]) {
-        let Some(m) = self.team.iter_mut().filter(|m| m.work.is_none() && m.piece == piece).max_by_key(|m| m.at) else { return };
         if fresh.is_empty() { return; }
+        let Some(m) = self.team.iter_mut().filter(|m| m.work.is_none() && m.piece == piece).max_by_key(|m| m.at) else { return };
         // Of many, some spread among them, and always the last.
         let every = fresh.len().div_ceil(HOPS);
         m.trail = fresh.iter().rev().step_by(every).rev().copied().collect();
@@ -178,7 +182,7 @@ pub fn draw(room: &mut Room, view: View, size: (f32, f32), window: &mut Window, 
     let mut all: Vec<AnyElement> = vec![];
     for m in s.team.iter().filter(|m| m.work.is_none() && !still) {
         let Some(p) = board.piece(&m.piece) else { continue };
-        for (n, at) in &m.boxes {
+        for (n, at) in m.boxes.iter().filter(|b| s.newness(&p.id, b.0) == 0.0) {
             let Some(e) = shots.element(&p.id, *n) else { continue };
             let light = (1.0 - at.elapsed().as_secs_f32() / FADE).clamp(0.0, 1.0) * m.light.value().clamp(0.0, 1.0);
             let (x, y) = view.screen(p.x + e.x, p.y + e.y);

@@ -63,11 +63,15 @@ pub struct Studio {
     pub write: bool,
     /// The version that waits for what is still being made.
     pub due: Option<String>,
+    /// The designs already looked at beside what they were asked to look like.
+    pub compared: std::collections::HashSet<String>,
+    /// The parts that have just been drawn, while their light lasts.
+    pub births: Vec<super::glow::Birth>,
 }
 impl Studio {
     pub fn new(home: PathBuf, project: Option<String>) -> Studio {
         Studio { home, board: Board { project, ..Board::default() }, history: History::default(), pick: None, many: vec![], only: false, works: HashMap::new(), engines: vec![], notice: String::new(),
-            refs: vec![], held: None, open: None, live: None, mood: String::new(), aim: None, dirty: false, ready: false, team: vec![], coming: vec![], heard: HashMap::new(), strokes: vec![], applied: Default::default(), drawing: false, touched: false, write: false, due: None }
+            refs: vec![], held: None, open: None, live: None, mood: String::new(), aim: None, dirty: false, ready: false, team: vec![], coming: vec![], heard: HashMap::new(), strokes: vec![], applied: Default::default(), drawing: false, touched: false, write: false, due: None, compared: Default::default(), births: vec![] }
     }
     /// Something connected to it already says what it is.
     pub fn fed(&self, id: &str) -> bool { self.board.sources(id).iter().any(|p| p.kind == Kind::Text && !p.prompt.is_empty()) }

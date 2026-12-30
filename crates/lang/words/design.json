@@ -154,5 +154,244 @@
   "Altura": [
     "Height",
     "高度"
-  ]
+  ],
+  "Dibujó un material": [
+    "Drew a material",
+    "绘制了一种材质"
+  ],
+  "Dibujo": [
+    "Drawing",
+    "绘图"
+  ],
+  "Añadir un dibujo": [
+    "Add a drawing",
+    "添加绘图"
+  ],
+  "Disposición": [
+    "Layout",
+    "布局"
+  ],
+  "Reparto": [
+    "Arrange",
+    "排列"
+  ],
+  "Bloque": [
+    "Block",
+    "块"
+  ],
+  "Fila": [
+    "Row",
+    "行"
+  ],
+  "Columna": [
+    "Column",
+    "列"
+  ],
+  "Cuadrícula": [
+    "Grid",
+    "网格"
+  ],
+  "Al principio": [
+    "Start",
+    "起始"
+  ],
+  "Al centro": [
+    "Center",
+    "居中"
+  ],
+  "Al final": [
+    "End",
+    "末端"
+  ],
+  "Estirar": [
+    "Stretch",
+    "拉伸"
+  ],
+  "Repartir el espacio": [
+    "Space between",
+    "两端对齐"
+  ],
+  "A lo ancho": [
+    "Across",
+    "横向"
+  ],
+  "A lo alto": [
+    "Down",
+    "纵向"
+  ],
+  "Tipografía": [
+    "Type",
+    "字体"
+  ],
+  "Tipografías": [
+    "Typefaces",
+    "字体"
+  ],
+  "Borde": [
+    "Border",
+    "边框"
+  ],
+  "Esquinas": [
+    "Corners",
+    "圆角"
+  ],
+  "Efectos": [
+    "Effects",
+    "效果"
+  ],
+  "Colores": [
+    "Colors",
+    "颜色"
+  ],
+  "Medidas": [
+    "Sizes",
+    "尺寸"
+  ],
+  "Sombras": [
+    "Shadows",
+    "阴影"
+  ],
+  "Sombra": [
+    "Shadow",
+    "阴影"
+  ],
+  "Otras variables": [
+    "Other variables",
+    "其他变量"
+  ],
+  "Degradado": [
+    "Gradient",
+    "渐变"
+  ],
+  "Usar de fondo": [
+    "Use as background",
+    "用作背景"
+  ],
+  "Malla de color": [
+    "Color mesh",
+    "彩色网格"
+  ],
+  "Curvas de nivel": [
+    "Contour lines",
+    "等高线"
+  ],
+  "Semitono": [
+    "Halftone",
+    "半色调"
+  ],
+  "Rayos": [
+    "Rays",
+    "光线"
+  ],
+  "Anillos": [
+    "Rings",
+    "圆环"
+  ],
+  "Mancha": [
+    "Blob",
+    "色块"
+  ],
+  "Constelación": [
+    "Constellation",
+    "星座"
+  ],
+  "Líneas": [
+    "Lines",
+    "线条"
+  ],
+  "Cruces": [
+    "Crosses",
+    "十字"
+  ],
+  "Ondas": [
+    "Waves",
+    "波浪"
+  ],
+  "Ajedrez": [
+    "Checks",
+    "棋盘格"
+  ],
+  "Hexágonos": [
+    "Hexagons",
+    "六边形"
+  ],
+  "Triángulos": [
+    "Triangles",
+    "三角形"
+  ],
+  "Escamas": [
+    "Scales",
+    "鳞片"
+  ],
+  "Lineal": [
+    "Linear",
+    "线性"
+  ],
+  "Radial": [
+    "Radial",
+    "径向"
+  ],
+  "Cónico": [
+    "Conic",
+    "锥形"
+  ],
+  "Añadir un color": [
+    "Add a color",
+    "添加颜色"
+  ],
+  "Quitar este color": [
+    "Remove this color",
+    "移除此颜色"
+  ],
+  "Dar la vuelta": [
+    "Reverse",
+    "反转"
+  ],
+  "Sitio %": [
+    "Position %",
+    "位置 %"
+  ],
+  "Ángulo": [
+    "Angle",
+    "角度"
+  ],
+  "Varias capas, una sobre otra: cámbialas desde el chat.": [
+    "Several layers, one over another: change them from the chat.",
+    "多个图层叠加：请在聊天中修改。"
+  ],
+  "Detrás": [
+    "Behind",
+    "后面"
+  ],
+  "Pegada": [
+    "Close",
+    "贴近"
+  ],
+  "Suave": [
+    "Soft",
+    "柔和"
+  ],
+  "Elevada": [
+    "Raised",
+    "抬高"
+  ],
+  "Dura": [
+    "Hard",
+    "硬朗"
+  ],
+  "Hacia dentro": [
+    "Inset",
+    "内阴影"
+  ],
+  "A medida": [
+    "Custom",
+    "自定义"
+  ],
+  "Cerrar el lienzo": [
+    "Close the canvas",
+    "关闭画布"
+  ],
+  "Cabecera": ["Header", "页头"],
+  "Navegación": ["Navigation", "导航"],
+  "Pie": ["Footer", "页脚"]
 }

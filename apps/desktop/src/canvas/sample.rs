@@ -78,6 +78,8 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
                 live.sketches = vec![bruh_core::sketch::Sketch { id: "t1".into(), tool: "add_design".into(), raw: raw[..raw.len() - 2].to_owned() }];
             });
         }
+        // What lasts half a second, slow enough to take pictures of it.
+        "slow" => super::glow::SLOW.store(first.parse().unwrap_or(1), std::sync::atomic::Ordering::Relaxed),
         "rest" => if let Some(id) = room.chat.clone() { room.desk.stand(|s| { s.live.remove(&id); }) }
         "cut" => super::marks::cut(room, more.into(), cx),
         "pick" => { let id = nth(room, first); let s = super::studio(room, cx); s.select(id.map(|id| Pick::of(&id))); }
@@ -153,6 +155,10 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
         // «screens all|0|1|2|off», what is typed in a field of the inspector, and taking it away to a path without asking.
         "screens" => super::machines::see(room, |m| m.seen = match first { "all" => super::machines::Seen::All, "off" => super::machines::Seen::Own, n => super::machines::Seen::One(n.parse().unwrap_or(0)) }, cx),
         "hand" => super::hand::type_in(room, first.parse().unwrap_or(0), rest, window, cx),
+        "fill" => match first { "colour" => super::fills::turn(room, super::fills::Way::Colour, cx), "gradient" => super::fills::turn(room, super::fills::Way::Gradient, cx), kind => super::fills::material(room, kind, cx) },
+        "inspect" => super::view::toggle(room, super::view::Panel::Inspector, cx),
+        "shadow" => super::hand::style(room, "box-shadow", super::fills::SHADOWS[first.parse::<usize>().unwrap_or(0).min(4)], cx),
+        "fold" => for key in ["layout", "type", "fill", "edge", "effects"] { if key != first { room.parts.canvas.ui.folded.insert(key); } else { room.parts.canvas.ui.folded.remove(key); } },
         "component" => super::shot::component(room, cx),
         "variant" => if let Some(id) = nth(room, first) { super::parts::variant(room, &id, cx); }
         "export" => {

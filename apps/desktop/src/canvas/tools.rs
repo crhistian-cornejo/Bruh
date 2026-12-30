@@ -1,12 +1,12 @@
 //! The canvas tools: what a model puts there, reads and changes by parts, looks at and lays out (`Desk.swift`). They run on the window.
 use super::{shot, studio::{self, Aim}, team::Craft};
 use crate::room::{BackIn, Room};
-use bruh_core::{board::{Board, Kind, Piece, Wire, design, layers, sides, store}, door::Part};
+use bruh_core::{board::{art, Board, Kind, Piece, Wire, design, layers, sides, store}, door::Part};
 use gpui::{AsyncWindowContext, WeakEntity};
 use serde_json::{Value, json};
 use std::{path::Path, time::Duration};
 
-const NAMES: [&str; 6] = ["add_design", "read_canvas", "edit_design", "look_design", "arrange_canvas", "add_media"];
+const NAMES: [&str; 7] = ["add_design", "read_canvas", "edit_design", "look_design", "arrange_canvas", "add_media", "make_art"];
 pub fn answers(tool: &str) -> bool { NAMES.contains(&tool) }
 
 /// What each one is told as. Short: every turn that loads them reads it.
@@ -29,7 +29,7 @@ pub fn offered() -> Vec<Value> {
                 "op": {"type": "string", "enum": ["set_text", "set_styles", "set_attributes", "replace", "insert", "remove", "move", "duplicate", "set_variables"]}, "layer": text("El id de la capa"), "text": text("El texto nuevo"),
                 "styles": map("Propiedades CSS y su valor"), "attributes": map("Atributos y su valor; null lo quita"), "html": text("El código que entra"), "to": text("Con move, la capa de destino"), "position": position, "variables": map("Variables de :root y su valor")}}},
                 "said": text("En pocas palabras, qué cambia: así se llama la versión"), "by": by()}), &["id", "operations"], false),
-        tool("look_design", "Una foto de un diseño del lienzo, para juzgar cómo quedó, con lo que falla de accesibilidad y en qué capa.", json!({"id": text("El id del diseño"), "width": {"type": "integer", "minimum": 240, "maximum": 1920, "description": "Colocado a este ancho en px (390 móvil, 820 tableta, 1280 ordenador). Sin él, el suyo"}}), &["id"], true),
+        tool("look_design", "Una foto de un diseño del lienzo, para juzgar cómo quedó, con lo que falla de accesibilidad y en qué capa.", json!({"id": text("El id del diseño"), "width": {"type": "integer", "minimum": 240, "maximum": 1920, "description": "Colocado a este ancho en px (390 móvil, 820 tableta, 1280 ordenador). Sin él, el suyo"}, "compare": {"type": "boolean", "description": "Con las referencias del usuario al lado. La primera vez van solas"}}), &["id"], true),
         tool("arrange_canvas", "Coloca piezas del lienzo: posición, tamaño, nombre, alinear y repartir. No cambia su contenido.",
             json!({"items": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object", "required": ["id"], "properties": {"id": text("El id de la pieza"), "x": number(), "y": number(), "w": number(), "h": number(), "name": text("Nombre nuevo")}}},
                 "align": {"type": "string", "enum": ["left", "center", "right", "top", "middle", "bottom"], "description": "Alinea las de items entre sí"}, "distribute": {"type": "string", "enum": ["horizontal", "vertical"], "description": "Deja el mismo hueco entre las de items"}}), &["items"], false),
@@ -37,6 +37,11 @@ pub fn offered() -> Vec<Value> {
             json!({"kind": {"type": "string", "enum": ["image", "video", "character", "text"]}, "name": text("De dos a cuatro palabras"), "prompt": text("Con qué se creará, con todo detalle, o lo que dice la nota"), "ratio": text("«1:1», «16:9», «9:16»…"),
                 "seconds": {"type": "integer", "description": "De un vídeo"}, "after": text("El id de la pieza a cuyo lado va y con la que se conecta"), "make": {"type": "boolean", "description": "Crearla ahora"},
                 "path": text("Un archivo de imagen o vídeo que ya existe, en vez de crearla"), "by": by()}), &["kind", "name", "prompt"], false),
+        tool("make_art", "Dibuja un material o un vector para los diseños del lienzo, al momento, sin gastar cuota y nítido a cualquier tamaño. Devuelve el background listo para el css. Cubren todo: mesh (malla de color), aurora, topography (curvas de nivel), halftone (semitono), rays, rings, blob, dunes, constellation. Se repiten: dots, grid, lines, crosses, waves, checks, hexagons, triangles, scales, grain. Con kind vector guarda un svg tuyo (ilustración, logo, motivo) para usarlo en varios sitios.",
+            json!({"kind": {"type": "string", "enum": art::FULL.iter().chain(&art::TILES).chain(&["vector"]).collect::<Vec<_>>()}, "colors": {"type": "array", "maxItems": 8, "items": {"type": "string"}, "description": "En hex o rgb(). En una malla, la primera es el fondo; en una trama, el trazo"},
+                "background": text("Color de detrás. Sin él, en una trama se ve lo que haya debajo"), "size": {"type": "number", "description": "Tamaño de lo que se repite, en px"}, "weight": {"type": "number", "description": "Grosor del trazo o del punto"}, "angle": number(),
+                "grain": {"type": "number", "description": "De 0 a 1"}, "seed": {"type": "integer", "description": "Otro número, otra versión"}, "ratio": text("De lo que cubre todo: «16:9», «1:1»…"), "svg": text("Con kind vector: el dibujo completo, con viewBox"),
+                "place": {"type": "boolean", "description": "Ponerlo también en el lienzo como imagen"}, "name": text("De dos a cuatro palabras"), "by": by()}), &["kind"], false),
     ]
 }
 
@@ -244,7 +249,7 @@ pub async fn answer(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: 
     if !ready { return Err("No pude abrir el lienzo.".into()); }
     let craft = Craft::guess(tool, input);
     match tool {
-        "look_design" => look(this, cx, &board, input).await,
+        "look_design" => look(this, cx, &board, chat, input).await,
         "read_canvas" => {
             let (home, kept, picked, making) = at(this, cx, &board, |room, cx| { let s = super::studio(room, cx); (s.home.clone(), s.board.clone(), s.pick.as_ref().map(|p| p.piece.clone()), s.works.iter().filter(|w| !w.1.bad).map(|w| w.0.clone()).collect::<Vec<_>>()) })?;
             let asked = input.clone();
@@ -258,11 +263,54 @@ pub async fn answer(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: 
             if done.is_ok() { s.touched = true; super::write_now(room); cx.notify(); }
             done
         })?.map(|said| vec![Part::Text(said)]),
+        "make_art" => paint(this, cx, &board, craft, input).map(|said| vec![Part::Text(said)]),
         "add_media" => put(this, cx, &board, craft, input).await.map(|said| vec![Part::Text(said)]),
         _ => add(this, cx, &board, craft, input).await.map(|said| vec![Part::Text(said)]),
     }
 }
 fn gone<E>(_: E) -> String { "La ventana de Bruh está cerrada.".into() }
+
+/// What was asked to be drawn, with only colours where a colour goes.
+fn material(input: &Value) -> Result<art::Art, String> {
+    let kind = word(input, "kind");
+    if !art::FULL.contains(&kind) && !art::TILES.contains(&kind) { return Err(format!("kind «{kind}» no existe.")); }
+    let sent = match &input["colors"] { Value::String(s) => serde_json::from_str(s).unwrap_or(Value::Null), other => other.clone() };
+    let colours = sent.as_array().into_iter().flatten().filter_map(Value::as_str).take(8).map(|c| art::colour(c).ok_or_else(|| format!("El color «{c}» no se entiende: en hex o rgb()."))).collect::<Result<Vec<_>, _>>()?;
+    if colours.is_empty() && kind != "grain" { return Err("Faltan colors: los de la paleta del diseño.".into()); }
+    let ground = match word(input, "background") { "" => None, c => Some(art::colour(c).ok_or_else(|| format!("El color «{c}» no se entiende: en hex o rgb()."))?) };
+    let at = |key: &str| number(&input[key]).unwrap_or(0.0);
+    let (w, h) = sides(word(input, "ratio")).unwrap_or((16.0, 10.0));
+    Ok(art::Art { kind: kind.into(), colours, ground, size: at("size"), weight: at("weight"), angle: at("angle"), grain: at("grain").clamp(0.0, 1.0), seed: at("seed").abs() as u64 + 1, wide: if w >= h { 1600.0 } else { (1600.0 * w / h).round() }, tall: if w >= h { (1600.0 * h / w).round() } else { 1600.0 } })
+}
+/// Draws a material or keeps a vector, and says how it is used.
+fn paint(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, craft: Craft, input: &Value) -> Result<String, String> {
+    let made = if word(input, "kind") == "vector" { None } else { Some(material(input)?) };
+    let svg = match &made { Some(a) => a.svg().ok_or("Eso no se puede dibujar.")?, None => art::vector(word(input, "svg"))? };
+    at(this, cx, board, |room, cx| {
+        let s: &mut studio::Studio = super::studio(room, cx);
+        let file = store::draw(&s.home, board, &svg)?;
+        let address = store::address(&file, board);
+        let mut said = match &made {
+            Some(a) => format!("Hecho. En el css: background: {};{}", a.css(&address), if a.repeats() { " Se repite: puedes cambiar su tamaño en background-size, y ponerlo delante de otro fondo separándolos con una coma." } else { "" }),
+            None => format!("Guardado. En el html: <img src=\"{address}\" alt=\"\">; en el css: url(\"{address}\")."),
+        };
+        if input["place"].as_bool().unwrap_or(false) {
+            let (w, h) = art::extent(&svg).unwrap_or((400.0, 400.0));
+            let name = store::name(word(input, "name")).chars().take(40).collect::<String>();
+            let mut p = Piece::new(Kind::Image, if name.is_empty() { t!("Dibujo") } else { &name }, 0.0, 0.0, 480.0, (480.0 * h / w).round().clamp(40.0, 1600.0));
+            (p.file, p.prompt) = (Some(file), format!("{} dibujado en el lienzo", word(input, "kind")));
+            (p.x, p.y) = s.board.place(p.w, p.h, None, false);
+            let id = p.id.clone();
+            s.edit(t!("Añadir un dibujo"), |b| b.pieces.push(p));
+            s.touched = true;
+            s.point(craft, &id, None);
+            said += &format!(" En el lienzo, con id {id}.");
+            super::write_now(room);
+        }
+        cx.notify();
+        Ok(said)
+    })?
+}
 
 /// A picture, a clip or a note, and its making when it is asked for.
 async fn put(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, craft: Craft, input: &Value) -> Result<String, String> {
@@ -409,7 +457,19 @@ async fn change(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &st
 /// The longest a picture is waited for.
 const PATIENCE: usize = 100;
 /// The design as it looks, laid out at its width or at the one asked.
-async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, input: &Value) -> Result<Vec<Part>, String> {
+/// The pictures the user gave to be followed: the ones of their last message that had any, and if none did, the ones they put on the canvas.
+fn references(room: &Room, board: &Board, home: &Path, chat: &str) -> Vec<std::path::PathBuf> {
+    let picture = |f: &Path| f.extension().and_then(|e| e.to_str()).is_some_and(|e| matches!(e.to_ascii_lowercase().as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif"));
+    let sent = room.desk.read(|s| {
+        let c = s.chat(chat)?;
+        c.items.iter().rev().filter(|i| i.mine).map(|i| i.files.iter().map(std::path::PathBuf::from).filter(|f| picture(f)).take(3).collect::<Vec<_>>()).find(|all| !all.is_empty())
+    });
+    sent.unwrap_or_else(|| board.pieces.iter().filter(|p| brought(p)).filter_map(|p| p.file.as_deref()).map(|f| store::folder(home, &board.id).join(f)).filter(|f| picture(f)).take(3).collect())
+}
+/// Whether the user put that picture there: what is made has the words it was made with.
+fn brought(p: &Piece) -> bool { p.kind == Kind::Image && p.file.is_some() && p.prompt.is_empty() && p.client.is_none() }
+
+async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, chat: &str, input: &Value) -> Result<Vec<Part>, String> {
     let id = word(input, "id").to_owned();
     let (name, html, width) = at(this, cx, board, |room, cx| {
         let p = super::studio(room, cx).board.piece(&id).filter(|p| p.kind == Kind::Page && !p.html.is_empty()).ok_or("Ese diseño no está en el lienzo o está vacío. Míralo con read_canvas.".to_owned())?;
@@ -430,14 +490,28 @@ async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str,
     this.update(cx, |room, _| shot::rest(room)).map_err(gone)?;
     let png = taken?;
     let review = at(this, cx, board, |room, _| room.parts.canvas.ui.shots.reviewed.take().and_then(|all| super::parts::report(&html, &all)))?;
-    let jpeg = cx.background_executor().spawn(async move { jpeg(&png) }).await.ok_or("No pude hacer la foto del diseño.")?;
-    Ok(vec![Part::Text([format!("«{name}» a {} px de ancho.", width as i64)].into_iter().chain(review).collect::<Vec<_>>().join("\n\n")), Part::Jpeg(jpeg)])
+    // The first look at a design has beside it what it was asked to look like; the next ones, when they ask for it.
+    let asked = input["compare"].as_bool();
+    let beside = at(this, cx, board, |room, cx| {
+        let s = super::studio(room, cx);
+        let first = s.compared.insert(id.clone());
+        if !asked.unwrap_or(first) { return vec![]; }
+        let (kept, home) = (s.board.clone(), s.home.clone());
+        references(room, &kept, &home, chat)
+    })?;
+    let (jpeg, beside) = cx.background_executor().spawn(async move {
+        (jpeg(&png, 1280, 2000), beside.iter().filter_map(|f| jpeg(&std::fs::read(f).ok()?, 900, 1100)).collect::<Vec<_>>())
+    }).await;
+    let jpeg = jpeg.ok_or("No pude hacer la foto del diseño.")?;
+    let told = (!beside.is_empty()).then(|| format!("Primero tu diseño y después {} del usuario. Compáralos con dureza: color y cuánto ocupa, letra, composición, aire, materiales y detalle. Corrige las diferencias que se noten.", if beside.len() == 1 { "la referencia".to_owned() } else { format!("las {} referencias", beside.len()) }));
+    let words = [format!("«{name}» a {} px de ancho.", width as i64)].into_iter().chain(review).chain(told).collect::<Vec<_>>().join("\n\n");
+    Ok([Part::Text(words), Part::Jpeg(jpeg)].into_iter().chain(beside.into_iter().map(Part::Jpeg)).collect())
 }
 /// No wider than it is worth to a model, and no taller than a model takes among other pictures.
-fn jpeg(png: &[u8]) -> Option<String> {
+fn jpeg(png: &[u8], wide: u32, tall: u32) -> Option<String> {
     use base64::{Engine as _, engine::general_purpose::STANDARD};
     let mut picture = image::load_from_memory(png).ok()?;
-    if picture.width() > 1280 || picture.height() > 2000 { picture = picture.resize(1280, 2000, image::imageops::FilterType::Triangle); }
+    if picture.width() > wide || picture.height() > tall { picture = picture.resize(wide, tall, image::imageops::FilterType::Triangle); }
     let rgb = picture.into_rgb8();
     let mut out = vec![];
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 82).encode(rgb.as_raw(), rgb.width(), rgb.height(), image::ExtendedColorType::Rgb8).ok()?;

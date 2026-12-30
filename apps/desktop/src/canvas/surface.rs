@@ -167,11 +167,17 @@ fn inside(room: &Room, piece: &Piece, board: &Board, (wide, high): (f32, f32), v
                 // While it is resized it is not stretched: it is cut or left short, as it will be laid out again.
                 let was = board.piece(&piece.id).filter(|x| x.w != piece.w || x.h != piece.h);
                 let lay = |d: gpui::Img| d.absolute().top_0().left_0().w_full().map(|d| match was { Some(x) => d.h(px((x.h / x.w.max(1.0)) as f32 * wide)), None => d.h_full() }).rounded(px(radius)).object_fit(ObjectFit::Fill).into_any_element();
-                return quick.map(|q| lay(img(q))).into_iter().chain(shots.picture(&piece.id).map(|path| lay(img(crate::shown::at(path, wide, high))))).collect();
+                let near = shots.patch(&piece.id).filter(|_| was.is_none()).map(|(part, image)| {
+                    let (x, y, w, h) = part.at;
+                    let z = view.z as f64;
+                    img(image).absolute().left(px((x * z) as f32)).top(px((y * z) as f32)).w(px((w * z) as f32)).h(px((h * z) as f32)).object_fit(ObjectFit::Fill).into_any_element()
+                });
+                return quick.map(|q| lay(img(q))).into_iter().chain(shots.picture(&piece.id).map(|path| lay(img(crate::shown::at(path, wide, high))))).chain(near).collect();
             }
             if !piece.html.is_empty() { return vec![]; }
             let busy = s.busy(&piece.id) || s.coming.iter().any(|c| c.1 == piece.id);
-            vec![blank(if busy { t!("Preparando el diseño") } else { t!("Diseño vacío") }.into(), if busy { piece.prompt.chars().take(90).collect() } else { String::new() }, wide, p).into_any_element()]
+            if busy { return vec![glow::outline(t!("Preparando el diseño").into(), wide, high, p, room.parts.canvas.ui.calm)]; }
+            vec![blank(t!("Diseño vacío").into(), String::new(), wide, p).into_any_element()]
         }
         Kind::Film => {
             let strip: Vec<&String> = piece.shots.iter().filter_map(|shot| board.piece(&shot.piece).and_then(|c| c.poster.as_ref().or(if c.kind == Kind::Image { c.file.as_ref() } else { None }))).take(8).collect();
@@ -217,12 +223,35 @@ fn play(view: View, piece: &Piece, seen: bool, me: &WeakEntity<Room>) -> Div {
 }
 
 /// The name above a piece, the same size however far it is seen from.
-fn title(room: &Room, piece: &Piece, at: Area, selected: bool, p: Paint, cx: &mut Context<Room>) -> Div {
+/// The head of the design that is chosen: a band as wide as it, with what it is, its name, the screen it is made for and how to open it.
+fn head(room: &Room, piece: &Piece, at: Area, light: f32, p: Paint, still: bool, cx: &mut Context<Room>) -> Div {
+    let (x, y, w, _) = at;
+    let mut row = div().absolute().left(px(x)).top(px(y - 32.0)).w(px(w)).h(px(28.0)).pl(px(4.0)).pr(px(4.0)).flex().items_center().gap(px(7.0)).overflow_hidden().rounded(px(7.0)).bg(p.accent.opacity(0.17)).text_size(px(12.0)).whitespace_nowrap()
+        .child(div().size(px(20.0)).flex_none().flex().items_center().justify_center().rounded(px(5.0)).bg(p.accent).child(glyph("app-window", 13.0, white())))
+        .child(div().min_w_0().truncate().font_weight(FontWeight::MEDIUM).text_color(p.accent).child(piece.name.clone()));
+    if light > 0.01 && w > 190.0 { row = row.child(glow::matrix(light, still)); }
+    row = row.child(div().flex_1());
+    let locked = piece.locked || room.parts.canvas.studio.as_ref().is_some_and(|s| s.busy(&piece.id));
+    if w > 230.0 && !locked && piece.part.is_none() && !piece.empty() {
+        let (me, of) = (cx.entity().downgrade(), piece.clone());
+        row = row.child(div().occlude().child(super::view::menu_button(SharedString::from(format!("canvas-size-{}", piece.id)), t!("Pantalla"), crate::speech::Edge::Center, true, cx, move |_, _| super::machines::sizes(&me, &of),
+            div().h(px(22.0)).px(px(7.0)).flex().items_center().gap(px(4.0)).text_size(px(11.5)).text_color(p.ink).child(super::machines::called(piece)).child(glyph("chevron.down", 9.0, p.ink).bold(true)))));
+    }
+    if w > 110.0 && !piece.empty() {
+        let id = piece.id.clone();
+        row = row.child(div().occlude().child(super::view::hover(SharedString::from(format!("canvas-enter-{}", piece.id)), t!("Abrir"), "", crate::speech::Edge::Center, cx, move |s| div().size(px(22.0 * s)).flex().items_center().justify_center().child(glyph("external-link", 13.0 * s, p.ink)))
+            .click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.enter(&id); } cx.notify(); })).done()));
+    }
+    row
+}
+
+fn title(room: &Room, piece: &Piece, at: Area, selected: bool, light: f32, p: Paint, still: bool, cx: &mut Context<Room>) -> Div {
     let z = room.parts.canvas.ui.camera.goal().z;
     let (x, y, w, _) = at;
     let ink = if selected { p.ink } else { p.soft };
     let mut row = div().absolute().left(px(x)).top(px(y - 22.0)).h(px(22.0)).max_w(px((w + 82.0 * z).max(48.0))).pb(px(3.0)).flex().items_center().gap(px(4.0)).whitespace_nowrap()
         .text_size(px(11.0)).text_color(ink);
+    if light > 0.01 { row = row.child(glow::matrix(light, still)).child(div().w(px(3.0)).flex_none()); }
     if let Some(client) = piece.client.filter(|_| piece.kind == Kind::Page) { row = row.child(svg().data(crate::speech::brand::drawing(client)).size(px(13.0)).flex_none().text_color(ink)); }
     row = row.child(div().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(piece.name.clone()));
     if piece.locked { row = row.child(glyph("lock", 11.0, ink).flex_none()); }
@@ -270,22 +299,6 @@ fn pill(lists: &bruh_core::catalog::Lists, piece: &Piece, work: &super::studio::
     div().absolute().left(px(x + w / 2.0 - 200.0)).w(px(400.0)).top(px(y + h + 9.0)).flex().justify_center().child(face)
 }
 
-/// The light of what is being made: a ring that breathes and a shine that crosses it.
-fn working(at: Area, radius: f32, p: Paint, still: bool) -> Vec<AnyElement> {
-    let (x, y, w, h) = at;
-    let frame = || div().absolute().left(px(x)).top(px(y)).w(px(w)).h(px(h)).rounded(px(radius));
-    if still { return vec![frame().bg(p.accent.opacity(0.08)).border_1().border_color(p.accent).into_any_element()]; }
-    let glow = p.accent.opacity(0.26);
-    let k = 0.22 + 0.48 * (0.5 - 0.5 * (beat::turn(3.2) * std::f32::consts::TAU).cos());
-    let ring = frame().border(px(1.2)).border_color(p.accent)
-        .shadow(vec![BoxShadow { color: glow.opacity(k / 0.7 * 0.26), offset: point(px(0.0), px(0.0)), blur_radius: px(22.0), spread_radius: px(0.0), inset: false }]);
-    let shine = p.accent.opacity(0.14);
-    let sweep = frame().overflow_hidden().child(div().absolute().top_0().bottom_0().left(relative(-0.5 + 1.5 * beat::turn(1.9))).w(relative(0.5)).flex()
-        .child(div().flex_1().bg(linear_gradient(90.0, linear_color_stop(shine.opacity(0.0), 0.0), linear_color_stop(shine, 1.0))))
-        .child(div().flex_1().bg(linear_gradient(90.0, linear_color_stop(shine, 0.0), linear_color_stop(shine.opacity(0.0), 1.0)))));
-    vec![sweep.into_any_element(), ring.into_any_element()]
-}
-
 /// The box around an element of a design, with its name.
 fn element(at: Area, label: Option<String>, p: Paint, faded: bool) -> Vec<AnyElement> {
     let (x, y, w, h) = at;
@@ -301,6 +314,7 @@ fn element(at: Area, label: Option<String>, p: Paint, faded: bool) -> Vec<AnyEle
 pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let p = paint(cx);
     let still = cx.reduce_motion();
+    room.parts.canvas.ui.calm = still;
     let view = room.parts.canvas.ui.camera.view();
     if room.parts.canvas.ui.camera.moving() { window.request_animation_frame(); }
     let me = cx.entity().downgrade();
@@ -311,7 +325,7 @@ pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Con
     let Some(s) = room.parts.canvas.studio.as_ref() else { return all.into_any_element() };
     if !s.ready { return all.into_any_element(); }
     // All that moves while something is being made goes by one clock: it may take minutes, and each drawing is of the whole window.
-    if !still && s.board.pieces.iter().any(|x| s.busy(&x.id)) { beat::again("canvas-busy".into(), 24.0, window, cx); }
+    if !still && s.board.pieces.iter().any(|x| s.lit(&x.id) > 0.0) { beat::again("canvas-busy".into(), 24.0, window, cx); }
     all = all.child(lines(room, view, p));
     let hover = room.parts.canvas.ui.hover.clone();
     let pieces: Vec<Cow<Piece>> = s.board.pieces.iter().filter(|x| !x.hidden).map(|x| place(room, x)).collect();
@@ -338,16 +352,20 @@ pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Con
         let body = if still { body.into_any_element() } else {
             body.with_animation(SharedString::from(format!("canvas-in-{}", piece.id)), Animation::new(Duration::from_millis(200)).with_easing(crate::feel::curve(0.2, 0.8, 0.2, 1.0)), move |d, t| d.opacity(t).top(px(y + (1.0 - t) * 10.0))).into_any_element()
         };
+        let light = s.lit(&piece.id);
         all = all.child(body);
+        if light > 0.01 { all = all.child(glow::aura(at, light, still)); }
         let busy = s.busy(&piece.id);
-        if busy { all = all.children(working(at, radius, p, still)); }
+        if busy { all = all.child(glow::working(at, radius, still)); }
         // Where a connection being pulled would arrive.
         let aimed = matches!(&room.parts.canvas.ui.drag, Some(Drag::Link { from, at, moved: true }) if *from != piece.id && gesture::hit(room, *at).as_deref() == Some(piece.id.as_str()));
         let width = if aimed || live { 2.0 } else if selected || hot { 1.0 } else { 0.0 };
         if width > 0.0 {
             all = all.child(div().absolute().left(px(x - width)).top(px(y - width)).w(px(w + width * 2.0)).h(px(h + width * 2.0)).rounded(px(radius + width)).border(px(width)).border_color(p.ink.opacity(if aimed || live || picked { 1.0 } else if selected { 0.6 } else { 0.35 })));
         }
-        if !(far && !selected && !hot && under(piece)) { all = all.child(title(room, piece, at, selected, p, cx)); }
+        let band = selected && s.chosen().len() == 1 && piece.kind == Kind::Page && w > 64.0;
+        if band { all = all.child(head(room, piece, at, light, p, still, cx)); }
+        else if light > 0.01 || !(far && !selected && !hot && under(piece)) { all = all.child(title(room, piece, at, selected, light, p, still, cx)); }
         let s = room.parts.canvas.studio.as_ref().unwrap();
         if let Some(work) = s.works.get(&piece.id) { all = all.child(pill(room.parts.clients.lists(), piece, work, at, p, still, cx)); }
         // The handle that pulls a connection out of it.
@@ -392,5 +410,6 @@ pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Con
         }
     }
     let _ = me;
+    all = all.children(glow::births(room, view, size, still, window));
     all.children(team::draw(room, view, size, window, cx)).into_any_element()
 }

@@ -79,6 +79,16 @@ pub fn keep(home: &Path, id: &str, from: &Path) -> Done<String> {
     fs::copy(from, folder(home, id).join(&name)).map_err(|e| tf!("No se pudo copiar el archivo: {e}", e = e))?;
     Ok(name)
 }
+/// Keeps a drawing of the canvas, and says its name there. The same drawing is the same file.
+pub fn draw(home: &Path, id: &str, svg: &str) -> Done<String> {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    svg.hash(&mut h);
+    let name = format!("arte-{:016x}.svg", h.finish());
+    let to = folder(home, id).join(&name);
+    if !to.exists() { fs::create_dir_all(folder(home, id)).map_err(|e| e.to_string())?; store::write(&to, svg.as_bytes()).map_err(|e| e.to_string())?; }
+    Ok(name)
+}
 pub fn address(name: &str, id: &str) -> String { format!("{SCHEME}://media/{id}/{name}") }
 /// The address a picture or a clip that is still being made is going to have: it goes in the pages before it is there.
 pub fn promise(piece: &super::Piece, id: &str) -> String { address(&promised(piece), id) }

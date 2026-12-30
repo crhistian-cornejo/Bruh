@@ -44,8 +44,13 @@ pub fn corners(room: &mut Room, wide: f32, layers: bool, window: &mut Window, cx
         right = right.child(small("canvas-alone", if lone { "panel-left" } else { "maximize-2" }, if lone { t!("Chat al lado") } else { t!("Pantalla completa, con el chat encima") }, "", Edge::Trailing, cx)
             .click(cx.listener(move |room, _, _, cx| turn_lone(room, !lone, cx))).done());
     }
-    // With the whole window it is the only one in the corner: the button of the panel is not there.
-    let right = div().absolute().top(px(sides::geometry::ROUND)).right(px(if lone { 12.0 } else { sides::geometry::CORNER + 14.0 })).child(right);
+    if room.parts.canvas.studio.as_ref().is_some_and(|s| s.ready && s.open.is_none() && !s.chosen().is_empty()) {
+        let on = room.parts.canvas.ui.inspecting;
+        right = right.child(small("canvas-inspector", "sliders-horizontal", if on { t!("Ocultar el inspector") } else { t!("Mostrar el inspector") }, "", Edge::Trailing, cx).click(cx.listener(|room, _, _, cx| super::view::toggle(room, Panel::Inspector, cx))).done());
+    }
+    // The canvas closes from here: the button of the panel of the window is not over it.
+    if !lone { right = right.child(small("canvas-close", "xmark", t!("Cerrar el lienzo"), "", Edge::Trailing, cx).click(cx.listener(|room, _, _, cx| { room.side = None; cx.notify(); })).done()); }
+    let right = div().absolute().top(px(sides::geometry::ROUND)).right(px(12.0)).child(right);
     vec![strip.into_any_element(), left.into_any_element(), right.into_any_element()]
 }
 pub fn present(room: &mut Room, cx: &mut Context<Room>) {
