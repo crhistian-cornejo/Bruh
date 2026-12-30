@@ -40,7 +40,7 @@ Three rules hold the rest up:
 | `crates/hands` | See the screen, point, click, type and open | No |
 | `crates/voice` | Calls, dictation and reading aloud | No |
 | `crates/system` | Music, sounds, notices, keychain, usage limits, shell, simulator | No |
-| `crates/papers` | Read PDF, Excel, Word and PowerPoint files, and find research papers | No |
+| `crates/papers` | Read PDF, Excel, Word and PowerPoint files, propose cells of a spreadsheet, keep the documents of a project ready to search, and find research papers | No |
 | `crates/code` | Code highlighting, the same on the computer and the phone | No |
 | `crates/diagram` | Read and lay out Mermaid diagrams | No |
 | `crates/lang` | The words of the app in Spanish, English and Chinese | No |
@@ -63,7 +63,7 @@ Outside those folders:
 1. The field in `apps/desktop/src/typing/` hands over the text and the attachments.
 2. `crates/core/src/desk/talk.rs` saves it in the conversation. If a turn is already running, it passes it to the model or keeps it waiting.
 3. `crates/core/src/desk/brief.rs` gathers what the model has to know: the folder, the rules, what is remembered and the connectors.
-4. `crates/core/src/clients/` starts the client's program and translates what it says into one set of words: text, steps, questions and permissions.
+4. `crates/core/src/clients/` starts the client's program and translates what it says into one set of words: text, steps, questions and permissions. A step that touches code says what it changes (`change::Code`) as soon as its client gives any of it; `rewrites.rs` looks at the files a command of the terminal names, before and after it.
 5. `crates/core/src/desk/turn.rs` notes it down, and `apps/desktop/src/speech/` draws it as it arrives.
 6. When it ends, `crates/core/src/snapshot.rs` compares the folder with how it was before. That gives the changes and the undo button.
 
@@ -80,6 +80,7 @@ When the model uses one of Bruh's tools (find a file, play a song, point at some
 | `desk/brief.rs` | What the model is told in each turn |
 | `desk/forks.rs` | Going back and forking |
 | `desk/threads.rs` | Child threads born from a conversation |
+| `desk/wait.rs` | A conversation that waits for another to finish |
 | `desk/copies.rs` | Worktree copies and comparing them |
 | `desk/light.rs` | When an idle copy drops what it built |
 | `builds.rs` | Cloning files and build output, and sharing the compilers |
@@ -107,6 +108,43 @@ Paths are relative to `apps/desktop/src/`.
 | `remote/` | What the phone sees and asks |
 
 A file such as `rage.rs` with a `rage/` folder beside it is one module: the file says what it is and the folder holds its parts.
+
+## Inside `crates/ui`
+
+A screen is put together with components, as in React: it says what it wants and what happens when it is touched. How a component lights, sinks, slides or turns is inside it, written once.
+
+```rust
+Switch::new("sounds", on).on_change(cx.listener(|room, on: &bool, _, cx| room.sounds(*on, cx)))
+Button::new("save", t!("Guardar")).tone(Tone::Main).on_click(cx.listener(|room, _, _, cx| room.save(cx)))
+SearchField::new(&field, cx).clearable("clear").escapes()
+```
+
+| Component | For | Its movement |
+| --- | --- | --- |
+| `Button`, `IconButton` | What is pressed. `Frame` gives its size and `Tone` its colour | Lights, sinks and moves its icon |
+| `Switch` | On or off | The knob slides |
+| `Slider` | A number between two others | Follows the finger |
+| `Tabs` | Options that exclude each other, sharing the width | The drop travels to the chosen one |
+| `Choices` | The same, each as wide as its words. `Manner` says if they are words, buttons, chips or tabs | Lights under the pointer |
+| `SearchField` | Where something is looked for | Its cross fades in |
+| `TextField` | Where something is written, in one line. `plain_input` and `plain_area` are the control alone, for a box of your own | None |
+| `menu` | What a button or a right click opens, with menus inside its rows. `menu::trigger` goes around the button | Grows out of its button and goes back to it, and one light follows the pointer and the arrows |
+| `Dialog`, `sheet` | A card over the whole window, and the glass it is made of | Comes in from a little below |
+| `Drawer` | What folds, whatever is in it | Opens to its height and can be interrupted |
+| `Progress` | How far something is | With `glides`, it slides to each new part |
+| `Avatar` | Who someone is: their picture, or their letter on a colour of their own | None |
+| `Skeleton`, `bone` | The place of the words on their way | None |
+| `Chevron` | The arrow of what folds | Turns, and can be interrupted |
+| `Spinner` | What is on its way | A comet goes round. Only the ring is drawn again |
+| `shimmer`, `fading`, `sweep` | Words on their way, or that do not fit | A light crosses them |
+| `EmptyState` | A list with nothing in it | None |
+| `LiveCode` | The code an agent reads and changes, as it does it. It paints a `Scene`, which is told what is known of each step | The file goes by under a light, stops where it changes and is written there. Only its window is drawn again |
+| `section`, `group`, `row`, `cards` | A page of settings | A light follows the pointer |
+
+- What a component keeps between two drawings, such as where a knob is, is kept under its name. Give each one a name that is not repeated in its screen.
+- Its height, padding, corners and colours are changed as those of any other element.
+- They all respect Reduce motion and ask for no frames at rest. For a movement of your own, use the springs of `motion`. For something that never stops, use `beat`, which keeps a low pace, and `spark`, which draws only that piece again.
+- Before drawing one of these by hand in a screen, use it from here. If it lacks something, add it here.
 
 ## The data
 

@@ -2,10 +2,9 @@
 //! of cards in the big window.
 use crate::speech::tip::Named as _;
 use super::{choose, logo};
-use crate::{feel, look::*, room::Room, scenery::loops::spinner, speech::brand};
+use crate::{look::*, room::Room, speech::brand};
 use bruh_core::connectors::{Connector, Offer, Said, grouped, search};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Input};
 
 const FEW: usize = 6;
 const WIDEST: f32 = 940.0;
@@ -36,7 +35,7 @@ pub fn page(room: &mut Room, roomy: bool, window: &mut Window, cx: &mut Context<
         offers: search(&query, &said.offers, |o| &o.name).into_iter().cloned().collect(),
         chosen: room.parts.links.chosen.clone(), searching: !query.is_empty(), said: &said,
     };
-    if roomy { wide(room, view, window, cx) } else { narrow(room, view, window, cx) }
+    if roomy { wide(room, view, cx) } else { narrow(room, view, cx) }
 }
 
 /// The button of the header that asks again.
@@ -47,9 +46,7 @@ pub fn refresh_tool(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
     crate::speech::tip::tip("tip connectors-refresh", t!("Actualizar conexiones")).edge(crate::speech::tip::Edge::Trailing).below().child(button).into_any_element()
 }
 
-fn input(room: &Room, roomy: bool) -> Option<Input> {
-    room.parts.links.search.as_ref().map(|s| Input::new(&s[roomy as usize]).appearance(false).bordered(false).xsmall().text_size(px(13.0)))
-}
+fn field(room: &Room, roomy: bool, cx: &App) -> Option<SearchField> { room.parts.links.search.as_ref().map(|s| SearchField::new(&s[roomy as usize], cx).sign(16.0)) }
 fn caption(words: &str, color: Hsla) -> Div { div().w_full().text_size(px(10.0)).line_height(px(13.0)).text_color(color).child(words.to_owned()) }
 fn empty(words: &'static str, l: &Look) -> Div { div().w_full().flex().justify_center().text_color(l.soft).child(words) }
 
@@ -95,7 +92,7 @@ fn offer_row(offer: &Offer, said: &Said, cx: &mut Context<Room>) -> AnyElement {
         .when(busy, |d| d.bg(l.ink.opacity(0.10))).hover(|s| s.bg(l.ink.opacity(0.10)))
         .child(logo(&offer.name, 24.0, &l)).child(words).child(div().flex_1().min_w(px(6.0)))
         .map(|d| if busy {
-            d.child(spinner(SharedString::from(format!("link {}", offer.id())), l.soft))
+            d.child(Spinner::new(l.soft))
                 .child(cancel(cx))
         } else {
             let says = tf!("{verb} en {client} (navegador)", verb = bruh_lang::tr(offer.verb()), client = offer.client().name());
@@ -112,7 +109,7 @@ fn cancel(cx: &mut Context<Room>) -> Stateful<Div> {
 }
 
 /// What is left to connect, the first ones and the rest behind a button.
-fn missing(room: &mut Room, view: &View, window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
+fn missing(room: &mut Room, view: &View, cx: &mut Context<Room>) -> Vec<AnyElement> {
     let l = Look::of(cx);
     let list = &view.offers;
     // The one being connected stays in sight.
@@ -126,19 +123,17 @@ fn missing(room: &mut Room, view: &View, window: &mut Window, cx: &mut Context<R
     if view.searching || list.len() <= FEW { return all; }
     let open = room.parts.links.all;
     let rest: Vec<AnyElement> = list.iter().filter(|o| !shown.contains(&o.id())).map(|o| offer_row(o, view.said, cx)).collect();
-    all.push(feel::drawer("connectors-rest", open, move |_, _| div().flex().flex_col().gap(px(1.0)).children(rest).into_any_element()).into_any_element());
+    all.push(drawer("connectors-rest", open, move |_, _| div().flex().flex_col().gap(px(1.0)).children(rest).into_any_element()).into_any_element());
     let words = if open { t!("Ver menos").to_owned() } else { tf!("Ver más ({n})", n = list.len() - FEW) };
-    let turn = feel::follow("connectors-chevron", if open { 1.0 } else { 0.0 }, feel::smooth(0.25), window, cx);
     all.push(div().id("connectors-more").h(px(32.0)).flex_none().rounded(px(9.0)).flex().items_center().justify_center().gap(px(5.0)).text_color(l.ink).text_size(px(12.0)).font_weight(FontWeight::MEDIUM)
-        .hover(|s| s.bg(l.ink.opacity(0.10))).child(words).child(glyph("chevron-down", 12.0, l.ink).rotate(radians(turn * std::f32::consts::PI)))
+        .hover(|s| s.bg(l.ink.opacity(0.10))).child(words).child(Chevron::new("connectors-more", open).down().ink(l.ink))
         .on_click(cx.listener(|room, _, _, cx| { room.parts.links.all = !room.parts.links.all; cx.notify(); })).into_any_element());
     all
 }
 
-fn narrow(room: &mut Room, view: View, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+fn narrow(room: &mut Room, view: View, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    let field = div().flex_none().h(px(30.0)).px(px(8.0)).rounded_full().bg(l.ink.opacity(0.06)).flex().items_center().gap(px(6.0))
-        .child(glyph("search", 16.0, l.soft)).child(div().flex_1().min_w_0().children(input(room, false)));
+    let field = field(room, false, cx).map(|f| f.flex_none().h(px(30.0)).px(px(8.0)).gap(px(10.0)));
     let mut rows: Vec<AnyElement> = vec![];
     if view.found.is_empty() && view.offers.is_empty() && !view.said.loading { rows.push(empty(t!("Sin coincidencias"), &l).into_any_element()); }
     if view.searching {
@@ -149,10 +144,10 @@ fn narrow(room: &mut Room, view: View, window: &mut Window, cx: &mut Context<Roo
             rows.extend(all.iter().map(|c| row(c, view.chosen.as_ref() == Some(c), cx)));
         }
     }
-    let rest = missing(room, &view, window, cx);
+    let rest = missing(room, &view, cx);
     rows.extend(rest);
     if !view.said.error.is_empty() { rows.push(caption(&view.said.error, l.wait).into_any_element()); }
-    div().size_full().flex().flex_col().gap(px(8.0)).text_size(px(13.0)).line_height(px(16.0)).child(field)
+    div().size_full().flex().flex_col().gap(px(8.0)).text_size(px(13.0)).line_height(px(16.0)).children(field)
         .child(div().id("connectors-list").flex_1().min_h_0().overflow_y_scroll().track_scroll(&room.parts.links.scroll).flex().flex_col().gap(px(1.0)).children(rows))
         .into_any_element()
 }
@@ -191,7 +186,7 @@ fn offer_card(offer: &Offer, said: &Said, cx: &mut Context<Room>) -> AnyElement 
     big().id(group.clone()).group(group.clone()).when(busy, |d| d.bg(l.ink.opacity(0.06))).hover(|s| s.bg(l.ink.opacity(0.06)))
         .child(tile(&offer.name, cx)).child(div().min_w_0().flex().flex_col().gap(px(3.0)).child(title_of(&offer.name)).child(under(line, &l))).child(div().flex_1().min_w(px(8.0)))
         .map(|d| if busy {
-            d.child(spinner(SharedString::from(format!("linked {}", offer.id())), l.soft)).child(cancel(cx).text_size(px(11.5)))
+            d.child(Spinner::new(l.soft)).child(cancel(cx).text_size(px(11.5)))
         } else {
             let says = tf!("{verb} en {client} (navegador)", verb = bruh_lang::tr(offer.verb()), client = offer.client().name());
             d.child(div().flex_none().h(px(28.0)).px(px(11.0)).rounded_full().bg(l.ink.opacity(0.07)).group_hover(group.clone(), |s| s.bg(l.ink.opacity(0.12))).flex().items_center().gap(px(5.0))
@@ -210,26 +205,17 @@ fn grid(cards: Vec<AnyElement>) -> Div {
     }
     rows
 }
-fn tab(title: &'static str, count: usize, on: bool, pending: bool, cx: &mut Context<Room>) -> AnyElement {
+fn wide(room: &mut Room, view: View, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    div().id(title).h(px(32.0)).px(px(14.0)).rounded_full().flex().items_center().gap(px(5.0)).when(on, |d| d.bg(l.ink.opacity(0.07)))
-        .child(div().text_size(px(13.0)).when(on, |d| d.font_weight(FontWeight::SEMIBOLD)).text_color(if on { l.ink } else { l.soft }).child(title))
-        .child(div().text_size(px(11.5)).text_color(l.faint).child(count.to_string()))
-        .on_click(cx.listener(move |room, _, _, cx| { room.parts.links.pending = pending; room.parts.links.scroll.set_offset(point(px(0.0), px(0.0))); cx.notify(); })).into_any_element()
-}
-
-fn wide(room: &mut Room, view: View, _: &mut Window, cx: &mut Context<Room>) -> AnyElement {
-    let l = Look::of(cx);
-    let clear = view.searching.then(|| div().id("connectors-clear").flex_none().child(glyph("circle-x", 16.0, l.faint))
-        .on_click(cx.listener(|room, _, window, cx| if let Some(s) = &room.parts.links.search { s[1].clone().update(cx, |f, cx| f.set_value("", window, cx)); })));
-    let field = div().w(px(280.0)).h(px(36.0)).flex_shrink(1.0).min_w_0().px(px(14.0)).rounded_full().border_1().border_color(l.ink.opacity(0.14)).flex().items_center().gap(px(8.0))
-        .child(glyph("search", 16.0, l.soft)).child(div().flex_1().min_w_0().children(input(room, true))).children(clear);
+    let field = field(room, true, cx).map(|f| f.w(px(280.0)).h(px(36.0)).flex_shrink(1.0).min_w_0().px(px(14.0)).gap(px(12.0)).bg(transparent_black()).border_1().border_color(l.ink.opacity(0.14)).clearable("connectors-clear"));
     let top = div().flex_none().px(px(22.0)).pt(px(4.0)).flex().items_center().gap(px(12.0))
-        .child(div().text_size(px(26.0)).line_height(px(31.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Conectores"))).child(div().flex_1().min_w(px(12.0))).child(field).child(refresh_tool(room, cx));
+        .child(div().text_size(px(26.0)).line_height(px(31.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Conectores"))).child(div().flex_1().min_w(px(12.0))).children(field).child(refresh_tool(room, cx));
     let pending = room.parts.links.pending && !view.said.offers.is_empty();
     let tabs = (!view.said.offers.is_empty()).then(|| div().flex_none().px(px(22.0)).pt(px(16.0)).flex().items_center().gap(px(4.0))
-        .child(tab(t!("Conectados"), view.found.len(), !pending, false, cx)).child(tab(t!("Por conectar"), view.offers.len(), pending, true, cx)).child(div().flex_1())
-        .when(view.said.loading, |d| d.child(spinner("connectors-loading", l.soft))));
+        .child(Choices::new(vec![("connectors-on".into(), t!("Conectados").into(), !pending), ("connectors-off".into(), t!("Por conectar").into(), pending)]).manner(Manner::Round).counts([view.found.len(), view.offers.len()])
+            .on_change(cx.listener(|room, i: &usize, _, cx| { room.parts.links.pending = *i == 1; room.parts.links.scroll.set_offset(point(px(0.0), px(0.0))); cx.notify(); })))
+        .child(div().flex_1())
+        .when(view.said.loading, |d| d.child(Spinner::new(l.soft))));
     let mut body = div().flex().flex_col();
     if pending {
         if !view.said.link.problem.is_empty() { body = body.child(caption(&view.said.link.problem, l.wait).mb(px(8.0))); }

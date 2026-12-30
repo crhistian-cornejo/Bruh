@@ -347,7 +347,7 @@ fn tool(id: &'static str, symbol: &'static str, name: &'static str, cx: &App, ru
     hover(id, name, "", Edge::Trailing, cx, move |s| div().size(px(30.0 * s)).flex().items_center().justify_center().child(glyph(symbol, 18.0 * s, ink.opacity(0.82)))).below().click(run).done()
 }
 
-fn bar(room: &mut Room, piece: &Piece, code_tab: bool, window: &mut Window, cx: &mut Context<Room>) -> Div {
+fn bar(room: &mut Room, piece: &Piece, code_tab: bool, cx: &mut Context<Room>) -> Div {
     let p = paint(cx);
     let me = cx.entity().downgrade();
     let lang = room.parts.canvas.ui.open.lang;
@@ -355,13 +355,13 @@ fn bar(room: &mut Room, piece: &Piece, code_tab: bool, window: &mut Window, cx: 
     let mut row = div().flex().flex_none().items_center().gap(px(8.0)).px(px(14.0)).py(px(8.0));
     if page {
         let tabs = me.clone();
-        row = row.child(div().w(px(210.0)).flex_none().child(crate::tunes::tabs("open-what", &[t!("Vista previa"), t!("Código")], code_tab as usize, window, cx, move |i, _, cx| {
+        row = row.child(div().w(px(210.0)).flex_none().child(bruh_ui::components::Tabs::new("open-what", [t!("Vista previa"), t!("Código")], code_tab as usize).on_change(move |&i, _, cx| {
             let _ = tabs.update(cx, |room, cx| { if let Some(o) = room.parts.canvas.studio.as_mut().and_then(|s| s.open.as_mut()) { o.code = i == 1; } cx.notify(); });
         })));
         if code_tab {
             let tabs = me.clone();
             let chosen = Code::ALL.iter().position(|c| *c == lang).unwrap_or(0);
-            row = row.child(div().w(px(250.0)).flex_none().child(crate::tunes::tabs("open-lang", &["HTML", "TypeScript", "Swift"], chosen, window, cx, move |i, _, cx| {
+            row = row.child(div().w(px(250.0)).flex_none().child(bruh_ui::components::Tabs::new("open-lang", ["HTML", "TypeScript", "Swift"], chosen).on_change(move |&i, _, cx| {
                 let _ = tabs.update(cx, |room, cx| {
                     room.parts.canvas.ui.open.lang = Code::ALL[i];
                     if Code::ALL[i] == Code::Swift {
@@ -446,7 +446,7 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let turning = s.works.get(&piece.id).map(|w| (w.status.clone(), w.bad));
     let p = paint(cx);
     let l = Look::of(cx);
-    let top = bar(room, &piece, code_tab && piece.kind == Kind::Page, window, cx);
+    let top = bar(room, &piece, code_tab && piece.kind == Kind::Page, cx);
     let me = cx.entity().downgrade();
     // The window says where the page goes each time it draws.
     let place = crate::web::hole(move |b, cx| {

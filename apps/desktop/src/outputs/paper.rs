@@ -2,10 +2,9 @@
 //! marked on them.
 use super::{find::{self, Find, Finder, Target, marker}, reading::{self, Live}};
 use crate::{look::*, sides::action, speech::{PDF, Picked}};
-use gpui_component::Sizable as _;
 use bruh_papers::pdf::{Hit, Paper, Spot};
 use gpui::{prelude::*, *};
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use std::{collections::HashMap, path::PathBuf, rc::Rc, sync::Arc, time::{Duration, Instant}};
 
 const AIR: f32 = 12.0;
@@ -275,11 +274,11 @@ impl Render for PaperView {
                 let hits = self.hits.clone();
                 d.child(uniform_list("hits", some, cx.processor(move |_, range: std::ops::Range<usize>, _, cx| range.map(|n| { let h = &hits[n]; find::result(n, tf!("p. {}", h.page + 1), h.around.clone(), h.at.clone(), n == now, 40.0, cx) }).collect::<Vec<_>>())).track_scroll(&self.list).h(px((some as f32 * 30.0).min(180.0))))
             });
-        let says = self.live.page().map(|p| div().h(px(26.0)).px(px(11.0)).flex().items_center().rounded_full().bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(11.5)).child(crate::scenery::loops::shimmer("paper-reading", tf!("Leyendo la página {}", p + 1))));
+        let says = self.live.page().map(|p| div().h(px(26.0)).px(px(11.0)).flex().items_center().rounded_full().bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(11.5)).child(bruh_ui::components::shimmer(tf!("Leyendo la página {}", p + 1))));
         let pill = div().absolute().bottom(px(12.0)).left_0().right_0().flex().flex_col().items_center().gap(px(6.0)).children(says).child(
             div().occlude().h(px(34.0)).px(px(4.0)).flex().items_center().gap(px(2.0)).rounded_full().bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(12.0)).text_color(l.ink)
                 .child(action("paper-less", "zoom-out", t!("Alejar"), false, cx).size(px(26.0)).on_click(cx.listener(|v, _, _, cx| v.grow(1.0 / 1.25, cx))))
-                .child(div().w(px(8.0 + 8.0 * count.to_string().len() as f32)).child(Input::new(&number).appearance(false).xsmall().px_0().text_size(px(12.0)).text_align(TextAlign::Right)))
+                .child(div().w(px(8.0 + 8.0 * count.to_string().len() as f32)).child(plain_input(&number).px_0().text_size(px(12.0)).text_align(TextAlign::Right)))
                 .child(div().flex_none().px(px(3.0)).text_color(l.soft).child(tf!("de {count}", count = count)))
                 .child(action("paper-more", "zoom-in", t!("Acercar"), false, cx).size(px(26.0)).on_click(cx.listener(|v, _, _, cx| v.grow(1.25, cx)))));
         div().size_full().flex().flex_col().pt(px(2.0)).text_color(l.ink).child(head)

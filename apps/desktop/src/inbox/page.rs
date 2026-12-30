@@ -1,6 +1,5 @@
 //! The page: the header, the three tabs and the sources, the list and, beside it or over it, what is being read.
 use super::{compose, detail, motion::Motion, rows::{self, HEADING, ROW}, *};
-use gpui_component::{Sizable, switch::Switch};
 use crate::{feel::{Moving, RowLight, glide, rows as lit_rows}, landscape::{Band, Calm}, sides::{self, geometry::CORNER}, speech::tip::{Edge, tip}};
 use bruh_core::inbox::{Line, lines, sweep::{Cause, cause_of}};
 use std::{cell::Cell, rc::Rc};
@@ -221,7 +220,7 @@ fn head(room: &mut Room, roomy: bool, wide: bool, over: Option<f32>, waits: Opti
     let mut tools = vec![];
     let s = &room.parts.inbox;
     if s.reading.iter().any(|(k, r)| k.remote() && *r == Reading::Loading) && s.found.keys().any(|k| k.remote()) {
-        tools.push(crate::scenery::loops::spinner("bandeja-leyendo", l.soft).into_any_element());
+        tools.push(bruh_ui::components::Spinner::new(l.soft).into_any_element());
     }
     if !s.marks.on.is_empty() || s.fake { tools.push(tool("bandeja-refresh", "rotate-cw", t!("Actualizar"), cx, |room, _, cx| super::refresh(room, cx))); }
     tools.push(tool("bandeja-sources", "sliders-horizontal", t!("Orígenes"), cx, |room, _, cx| { let open = room.parts.inbox.choosing.as_ref().is_none_or(|m| m.goal() == 0.0); choose(room, open, cx) }));
@@ -497,7 +496,7 @@ fn notices(room: &mut Room, l: &Look, cx: &mut Context<Room>) -> Option<AnyEleme
     let lines = all.into_iter().map(|(source, words, button)| {
         let line = row(source, words);
         match button {
-            None => line.child(crate::scenery::loops::spinner(SharedString::from(format!("bandeja-wait-{}", source.key())), l.soft)),
+            None => line.child(bruh_ui::components::Spinner::new(l.soft)),
             Some((label, what)) => line.when(what == Notice::Link, |d| d.child(compose::act("bandeja-notice-no".into(), "x", t!("Ahora no"), l, cx.listener(|room, _, _, cx| super::quiet(room, cx))))).child(compose::button(SharedString::from(format!("bandeja-notice-{}", source.key())), None, label, false, false, l, cx)
                 .on_click(cx.listener(move |room, _, window, cx| what.run(room, source, window, cx)))),
         }
@@ -634,8 +633,8 @@ fn sources(room: &mut Room, roomy: bool, cx: &mut Context<Room>) -> AnyElement {
                 .child(div().text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).child(bruh_lang::tr(source.name())))
                 .child(div().text_size(text::SMALL).line_height(px(14.0)).text_color(l.soft).truncate().child(state)))
             .children(tie)
-            .child(Switch::new(SharedString::from(format!("bandeja-switch-{}", source.key()))).small().checked(on)
-                .on_click(cx.listener(move |room, on: &bool, _, cx| super::turn(room, source, *on, cx))))
+            .child(Switch::new(SharedString::from(format!("bandeja-switch-{}", source.key())), on).small(cx)
+                .on_change(cx.listener(move |room, on: &bool, _, cx| super::turn(room, source, *on, cx))))
     }).collect::<Vec<_>>();
     let often = remote_on.then(|| {
         let chips = [(0u32, t!("Nunca")), (30, "30 min"), (60, "1 h"), (240, "4 h")].into_iter().map(|(minutes, words)| {
@@ -653,7 +652,7 @@ fn sources(room: &mut Room, roomy: bool, cx: &mut Context<Room>) -> AnyElement {
     let heeds = s.marks.on.iter().any(|s| s.local()).then(|| {
         div().w_full().flex().items_center().gap(px(10.0)).px(px(8.0)).pt(px(8.0)).pb(px(4.0)).mt(px(4.0)).border_t_1().border_color(l.ink.opacity(0.08))
             .child(div().flex_1().min_w_0().text_size(text::NOTE).line_height(px(15.0)).child(t!("Avisarme de mensajes nuevos")))
-            .child(Switch::new("bandeja-avisos").small().checked(!s.marks.hushed).on_click(cx.listener(|room, on: &bool, _, cx| super::heed::turn(room, *on, cx))))
+            .child(Switch::new("bandeja-avisos", !s.marks.hushed).small(cx).on_change(cx.listener(|room, on: &bool, _, cx| super::heed::turn(room, *on, cx))))
     });
     let top = top(roomy) + 34.0;
     let right = if roomy { PAD + crate::crew::margins(room, roomy).1.min(CORNER) } else { PAD };

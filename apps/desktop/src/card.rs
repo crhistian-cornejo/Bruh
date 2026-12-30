@@ -70,6 +70,7 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
     if view == View::Archived { return crate::archive::page(room, roomy, window, cx); }
     if view == View::Automations { return crate::room::settings::automations::page::page(room, roomy, window, cx); }
     if view == View::Pulls { return crate::pulls::page(room, roomy, window, cx); }
+    if view == View::Usage { return crate::usage::page(room, roomy, window, cx); }
     // In the big window the header and the field are drawn apart: words that arrive go by without laying them out again.
     let apart = roomy && view == View::Chat;
     let head = if apart { crate::pane::tall(room, crate::pane::Kind::Head, cx) } else { header(room, view, chat, roomy, window, cx) };
@@ -106,7 +107,7 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
             frame.child(div().flex_1().min_h_0().flex().flex_col().items_center().px(px(PAD)).pt(px(10.0)).pb(px(PAD)).child(div().w_full().max_w(px(if roomy { READABLE } else { 4000.0 })).flex_1().min_h_0().flex().flex_col().child(list))).into_any_element()
         }
         View::Connectors => { let list = crate::links::page(room, roomy, window, cx); frame.child(div().flex_1().min_h_0().pt(px(10.0)).px(px(PAD)).pb(px(PAD)).child(list)).into_any_element() }
-        View::Agents | View::Music | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Aside => frame.child(div().flex_1()).into_any_element(),
+        View::Agents | View::Music | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Usage | View::Aside => frame.child(div().flex_1()).into_any_element(),
     }
 }
 
@@ -148,11 +149,10 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
             let s = &room.parts.sides;
             let field = s.rename.clone().filter(|_| s.heading && s.renaming.is_some() && s.renaming == known);
             let name = match field {
-                Some(field) => div().w(px(320.0)).min_w_0().h(px(28.0)).px(px(8.0)).ml(px(-8.0)).flex().items_center().rounded(px(8.0)).bg(l.ink.opacity(0.07)).text_size(px(13.0)).font_weight(FontWeight::SEMIBOLD)
+                Some(field) => TextField::new(&field, cx).w(px(320.0)).min_w_0().ml(px(-8.0)).rounded(px(8.0)).font_weight(FontWeight::SEMIBOLD)
                     // The header moves the window: not while a hand is on the field.
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_key_down(cx.listener(|room, e: &KeyDownEvent, _, cx| if e.keystroke.key == "escape" { room.parts.sides.renaming = None; cx.stop_propagation(); cx.notify(); }))
-                    .child(gpui_component::input::Input::new(&field).appearance(false).px_0().text_size(px(13.0))).into_any_element(),
+                    .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.stop_propagation(); cx.notify(); })).into_any_element(),
                 None => div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).min_w_0().truncate().child(crate::decode::name(known.as_deref().unwrap_or_default(), name)).into_any_element(),
             };
             let more = div().flex_none().ml(px(-6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(room.title_menu(known.as_deref().unwrap_or_default(), cx));
@@ -169,13 +169,13 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
         View::List => line.child(back(cx)).child(title(t!("Hilos"))).child(div().flex_1()).child(tool("list-new", "square-pen", t!("Nueva conversación"), &hotkeys::label(Act::New), Edge::Trailing, cx, new_chat)).into_any_element(),
         View::Connectors => {
             let tools = (!roomy).then(|| {
-                let spin = room.desk.connections.said().loading.then(|| crate::scenery::loops::spinner("head-connectors", l.soft));
+                let spin = room.desk.connections.said().loading.then(|| Spinner::new(l.soft));
                 [div().child(title(t!("Conectores"))).into_any_element(), div().flex_1().into_any_element()].into_iter().chain(spin.map(IntoElement::into_any_element)).chain([crate::links::refresh_tool(room, cx)]).collect::<Vec<_>>()
             });
             line.child(back(cx)).children(tools.into_iter().flatten()).into_any_element()
         }
-        View::Music | View::Agents | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Aside => line.pl(px(left.max(0.0))).justify_center().relative()
-            .child(div().absolute().left(px(if roomy { left } else { 0.0 })).child(to_chat(cx))).child(title(if view == View::Music { t!("Música") } else if view == View::Archived { t!("Archivadas") } else { t!("Agentes") })).into_any_element(),
+        View::Music | View::Agents | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Usage | View::Aside => line.pl(px(left.max(0.0))).justify_center().relative()
+            .child(div().absolute().left(px(if roomy { left } else { 0.0 })).child(to_chat(cx))).child(title(if view == View::Music { t!("Música") } else if view == View::Archived { t!("Archivadas") } else if view == View::Usage { t!("Uso") } else { t!("Agentes") })).into_any_element(),
     }
 }
 /// The empty part of a header moves the window, and two clicks widen it, as a title bar does.
@@ -211,6 +211,7 @@ fn entries(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
     all.push(Entry::row(t!("Agentes"), go(|room, window, cx| room.show_agents(window, cx))).icon("users"));
     all.push(Entry::row(t!("Bandeja"), go(|room, window, cx| stage::open(room, Page::Inbox, window, cx))).icon("inbox"));
     all.push(Entry::row(t!("Pull requests"), go(|room, window, cx| stage::open(room, Page::Pulls, window, cx))).icon("git-pull-request"));
+    all.push(Entry::row(t!("Uso y tokens"), go(|room, window, cx| stage::open(room, Page::Usage, window, cx))).icon("chart-column"));
     all.push(Entry::row(t!("Automatizaciones"), go(|room, window, cx| stage::open(room, Page::Automations, window, cx))).icon("calendar-clock"));
     all.push(Entry::row(t!("Archivadas"), go(|room, window, cx| stage::open(room, Page::Archived, window, cx))).icon("archive"));
     all.push(Entry::line());

@@ -2,7 +2,7 @@
 //! models beside it and the effort below; comparing, several can be chosen, as in the canvas. From `ModelMenu.swift` and
 //! `ModelPicker.swift`.
 use crate::speech::tip::Named as _;
-use super::{catalog, controls, effort, menu, menu_view::{ground, shade}, pareto, since};
+use super::{catalog, controls, effort, menu, pareto, since};
 use crate::feel::{Moving, glide, tap};
 use crate::look::{Look, icon};
 use crate::room::Room;
@@ -130,7 +130,7 @@ fn set_effort(room: &mut Room, level: String, cx: &mut Context<Room>) {
 
 /// Overlapping round logos for several models.
 fn marks(engines: &[Engine], badge: f32, size: f32, l: &Look) -> Div {
-    div().flex().flex_none().children(engines.iter().take(3).enumerate().map(|(i, e)| div().when(i > 0, |d| d.ml(px(-5.0))).size(px(badge)).rounded_full().bg(ground(l)).border(px(0.5)).border_color(l.ink.opacity(0.16)).flex().items_center().justify_center().child(controls::maker(e.client, &e.model, size))))
+    div().flex().flex_none().children(engines.iter().take(3).enumerate().map(|(i, e)| div().when(i > 0, |d| d.ml(px(-5.0))).size(px(badge)).rounded_full().bg(crate::look::ground(&l)).border(px(0.5)).border_color(l.ink.opacity(0.16)).flex().items_center().justify_center().child(controls::maker(e.client, &e.model, size))))
 }
 
 /// What the rest of the row of the composer takes: its edges, the five round buttons and the air between them; and what the
@@ -389,7 +389,7 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
         .child(rule()).child(slider);
 
     // Six points of air, one of them the border.
-    div().w(z(WIDE)).p(z(5.0)).flex().flex_col().gap(z(1.0)).rounded(z(17.0)).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11)).shadow(crate::finish::seated(shade(0.22, 14.0, 5.0))).text_color(l.ink).occlude()
+    div().w(z(WIDE)).p(z(5.0)).flex().flex_col().gap(z(1.0)).rounded(z(17.0)).bg(crate::look::ground(&l)).border_1().border_color(l.ink.opacity(0.11)).shadow(crate::finish::seated(crate::look::shadow(0.22, 14.0, 5.0))).text_color(l.ink).occlude()
         .child(columns).child(footer)
         .child(crate::finish::lip(17.0 * s, -1.0, crate::finish::edge_light(&l)))
 }

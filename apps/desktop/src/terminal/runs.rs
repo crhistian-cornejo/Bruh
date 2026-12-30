@@ -1,7 +1,7 @@
 //! The run button of a block of commands: how each one ended, the question before a delicate one and what is said when every
 //! terminal is busy (`Runs.swift`, `ReplyText.swift`). Only the marks are kept, never the commands.
 use crate::speech::tip::Named as _;
-use crate::{feel::tap, look::*, room::Room, scenery::loops::spinner};
+use crate::{feel::tap, look::*, room::Room};
 use bruh_core::delicate;
 use gpui::{prelude::*, *};
 use std::{collections::HashMap, path::PathBuf, time::Duration};
@@ -83,7 +83,7 @@ pub fn button(mark: String, command: String, cx: &App) -> AnyElement {
     let said = |tip: &'static str, what: Div| div().id(id.clone()).child(what).says(tip, "").into_any_element();
     let (title, symbol, tip): (&'static str, &'static str, SharedString) = match state {
         Some(Run::Running) => return said(t!("Se está ejecutando en la terminal de Bruh"), div().flex().items_center().gap(px(5.0)).text_size(px(10.5)).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft)
-            .child(spinner(id.clone(), l.soft).sized(10.0, 1.4)).child(t!("En marcha"))),
+            .child(Spinner::new(l.soft).sized(10.0, 1.4)).child(t!("En marcha"))),
         Some(Run::Done) => return said(t!("Ya se ejecutó en la terminal de Bruh"), words(t!("Ejecutado"), "check", l, 1.0)),
         Some(Run::Failed(code)) => (t!("Volver a intentarlo"), "rotate-cw", if code > 0 { tf!("Falló con el código {code}", code = code).into() } else { t!("Se cortó antes de terminar").into() }),
         None => (t!("Ejecutar"), "play", t!("Ejecutar en la terminal de Bruh").into()),

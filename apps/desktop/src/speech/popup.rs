@@ -3,7 +3,7 @@ use super::{Quote, tip};
 use crate::{feel::{smooth, tap}, look::*, room::Room};
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
-use gpui_component::{input::Input, Sizable};
+use gpui_component::Sizable;
 use std::{cell::Cell, rc::Rc, time::Instant};
 
 const WIDE: f32 = 290.0;
@@ -101,7 +101,7 @@ pub fn card(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let card = floating(&l, 16.0, 0.12).relative().w(px(WIDE * s)).flex().flex_col().gap(px(8.0 * s)).px(px(12.0 * s)).py(px(10.0 * s)).shadow(vec![shadow(0.22, 12.0, 4.0)]).opacity(t).occlude()
         .child(watch)
         .child(div().flex().gap(px(8.0)).child(div().w(px(3.0)).flex_none().rounded_full().bg(l.ink.opacity(0.2))).child(div().flex_1().min_w_0().text_size(px(12.0 * s)).line_height(px(16.0 * s)).text_color(l.soft).line_clamp(2).child(quote.plain())))
-        .child(div().flex().items_center().gap(px(2.0)).text_size(px(13.5 * s)).child(div().flex_1().min_w_0().child(Input::new(&field).appearance(false).small()))
+        .child(div().flex().items_center().gap(px(2.0)).text_size(px(13.5 * s)).child(div().flex_1().min_w_0().child(plain_input(&field).small()))
             .child(quote_tip.child(quote_face.on_click(cx.listener(|room, _, window, cx| hold(room, window, cx)))))
             .child(mic_tip.child(mic_face.on_click(cx.listener(|room, _, window, cx| { hold(room, window, cx); room.dictate(cx); }))))
             .child(send_tip.child(send_face.on_click(cx.listener(|room, _, window, cx| send(room, window, cx))))));

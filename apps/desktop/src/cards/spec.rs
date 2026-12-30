@@ -40,8 +40,8 @@ pub struct Origin { pub id: String, pub how: String, pub source: String }
 #[derive(Debug, PartialEq)]
 pub struct Problem(pub String);
 
-const LIMIT_SERIES: usize = 8;
-const LIMIT_POINTS: usize = 2000;
+pub(super) const LIMIT_SERIES: usize = 8;
+pub(super) const LIMIT_POINTS: usize = 2000;
 const LIMIT_SLICES: usize = 200;
 const LIMIT_FIGURES: usize = 8;
 /// More parts than these are not told apart: the smallest go together.
@@ -189,6 +189,16 @@ pub fn shown(n: f64, unit: Option<&str>, short: bool) -> String {
 }
 
 impl ChartSpec {
+    pub fn comparison(labels: Vec<String>, series: Vec<Series>, unit: Option<String>, kind: Kind) -> ChartSpec {
+        let title = Some(series.iter().map(|s| s.name.as_str()).collect::<Vec<_>>().join(" · "));
+        let horizontal = kind == Kind::Bar && labels.len() <= 8 && labels.iter().any(|s| s.chars().count() > 14);
+        ChartSpec {
+            kind, title, subtitle: None, unit, labels, series, slices: vec![], stacked: false, horizontal,
+            curve: "linear".into(), markers: true, value: None, delta: None, caption: None, falls: false,
+            target: None, xunit: None, figures: vec![], folded: vec![], origin: None,
+        }
+    }
+
     /// The chart in a JSON text, made whole, or why it cannot be drawn.
     pub fn read(text: &str) -> Result<ChartSpec, Problem> {
         let text = text.trim();

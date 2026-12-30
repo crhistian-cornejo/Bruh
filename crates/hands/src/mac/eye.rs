@@ -147,12 +147,13 @@ fn image(picture: &Picture) -> Option<CFRetained<CGImage>> {
         )
     }
 }
-/// The lines written in a picture and where they are on the screen, with the place of each word.
-pub fn words(picture: &Picture, place: Rect) -> Vec<Spot> {
+/// The lines written in a picture and where they are on the screen, with the place of each word. `None` if Vision could not look: the first
+/// time it prepares what it reads with, and that may fail.
+pub fn words(picture: &Picture, place: Rect) -> Option<Vec<Spot>> {
     if picture.bytes.len() < picture.width * picture.height * 4 {
-        return Vec::new();
+        return None;
     }
-    let Some(image) = image(picture) else { return Vec::new() };
+    let image = image(picture)?;
     let on = |b: CGRect| {
         Rect::new(
             place.x + b.origin.x * place.w,
@@ -172,10 +173,10 @@ pub fn words(picture: &Picture, place: Rect) -> Vec<Spot> {
     let reader = unsafe { VNImageRequestHandler::initWithCGImage_options(VNImageRequestHandler::alloc(), &image, &NSDictionary::new()) };
     let asked: &VNRequest = request.as_super().as_super();
     if reader.performRequests_error(&NSArray::from_slice(&[asked])).is_err() {
-        return Vec::new();
+        return None;
     }
-    let lines = request.results().unwrap_or_default();
-    lines
+    let lines = request.results()?;
+    let read = lines
         .iter()
         .filter_map(|line| {
             let text = line.topCandidates(1).firstObject()?;
@@ -196,5 +197,6 @@ pub fn words(picture: &Picture, place: Rect) -> Vec<Spot> {
             }
             Some(Spot { label, rect: on(unsafe { line.boundingBox() }), words, ..Spot::default() })
         })
-        .collect()
+        .collect();
+    Some(read)
 }

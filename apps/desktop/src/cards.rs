@@ -11,6 +11,7 @@ pub(crate) mod document;
 pub(crate) mod files;
 mod sources;
 mod frame;
+mod grain;
 mod atlas;
 pub(crate) mod compare;
 mod diagram;
@@ -20,6 +21,7 @@ mod media;
 mod movie;
 mod origin;
 #[allow(dead_code)] // Its caller is the menu of models.
+mod palette;
 mod pareto;
 mod pie;
 mod places;
@@ -148,7 +150,7 @@ impl Render for Answer {
                     .child(div().flex().items_center().gap(px(6.0)).text_size(px(11.5)).line_height(px(16.0)).text_color(l.soft).child(crate::look::glyph(if *what == mark!("la gráfica") { "chart-line" } else { "triangle-alert" }, 14.0, l.soft)).child(div().flex_1().min_w_0().child(tf!("No pude dibujar {what}. {why}", what = bruh_lang::tr(what), why = why))))
                     .child(code::block(at, code, copied, &self.id, cx)).into_any_element(),
                 Block::Chart(chart) => chart::card(at, chart, copied, window, cx),
-                Block::Table(table) => table::block(at, table, copied, cx),
+                Block::Table(table) => table::block(at, table, copied, window, cx),
             };
             let trouble = self.trouble.as_ref().filter(|t| t.0 == at).map(|t| div().pt(px(4.0)).px(px(4.0)).text_size(px(11.0)).line_height(px(14.0)).text_color(l.bad).child(t.1.clone()));
             column = column.child(div().w_full().mt(px(space)).child(piece).children(trouble));

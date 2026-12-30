@@ -1443,6 +1443,18 @@
     "Show the chart",
     "查看图表"
   ],
+  "Ver la tabla": [
+    "Show the table",
+    "查看表格"
+  ],
+  "Gráfica de barras": [
+    "Bar chart",
+    "柱状图"
+  ],
+  "Gráfica de líneas": [
+    "Line chart",
+    "折线图"
+  ],
   "Ver los datos": [
     "Show the data",
     "查看数据"
@@ -1935,5 +1947,29 @@
   "{n} errores": [
     "{n} errors",
     "{n} 个错误"
-  ]
+  ],
+  "No pude guardar las propuestas: {}": ["Couldn’t save the proposals: {}", "无法保存建议：{}"],
+  "El archivo cambió desde que se propusieron las celdas. Revísalas en la hoja y vuelve a aplicar.": ["The file changed since these cells were proposed. Check them in the sheet and apply again.", "提出这些单元格后，文件已更改。请在表格中检查后再次应用。"],
+  "No hay nada que deshacer.": ["There’s nothing to undo.", "没有可撤销的内容。"],
+  "Contenido de la celda": ["Cell content", "单元格内容"],
+  "Elige una celda para ver lo que tiene": ["Choose a cell to see what it has", "选择一个单元格查看内容"],
+  "Lo escribiste tú. Aún no está en el archivo": ["You wrote it. It isn’t in the file yet", "这是你写的，尚未写入文件"],
+  "No dice de dónde sale": ["It doesn’t say where it comes from", "未说明来源"],
+  "Falta este dato": ["This value is missing", "缺少此数据"],
+  "Quitar aviso": ["Remove notice", "移除提示"],
+  "Esta fórmula se calculará al abrir el libro en Excel": ["This formula will be worked out when the workbook opens in Excel", "在 Excel 中打开工作簿时会计算此公式"],
+  "1 celda propuesta": ["1 proposed cell", "1 个建议单元格"],
+  "{} celdas propuestas": ["{} proposed cells", "{} 个建议单元格"],
+  "1 sin dato": ["1 without data", "1 个缺少数据"],
+  "{} sin dato": ["{} without data", "{} 个缺少数据"],
+  "Ir a la siguiente": ["Go to the next one", "转到下一个"],
+  "Aplicar todo": ["Apply all", "全部应用"],
+  "Guardado. Se conserva la versión anterior": ["Saved. The previous version is kept", "已保存，并保留了上一版本"],
+  "Cambios guardados": ["Changes saved", "更改已保存"],
+  "Sin cambios pendientes": ["No pending changes", "没有待处理的更改"],
+  "Faltan datos": ["Data is missing", "缺少数据"],
+  "{cell}: {why}": ["{cell}: {why}", "{cell}：{why}"],
+  "Aplicar": ["Apply", "应用"],
+  "1 propuesta": ["1 proposal", "1 条建议"],
+  "{} propuestas": ["{} proposals", "{} 条建议"]
 }

@@ -1,5 +1,5 @@
 //! The small pieces a screen is put together with. They take their colours from `theme` and give under the finger as `motion` says.
-use crate::{icons::{Symbol, icon}, motion::{Tap, tap, tint}, theme::{Look, ground}, tips::Named as _};
+use crate::{components::{Button, Tone}, icons::{Symbol, icon}, motion::{Tap, tap, tint}, theme::{Look, ground}, tips::Named as _};
 use gpui::{prelude::*, *};
 use std::time::Duration;
 
@@ -16,14 +16,7 @@ pub fn round(id: impl Into<ElementId>, name: &str, tip: &'static str, cx: &App) 
         .size(px(28.0)).says(tip, "").aria_label(tip)
 }
 /// A button with words. `strong` is the one that is expected.
-pub fn button(id: impl Into<ElementId>, words: impl Into<SharedString>, strong: bool, cx: &App) -> Tap {
-    let (l, words) = (Look::of(cx), words.into());
-    let said = words.clone();
-    let (fill, on_fill) = (l.main, l.on_main);
-    tap(id, move |p, _, _| div().h(px(30.0 * p.scale)).px(px(13.0 * p.scale)).flex().items_center().justify_center().rounded_full().text_size(px(13.0 * p.scale)).font_weight(FontWeight::MEDIUM)
-        .map(|d| if strong { d.bg(fill.opacity(1.0 - 0.1 * p.light)).text_color(on_fill) } else { d.bg(tint(l.lift, l.line, p.light)).text_color(l.ink) }).child(words))
-        .h(px(30.0)).aria_label(said)
-}
+pub fn button(id: impl Into<ElementId>, words: impl Into<SharedString>, strong: bool, _: &App) -> Button { Button::new(id, words).tone(if strong { Tone::Main } else { Tone::Soft }) }
 /// A small label with an icon that opens something.
 pub fn chip(id: impl Into<ElementId>, name: &str, words: impl Into<SharedString>, on: bool, cx: &App) -> Tap {
     let (l, name, words) = (Look::of(cx), name.to_owned(), words.into());

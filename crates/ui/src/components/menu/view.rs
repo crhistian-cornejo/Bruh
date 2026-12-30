@@ -1,12 +1,15 @@
 //! An open menu, with the ones that came out of its rows. It grows out of its button and goes back to it, and like the one of
 //! Swift it never takes the keyboard from the field: it listens to the keys while it is open.
-use super::menu::{CORNER, EDGE, Entry, GENIE_IN, GENIE_OUT, Kind, Lamp, OUT, Plan, Rect, UNFOLD, arrival, beside, entrance, exit, place, tall};
-use super::since;
-use crate::feel::{Moving, ease_out, glide};
-use crate::look::{Look, icon};
+use super::{CORNER, EDGE, Entry, GENIE_IN, GENIE_OUT, Kind, Lamp, OUT, Plan, Rect, UNFOLD, arrival, beside, entrance, exit, place, tall};
+use crate::{beat::since, components::fading, controls::glyph, finish, icons::icon, motion::{Moving, ease_out, glide, stir}, theme::{Look, ground, shadow}};
 use gpui::{prelude::*, *};
 use gpui_component::ActiveTheme as _;
-use std::{cell::Cell, rc::Rc, time::{Duration, Instant}};
+use std::{cell::Cell, rc::Rc, sync::OnceLock, time::{Duration, Instant}};
+
+/// How far in from the edges of the window nothing may float, where its outline cuts it.
+static RIM: OnceLock<fn(&App) -> f32> = OnceLock::new();
+/// Said once, before the first window. Without it the menus have all of the window.
+pub fn inside(rim: fn(&App) -> f32) { let _ = RIM.set(rim); }
 
 /// The measured chat column, in window coordinates, shared by its header and overlays.
 #[derive(Clone, Default)]
@@ -82,7 +85,7 @@ pub fn open(entries: Vec<Entry>, button: Bounds<Pixels>, down: bool, window: &mu
 fn show(entries: Vec<Entry>, button: Bounds<Pixels>, down: bool, scope: Option<Scope>, window: &mut Window, cx: &mut App) {
     if entries.is_empty() { return; }
     let view = window.viewport_size();
-    let rim = crate::scenery::rim(cx);
+    let rim = RIM.get().map_or(0.0, |rim| rim(cx));
     let screen = scope.as_ref().map_or_else(|| Rect { x: rim, y: rim, w: f32::from(view.width) - 2.0 * rim, h: f32::from(view.height) - 2.0 * rim }, |scope| scope.area(Bounds::new(point(px(0.0), px(0.0)), view)));
     if screen.w <= 2.0 * EDGE || screen.h <= 2.0 * EDGE { return; }
     let by = rect(button);
@@ -124,7 +127,7 @@ fn button(id: impl Into<ElementId>, down: bool, scope: Option<Scope>, entries: i
     let at = Rc::new(Cell::new(Bounds::<Pixels>::default()));
     let seen = at.clone();
     let id = id.into();
-    div().id(id.clone()).relative().flex().flex_none().child(crate::feel::stir(id, face))
+    div().id(id.clone()).relative().flex().flex_none().child(stir(id, face))
         .child(canvas(move |b, _, _| seen.set(b), |_, _, _, _| {}).absolute().inset_0())
         .on_click(move |_, window, cx| { cx.stop_propagation(); let all = entries(window, cx); show(all, at.get(), down, scope.clone(), window, cx) })
 }
@@ -337,9 +340,6 @@ impl Menu {
     }
 }
 
-/// The ground of what floats: the control background of the Mac.
-pub use crate::look::{ground, shadow as shade};
-
 /// What a row shows, on the box that has been put where it goes.
 fn dress(row: Div, level: &Level, i: usize, t: f32, l: Look, s: f32, reduced: bool, window: &mut Window, cx: &mut App) -> Div {
     let e = &level.entries[i];
@@ -356,11 +356,11 @@ fn dress(row: Div, level: &Level, i: usize, t: f32, l: Look, s: f32, reduced: bo
                 let ink = l.ink.opacity(0.17);
                 row.flex().items_center().gap(z(8.0)).px(z(12.0)).pt(z(6.0))
                     .child(div().flex_none().w(z(18.0)).flex().justify_center().children(e.picture.as_ref().map(|draw| draw(window, cx))))
-                    .child(div().flex_none().w(z(level.plan.column())).flex().overflow_hidden().text_size(z(11.5)).line_height(z(14.0)).font_weight(FontWeight::SEMIBOLD).child(crate::speech::loops::fading(e.title.clone())))
+                    .child(div().flex_none().w(z(level.plan.column())).flex().overflow_hidden().text_size(z(11.5)).line_height(z(14.0)).font_weight(FontWeight::SEMIBOLD).child(fading(e.title.clone())))
                     .child(div().flex_1().h(px(1.0)).child(div().h_full().w(relative(drawn * (1.0 - gone))).bg(linear_gradient(90.0, linear_color_stop(ink, 0.3), linear_color_stop(ink.opacity(0.0), 1.0)))))
             }
             Kind::Header => row.flex().items_center().px(z(12.0)).text_size(z(11.0)).font_weight(FontWeight::SEMIBOLD).text_color(l.soft).child(div().truncate().child(e.title.clone())),
-            Kind::Row => row.child(crate::feel::stir(SharedString::from(format!("{i} {}", e.title)), face(e, level.plan.pictures, level.plan.tight(), l, s, window, cx))),
+            Kind::Row => row.child(stir(SharedString::from(format!("{i} {}", e.title)), face(e, level.plan.pictures, level.plan.tight(), l, s, window, cx))),
         }
 }
 
@@ -434,28 +434,23 @@ fn card(level: &Level, l: Look, reduced: bool, window: &mut Window, cx: &mut App
     });
     let fade = |top: bool| { let (a, b) = (ground(&l), ground(&l).opacity(0.0)); div().absolute().left_0().w_full().h(z(18.0)).map(|d| if top { d.top_0().rounded_t(z(CORNER)) } else { d.bottom_0().rounded_b(z(CORNER)) }).bg(linear_gradient(180.0, linear_color_stop(if top { a } else { b }, 0.0), linear_color_stop(if top { b } else { a }, 1.0))) };
     div().absolute().left(px(x)).top(px(y)).w(z(r.w)).h(z(r.h)).opacity(seen).rounded(z(CORNER)).bg(ground(&l))
-        .shadow(crate::finish::seated(shade(0.22, 12.0, 4.0))).overflow_hidden().text_color(l.ink)
+        .shadow(finish::seated(shadow(0.22, 12.0, 4.0))).overflow_hidden().text_color(l.ink)
         .children(light).children(rows)
         .when(level.scroll > 1.0, |d| d.child(fade(true)))
         .when(level.scroll < level.plan.most(r.h) - 1.0, |d| d.child(fade(false)))
         // The edge is drawn over the rows, as Swift does: it takes no width from them.
         .child(div().absolute().inset_0().rounded(z(CORNER)).border_1().border_color(l.ink.opacity(0.11)))
-        .child(crate::finish::lip(CORNER * s, 0.0, crate::finish::edge_light(&l)))
+        .child(finish::lip(CORNER * s, 0.0, finish::edge_light(&l)))
 }
 fn face(e: &Entry, pictures: bool, tight: bool, l: Look, s: f32, window: &mut Window, cx: &mut App) -> Div {
     let z = move |v: f32| px(v * s);
     let ink = if e.danger { l.bad } else { l.ink };
     div().size_full().flex().items_center().gap(z(8.0)).px(z(12.0)).opacity(if e.off { 0.4 } else { 1.0 })
-        .when(pictures, |d| d.child(div().flex_none().size(z(18.0)).flex().items_center().justify_center().children(e.art.as_ref().map(|path| match path.strip_prefix("sym:") {
-            Some(name) => crate::look::glyph(name, 18.0 * s, ink).into_any_element(),
-            // A client keeps the colours of its brand.
-            None if path.starts_with("client:") => bruh_core::model::Client::ALL.into_iter().find(|c| path.ends_with(c.command())).map_or_else(|| div().into_any_element(), |c| super::controls::logo(c, 15.0 * s).into_any_element()),
-            None => svg().path(path.clone()).size(z(if path.starts_with("providers/") { 16.0 } else { 15.0 })).text_color(ink).into_any_element(),
-        })).children(e.app.as_ref().map(|name| crate::links::logo(name, 16.0 * s, &l))).children(e.picture.as_ref().map(|draw| draw(window, cx)))))
+        .when(pictures, |d| d.child(div().flex_none().size(z(18.0)).flex().items_center().justify_center().children(e.art.as_ref().map(|name| glyph(name, 18.0 * s, ink))).children(e.logo.as_ref().map(|draw| draw(16.0 * s, window, cx))).children(e.picture.as_ref().map(|draw| draw(window, cx)))))
         .child(div().min_w_0().flex().flex_col().gap(z(1.0))
             // In a list with clocks a long title dies away before it reaches them; elsewhere it ends in three dots.
             .child(div().text_size(z(13.0)).line_height(z(16.0)).when(e.danger, |d| d.text_color(l.bad))
-                .map(|d| if e.tail.is_some() { d.flex().min_w_0().overflow_hidden().child(crate::speech::loops::fading(e.title.clone())) } else { d.truncate().child(e.title.clone()) }))
+                .map(|d| if e.tail.is_some() { d.flex().min_w_0().overflow_hidden().child(fading(e.title.clone())) } else { d.truncate().child(e.title.clone()) }))
             .when(!e.note.is_empty(), |d| d.child(div().truncate().text_size(z(11.0)).line_height(z(14.0)).text_color(l.soft).child(e.note.clone()))))
         .child(div().flex_1().min_w(z(6.0)))
         .map(|d| if let Some(tail) = e.tail.as_ref().filter(|_| !tight) { d.child(div().flex_none().text_size(z(11.0)).text_color(l.soft).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))).child(tail(window, cx))) }

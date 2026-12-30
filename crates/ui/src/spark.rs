@@ -5,9 +5,8 @@
 //! The column says where each one goes and gives how it is painted; a layer right after it paints them, and only the layer asks to
 //! be drawn again. They stay in the column, as anything else, while it moves (what comes in or goes out has a see-through that is
 //! only of the column), where its edges fade, and under what says `inside`.
-use super::Kind;
 use gpui::{prelude::*, *};
-use std::{cell::{Cell, RefCell}, collections::HashMap, rc::Rc, time::{Duration, Instant}};
+use std::{cell::{Cell, RefCell}, collections::HashMap, rc::Rc, sync::atomic::{AtomicBool, Ordering}, time::{Duration, Instant}};
 
 type Paint = Rc<dyn Fn(Bounds<Pixels>, &mut Window, &mut App)>;
 #[derive(Clone)]
@@ -21,14 +20,7 @@ thread_local! {
     static INSIDE: Cell<usize> = const { Cell::new(0) };
 }
 /// Everything in its column, as it was before: for the script that compares.
-#[cfg(feature = "puppet")]
-pub static OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-fn off() -> bool {
-    #[cfg(feature = "puppet")]
-    return OFF.load(std::sync::atomic::Ordering::Relaxed);
-    #[cfg(not(feature = "puppet"))]
-    false
-}
+pub static OFF: AtomicBool = AtomicBool::new(false);
 
 /// The ones of a column.
 #[derive(Default)]
@@ -52,25 +44,24 @@ impl Render for Layer {
 /// The first drawing of a column may be something that comes in, and so may one that follows another at once.
 fn calm(last: Option<Instant>, now: Instant) -> bool { last.is_some_and(|t| now - t > MOVES) }
 
-pub(super) fn of(column: EntityId, cx: &mut App) -> Entity<Layer> {
+pub fn of(column: EntityId, cx: &mut App) -> Entity<Layer> {
     let layer = cx.new(|_| Layer::default());
     LAYERS.with_borrow_mut(|all| all.insert(column, layer.downgrade()));
     layer
 }
-pub(super) fn again(layer: &Entity<Layer>, cx: &mut App) { layer.update(cx, |l, _| l.again(Instant::now())); }
+pub fn again(layer: &Entity<Layer>, cx: &mut App) { layer.update(cx, |l, _| l.again(Instant::now())); }
 /// For the words of the script that measures.
-#[cfg(feature = "puppet")]
-pub(super) fn count(layer: &Entity<Layer>, cx: &App) -> usize { layer.read(cx).sparks.len() }
+pub fn count(layer: &Entity<Layer>, cx: &App) -> usize { layer.read(cx).sparks.len() }
 
-/// Paints something that moves by itself: `paint` ends by asking for its next step (`speech::beat`), and it is whoever paints it that
+/// Paints something that moves by itself: `paint` ends by asking for its next step (`beat::pace`), and it is whoever paints it that
 /// is drawn again. Called while painting.
 pub fn paint(at: Bounds<Pixels>, window: &mut Window, cx: &mut App, paint: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static) {
     let layer = LAYERS.with_borrow(|all| all.get(&window.current_view()).cloned()).and_then(|l| l.upgrade());
-    let Some(layer) = layer.filter(|_| !off()) else { return paint(at, window, cx) };
+    let Some(layer) = layer.filter(|_| !OFF.load(Ordering::Relaxed)) else { return paint(at, window, cx) };
     let mask = window.content_mask();
     // Folded or out of sight: whatever brings it back draws the column.
     if !at.intersects(&mask.bounds) { return; }
-    let goes = INSIDE.get() == 0 && bruh_ui::glass::whole(&at) && layer.read(cx).calm;
+    let goes = INSIDE.get() == 0 && crate::glass::whole(&at) && layer.read(cx).calm;
     if !goes { return paint(at, window, cx); }
     layer.update(cx, |l, _| l.sparks.push(Spark { at, mask, paint: Rc::new(paint) }));
 }
@@ -91,9 +82,6 @@ impl Element for Inside {
         INSIDE.set(INSIDE.get() - 1);
     }
 }
-
-/// Which columns have a layer of their own. The one of the conversation is drawn every time, but its parts are not.
-pub(super) fn has(kind: Kind) -> bool { kind != Kind::Column }
 
 #[cfg(test)]
 mod tests {

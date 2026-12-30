@@ -26,7 +26,7 @@ impl Desk {
         let words = c.items[at].text.clone();
         // Undoing files may have taken a while, and something could have been said meanwhile: that is not thrown away.
         let mut same = true;
-        self.edit(chat, |cur| { same = cur.items.len() == c.items.len(); if same { cur.items.truncate(at); cur.sessions.clear(); (cur.context, cur.makeup) = (None, None); cur.news = false; cur.updated = now(); } });
+        self.edit(chat, |cur| { same = cur.items.len() == c.items.len(); if same { cur.items.truncate(at); cur.awaits.clear(); cur.sessions.clear(); (cur.context, cur.makeup) = (None, None); cur.news = false; cur.updated = now(); } });
         if same { clients::forget(&c.sessions); }
         if !same { return Err(t!("Llegó un mensaje mientras volvía. Los archivos ya están como antes; la conversación no la toqué.").into()); }
         Ok((words, undone))
@@ -35,7 +35,7 @@ impl Desk {
     pub fn fork(&self, chat: &str, item: &str, apart: bool) -> Done<String> {
         let c = self.read(|s| s.chat(chat).cloned()).ok_or(t!("Esa conversación ya no está."))?;
         let at = c.items.iter().position(|i| i.id == item).ok_or(t!("Ese mensaje ya no está."))?;
-        let mut new = Chat { id: id(), title: tf!("{} (otra vía)", c.title), items: c.items[..=at].to_vec(), parent: Some(c.id.clone()), born: None, created: now(), updated: now(), news: false, group: None, automation: None, goal: None, ship: Ship::default(), wake: None, ..c };
+        let mut new = Chat { id: id(), title: tf!("{} (otra vía)", c.title), items: c.items[..=at].to_vec(), parent: Some(c.id.clone()), born: None, created: now(), updated: now(), news: false, group: None, automation: None, goal: None, ship: Ship::default(), wake: None, awaits: vec![], ..c };
         // The copy belongs to the first one. This one makes its own from it, or works where the project is.
         if new.copy.is_some() || apart { new.apart = true; new.base = String::new(); }
         new.left.clear();

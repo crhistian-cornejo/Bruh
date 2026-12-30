@@ -1,5 +1,6 @@
 //! The small pieces the pages share.
 use super::*;
+use bruh_ui::components::{Shape, lever};
 
 /// Frosted overlay pill shared by the hero controls so siblings match in fill, scale and height.
 pub(super) fn hero_pill(id: &'static str, symbol: Option<&'static str>, label: &'static str, dark: bool) -> crate::feel::Tap {
@@ -92,29 +93,7 @@ pub(super) fn accounts_status(accounts: &[Account]) -> SharedString {
 /// Compact native-feeling pill switch harmonized with the chosen backdrop accent.
 pub(super) fn switch_control(at: f32, accent: Hsla, dark: bool) -> Div {
     let off = if dark { white().opacity(0.18) } else { black().opacity(0.15) };
-    div()
-        .flex_none()
-        .relative()
-        .w(px(38.0))
-        .h(px(22.0))
-        .rounded_full()
-        .bg(tint(off, accent, at.clamp(0.0, 1.0)))
-        .child(
-            div()
-                .absolute()
-                .top(px(2.0))
-                .left(px(2.0 + 16.0 * at))
-                .size(px(18.0))
-                .rounded_full()
-                .bg(white())
-                .shadow(vec![BoxShadow {
-                    color: black().opacity(0.22),
-                    offset: point(px(0.0), px(1.0)),
-                    blur_radius: px(3.0),
-                    spread_radius: px(0.0),
-                    inset: false,
-                }]),
-        )
+    lever(Shape::FIRST, at, tint(off, accent, at.clamp(0.0, 1.0)), white())
 }
 
 pub(super) fn tick(size: f32, dark: bool) -> Div {

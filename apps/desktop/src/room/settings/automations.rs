@@ -10,7 +10,7 @@ mod schedule;
 mod wheel;
 
 use super::{kit, *};
-use crate::{scenery::loops::spinner, speech::tip::{Edge, tip}, typing::menu::{self, Entry}};
+use crate::{speech::tip::{Edge, tip}, typing::menu::{self, Entry}};
 use bruh_core::routine::{Routine, Way, cloud};
 use bruh_figure::Mood;
 use chrono::{Datelike, Local, TimeZone, Timelike};
@@ -147,7 +147,7 @@ impl Room {
 
         let group = SharedString::from(format!("routine-{id}"));
         let when = div().flex().items_center().justify_end().gap(px(6.0)).text_size(text::NOTE).text_color(if working { l.ink } else { l.soft }).whitespace_nowrap()
-            .when(working || syncing, |d| d.child(spinner(("routine-working", n), l.soft).sized(12.5, 1.6))).child(soon(one, working, now).unwrap_or_default());
+            .when(working || syncing, |d| d.child(bruh_ui::components::Spinner::new(l.soft).sized(12.5, 1.6))).child(soon(one, working, now).unwrap_or_default());
         // Under the pointer the time gives its place to the button that does not wait for it, which has a name of its own to say.
         let runs = !one.cloud && !syncing && (member.is_some() || !one.timed());
         let quick = runs.then(|| {

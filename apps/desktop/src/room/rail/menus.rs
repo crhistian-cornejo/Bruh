@@ -117,7 +117,7 @@ impl Room {
         opens(format!("n{path}"), t!("Más"), Edge::Trailing, 22.0, true, glyph("ellipsis", 14.0, Look::of(cx).soft), move |_, _| {
             let (show, gone) = (path.clone(), path.clone());
             let reveal = Item::row(if cfg!(windows) { t!("Mostrar en el Explorador") } else { t!("Mostrar en Finder") }, move |_, cx| cx.reveal_path(std::path::Path::new(&show)));
-            let mut all = vec![if cfg!(target_os = "macos") { reveal.app("Finder") } else { reveal.sf("folder", "folder-open") }];
+            let mut all = vec![if cfg!(target_os = "macos") { reveal.logo(crate::links::mark("Finder")) } else { reveal.sf("folder", "folder-open") }];
             if bare { all.push(does(t!("Quitar de la barra"), &me, move |room, _, _| { room.desk.drop_space(&gone); if room.new.project.as_ref() == Some(&gone) { room.new.project = None; } }).sf("minus", "minus")); }
             all
         }, cx)
@@ -152,7 +152,7 @@ impl Room {
         if title {
             if let Some(folder) = self.current().and_then(|c| c.copy.map(|c| c.root).or(c.project)).map(std::path::PathBuf::from) {
                 all.push(Item::more(t!("Abrir en"), vec![
-                    if cfg!(target_os = "macos") { does(t!("Finder"), &me, move |_, _, cx| cx.reveal_path(&folder)).app("Finder") } else { does(t!("Explorador"), &me, move |_, _, cx| cx.reveal_path(&folder)).sf("folder", "folder-open") },
+                    if cfg!(target_os = "macos") { does(t!("Finder"), &me, move |_, _, cx| cx.reveal_path(&folder)).logo(crate::links::mark("Finder")) } else { does(t!("Explorador"), &me, move |_, _, cx| cx.reveal_path(&folder)).sf("folder", "folder-open") },
                     does(t!("Terminal"), &me, |room, _, cx| room.open_terminal(cx)).sf("terminal", "terminal"),
                 ]).sf("arrow.up.forward.app", "external-link"));
                 all.push(Item::line());

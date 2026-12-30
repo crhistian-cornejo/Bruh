@@ -5,7 +5,6 @@ use crate::{feel::{follow, smooth, spring}, look::*, room::Room, scenery::grain}
 use bruh_figure::Mood;
 use bruh_lang::tr;
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Input};
 use std::{collections::HashSet, f32::consts::PI, time::{Duration, Instant}};
 
 /// How long the face answers before its chat opens.
@@ -49,15 +48,10 @@ pub(crate) fn repairs(room: &Room) -> Option<String> {
 }
 
 pub fn tabs(room: &Room, cx: &mut Context<Room>) -> Div {
-    let l = Look::of(cx);
-    div().flex_none().flex().items_center().justify_center().gap(px(20.0))
-        .children([t!("Tus agentes"), t!("Plantillas")].into_iter().enumerate().map(|(i, title)| {
-            let selected = room.parts.crew.templates == (i == 1);
-            press(div().id(("agents-tab", i))).focusable().tab_stop(true).aria_selected(selected).pb(px(7.0)).border_b_2().border_color(l.ink.opacity(if selected { 1.0 } else { 0.0 }))
-                .focus_visible(move |s| s.bg(l.ink.opacity(0.09)))
-                .text_size(text::BODY).font_weight(FontWeight::SEMIBOLD).text_color(if selected { l.ink } else { l.soft })
-                .child(title).on_click(cx.listener(move |room, _, _, cx| { let c = &mut room.parts.crew; (c.templates, c.gallery.hot) = (i == 1, None); c.gallery.problem.clear(); cx.notify(); }))
-        }))
+    let shown = room.parts.crew.templates;
+    let all = [("agents-tab-own", t!("Tus agentes"), !shown), ("agents-tab-templates", t!("Plantillas"), shown)].map(|(id, words, on)| (id.into(), words.into(), on));
+    div().flex_none().flex().justify_center().child(Choices::new(all.into()).manner(Manner::Lined)
+        .on_change(cx.listener(|room, i: &usize, _, cx| { let c = &mut room.parts.crew; (c.templates, c.gallery.hot) = (*i == 1, None); c.gallery.problem.clear(); cx.notify(); })))
 }
 
 pub fn page(room: &mut Room, tabs: Div, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
@@ -66,16 +60,10 @@ pub fn page(room: &mut Room, tabs: Div, window: &mut Window, cx: &mut Context<Ro
     let field = fields.template_search.clone();
     let query = field.read(cx).value().trim().to_lowercase();
     let group = room.parts.crew.category;
-    let search = div().flex_1().min_w(px(150.0)).h(px(28.0)).px(px(9.0)).rounded_full().bg(l.ink.opacity(0.055)).flex().items_center()
-        .child(glyph("search", 14.0, l.soft))
-        .child(div().min_w_0().flex_1().child(Input::new(&field).xsmall().appearance(false).bordered(false).text_size(text::NOTE).aria_label(t!("Buscar plantillas"))));
-    let filters = div().flex_none().flex().flex_wrap().items_center().gap(px(6.0))
-        .children(catalog::GROUPS.iter().enumerate().map(|(i, title)| {
-            press(div().id(("template-group", i))).focusable().tab_stop(true).aria_selected(group == i).px(px(10.0)).py(px(5.0)).rounded_full()
-                .text_size(text::NOTE).text_color(if group == i { l.paper } else { l.ink })
-                .bg(l.ink.opacity(if group == i { 1.0 } else { 0.05 })).focus_visible(move |s| s.opacity(0.7)).child(tr(title))
-                .on_click(cx.listener(move |room, _, _, cx| { room.parts.crew.category = i; room.parts.crew.gallery.hot = None; cx.notify(); }))
-        })).child(search);
+    let search = SearchField::new(&field, cx).words(12.0).label(t!("Buscar plantillas")).flex_1().min_w(px(150.0)).h(px(28.0)).px(px(9.0)).gap(px(4.0)).bg(l.ink.opacity(0.055));
+    let groups = catalog::GROUPS.iter().enumerate().map(|(i, title)| (format!("template-group-{i}").into(), tr(title).into(), group == i)).collect();
+    let filters = Choices::new(groups).manner(Manner::Filled).flex_wrap()
+        .on_change(cx.listener(|room, i: &usize, _, cx| { room.parts.crew.category = *i; room.parts.crew.gallery.hot = None; cx.notify(); })).child(search);
     let problem = room.parts.crew.gallery.problem.clone();
     let mut list = div().id("template-list").flex().flex_col().gap(px(12.0)).pb(px(12.0));
     let mut found = false;

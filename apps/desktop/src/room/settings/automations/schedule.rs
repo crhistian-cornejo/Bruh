@@ -20,7 +20,7 @@ fn days_choice(days: &[u32], cx: &mut Context<Room>) -> AnyElement {
         all.push(Entry::line());
         all.extend((0..7).map(|d| row(vec![d])));
         all
-    }, kit::chosen("routine-days", label.into(), Look::of(cx))).mr(px(-8.0)).into_any_element()
+    }, kit::chosen("routine-days", label.into(), cx)).mr(px(-8.0)).into_any_element()
 }
 
 pub(super) fn rows(form: &Form, window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
@@ -61,7 +61,7 @@ pub(super) fn rows(form: &Form, window: &mut Window, cx: &mut Context<Room>) -> 
             .hover(|s| s.bg(l.ink.opacity(0.035))).focus_visible(|s| s.bg(l.ink.opacity(0.055)))
             .child(glyph(icon, 17.0, l.ink))
             .child(div().flex_1().min_w(px(78.0)).child(if panel == Week && open { t!("Cada semana") } else { name }))
-            .child(control).child(glyph(if open { "chevron-up" } else { "chevron-down" }, 13.0, l.soft))
+            .child(control).child(Chevron::new(id, open).down().size(13.0))
             .on_click(cx.listener(move |room, _, _, cx| {
                 if let Some(f) = &mut room.parts.sides.nav.auto.form {
                     f.panel = (!open).then_some(panel);

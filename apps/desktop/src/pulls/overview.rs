@@ -1,8 +1,8 @@
 //! The summary of a pull request: where it stands, one thing in each row, what it says, its checks and what was said of it.
 use super::*;
-use crate::{room::Chevron, sides::list::ago, speech::brand};
+use crate::{sides::list::ago, speech::brand};
 use bruh_core::{model::{Mending, now}, pulls::{Checks, Said, State as Life}};
-use gpui_component::{Sizable as _, switch::Switch, text::TextView};
+use gpui_component::text::TextView;
 
 pub(super) fn web(url: &str) -> bool { url.starts_with("https://") || url.starts_with("http://") }
 /// What others wrote: only links of the web open from it, and nothing is fetched by drawing it.
@@ -95,7 +95,7 @@ fn part(room: &Room, key: &'static str, name: &'static str, end: Option<AnyEleme
     let ring = l.ink.opacity(0.14);
     let head = div().w_full().min_h(px(24.0)).flex().items_center().gap(px(8.0)).text_size(text::BODY).text_color(l.soft)
         .child(press(div().id(SharedString::from(format!("part {key}")))).focusable().tab_stop(true).aria_label(name).aria_expanded(!shut).flex().items_center().gap(px(6.0)).rounded(corner::SMALL).font_weight(FontWeight::MEDIUM).focus_visible(move |s| s.bg(ring))
-            .child(name).child(Chevron { key: format!("p{key}").into(), open: !shut, color: l.soft })
+            .child(name).child(Chevron::new(format!("p{key}"), !shut).size(8.0).ink(l.soft))
             .on_click(cx.listener(move |room, _, _, cx| { let s = &mut room.parts.pulls.shut; if !s.remove(key) { s.insert(key.to_owned()); } cx.notify(); })))
         .child(div().flex_1()).children(end);
     div().w_full().flex().flex_col().gap(px(6.0)).child(head).when(!shut, |d| d.child(body()))
@@ -163,12 +163,12 @@ fn autofix(room: &Room, d: &Detail, cx: &mut Context<Room>) -> Option<Div> {
     let (id, ship, busy) = room.desk.read(|s| s.chats.iter().find(|c| c.ship.pull["url"].as_str() == Some(&d.pull.url)).map(|c| (c.id.clone(), c.ship.clone(), s.live.contains_key(&c.id) && c.ship.fix)))?;
     let l = Look::of(cx);
     let on = ship.fix;
-    let switch = Switch::new("pull-autofix").small().checked(on).on_click(cx.listener(move |room, on: &bool, _, cx| { room.desk.autofix(&id, *on); cx.notify(); }));
+    let switch = Switch::new("pull-autofix", on).small(cx).on_change(cx.listener(move |room, on: &bool, _, cx| { room.desk.autofix(&id, *on); cx.notify(); }));
     let head = div().w_full().flex().items_center().gap(px(10.0)).child(glyph("wrench", 15.0, l.ink))
         .child(div().flex_1().min_w_0().flex().flex_col()
             .child(div().text_size(text::BODY).line_height(px(18.0)).font_weight(FontWeight::MEDIUM).child(t!("Corregir automáticamente")))
             .child(div().text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(t!("Lo que falla, lo que piden y los conflictos. Sube los cambios a esta rama."))))
-        .children(busy.then(|| crate::scenery::loops::spinner("pull-mending", l.soft))).child(switch);
+        .children(busy.then(|| bruh_ui::components::Spinner::new(l.soft))).child(switch);
     // It was ready for a commit: with another, or with something that broke since, it no longer is.
     let ready = on && !ship.ready.is_empty() && ship.ready == d.head && !d.pull.conflict && !matches!(d.pull.checks, Checks::Failed | Checks::Running);
     let last_ready = ship.log.last().is_some_and(|m| m.what == Mending::Ready);

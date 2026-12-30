@@ -30,7 +30,7 @@ fn open(room: &mut Room, chat: &str, offer: &str, cx: &mut Context<Room>) {
     cx.notify();
 }
 /// The first line of what it brought, without its marks.
-fn gist(report: &str) -> String { report.lines().map(str::trim).find(|l| !l.is_empty()).map(crate::speech::replies::brief).unwrap_or_default() }
+pub(crate) fn gist(report: &str) -> String { report.lines().map(str::trim).find(|l| !l.is_empty()).map(crate::speech::replies::brief).unwrap_or_default() }
 
 /// Under the answer that proposed them, one row each: first what it is and a button that starts it, and then how it goes.
 pub fn cards(room: &Room, chat: &str, offers: &[Offer], window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {

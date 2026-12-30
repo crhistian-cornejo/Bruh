@@ -71,6 +71,8 @@ impl Job {
     pub fn removable(&self) -> bool {
         !self.working() && self.waited == 0 && !(self.wake && !self.told && !self.read && self.state != Work::Stopped)
     }
+    /// Its conversation goes on by itself when it ends, and has not yet.
+    pub(super) fn will_wake(&self) -> bool { self.wake && !self.told && !self.read && self.state != Work::Stopped }
     pub fn seconds(&self) -> f64 { self.ended.unwrap_or_else(now) - self.started }
     /// The end of what it said, as a person would see it in a terminal.
     pub fn output(&self) -> String { self.said.words() }

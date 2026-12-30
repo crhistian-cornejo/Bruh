@@ -21,6 +21,8 @@ mod notch;
 mod aside;
 mod spaces;
 mod threads;
+mod waits;
+mod library;
 mod palette;
 mod pane;
 mod pulls;
@@ -100,6 +102,8 @@ fn main() {
     let sys_prefs = bruh_system::prefs::Prefs::at(desk.home.join("sistema.json"));
     bruh_lang::set(bruh_lang::choose(&sys_prefs.text("language")));
     bruh_ui::tips::stay_clear_of(scenery::rim);
+    bruh_ui::beat::heed(bruh_ui::beat::Mood { saving: scenery::power::saving, resting: scenery::power::resting });
+    bruh_ui::components::menu::inside(scenery::rim);
     symbols::set_style(symbols::Style::from_key(&sys_prefs.text("iconStyle")));
     let own_pointer = sys_prefs.on("ownPointer", true);
     zoom::choose(sys_prefs.number(zoom::KEY, zoom::USUAL as f64));

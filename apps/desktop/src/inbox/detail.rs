@@ -3,7 +3,6 @@
 use super::{bubble::Style, chat, compose, motion::Motion, rows, *};
 use crate::speech::tip::tip;
 use bruh_core::inbox::{Line, age, lines, talk};
-use gpui_component::{Sizable, input::Textarea};
 
 /// The widest a column of messages gets.
 const WIDE: f32 = 640.0;
@@ -338,7 +337,7 @@ fn reply(room: &mut Room, item: &Item, single: bool, l: &Look, window: &mut Wind
             .child(compose::button(key("borrador"), Some(if writing { "x" } else { compose::BRUH }), "Bruh", false, false, l, cx).on_click(ask)).into_any_element()
     };
     let size = px(if single { 14.0 } else { 13.0 });
-    let words = Textarea::new(&field).xsmall().appearance(false).bordered(false).text_size(size)
+    let words = bruh_ui::components::plain_area(&field).text_size(size)
         // Drawn over it while they arrive.
         .when(arriving.is_some(), |f| f.text_color(gpui::transparent_black()))
         .when(item.direct, |f| { let (room, id) = (cx.weak_entity(), item.id.clone()); f.on_paste(move |clip, _, cx| { let id = id.clone(); crate::typing::tray::pasted(clip, &room, move |room, paths, cx| super::wa::attach(room, &id, paths, cx), cx) }) });

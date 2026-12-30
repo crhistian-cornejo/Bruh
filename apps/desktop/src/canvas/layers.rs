@@ -2,7 +2,6 @@
 //! locks each one. Its selection is the one of the canvas.
 use super::{menus, studio::Pick, view::{self, Panel, hover, paint}, *};
 use crate::{look::*, room::Room, speech::{Edge, tip}};
-use gpui_component::{Sizable, input::Input};
 
 pub const WIDE: f32 = 208.0;
 const ROW: f32 = 28.0;
@@ -71,7 +70,7 @@ pub fn draw(room: &mut Room, cx: &mut Context<Room>) -> Div {
                     if let Some(focus) = room.parts.canvas.ui.focus.clone() { focus.focus(window, cx); }
                     cx.notify();
                 }))
-                .child(Input::new(&field).xsmall().appearance(false).bordered(false).px_0().text_size(text::NOTE)).into_any_element(),
+                .child(plain_input(&field).px_0().text_size(text::NOTE)).into_any_element(),
             None => div().flex_1().min_w_0().truncate().text_size(text::NOTE).when(on, |d| d.font_weight(FontWeight::MEDIUM)).text_color(ink).child(name.clone()).into_any_element(),
         };
         let (of, a, b, carried, menu, drop) = (id.clone(), id.clone(), id.clone(), Carried { id: id.clone(), name: name.clone() }, id.clone(), id.clone());

@@ -1,7 +1,7 @@
 //! The helpers a task launches (`HelperViews.swift`): the dock over the field, the chips under an answer, and in the talk the
 //! line of each agent that is working for it (`AgentProgress.swift`).
 use super::{At, avatar, bits, face};
-use crate::{feel::{drawer, row, rows as lit, tap}, look::*, room::{Room, Side}, speech::{brand, chevron, loops::fading, shimmer, tip::{Edge, tip}}, stage, typing::menu::{self, Entry}};
+use crate::{feel::{row, rows as lit, tap}, look::*, room::{Room, Side}, speech::{brand, chevron, fading, shimmer, tip::{Edge, tip}}, stage, typing::menu::{self, Entry}};
 use bruh_core::{crew::helpers::{Helper, Record, State as Work, effort_name, length}, model::Engine};
 use bruh_figure::Mood;
 use gpui::{prelude::*, *};
@@ -234,7 +234,7 @@ fn capsules(room: &mut Room, all: Vec<Busy>, go: fn(&mut Room, String, &mut Wind
         let capsule = tap(SharedString::from(format!("agent-progress-{id}")), move |p, _, _| div().w_full().px(px(11.0)).py(px(8.0 * p.scale)).flex().items_center().gap(px(8.0)).rounded_full().bg(l.ink.opacity(0.06)).text_size(px(12.0)).line_height(px(15.0))
             .child(picture).child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(name.clone()))
             .child(div().flex_none().flex().overflow_hidden().child(shimmer(status))).child(div().flex_none().text_color(l.faint).child(bits::elapsed(started)))
-            .child(div().flex_1()).child(bits::spinner(12.5, 1.6, ring, l.ink.opacity(0.13))).child(glyph("chevron-right", 12.0, l.faint)))
+            .child(div().flex_1()).child(Spinner::new(ring).sized(12.5, 1.6).track(l.ink.opacity(0.13))).child(glyph("chevron-right", 12.0, l.faint)))
             .w_full().on_click(cx.listener(move |room, _, window, cx| go(room, open_id.clone(), window, cx)));
         let says = if task.is_empty() { t!("Ver el avance").to_owned() } else { tf!("Ver el avance: {}", task.chars().take(160).collect::<String>()) };
         tip(SharedString::from(format!("tip progress {id}")), says).edge(Edge::Leading).child(capsule).into_any_element()

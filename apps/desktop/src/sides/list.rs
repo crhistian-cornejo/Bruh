@@ -11,6 +11,8 @@ pub struct Entry {
     pub updated: f64, pub apart: bool, pub alone: bool, pub pinned: bool, pub done: Option<f64>,
     /// The conversation it is a thread of, and whether it goes right under it.
     pub of: Option<String>, pub under: bool,
+    /// The conversation it waits for.
+    pub awaits: Option<String>,
 }
 /// Each thread right under its conversation, when that one is in the same list. One that waits for an answer keeps its place, which
 /// is before everything else.

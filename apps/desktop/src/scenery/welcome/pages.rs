@@ -170,9 +170,7 @@ fn pill(id: impl Into<ElementId>, words: &'static str) -> crate::feel::Tap {
 /// A switch that reads well over the water.
 fn switch(at: f32) -> Div {
     let green: Hsla = rgb(0x30d158).into();
-    div().flex_none().relative().w(px(40.0)).h(px(24.0)).rounded_full().bg(tint(white().opacity(0.28), green, at.clamp(0.0, 1.0)))
-        .child(div().absolute().top(px(2.5)).left(px(2.5 + 16.0 * at)).size(px(19.0)).rounded_full().bg(white())
-            .shadow(vec![BoxShadow { color: black().opacity(0.3), offset: point(px(0.0), px(1.0)), blur_radius: px(4.0), spread_radius: px(0.0), inset: false }]))
+    bruh_ui::components::lever(bruh_ui::components::Shape::HELLO, at, tint(white().opacity(0.28), green, at.clamp(0.0, 1.0)), white())
 }
 /// A filled circle with its tick cut in it, in the green of the system.
 fn tick(size: f32, cx: &App) -> Div {

@@ -1,6 +1,6 @@
 //! The history: the songs kept and what was listened to.
 use crate::speech::tip::Named as _;
-use super::{Shelf, cabin::{self, Paint, Song, Take, cover_of, display, enter, heading, line, picture, title}, kit::{self, Act}, now::Now};
+use super::{Shelf, cabin::{self, Paint, Song, Take, cover_of, display, enter, heading, line, picture, title}, kit::Act, now::Now};
 use crate::{look::glyph, room::Room};
 use bruh_system::{music::{Entry, Pick, Play, Summary, duration}, words::now as unix};
 use chrono::{Local, TimeZone};
@@ -74,7 +74,7 @@ pub fn page(room: &mut Room, now: &Now, p: &Paint, (wide, pad): (f32, f32), wind
     const SPANS: [u32; 3] = [1, 7, 30];
     let chosen = SPANS.iter().position(|d| *d == days).unwrap_or(1);
     let set = act.clone();
-    let picker = kit::tabs("history-span", &names, chosen, window, cx, move |i, _, cx| { let _ = set.update(cx, |room, cx| { room.parts.tunes.span = SPANS[i]; cx.notify(); }); });
+    let picker = bruh_ui::components::Tabs::new("history-span", names, chosen).on_change(move |&i, _, cx| { let _ = set.update(cx, |room, cx| { room.parts.tunes.span = SPANS[i]; cx.notify(); }); });
     let head = div().w_full().flex().flex_wrap().items_center().justify_between().gap(px(12.0)).child(title(t!("Historial"))).child(div().w(px(230.0)).child(picker));
     let mut all = div().w_full().px(px(pad)).pt(px(66.0)).flex().flex_col().gap(px(26.0)).child(head);
     let columns = ((inner + 12.0) / 302.0).floor().max(1.0);

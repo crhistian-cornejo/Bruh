@@ -3,7 +3,6 @@ use crate::speech::tip::Named as _;
 use super::{menus, view::paint, *};
 use crate::{look::*, room::{Room, Side}, sides};
 use bruh_core::board::Area;
-use gpui_component::{Sizable, input::Input};
 
 /// The narrowest each name gets: its margins and what is not words.
 const BOARDS: f32 = 31.0;
@@ -75,9 +74,8 @@ pub fn draw(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Ro
     // The name of the canvas keeps its width while the one of the folder can still give its own up.
     let names = div().h(px(30.0)).flex_1().min_w_0().flex().items_center().gap(px(8.0)).when(!tight, |d| d.pr(px(8.0)))
         .child(if let Some(field) = naming {
-            div().h(px(28.0)).w(px(240.0)).min_w(px(BOARDS)).flex_shrink(1.0).px(px(if tight { 3.0 } else { 8.0 })).flex().items_center().rounded_full().bg(l.ink.opacity(0.07)).font_weight(FontWeight::SEMIBOLD)
-                .on_key_down(cx.listener(|room, e: &KeyDownEvent, _, cx| if e.keystroke.key == "escape" { cx.stop_propagation(); room.parts.canvas.ui.naming = None; cx.notify(); }))
-                .child(Input::new(&field).xsmall().appearance(false).bordered(false).px_0().text_size(px(13.0))).into_any_element()
+            TextField::new(&field, cx).w(px(240.0)).min_w(px(BOARDS)).flex_shrink(1.0).px(px(if tight { 3.0 } else { 8.0 })).rounded_full().font_weight(FontWeight::SEMIBOLD)
+                .on_escape(cx.listener(|room, _, _, cx| { cx.stop_propagation(); room.parts.canvas.ui.naming = None; cx.notify(); })).into_any_element()
         } else { title("canvas-boards", t!("Tus lienzos"), 1.0, BOARDS, if tight { 3.0 } else { 8.0 }, cx,
             move |_, cx| me.update(cx, |room, cx| menus::boards(room, cx)).unwrap_or_default(),
             div().child(div().min_w_0().truncate().text_size(px(13.0)).font_weight(FontWeight::SEMIBOLD).child(board_title))
@@ -126,7 +124,7 @@ pub fn present(room: &mut Room, cx: &mut Context<Room>) {
 pub fn name_field(room: &mut Room, id: &str, name: &str, size: f32, _: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let Some(field) = room.parts.canvas.ui.fields.as_ref().map(|f| f.name.clone()) else { return div().into_any_element() };
     if room.parts.canvas.ui.naming.as_deref() == Some(id) {
-        return div().w(px(240.0)).text_size(px(size)).font_weight(FontWeight::SEMIBOLD).child(Input::new(&field).xsmall().appearance(false).bordered(false).text_size(px(size))).into_any_element();
+        return div().w(px(240.0)).text_size(px(size)).font_weight(FontWeight::SEMIBOLD).child(plain_input(&field).text_size(px(size))).into_any_element();
     }
     let (id, name) = (id.to_owned(), name.to_owned());
     let words = name.clone();

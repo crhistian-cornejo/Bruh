@@ -24,7 +24,6 @@ pub mod rail;
 mod tests;
 
 pub use avatar::face;
-pub use bits::spinner;
 pub use panel::panel;
 pub use chat::recover;
 
@@ -175,7 +174,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 }
 
 /// The logo of a client as the picture of a row of a menu.
-pub(crate) fn mark(client: Client) -> Option<SharedString> { Some(format!("client:{}", client.command()).into()) }
+pub(crate) fn mark(client: Client) -> Option<crate::typing::menu::Logo> { Some(std::rc::Rc::new(move |size, _, _| crate::typing::controls::logo(client, size * 0.9375).into_any_element())) }
 /// The models offered of one client, or of all, with what each is called.
 pub(crate) fn offered(room: &Room) -> Vec<(Client, bruh_core::catalog::ModelOption)> { crate::typing::catalog::offered(room.parts.clients.lists(), &room.parts.clients.missing) }
 /// The ones a name can mean, as «Opus» or «astra». What Antigravity or Devin lends from other houses is chosen by hand in the picker:

@@ -13,7 +13,7 @@ fn alone() -> std::sync::MutexGuard<'static, ()> { static ONE: Mutex<()> = Mutex
 fn run(name: &str, client: Client, model: &str, effort: &str, access: Access, words: &str, more: Option<&str>, say: Answer) -> Run {
     static LOG: std::sync::Once = std::sync::Once::new();
     let log = std::env::temp_dir().join(format!("bruh-clientes-{}.log", std::process::id()));
-    LOG.call_once(|| unsafe { let _ = std::fs::remove_file(&log); std::env::set_var("FINGIDO_LOG", &log); std::env::set_var("XAI_API_KEY", "no-debe-llegar"); });
+    LOG.call_once(|| unsafe { let _ = std::fs::remove_file(&log); std::env::set_var("FINGIDO_LOG", &log); std::env::set_var("FINGIDO_CASA", folder("casa")); std::env::set_var("XAI_API_KEY", "no-debe-llegar"); });
     let _one = alone();
     let _ = std::fs::remove_file(&log);
     let ask = Ask { engine: Engine::new(client, model, effort), prompt: words.into(), folder: folder(name), access, writable: !access.looks(), program: Some(program(client)), keep: name.ends_with("cabeza"), sums: if name.ends_with("cabeza") { bruh_core::compact::SumUp::At(60) } else { Default::default() }, window: 200_000, ..Ask::default() };
@@ -43,6 +43,57 @@ fn run(name: &str, client: Client, model: &str, effort: &str, access: Access, wo
 fn said<'a>(run: &'a Run, key: &str) -> &'a Value { run.log.iter().find_map(|l| l.get(key)).unwrap_or(&Value::Null) }
 fn args(run: &Run) -> Vec<String> { said(run, "args").as_array().unwrap().iter().map(|a| a.as_str().unwrap().to_owned()).collect() }
 
+#[test]
+fn a_change_is_known_while_it_is_written() {
+    let r = run("claude-vivo", Client::Claude, "opus", "", Access::Full, "cambia en vivo", None, Answer::Allow);
+    let of = |id: &str| r.steps.iter().filter(|s| s.id == id).cloned().collect::<Vec<_>>();
+    let all = of("bien");
+    let codes: Vec<_> = all.iter().map(|s| s.code.clone().unwrap()).collect();
+    // It has its name and its whole path from the first moment, and its texts only grow.
+    let path = folder("claude-vivo").join("a.rs");
+    assert!(all.len() > 4 && all.iter().all(|s| s.kind == Kind::Edit && s.title.ends_with("a.rs")) && codes.iter().all(|c| std::path::Path::new(&c.path) == path));
+    let texts: Vec<String> = codes.iter().map(|c| c.pieces.iter().map(|p| format!("{}|{}", p.old, p.new)).collect()).collect();
+    assert!(texts.iter().any(|t| t.starts_with("let") && t.ends_with('|') && t.len() < 11) && texts.windows(2).all(|w| w[0].trim_end_matches('|').len() <= w[1].len()), "{texts:?}");
+    assert_eq!((codes.last().unwrap().over, texts.last().unwrap().as_str(), codes[0].over), (true, "let a = 1;|let a = \"ñ\";\n", false));
+    assert!(!all.last().unwrap().running && !all.last().unwrap().failed);
+    // The one that was cut does not stay at work.
+    assert!(of("roto").last().is_some_and(|s| !s.running && s.failed));
+}
+/// Codex tells a patch while it writes it, and a script only once it is over.
+#[test]
+fn a_patch_of_codex_is_known_while_it_is_written() {
+    let r = run("codex-vivo", Client::Codex, "", "", Access::Auto, "cambia en vivo", None, Answer::Allow);
+    assert_eq!(said(&r, "params")["config"]["features.apply_patch_streaming_events"], true);
+    let of = |id: &str| r.steps.iter().filter(|s| s.id == id).cloned().collect::<Vec<_>>();
+    // The first file it named keeps its place though the other goes before by its name.
+    let (first, second) = (of("p1"), of("p1/1"));
+    let at = folder("codex-vivo");
+    assert!(first.iter().all(|s| s.title.ends_with("z.rs")) && second.iter().all(|s| s.title.ends_with("a.css")));
+    let codes: Vec<_> = first.iter().map(|s| s.code.clone().unwrap()).collect();
+    assert!(codes.iter().all(|c| std::path::Path::new(&c.path) == at.join("z.rs")), "{codes:?}");
+    // Its last place is not known whole until it goes on to another.
+    let known: Vec<Vec<bool>> = codes.iter().map(|c| c.pieces.iter().map(|p| p.known).collect()).collect();
+    assert_eq!(known[..5], [vec![], vec![false], vec![true, false], vec![true, true], vec![true, true]], "{known:?}");
+    // The other way it is told at the end does not take the place of what was seen being written.
+    let last = codes.last().unwrap();
+    assert_eq!((last.over, last.pieces[0].new.as_str(), last.pieces[1].new.as_str()), (true, "uno\nDOS", "3"));
+    assert!(!first.last().unwrap().running && !first.last().unwrap().failed && second.last().unwrap().code.as_ref().unwrap().over);
+    assert!(of("p2").last().is_some_and(|s| !s.running && s.failed));
+    let script = of("c2").last().unwrap().code.clone().unwrap();
+    assert_eq!((script.changes(), script.pieces[0].old.as_str(), script.pieces[0].new.as_str()), (true, "a = 1", "a = 2"));
+}
+/// Grok gives each change before it runs any.
+#[test]
+fn a_change_of_grok_is_known_before_it_runs() {
+    let r = run("grok-vivo", Client::Grok, "", "", Access::Auto, "cambia en vivo", None, Answer::Allow);
+    let edits: Vec<&Step> = r.steps.iter().filter(|s| s.kind == Kind::Edit).collect();
+    let ends = |s: &&&Step| s.title.ends_with("a.rs");
+    // Both are known, whole, before the first one is told as a tool; each is one step, and what a helper writes is not among them.
+    assert!(edits.iter().position(|s| s.title.ends_with("b.rs")).unwrap() < edits.iter().position(|s| !s.running).unwrap());
+    assert!(edits.iter().filter(ends).all(|s| s.id == edits[0].id) && edits.iter().all(|s| !s.title.ends_with("x.rs")));
+    assert_eq!(edits.iter().filter(ends).filter_map(|s| s.code.as_ref()).map(|c| c.pieces.len()).max(), Some(1));
+    assert_eq!(r.end.steps.iter().map(|s| (s.title.as_str(), s.failed, s.running, s.added, s.removed)).collect::<Vec<_>>(), [("Nota", false, false, 0, 0), ("Editó a.rs", false, false, 1, 1), ("Editó b.rs", false, false, 1, 1), ("Nota", false, false, 0, 0)]);
+}
 #[test]
 fn codex_asks_answers_and_takes_more() {
     let r = run("codex", Client::Codex, "gpt-6.2-sol", "high", Access::Ask, "ejecuta cargo build", None, Answer::Allow);

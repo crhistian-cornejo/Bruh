@@ -382,7 +382,7 @@ pub fn sheet(room: &mut Room, width: f32, l: &Look, cx: &mut Context<Room>) -> O
         _ => None,
     };
     let sign: AnyElement = match stage {
-        Stage::Running => crate::scenery::loops::spinner("limpiar-espera", l.soft).into_any_element(),
+        Stage::Running => bruh_ui::components::Spinner::new(l.soft).into_any_element(),
         Stage::Failed => glyph("circle-alert", 16.0, l.bad).into_any_element(),
         _ => glyph("trash", 16.0, l.ink).into_any_element(),
     };
@@ -393,15 +393,13 @@ pub fn sheet(room: &mut Room, width: f32, l: &Look, cx: &mut Context<Room>) -> O
             .children((stage != Stage::Running).then(|| compose::act("limpiar-cerrar".into(), "x", t!("Cerrar"), l, cx.listener(|room, _, _, cx| shut(room, cx))))))
         .children(under.map(|words| div().pr(px(AIR)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).child(words)));
     let parts = match stage { Stage::Review => review(room, tight, l, cx), Stage::Confirm => confirm(room, l, cx), Stage::Running => running(w, l, cx), Stage::Failed => failed(w, l, cx) };
-    Some(div().absolute().inset_0().flex().items_center().justify_center().p(px(14.0))
-        .child(div().id("limpiar-detras").absolute().inset_0().occlude().bg(black().opacity(p * if dark { 0.34 } else { 0.12 }))
-            // Under way it is not closed by a click that misses: it is stopped by its button.
-            .on_mouse_down(MouseButton::Left, cx.listener(|room, _, _, cx| if live(room).is_some_and(|w| w.stage != Stage::Running) { shut(room, cx) })))
-        // As tall as what it holds, up to this or to the page.
-        .child(div().relative().w(px(460.0)).max_w_full().h_full().max_h(px(620.0)).flex().flex_col().justify_center()
-            .child(floating(l, ROUND, 0.11).id("limpiar-hoja").occlude().relative().top(px((1.0 - p) * 10.0)).opacity(p).w_full().max_h_full().overflow_hidden().shadow(vec![shadow(if dark { 0.5 } else { 0.16 }, 26.0, 10.0)])
-                .p(px(AIR)).flex().flex_col().gap(px(10.0)).child(head).children(parts)))
-        .into_any_element())
+    // As tall as what it holds, up to this or to the page.
+    let card = div().w(px(460.0)).max_w_full().h_full().max_h(px(620.0)).flex().flex_col().justify_center()
+        .child(floating(l, ROUND, 0.11).id("limpiar-hoja").occlude().w_full().max_h_full().overflow_hidden().shadow(vec![shadow(if dark { 0.5 } else { 0.16 }, 26.0, 10.0)])
+            .p(px(AIR)).flex().flex_col().gap(px(10.0)).child(head).children(parts));
+    Some(Dialog::held("limpiar", card, p, if dark { 0.34 } else { 0.12 })
+        // Under way it is not closed by a click that misses: it is stopped by its button.
+        .on_leave(cx.listener(|room, _, _, cx| if live(room).is_some_and(|w| w.stage != Stage::Running) { shut(room, cx) })).into_any_element())
 }
 fn foot(left: Option<String>, all: Vec<AnyElement>, l: &Look) -> AnyElement {
     div().flex_none().w_full().flex().items_center().gap(px(6.0)).pl(px(AIR)).pr(px(2.0)).pb(px(2.0))
@@ -464,7 +462,7 @@ fn block(room: &Room, w: &Sweep, b: &Block, tight: bool, l: &Look, cx: &mut Cont
             .child(div().w_full().text_size(text::NOTE).line_height(px(16.0)).text_color(if action.destructive() { l.bad } else { l.soft }).child(action.label()))
             .children(action.note().map(|note| div().w_full().text_size(text::NOTE).line_height(px(16.0)).text_color(l.faint).child(note))))
         .when(!tight, |d| d.child(div().flex().flex_none().gap(px(4.0)).children(logos)))
-        .child(div().flex_none().pl(px(4.0)).child(glyph(if open { "chevron-down" } else { "chevron-right" }, 12.0, l.faint)))
+        .child(div().flex_none().pl(px(4.0)).child(Chevron::new(key("flecha"), open).ink(l.faint)))
         .on_click(cx.listener(move |room, _, _, cx| unfold(room, which, cx)));
     let link = unlinked.then(|| div().pl(px(AIR + 27.0)).pb(px(6.0)).flex().child(compose::button("limpiar-vincular".into(), None, t!("Vincular WhatsApp"), false, false, l, cx)
         .on_click(cx.listener(|room, _, _, cx| { room.parts.inbox.sweep = None; super::wa::show(room, super::wa::Stage::Ask, cx) }))));
@@ -512,7 +510,7 @@ fn running(w: &Sweep, l: &Look, cx: &mut Context<Room>) -> Vec<AnyElement> {
     vec![
         div().flex_none().w_full().flex().flex_col().gap(px(9.0)).px(px(AIR))
             .child(div().w_full().text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(words))
-            .child(div().w_full().h(px(4.0)).rounded_full().bg(l.ink.opacity(0.09)).child(div().h_full().w(relative(part.max(0.03))).rounded_full().bg(l.ink.opacity(0.75)))).into_any_element(),
+            .child(Progress::new(part.max(0.03)).glides("limpiar-parte")).into_any_element(),
         foot(w.stopping.then(|| t!("Termina lo que está en curso y se detiene.").to_owned()), vec![compose::button("limpiar-para".into(), None, t!("Detener"), false, w.stopping, l, cx).on_click(cx.listener(|room, _, _, cx| stop(room, cx))).into_any_element()], l)]
 }
 fn failed(w: &Sweep, l: &Look, cx: &mut Context<Room>) -> Vec<AnyElement> {

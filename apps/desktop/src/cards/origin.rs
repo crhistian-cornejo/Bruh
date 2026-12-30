@@ -1,7 +1,7 @@
 //! Under a chart that Bruh worked out from a file: what it is of, and folded, how it was made. From there it is done again, its
 //! other versions are seen and its data and its program are taken away.
 use super::{Answer, blocks::Block, chart::Chart, frame, spec::{ChartSpec, Origin}};
-use crate::{feel::{drawer, tap, tint}, figures::{self, Now}, look::*};
+use crate::{feel::{tap, tint}, figures::{self, Now}, look::*};
 use bruh_core::figures::Record;
 use gpui::{prelude::*, *};
 use std::rc::Rc;

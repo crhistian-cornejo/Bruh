@@ -86,7 +86,21 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                     "cue" => room.felt(crate::body::News::Cue(if rest == "press" { bruh_hands::Cue::Press } else { bruh_hands::Cue::Leave }), window, cx),
                     "glass" => room.glass.shot(rest, cx),
                     "calling" => { room.line = CallLine { mine: rest.is_empty(), text: "Abre Notas y apunta la lista de la compra".into(), phase: Some(Phase::Listening), provider: "Phonic".into(), ..CallLine::default() }; }
-                    "dictating" => room.dictated = Some(rest.into()),
+                    "dictating" => {
+                        if room.dictated.is_none() { crate::typing::voice::scripted(room, cx); }
+                        room.felt(News::Heard(Heard::Dictation(Some(rest.into()))), window, cx);
+                    }
+                    // Drive the actual meter without touching a microphone. Mono signed 16-bit LE at 16 kHz.
+                    "dictation-wave" => if let Ok(pcm) = std::fs::read(rest) {
+                        let samples: Vec<_> = pcm.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0).collect();
+                        let meter = room.body.voice().meter();
+                        meter.clear();
+                        meter.add(&samples, 16_000.0);
+                    },
+                    "dictated" => if let Some(text) = room.dictated.clone() {
+                        room.felt(News::Heard(Heard::Dictation(None)), window, cx);
+                        room.felt(News::Heard(Heard::Dictated(if rest.is_empty() { text } else { rest.into() })), window, cx);
+                    },
                     "type" => room.fields.text.update(cx, |f, cx| f.set_value(rest.replace("\\n", "\n"), window, cx)),
                     "send" => room.send(window, cx),
                     // The conversation in front gets that name, as when its short title arrives.
@@ -129,11 +143,13 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
             }));
             if done.is_err() { return; }
             // How something moves: a frame after another, each with its moment in its name. `film /folder/name 900`, in milliseconds.
+            // `film /folder/name 9000/250` draws all of them and keeps one each so many, for something long.
             if what == "film" {
                 let (to, long) = rest.rsplit_once(' ').unwrap_or((rest, "600"));
-                let (from, long, mut frames) = (std::time::Instant::now(), long.parse::<u128>().unwrap_or(600), vec![]);
+                let (long, each) = long.split_once('/').map_or((long, 0), |(l, e)| (l, e.parse::<u128>().unwrap_or(0)));
+                let (from, long, mut frames) = (std::time::Instant::now(), long.parse::<u128>().unwrap_or(600), Vec::<(u128, _)>::new());
                 while from.elapsed().as_millis() < long {
-                    let _ = cx.update(|window, cx| { window.refresh(); window.draw(cx).clear(cx); if let Ok(i) = window.render_to_image() { frames.push((from.elapsed().as_millis(), i)); } });
+                    let _ = cx.update(|window, cx| { window.refresh(); window.draw(cx).clear(cx); let at = from.elapsed().as_millis(); if frames.last().is_none_or(|f| at >= f.0 + each) && let Ok(i) = window.render_to_image() { frames.push((at, i)); } });
                     cx.background_executor().timer(Duration::from_millis(8)).await;
                 }
                 for (at, i) in &frames { let _ = i.save(format!("{to}-{at:04}.png")); }

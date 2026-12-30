@@ -1,8 +1,8 @@
 //! «Contraseñas»: the logins the user brought, whether an agent may sign in with each and how they come in. None can be seen.
 use super::{kit, *};
-use crate::{feel::tap, typing::menu::{self, Entry}, web::logins::book};
+use crate::{typing::menu::{self, Entry}, web::logins::book};
 use bruh_system::logins::{Import, Leave, Login, Logins, to_trash};
-use gpui_component::input::{Input, InputState};
+use gpui_component::input::InputState;
 use std::{path::PathBuf, sync::Arc};
 
 /// More rows than these are not read by anyone: the search finds the rest.
@@ -66,9 +66,7 @@ impl Room {
         let mut out = vec![kit::group("", None, first, "", cx).into_any_element()];
 
         if total > 0 {
-            out.push(div().h(px(32.0)).flex().items_center().gap(px(8.0)).px(px(12.0)).rounded(px(8.0)).bg(l.ink.opacity(0.06))
-                .child(glyph("search", 16.0, l.soft)).child(div().flex_1().min_w_0().text_size(px(13.0)).child(Input::new(&field).appearance(false).bordered(false).px_0().h(px(22.0)).text_size(px(13.0))))
-                .into_any_element());
+            out.push(SearchField::new(&field, cx).sign(16.0).px(px(12.0)).gap(px(8.0)).rounded(px(8.0)).into_any_element());
         }
         let left = found.len().saturating_sub(SHOWN);
         let now = bruh_core::model::now();
@@ -196,10 +194,8 @@ impl Room {
 fn word(leave: Leave) -> &'static str { match leave { Leave::Never => t!("Nunca"), Leave::Ask => t!("Preguntar"), Leave::Always => t!("Siempre") } }
 /// What an agent may do with a login, and its menu.
 fn leave_menu(id: String, now: Leave, cx: &mut Context<Room>) -> AnyElement {
-    let l = Look::of(cx);
     let me = cx.entity().downgrade();
-    let face = tap(SharedString::from(format!("vault-face-{id}")), move |p, _, _| div().h_full().px(px(8.0)).flex().items_center().gap(px(6.0)).rounded(px(7.0)).bg(l.ink.opacity(if p.held { 0.12 } else { 0.07 * p.light }))
-        .child(div().text_size(px(13.0)).whitespace_nowrap().child(word(now))).child(glyph("chevron-down", 12.0, l.soft))).h(px(28.0)).flex_none();
+    let face = bruh_ui::components::chosen(SharedString::from(format!("vault-face-{id}")), word(now), None, cx);
     let key = SharedString::from(format!("vault-leave-{id}"));
     let entries = move |_: &mut Window, _: &mut App| {
         let mut all = vec![Entry::header(t!("¿Puede entrar un agente?"))];

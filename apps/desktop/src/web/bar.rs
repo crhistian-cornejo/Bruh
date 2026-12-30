@@ -3,7 +3,7 @@
 use super::{Skin, hole, outbox};
 use crate::{feel::tap, look::*, room::Room, scenery::main_colours, speech::tip::Named as _};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Input};
+use gpui_component::Sizable;
 use serde_json::json;
 
 /// A phone and a tablet as they are measured on the web. Without a width, the whole panel.
@@ -16,7 +16,7 @@ fn address(room: &Room, start: bool, cx: &App) -> Div {
     let l = Look::of(cx);
     div().min_w_0().flex_1().h(px(if start { 36.0 } else { 30.0 })).px(px(10.0)).flex().items_center().rounded(px(10.0))
         .bg(l.ink.opacity(0.055)).border_1().border_color(if room.web.error.is_some() { l.bad } else { l.ink.opacity(0.07) })
-        .child(Input::new(&room.fields.address).appearance(false).small().px_0().aria_label(t!("Dirección web")))
+        .child(plain_input(&room.fields.address).small().px_0().aria_label(t!("Dirección web")))
 }
 
 fn start(room: &Room, wide: f32, cx: &mut Context<Room>) -> AnyElement {

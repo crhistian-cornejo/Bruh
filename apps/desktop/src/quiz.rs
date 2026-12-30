@@ -2,7 +2,7 @@
 //! the keyboard for all of it. The block `ask` and the questions of the clients are drawn with these pieces.
 use crate::{feel::{curve, mix, tap, tint, Tap}, look::*};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, InputState}};
+use gpui_component::{Sizable, input::InputState};
 use std::time::Instant;
 
 /// Which question is in sight and which row the arrows are on.
@@ -62,7 +62,7 @@ pub fn row(id: impl Into<ElementId>, at: usize, label: &str, about: &str, on: bo
 /// The last row, to answer something else.
 pub fn other(at: usize, field: &Entity<InputState>, on: bool, many: bool, l: Look) -> Div {
     div().w_full().flex().items_center().gap(px(10.0)).px(px(8.0)).py(px(5.0)).rounded(px(10.0)).when(on, |d| d.bg(l.ink.opacity(0.085)))
-        .child(number(at + 1, on, many, 0.0, l)).child(div().flex_1().min_w_0().ml(px(-8.0)).text_size(px(13.0)).child(Input::new(field).appearance(false).small()))
+        .child(number(at + 1, on, many, 0.0, l)).child(div().flex_1().min_w_0().ml(px(-8.0)).text_size(px(13.0)).child(plain_input(field).small()))
 }
 /// The question, with what it is about over it when there is something to say, and how many are left.
 pub fn head(over: Option<&str>, words: &str, page: usize, of: usize, back: Option<Tap>, on: Option<Tap>, l: Look) -> Div {

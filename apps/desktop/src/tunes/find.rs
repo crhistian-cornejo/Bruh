@@ -1,6 +1,6 @@
 //! What was searched, and only that: the words, what is being done about them and what came. What plays stays in its bar.
 use super::{Shelf, cabin::{At, Paint, Song, Take, cover_of, enter, grid, line, notice, part, picture, pill, title, waiting}, kit::swap, now::Now};
-use crate::{look::glyph, room::Room, scenery::loops};
+use crate::{look::glyph, room::Room};
 use bruh_system::music::Step;
 use gpui::{prelude::*, *};
 
@@ -17,7 +17,7 @@ pub(super) fn page(room: &mut Room, now: &Now, p: &Paint, at: &At, window: &mut 
     let (soft, thinking, ink) = (p.soft, s.thinking, p.ink);
     let state = swap("find-said", (said, thinking), 0.24, window, cx, move |(words, thinking): &(String, bool)| {
         div().w_full().when(!words.is_empty(), |d| d.min_h(px(20.0))).flex().items_center().gap(px(9.0)).text_size(px(14.0)).line_height(px(20.0)).text_color(soft)
-            .when(*thinking, |d| d.child(loops::spinner("find-turns", ink)).child(loops::shimmer("find-doing", words.clone()))).when(!*thinking, |d| d.child(div().min_w_0().child(words.clone()))).into_any_element()
+            .when(*thinking, |d| d.child(bruh_ui::components::Spinner::new(ink)).child(crate::speech::shimmer(words.clone()))).when(!*thinking, |d| d.child(div().min_w_0().child(words.clone()))).into_any_element()
     });
     let (asked, private) = (s.ask.clone(), s.private);
     let again = (!s.thinking && !s.ask.is_empty() && (!s.songs.is_empty() || !problem.is_empty())).then(|| pill("find-again", if s.songs.is_empty() { t!("Volver a buscar") } else { t!("Otras") }, 34.0, p.lift, p.ink)

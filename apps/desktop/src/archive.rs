@@ -4,7 +4,7 @@ use crate::{cards::files::weight, feel::{RowLight, row, rows as lit_rows}, look:
 use bruh_core::{archive::{Archived, Summary}, desk::{Desk, State as DeskState, Status}, model::{Chat, now}};
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use std::{cell::Cell, collections::HashSet, rc::Rc, sync::Arc, time::Duration};
 
 pub const RAIL_ROW: f32 = ROW;
@@ -522,7 +522,7 @@ pub fn page(room: &mut Room, roomy: bool, window: &mut Window, cx: &mut Context<
     let head = head(room, roomy, wide, selected_chat.is_some(), summary.count, cx);
     let body = if split {
         let lw = list_width(width);
-        let left = list_column(room, all.clone(), filtered, summary, &field, &query, true, cx);
+        let left = list_column(room, all.clone(), filtered, summary, &field, true, cx);
         let right = detail_pane(room, all, selected_idx.unwrap(), selected_chat.unwrap(), true, cx);
         div().flex_1().min_h_0().w_full().flex()
             .child(div().w(px(lw)).flex_none().h_full().flex().flex_col().child(left))
@@ -532,7 +532,7 @@ pub fn page(room: &mut Room, roomy: bool, window: &mut Window, cx: &mut Context<
         div().flex_1().min_h_0().w_full().flex().justify_center()
             .child(div().w_full().max_w(px(COLUMN)).h_full().px(px(PAD)).pb(px(PAD)).pt(px(6.0)).flex().flex_col().child(right))
     } else {
-        let left = list_column(room, all, filtered, summary, &field, &query, false, cx);
+        let left = list_column(room, all, filtered, summary, &field, false, cx);
         div().flex_1().min_h_0().w_full().flex().justify_center()
             .child(div().w_full().max_w(px(COLUMN)).h_full().flex().flex_col().child(left))
     };
@@ -583,7 +583,7 @@ fn head(room: &mut Room, roomy: bool, wide: bool, reading: bool, count: usize, c
         .into_any_element()
 }
 
-fn list_column(room: &mut Room, all: Arc<Vec<Archived>>, filtered: Arc<Vec<usize>>, summary: Summary, field: &Entity<InputState>, query: &str, split: bool, cx: &mut Context<Room>) -> AnyElement {
+fn list_column(room: &mut Room, all: Arc<Vec<Archived>>, filtered: Arc<Vec<usize>>, summary: Summary, field: &Entity<InputState>, split: bool, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let px_side = if split { 10.0 } else { PAD };
 
@@ -592,25 +592,7 @@ fn list_column(room: &mut Room, all: Arc<Vec<Archived>>, filtered: Arc<Vec<usize
     }
 
     let summary_card = storage_card(summary, &l);
-    let written = !query.is_empty();
-    let search_bar = div().h(px(32.0)).flex_none().flex().items_center().gap(px(7.0)).px(px(10.0)).rounded_full().bg(l.ink.opacity(0.06))
-        .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" {
-            if let Some(f) = room.parts.archive.search.clone() {
-                if !f.read(cx).value().is_empty() {
-                    cx.stop_propagation();
-                    f.update(cx, |f, cx| f.set_value("", window, cx));
-                    cx.notify();
-                }
-            }
-        }))
-        .child(glyph("search", 15.0, l.soft))
-        .child(div().flex_1().min_w_0().text_size(text::BODY).child(Input::new(field).appearance(false).px_0().text_size(text::BODY)))
-        .when(written, |d| d.child(crate::feel::stir("archive-unsearch", div().id("archive-unsearch").flex_none().cursor_pointer()
-            .child(glyph("circle-x", 16.0, l.soft))
-            .on_click(cx.listener(|room, _, window, cx| {
-                if let Some(f) = room.parts.archive.search.clone() { f.update(cx, |f, cx| f.set_value("", window, cx)); }
-                cx.notify();
-            })))));
+    let search_bar = SearchField::new(field, cx).flex_none().sign(15.0).clearable("archive-unsearch").escapes();
 
     let light = room.parts.archive.light.get_or_insert_with(|| cx.new(|_| RowLight::new(11.0))).clone();
     let list_state = room.parts.archive.list.clone();

@@ -433,7 +433,7 @@ impl Render for Glass {
         let round = short * 0.115;
         let l = crate::look::Look::of(cx);
         div().size_full().relative().child(canvas(move |b, window, cx| { let scale = window.scale_factor(); let _ = me.update(cx, |me, cx| me.measured(b, scale, cx)); }, |_, _, _, _| {}).absolute().size_full())
-            .when(self.picture.is_none(), |d| d.child(div().absolute().inset_0().flex().items_center().justify_center().child(crate::scenery::loops::spinner("droid-first", l.ink).sized(16.0, 2.0))))
+            .when(self.picture.is_none(), |d| d.child(div().absolute().inset_0().flex().items_center().justify_center().child(bruh_ui::components::Spinner::new(l.ink).sized(16.0, 2.0))))
             .when_some(self.picture.clone(), |d, picture| {
                 let (w, h) = (f32::from(glass.size.width) + rim * 2.0, f32::from(glass.size.height) + rim * 2.0);
                 let (left, top) = (f32::from(glass.origin.x - origin.x) - rim, f32::from(glass.origin.y - origin.y) - rim);

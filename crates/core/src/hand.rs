@@ -50,9 +50,12 @@ pub struct Extra {
     /// Internal brief context passed to the model on the wire only (never displayed in the user's bubble).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub note: String,
+    /// Other conversations that go with it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub threads: Vec<crate::model::Linked>,
 }
 impl Extra {
-    pub fn new(text: &str, files: Vec<String>) -> Extra { Extra { id: crate::model::id(), text: text.into(), files, posts: vec![], source: None, note: String::new() } }
+    pub fn new(text: &str, files: Vec<String>) -> Extra { Extra { id: crate::model::id(), text: text.into(), files, ..Extra::default() } }
     /// Something Bruh tells the model by himself: that a job of his ended. Its id says which one, so that it is known when the
     /// model reads it, and it is never a message of the conversation.
     pub(crate) fn notice(job: &str, text: String) -> Extra { Extra { id: format!("{NOTICE}{job}"), text, ..Extra::default() } }
@@ -71,6 +74,7 @@ impl Extra {
             }
             one.files.extend(more.files);
             one.posts.extend(more.posts);
+            one.threads.extend(more.threads);
             one.source = one.source.or(more.source);
         }
         Some(one)

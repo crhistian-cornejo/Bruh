@@ -67,7 +67,7 @@ impl Room {
         let words = if working { t!("Trabajando ahora…").into() } else { super::ended(&one) };
         if words.is_empty() { return None; }
         let (art, ink) = match (working, failed) {
-            (true, _) => (crate::scenery::loops::spinner("routine-now", l.soft).sized(12.5, 1.6).into_any_element(), l.soft),
+            (true, _) => (bruh_ui::components::Spinner::new(l.soft).sized(12.5, 1.6).into_any_element(), l.soft),
             (_, true) => (glyph("triangle-alert", 15.0, l.bad).into_any_element(), l.bad),
             _ => (glyph("circle-check", 15.0, l.soft).into_any_element(), l.soft),
         };
@@ -150,7 +150,7 @@ impl Room {
         let Some(form) = &self.parts.sides.nav.auto.form else { return div().into_any_element() };
         let event = &form.event;
         let me = cx.entity().downgrade();
-        let start = crate::tunes::kit::tabs("routine-start", &[t!("A una hora"), t!("En GitHub")], usize::from(event.is_some()), window, cx, move |n, _, cx| {
+        let start = bruh_ui::components::Tabs::new("routine-start", [t!("A una hora"), t!("En GitHub")], usize::from(event.is_some())).on_change(move |&n, _, cx| {
             let _ = me.update(cx, |room, cx| {
                 let Some(form) = &mut room.parts.sides.nav.auto.form else { return };
                 form.panel = None;

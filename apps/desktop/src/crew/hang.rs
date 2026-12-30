@@ -1,6 +1,6 @@
 //! The helpers of a conversation hanging from its line in the bar (`CrewFold` and `RailHelpers` in `HelperViews.swift`).
 use super::{bits, helpers::{self, Seen}};
-use crate::{feel::{RowLight, drawer, row}, look::*, room::{Room, Side}, speech::{brand, chevron, shimmer, tip::tip}};
+use crate::{feel::{RowLight, row}, look::*, room::{Room, Side}, speech::{brand, chevron, shimmer, tip::tip}};
 use bruh_core::crew::helpers::State as Work;
 use gpui::{prelude::*, *};
 

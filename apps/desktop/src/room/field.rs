@@ -1,13 +1,15 @@
 //! Where one writes: the composer of `ChatBubble.swift`, with the project tab behind it. Its pieces are in `typing/`.
 use crate::speech::tip::Named as _;
-use super::*;
+use super::{*, rail::Carried};
 use crate::feel::{Moving, ease_out, smooth};
 use crate::typing::{self, additions, controls, pill, sheets, tray, voice};
 use bruh_core::goal::State as GoalState;
-use gpui_component::{Sizable, input::{Input, InputState, Textarea}};
+use gpui_component::input::{Input, InputState};
 
 /// The widest the column gets in the big window (`readable()` in `Room.swift`).
 const READABLE: f32 = 660.0;
+/// How the field is called while a conversation is carried over it.
+pub(super) const FIELD: &str = "field";
 
 impl Room {
     /// Changes the conversation in front, or what the next one starts with, and remembers it for the ones after.
@@ -42,6 +44,9 @@ impl Room {
         let told = crate::usage::told(self, window, cx);
         let goal = chat.and_then(|c| c.goal.clone().map(|g| self.aim_bar(&c.id, g, cx)));
         let chips = self.chips(cx);
+        let words = self.fields.text.read(cx).value().to_string();
+        let linked = typing::linked::view(self, &words, cx).map(|v| rise("linked", v, cx));
+        let aimed = self.aimed(FIELD, cx);
         let quote = self.parts.speech.quote.clone().map(|q| self.quote_chip(q, cx));
         let pointed = self.parts.speech.quote.is_none().then(|| crate::canvas::pointed_chip(self, cx)).flatten();
         let helpers = crate::crew::helpers::dock(self, cx);
@@ -61,7 +66,7 @@ impl Room {
         let writing = speaking.is_none().then(|| {
             let me = cx.entity().downgrade();
             // The smallest size brings no air above or below, and 4 at the sides: with the card's 8, the text starts where Swift's does.
-            let field = div().child(Textarea::new(&self.fields.text).xsmall().appearance(false).bordered(false).text_size(text::LEAD).on_paste(move |item, window, cx| {
+            let field = div().child(bruh_ui::components::plain_area(&self.fields.text).text_size(text::LEAD).token(crate::typing::voice::token).on_paste(move |item, window, cx| {
                 let _ = me.update(cx, |room, _| room.parts.typing.rage.note_paste());
                 crate::pulls::field::paste(item, &me, window, cx) || crate::social::paste(item, &me, window, cx) || tray::paste(item, &me, cx)
             }).aria_label(t!("Mensaje para Bruh")));
@@ -93,7 +98,11 @@ impl Room {
         let rage = speaking.is_none().then(|| typing::rage::overlay(&mut self.parts.typing.rage, self.fields.text.clone(), window, cx)).flatten();
         let faces = speaking.is_none().then(|| crate::crew::mention::overlay(self)).flatten();
         // The border takes one of the 8 points of air, as Swift draws it over them.
-        let card = div().id("composer").relative().flex().flex_col().gap(px(5.0)).p(px(7.0)).rounded(px(crate::dressing::field(pill::COMPOSER))).bg(crate::scenery::field(0.06, cx)).border_1().border_color(line).on_hover(move |on, _, cx| near.update(cx, |v, cx| { *v = *on; cx.notify(); }))
+        let card = div().id("composer").relative().flex().flex_col().gap(px(5.0)).p(px(7.0)).rounded(px(crate::dressing::field(pill::COMPOSER))).bg(crate::scenery::field(0.06, cx)).border_1().border_color(if aimed { l.ink.opacity(0.6) } else { line })
+            // A conversation carried from the bar: it goes with the message.
+            .on_drag_move::<Carried>(cx.listener(|room, ev: &DragMoveEvent<Carried>, _, cx| if room.chat.as_ref() != Some(&ev.drag(cx).id) { room.aim(FIELD, ev, cx) }))
+            .on_drop(cx.listener(|room, held: &Carried, window, cx| typing::linked::drop(room, &held.id, window, cx)))
+            .on_hover(move |on, _, cx| near.update(cx, |v, cx| { *v = *on; cx.notify(); }))
             .child(canvas(move |b, _, cx| {
                 // What goes over the field is chosen by its width: with a new one it is drawn again, or it would stay as in the last.
                 if at.replace(b).size.width != b.size.width { let me = resized.clone(); cx.defer(move |cx| { let _ = me.update(cx, |_, cx| cx.notify()); }); }
@@ -104,6 +113,7 @@ impl Room {
             .children(socials)
             .children(tray)
             .children(chips)
+            .children(linked)
             .when(self.goal, |d| d.child(rise("goal-fields", div().flex().flex_col().gap(px(2.0)).text_size(text::BODY).child(bare(&self.fields.aim)).child(bare(&self.fields.check)).child(div().mx(px(4.0)).h(px(1.0)).bg(l.ink.opacity(0.10))), cx)))
             .children(speaking)
             .map(|d| match writing { Some((field, row)) => d.child(field).child(row), None => d })
@@ -130,7 +140,7 @@ impl Room {
         let measured = self.parts.typing.composer_at.replace(at.get());
         let chat = self.front();
         let key = self.chat.clone().unwrap_or_default();
-        let draft = self.drafts.get(&key).filter(|v| !v.trim().is_empty()).cloned();
+        let draft = self.drafts.get(&key).map(|v| v.text().to_string()).filter(|v| !v.trim().is_empty());
         let ready = draft.is_some() || self.draft_files.contains_key(&key);
         let stop = self.live() && !ready;
         let wide = f32::from(at.get().size.width);
@@ -208,5 +218,5 @@ fn rim(full: bool, speaking: bool, window: &mut Window, cx: &mut Context<Room>) 
     (if speaking { line.opacity(0.0) } else { line }, near)
 }
 /// A field of the goal, written as the message is: no box of its own.
-fn bare(state: &Entity<InputState>) -> Input { Input::new(state).xsmall().appearance(false).bordered(false).text_size(text::BODY) }
+fn bare(state: &Entity<InputState>) -> Input { bruh_ui::components::plain_input(state).text_size(text::BODY) }
 pub(super) fn hour(at: f64) -> String { use bruh_core::routine::at_hour; at_hour(at) }

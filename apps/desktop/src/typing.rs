@@ -7,8 +7,6 @@ mod create;
 pub(crate) mod effort;
 pub(crate) mod git;
 pub(crate) use git::read as read_head;
-pub mod menu;
-mod menu_view;
 mod pareto;
 pub mod picker;
 pub mod pill;
@@ -17,6 +15,7 @@ pub mod scores;
 pub mod send;
 pub mod coming;
 pub mod hand;
+pub mod linked;
 pub mod sheets;
 pub mod suggest;
 pub mod tasks;
@@ -48,14 +47,7 @@ impl AssetSource for Assets {
     }
 }
 
-#[cfg(feature = "puppet")]
-static FREEZE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
-/// Seconds since a movement began. A script may stop the clock, to photograph one half way.
-pub fn since(at: Instant) -> f32 {
-    #[cfg(feature = "puppet")]
-    { let bits = FREEZE.load(std::sync::atomic::Ordering::Relaxed); if bits != u32::MAX { return f32::from_bits(bits); } }
-    at.elapsed().as_secs_f32()
-}
+pub use bruh_ui::{beat::since, components::menu};
 fn now() -> f64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) }
 
 /// The height of the field goes to its new size with a spring, and what is inside is cut meanwhile.
@@ -93,6 +85,8 @@ pub struct State {
     pub grow: Grow,
     pub rage: rage::Rage,
     pub suggest: suggest::Suggest,
+    /// The other conversations named in what is written.
+    pub linked: linked::State,
     /// The draft whose suggestions were closed with Escape.
     pub dismissed: Option<String>,
     /// The documents of an answer that were taken from behind the field, with their conversation.
@@ -108,6 +102,7 @@ pub struct State {
     /// The conversation whose model was changed with its task at work: the new one answers what comes after.
     pub after: Option<String>,
     pub dictation_end: voice::End,
+    pub review: voice::Review,
     pub voice_stream: voice::Stream,
     pub voice_swell: Option<Instant>,
     /// The loudness of the call, a bar for each step, and whether its frames are being asked.
@@ -121,7 +116,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State { composer_at: Rc::default(), cover: Default::default(), picker: None, query: None, said: None, scores: scores::Scores::default(), knob: None, send: send::Send::default(), grow: Grow { seen: Rc::default(), high: crate::feel::Moving::new(0.0), born: false },
-            rage: rage::Rage::default(), suggest: suggest::Suggest::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
+            rage: rage::Rage::default(), suggest: suggest::Suggest::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
     }
 }
 impl State {
@@ -284,7 +279,8 @@ pub fn take_suggestion(room: &mut Room, window: &mut Window, cx: &mut Context<Ro
 /// The keys of the dictation and of the suggestions, before anything else takes them.
 fn suggest_key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Room>) -> bool {
     let m = &stroke.modifiers;
-    if room.dictated.is_some() && !(m.platform || m.control || m.alt) {
+    // With the menu of a term open, those keys are the menu's.
+    if room.dictated.is_some() && !menu::is_open(cx) && !(m.platform || m.control || m.alt) {
         // Escape throws it away and Return writes it, as their buttons say.
         match stroke.key.as_str() { "escape" => voice::end(room, voice::End::Drop, cx), "enter" => voice::end(room, voice::End::Write, cx), _ => return false }
         return true;

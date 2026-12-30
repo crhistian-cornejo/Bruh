@@ -34,7 +34,7 @@ pub fn portrait(item: &Item, size: f32, l: &Look, cx: &mut Context<Room>) -> Any
     if item.source == Source::Agents { return mark(item.source, &item.thread, size, l).into_any_element(); }
     let small = (size * 0.44).round();
     div().relative().flex_none().size(px(size))
-        .child(super::chat::avatar(&item.who, &item.picture, size, l, cx))
+        .child(super::chat::avatar(&item.who, &item.picture, size, cx))
         .child(div().absolute().right(px(-3.0)).bottom(px(-3.0)).child(mark(item.source, "", small, l)))
         .into_any_element()
 }
@@ -136,7 +136,7 @@ pub fn kind(kind: Kind, members: &[&Item], count: usize, cleanable: usize, newes
         .child(div().flex_none().font_weight(FontWeight::SEMIBOLD).text_color(l.soft).child(kind.name()))
         // Its last one gone, the heading leaves without saying «0».
         .when(count > 0, |d| d.child(div().flex_none().text_color(l.faint).child(count.to_string())))
-        .child(glyph(if open { "chevron-down" } else { "chevron-right" }, 12.0, l.faint))
+        .child(Chevron::new(key("flecha"), open).ink(l.faint))
         .child(div().flex_1().min_w_0().truncate().text_color(l.faint).when(open, |d| d.invisible()).child(bruh_core::inbox::from(members)))
         .children(clean)
         .children(end)

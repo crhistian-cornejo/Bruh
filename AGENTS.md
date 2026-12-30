@@ -18,7 +18,7 @@ apps/android/build.sh                   # Android app and its tests
 ## Where code goes
 
 - `crates/core`: what Bruh does. It never draws.
-- `crates/ui`: what screens share. It knows nothing of the app.
+- `crates/ui`: what screens share. It knows nothing of the app. Its [components](docs/architecture.md#inside-cratesui) bring their motion: use them before drawing one by hand.
 - `apps/desktop`: what the window shows.
 - `vendor/`: patched GPUI. Mark every change with a `Bruh:` comment and list it in `NOTICE`.
 

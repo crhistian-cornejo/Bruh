@@ -8,6 +8,7 @@ pub mod board;
 mod builds;
 pub mod catalog;
 pub mod coming;
+pub mod change;
 pub mod charter;
 pub mod clients;
 pub mod compact;

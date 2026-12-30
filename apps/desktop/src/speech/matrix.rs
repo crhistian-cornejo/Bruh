@@ -1,6 +1,6 @@
 //! The five-by-five matrix of what is at work. There is one matrix, with one gradient that crosses it on the diagonal; what a
 //! turn, a helper or a job is doing only chooses which of its dots are there and their colour, and they change into the next.
-use super::loops::{beat, turn};
+use bruh_ui::beat::{pace, turn};
 use crate::feel::{ease_in_out, mix, tint};
 use bruh_core::{desk::{Live, State}, model::{Kind, Step}};
 use gpui::*;
@@ -198,7 +198,7 @@ impl RenderOnce for Matrix {
         let still = cx.reduce_motion();
         kept.update(cx, |d, _| d.to(shape, Instant::now(), dark, still));
         canvas(|_, _, _| {}, move |b, _, window, cx| crate::pane::spark::paint(b, window, cx, move |b, window, cx| {
-            let (now, t) = (Instant::now(), (!cx.reduce_motion()).then(|| turn(CROSS) as f32));
+            let (now, t) = (Instant::now(), (!cx.reduce_motion()).then(|| turn(CROSS)));
             let d = kept.read(cx);
             let moving = d.moving(now);
             for row in 0..5 { for col in 0..5 {
@@ -211,7 +211,7 @@ impl RenderOnce for Matrix {
                 let spot = Bounds::centered_at(middle, size(px(size_of), px(size_of)));
                 window.paint_quad(fill(spot, tint(hues[1], hues[0], full).opacity(there * mix(PALE, 1.0, full))).corner_radii(px(size_of / 2.0)));
             } }
-            if moving { window.request_animation_frame(); } else { beat(30, window, cx); }
+            if moving { window.request_animation_frame(); } else { pace(30, window, cx); }
         })).size(px(SIDE * 5.0)).flex_none()
     }
 }

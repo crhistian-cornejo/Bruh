@@ -181,6 +181,40 @@ fn play(room: &mut Room, chat: String, text: String, work: Vec<(u64, u64, Step)>
     }).detach();
 }
 
+/// A turn told by a file, one moment for each line: the step as it is by then, what its tool was given so far, and the files it leaves.
+/// So the code that goes by is of files that are there, and changes them.
+fn told(room: &mut Room, chat: String, file: &str, window: &mut Window, cx: &mut Context<Room>) {
+    let all: Vec<serde_json::Value> = std::fs::read_to_string(file).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let turn = id();
+    room.parts.speech.demo = Some((chat.clone(), Now { turn: turn.clone(), started: now(), ..Now::default() }));
+    room.desk.edit(&chat, |_| {});
+    cx.spawn_in(window, async move |room, cx| {
+        let (clock, from) = (cx.background_executor().clone(), Instant::now());
+        for one in all {
+            clock.timer(Duration::from_secs_f64(one["at"].as_f64().unwrap_or(0.0)).saturating_sub(from.elapsed())).await;
+            if let Some(path) = one["save"]["path"].as_str() { let _ = std::fs::create_dir_all(std::path::Path::new(path).parent().unwrap()); let _ = std::fs::write(path, one["save"]["text"].as_str().unwrap_or("")); }
+            let going = room.update(cx, |room, _| {
+                let Some((c, live)) = room.parts.speech.demo.as_mut().filter(|d| d.1.turn == turn) else { return false };
+                if let Some(said) = one["say"].as_str() {
+                    let (said, steps) = (said.to_owned(), std::mem::take(&mut live.steps));
+                    room.parts.speech.demo = None;
+                    push(room, &chat, answer(&said, steps));
+                    return false;
+                }
+                let mut step: Step = serde_json::from_value(one["step"].clone()).unwrap_or_default();
+                step.code = bruh_core::change::given(&step.tool, &one["input"]).map(|mut c| { c.over = one["over"] == true; for p in &mut c.pieces { p.known = one["known"] == true; } c.into() });
+                let old = live.steps.iter().find(|s| s.id == step.id).map(|s| (s.began, s.ended)).unwrap_or((now(), 0.0));
+                (step.began, step.ended) = (old.0, if step.running { 0.0 } else if old.1 > 0.0 { old.1 } else { now() });
+                match live.steps.iter_mut().find(|s| s.id == step.id) { Some(old) => *old = step, None => live.steps.push(step) }
+                let c = c.clone();
+                room.desk.edit(&c, |_| {});
+                true
+            }).unwrap_or(false);
+            if !going { return; }
+        }
+    }).detach();
+}
+
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
     match what {
         // The steps that go up, as in a real turn: `carrusel a.png b.png …`, or `carrusel 2 a.png …` for one twice as fast.
@@ -190,6 +224,12 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             let chat = chat(room, "Formato de las capturas", window, cx);
             push(room, &chat, Item::mine("Busca el mejor formato para las capturas y haz que los pasos suban de uno en uno"));
             play(room, chat, "Listo. Cada paso entra por abajo y sube a los demás, que se apagan hasta salir. Las imágenes hacen lo mismo: suben, se ven grandes y **se apilan en su paso**.".into(), belt(&files), fast, window, cx);
+        }
+        // Files that are read and changed as they are told: `codigo /folder/guion.jsonl`.
+        "codigo" => {
+            let chat = chat(room, "El pulso a más de 300", window, cx);
+            push(room, &chat, Item::mine("Que el pulso no baje de 0,28 s y que las ondas de la web vayan al compás"));
+            told(room, chat, rest, window, cx);
         }
         // The list over the field, written as a checklist; «open» and «fold» choose how it is shown.
         "todos" => match rest {

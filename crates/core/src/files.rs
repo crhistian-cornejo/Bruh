@@ -67,6 +67,10 @@ impl Index {
         for all in by.values_mut() { all.sort_by(|a, b| a.matches('/').count().cmp(&b.matches('/').count()).then_with(|| review::natural(a, b))); }
         Index { by }
     }
+    /// The project-relative files already indexed for completion, without the directory entries.
+    pub fn paths(&self) -> impl Iterator<Item = &str> {
+        self.by.values().flatten().map(String::as_str).filter(|p| !p.ends_with('/'))
+    }
     /// The paths that end in what was written, whole names only. The one that is exactly it goes alone.
     pub fn find(&self, said: &str) -> Vec<String> {
         let said = said.replace('\\', "/");

@@ -7,8 +7,10 @@ publish.workspace = true
 description = "What every screen of Bruh is made of: colours, controls, icons, movement and glass. It knows nothing of the app."
 
 [dependencies]
+bruh_code = { path = "../code" }
 bruh_lang = { path = "../lang" }
 gpui = "=0.3.0"
+gpui-component = "1.1.0"
 phosphor-svgs = "0.6.0-pre.3"
 
 [dev-dependencies]

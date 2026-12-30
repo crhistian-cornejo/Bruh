@@ -1,8 +1,8 @@
 //! The bar of the window while the music is open: what there is to listen to and the lists of the user. `room/rail.rs` slides it in.
 use super::{Shelf, cabin, glyphs};
-use crate::{feel::{RowLight, row, rows}, look::{Look, glyph}, room::Room, sides::{self, action, geometry::{EDGE, ICON, OUT, TOP}}, speech::tip::Named as _};
+use crate::{feel::{RowLight, row, rows}, look::{Look, SearchField, glyph}, room::Room, sides::{self, action, geometry::{EDGE, ICON, OUT, TOP}}, speech::tip::Named as _};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, InputEvent, InputState}};
+use gpui_component::input::{InputEvent, InputState};
 
 /// How far behind the bar a row still is: the lower ones arrive last, as cards pushed by the first.
 fn behind(i: usize, p: f32) -> f32 { (1.0 - p) * (10.0 + 13.0 * i.min(9) as f32) }
@@ -27,7 +27,7 @@ pub fn pane(room: &mut Room, p: f32, window: &mut Window, cx: &mut Context<Room>
         room.parts.tunes.link = Some(f.clone());
         f
     });
-    let search = div().mt(px(8.0)).h(px(34.0)).flex_none().relative().left(px(behind(1, p))).flex().items_center().gap(px(EDGE)).px(px(11.0)).rounded_full().bg(l.ink.opacity(0.07)).child(glyph("search", 18.0, l.ink)).child(div().flex_1().min_w_0().child(Input::new(&field).appearance(false).small().px_0()));
+    let search = SearchField::new(&field, cx).sign(18.0).ink(l.ink).words(12.25).mt(px(8.0)).h(px(34.0)).flex_none().relative().left(px(behind(1, p))).gap(px(EDGE)).px(px(11.0)).bg(l.ink.opacity(0.07));
     let entry = |id: (&'static str, usize), i: usize, on: bool, face: AnyElement, words: SharedString| row(&light, id).h(px(32.0)).flex().items_center().gap(px(EDGE)).px(px(EDGE)).rounded(px(9.0)).cursor_pointer().left(px(behind(i, p)))
         .when(on, |d| d.bg(l.ink.opacity(0.09))).child(div().w(px(ICON)).flex_none().flex().justify_center().child(face)).child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).child(words));
     let seen = Shelf::seen(room);
@@ -74,7 +74,7 @@ pub fn pane(room: &mut Room, p: f32, window: &mut Window, cx: &mut Context<Room>
         lists = lists.child(crate::feel::stir(("music-list-row", i), row(&under, ("music-list-row", i)).h(px(36.0)).flex_none().flex().items_center().gap(px(9.0)).px(px(EDGE)).cursor_pointer().left(px(behind(i + 5, p)))
             .when(on, |d| d.bg(l.ink.opacity(0.09)).rounded(px(9.0))).child(cabin::picture(art, 24.0, 6.0, "list-music", l.ink))
             .child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).child(mix.name.clone()))
-            .child(if starts { crate::scenery::loops::spinner(("music-list-starts", i), l.soft).into_any_element() } else { glyphs::mark(glyphs::service(&mix.app), 15.0, l.ink) })
+            .child(if starts { bruh_ui::components::Spinner::new(l.soft).into_any_element() } else { glyphs::mark(glyphs::service(&mix.app), 15.0, l.ink) })
             .children(pasted.map(|uri| div().id(("music-unpaste", i)).size(px(18.0)).flex().items_center().justify_center().rounded_full().hover(|s| s.bg(l.lift)).child(glyph("x", 12.0, l.soft)).says(t!("Quitar"), "")
                 .on_click(cx.listener(move |room, _, _, cx| { cx.stop_propagation(); if let Some(m) = &mut room.music { m.unpaste(&uri) } cx.notify(); }))))
             .on_click(cx.listener(move |room, _, _, cx| super::root(room, list.clone(), cx)))));

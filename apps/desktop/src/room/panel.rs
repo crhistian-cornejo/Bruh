@@ -11,14 +11,14 @@ use crate::speech::tip::Named as _;
 use super::*;
 use crate::{feel::tap, sides::{self, geometry}, speech::{Edge, tip}};
 use bruh_core::desk::Shipment;
-use gpui_component::{Sizable, input::{Input, Textarea}, switch::Switch};
+use gpui_component::input::{Input, Textarea};
 
 /// Reserve the controls on the right before deciding how many 31-point tabs fit.
 fn tab_limit(wide: f32, side: Side, browser: bool) -> usize {
     let tools = match side {
         Side::Web if browser => 106.0,
         Side::Home | Side::Web => 0.0,
-        Side::Threads => 0.0,
+        Side::Threads | Side::Library => 0.0,
         Side::Tasks | Side::Helper | Side::Terminal => 76.0,
         Side::Pulls | Side::Pull => 40.0,
         Side::Canvas => 140.0,
@@ -87,7 +87,7 @@ impl Room {
         if side == Side::Canvas { return crate::canvas::panel(self, wide, window, cx); }
         let body = match side {
             Side::Home => self.home(wide, cx), Side::Tasks => self.tasks(window, cx), Side::Threads => self.threads(cx), Side::Pulls | Side::Pull => crate::pulls::beside(self, side == Side::Pull, wide, window, cx), Side::Changes if self.parts.review.shipping => self.changes(chat, window, cx), Side::Changes => crate::review::page(self, window, cx), Side::Web => crate::web::bar::page(self, wide, window, cx),
-            Side::Terminal => crate::terminal::stage(self, window, cx), Side::Simulator => crate::simulator::page(self, window, cx), Side::Computer => crate::computer::page(self, window, cx), Side::File => crate::outputs::page(self, window, cx), Side::Aside => crate::aside::panel(self, window, cx), Side::Helper => crate::crew::panel(self, window, cx),
+            Side::Terminal => crate::terminal::stage(self, window, cx), Side::Simulator => crate::simulator::page(self, window, cx), Side::Computer => crate::computer::page(self, window, cx), Side::File => crate::outputs::page(self, window, cx), Side::Library => crate::library::page(self, window, cx), Side::Aside => crate::aside::panel(self, window, cx), Side::Helper => crate::crew::panel(self, window, cx),
             // Automations and settings take the whole window: they are never drawn here.
             Side::Routines | Side::Settings | Side::Canvas => div().into_any_element(),
         };
@@ -130,6 +130,7 @@ impl Room {
         // With nothing of it seen before it is in the home of the panel, and not one more tab for everybody.
         if side == Side::Computer || self.parts.computer.shared.as_ref().is_some_and(|s| s.keeper.any()) { all.push((Side::Computer, "monitor", t!("Computadora"))); }
         if side == Side::Aside || !agent && crate::aside::many(self) > 0 { all.push((Side::Aside, "messages-square", t!("Al margen"))); }
+        if side == Side::Library { all.push((Side::Library, "files", t!("Documentos"))); }
         let task_dot = jobs::indicator(self, &l);
         if side == Side::Tasks || !agent && jobs::any(self) { all.push((Side::Tasks, "activity", t!("Tareas en segundo plano"))); }
         // What goes first is what is in front: its threads, the pull requests of its project and the one it is about.
@@ -170,13 +171,14 @@ impl Room {
         let title = match side {
             Side::Tasks => Some(t!("Tareas")),
             Side::Helper => Some(t!("Agentes")),
+            Side::Library => Some(t!("Documentos")),
             Side::Terminal if space >= 90.0 => Some(t!("Terminal")),
             Side::Web if space >= 90.0 && (!browser || space >= 196.0) => Some(t!("Navegador")),
             _ => None,
         };
         let plus_open = self.parts.sides.plus.open && side != Side::Home;
         let plus_anchor = self.parts.sides.plus.anchor.clone();
-        let capsule = div().flex().map(|d| if matches!(side, Side::File | Side::Changes | Side::Terminal | Side::Simulator | Side::Computer | Side::Tasks | Side::Helper | Side::Web | Side::Threads | Side::Pulls | Side::Pull) { d.flex_1().min_w_0() } else { d.flex_none() }).items_center().gap(px(10.0)).child(div().flex().flex_none().gap(px(1.0))
+        let capsule = div().flex().map(|d| if matches!(side, Side::File | Side::Changes | Side::Terminal | Side::Simulator | Side::Computer | Side::Tasks | Side::Helper | Side::Web | Side::Threads | Side::Library | Side::Pulls | Side::Pull) { d.flex_1().min_w_0() } else { d.flex_none() }).items_center().gap(px(10.0)).child(div().flex().flex_none().gap(px(1.0))
             .children(all.into_iter().map(|(to, name, title)| {
                 let is_plus = to == Side::Home;
                 let on = to == selected;
@@ -285,11 +287,12 @@ impl Room {
             .children(pull["checks"].as_array().into_iter().flatten().take(12).map(|k| { let (name, ink) = match k["state"].as_str().unwrap_or("") { "ok" => ("check", l.good), "failed" => ("x", l.bad), _ => ("ellipsis", l.wait) }; div().flex().items_center().gap(px(7.0)).pl(px(2.0)).text_size(px(12.5)).text_color(l.soft).child(glyph(name, 14.0, ink)).child(div().min_w_0().truncate().child(k["name"].as_str().unwrap_or("").to_owned())) }).collect::<Vec<_>>())
             .when(pull["conflict"] == true, |d| d.child(note(t!("Choca con la rama principal."), cx).text_color(l.bad)))
             .when(failed, |d| { let id = id.clone(); d.child(div().flex().child(button("repair", t!("Arreglar lo que falla"), true, cx).on_click(cx.listener(move |room, _, _, _| room.desk.repair(&id, false))))) })
-            .child(Switch::new("auto").small().checked(c.ship.fix).label(t!("Corregir automáticamente")).on_click(cx.listener(move |room, on: &bool, _, cx| { room.desk.autofix(&id, *on); cx.notify(); }))).into_any_element()
+            .child(Switch::new("auto", c.ship.fix).small(cx).label(t!("Corregir automáticamente")).on_change(cx.listener(move |room, on: &bool, _, cx| { room.desk.autofix(&id, *on); cx.notify(); }))).into_any_element()
     }
 
     /// A new conversation starts with nothing beside it, whatever was open in the one before.
     pub(crate) fn shut_panel(&mut self, cx: &mut Context<Self>) {
+        self.parts.sides.shut_place();
         if matches!(self.side, Some(Side::Settings | Side::Routines)) { self.parts.sides.forget_beside(); } else { self.side = None; }
         cx.notify();
     }
@@ -417,7 +420,7 @@ fn panel_valid_for_thread(side: Side, ctx: ThreadPanelContext) -> bool {
         Side::Home | Side::Terminal | Side::Web | Side::Canvas => true,
         Side::Computer => crate::computer::possible(),
         Side::Threads => ctx.has_threads,
-        Side::Pulls => ctx.has_project,
+        Side::Pulls | Side::Library => ctx.has_project,
         Side::Pull => ctx.has_pull,
         Side::Settings | Side::Routines => false,
     }

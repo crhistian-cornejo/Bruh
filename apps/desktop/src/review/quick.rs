@@ -128,7 +128,7 @@ pub fn row(room: &mut Room, ink: &Ink, window: &mut Window, cx: &mut Context<Roo
         let key = format!("quick·{id}·{n}");
         let writing = busy && n == last;
         let answer = if wrong { div().text_color(l.bad).line_height(px(18.0)).child(said).into_any_element() }
-            else if said.is_empty() { div().flex().items_center().gap(px(7.0)).text_color(l.soft).child(crate::scenery::loops::spinner("quick-wait", l.soft)).child(t!("Leyendo el código…")).into_any_element() }
+            else if said.is_empty() { div().flex().items_center().gap(px(7.0)).text_color(l.soft).child(Spinner::new(l.soft)).child(t!("Leyendo el código…")).into_any_element() }
             else if writing { room.writing(&key, &said, window, cx) } else { room.reply(&key, &said, None, window, cx) };
         all.push(div().w_full().min_w_0().flex().flex_col().gap(px(5.0))
             .child(div().when(n == 0, |d| d.pr(px(24.0))).text_color(l.soft).line_height(px(17.0)).child(asked))

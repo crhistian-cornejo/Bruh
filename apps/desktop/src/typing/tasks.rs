@@ -2,7 +2,7 @@
 //! and how far it is.
 use crate::speech::tip::Named as _;
 use super::pill;
-use crate::{feel::{Moving, ease_out, smooth, tap}, look::Look, room::Room, scenery::loops, speech::chevron, symbols::icon};
+use crate::{feel::{Moving, ease_out, smooth, tap}, look::{Look, Progress}, room::Room, speech::chevron, symbols::icon};
 use bruh_core::todo::{self, Stage, Todo};
 use gpui::{prelude::*, *};
 
@@ -44,11 +44,11 @@ fn green(l: &Look) -> Hsla { rgb(if l.paper.l < 0.5 { 0x30D158 } else { 0x34C759
 const MARK: f32 = 18.0;
 const RAIL: f32 = 1.5;
 /// Done, at work, broken or waiting (`TodoMark`). One that waits says its number, when it is given.
-fn mark(key: impl Into<ElementId>, state: Stage, number: Option<usize>, l: &Look) -> Div {
+fn mark(state: Stage, number: Option<usize>, l: &Look) -> Div {
     let green = green(l);
     div().size(px(MARK)).flex_none().flex().items_center().justify_center().map(|d| match (state, number) {
         (Stage::Done, _) => d.child(icon("circle-check").size(px(MARK)).text_color(green.opacity(0.88))),
-        (Stage::Doing, _) => d.child(loops::spinner(key, rgb(ACCENT).into())),
+        (Stage::Doing, _) => d.child(bruh_ui::components::Spinner::new(rgb(ACCENT).into())),
         (Stage::Broken, _) => d.child(div().size(px(MARK - 2.0)).rounded_full().bg(l.bad.opacity(0.16)).flex().items_center().justify_center().text_size(px(11.0)).line_height(px(13.0)).font_weight(FontWeight::BOLD).text_color(l.bad).child("!")),
         (Stage::Waiting, Some(n)) => d.child(div().size(px(MARK - 2.0)).rounded_full().border_1().border_color(l.ink.opacity(0.18)).flex().items_center().justify_center().text_size(px(if n > 9 { 8.5 } else { 10.0 })).line_height(px(12.0)).text_color(l.soft).child(n.to_string())),
         (Stage::Waiting, None) => d.child(icon("circle-dot-dashed").size(px(MARK - 2.0)).text_color(l.soft)),
@@ -104,10 +104,10 @@ pub fn view(room: &mut Room, over_project: bool, window: &mut Window, cx: &mut C
     let broken = k.list.iter().any(|t| t.state == Stage::Broken);
     let fill: Hsla = if broken { l.bad } else if done { green } else { rgb(ACCENT).into() };
     let lead = match todo::current(&k.list) {
-        Some(now) if !open || broken => mark("tasks-lead", now.state, None, &l),
-        _ if done => mark("tasks-lead", Stage::Done, None, &l),
+        Some(now) if !open || broken => mark(now.state, None, &l),
+        _ if done => mark(Stage::Done, None, &l),
         _ if open => div().size(px(16.0)).flex_none().flex().items_center().justify_center().child(icon("list-checks").size(px(16.0)).text_color(l.soft)),
-        _ => mark("tasks-lead", Stage::Doing, None, &l),
+        _ => mark(Stage::Doing, None, &l),
     };
     let (words, percent) = (k.words.face().flex_1().min_w_0(), k.percent.face().flex_none());
     let count = k.list.iter().filter(|t| t.state == Stage::Done).count();
@@ -122,11 +122,8 @@ pub fn view(room: &mut Room, over_project: bool, window: &mut Window, cx: &mut C
             .child(percent.text_color(l.soft).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])))))
         .child(chevron("tasks-chevron", open, 8.5, l.soft, -180.0, 0.0))
         // How far it is, along the seam where it meets the rest: edge to edge when open, a short line under the words when folded.
-        .child(div().absolute().bottom_0().h(px(1.5)).map(|d| if open {
-            d.left_0().right_0().child(div().h_full().w(relative(share)).bg(fill.opacity(0.75)))
-        } else {
-            d.left(px(11.0)).right(px(11.0)).when(share > 0.0, |d| d.child(div().h_full().min_w(px(3.0)).w(relative(share)).rounded_full().bg(fill.opacity(0.75))))
-        }));
+        .child(div().absolute().bottom_0().map(|d| if open { d.left_0().right_0() } else { d.left(px(11.0)).right(px(11.0)) })
+            .child(Progress::new(share).ink(fill.opacity(0.75)).track(transparent_black()).h(px(1.5)).map(|p| if open { p.square() } else { p.least(3.0) })));
     let toggle = kept.clone();
     let head = div().id("tasks-head").w_full().on_hover(move |on, _, cx| toggle.update(cx, |k, cx| { k.hot = *on; cx.notify(); }))
         .child(tap("tasks-line", move |_, _, _| line).w_full().h(px(32.0)).says(tip, "").aria_label(SharedString::from(said))
@@ -146,7 +143,7 @@ pub fn view(room: &mut Room, over_project: bool, window: &mut Window, cx: &mut C
             .child(icon("rotate-cw").size(px(13.0)).text_color(l.ink)).child(t!("Seguir desde aquí"))).h(px(26.0)).aria_label(t!("Seguir desde aquí"))
             .on_click(cx.listener(move |room, _, _, cx| { room.desk.go_on(&chat); cx.notify(); }))) });
         div().w_full().flex().gap(px(9.0))
-            .child(div().flex_none().w(px(MARK)).flex().flex_col().items_center().child(mark(("tasks-row", item.id), item.state, Some(n + 1), &l)).children(rail))
+            .child(div().flex_none().w(px(MARK)).flex().flex_col().items_center().child(mark(item.state, Some(n + 1), &l)).children(rail))
             .child(div().flex_1().min_w_0().pt(px(1.5)).when(n < last, |d| d.pb(px(10.0))).text_size(px(12.5)).line_height(px(15.0)).text_color(if now { l.ink } else { l.soft }).when(now, |d| d.font_weight(FontWeight::MEDIUM)).child(item.text.clone()).children(go))
             .children(time.map(|t| div().flex_none().pt(px(1.5)).text_size(px(11.5)).line_height(px(15.0)).text_color(l.faint).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))).child(t)))
     }).collect();

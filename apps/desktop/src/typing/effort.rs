@@ -1,7 +1,7 @@
 //! The track of the effort, thick, in the colours of Bruh: it fills from blue through violet and pink to amber as it climbs, and
 //! the top levels come alive. At max it glows, at ultra a light sweeps along it, persistent keeps its colours flowing.
 //! From `EffortTrack.swift` and `EffortSlider` in `ModelPicker.swift`.
-use super::{catalog, menu_view::shade, since, touch};
+use super::{catalog, since, touch};
 use crate::feel::{Moving, mix, snappy};
 use crate::look::Look;
 use gpui::{prelude::*, *};
@@ -154,7 +154,7 @@ pub fn track(knob: Entity<Knob>, stops: usize, stop: Option<usize>, level: Strin
             let d = (THICK - 4.0) * s * grow;
             let center = point(px(left + x), px(mid));
             let round = |d: f32| Bounds::new(center - point(px(d / 2.0), px(d / 2.0)), size(px(d), px(d)));
-            window.paint_drop_shadows(round(d), Corners::all(px(d / 2.0)), &[shade(0.25, 1.5, 0.5)]);
+            window.paint_drop_shadows(round(d), Corners::all(px(d / 2.0)), &[crate::look::shadow(0.25, 1.5, 0.5)]);
             window.paint_quad(fill(round(d), white()).corner_radii(px(d / 2.0)));
             if fire > 0 {
                 // Inside the knob at the top levels: a point of colour that breathes.

@@ -198,7 +198,7 @@ fn row(shown: &Shown, m: &Message, first: bool, last: bool, bare: bool, inside: 
     let faces = shown.group && !mine;
     let indent = if faces { FACE + 8.0 } else { 0.0 };
     let name = (faces && first && (!high || bare) && !m.who.is_empty()).then(|| div().pl(px(indent + 12.0)).pb(px(2.0)).text_size(text::SMALL).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(if high { bubble::name(&m.who, l) } else { l.soft }).truncate().child(m.who.clone()));
-    let face = faces.then(|| div().flex_none().w(px(FACE)).h(px(FACE)).when(if high { first } else { last }, |d| d.child(avatar(&m.who, &m.face, FACE, l, cx))));
+    let face = faces.then(|| div().flex_none().w(px(FACE)).h(px(FACE)).when(if high { first } else { last }, |d| d.child(avatar(&m.who, &m.face, FACE, cx))));
     let times = (m.times > 1).then(|| div().flex_none().map(|d| if high { d.self_center() } else { d.pb(px(8.0)) }).text_size(text::SMALL).text_color(l.soft).child(format!("×{}", m.times)));
     let (left, right) = if mine { (times, None) } else { (None, times) };
     let acts = acts(shown, m, l);
@@ -506,8 +506,7 @@ fn dots(who: &str, size: f32, cx: &mut App) -> Arc<gpui::RenderImage> {
 }
 
 /// The face of a person: their picture round, or their two colours in dots.
-pub fn avatar(who: &str, picture: &str, size: f32, l: &Look, cx: &mut App) -> AnyElement {
-    let face = div().flex_none().size(px(size)).rounded_full().overflow_hidden().bg(l.ink.opacity(0.1));
-    let image = match pictures::shot(picture, pictures::FACE, cx) { Shot::Ready(image, _) => image, Shot::Loading => return face.into_any_element(), Shot::Gone => dots(who, size, cx) };
-    face.child(img(image).size(px(size)).object_fit(ObjectFit::Cover).rounded(px(size / 2.0))).into_any_element()
+pub fn avatar(who: &str, picture: &str, size: f32, cx: &mut App) -> Avatar {
+    let face = Avatar::new(who.to_owned(), size);
+    match pictures::shot(picture, pictures::FACE, cx) { Shot::Ready(image, _) => face.picture(Some(image)), Shot::Loading => face.coming(), Shot::Gone => face.picture(Some(dots(who, size, cx))) }
 }

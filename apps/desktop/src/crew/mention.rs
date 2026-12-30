@@ -97,6 +97,10 @@ pub fn mark(room: &mut Room, window: &Window, cx: &mut Context<Room>) {
     let pulls = crate::pulls::field::marks(room, &text, cx);
     decorations.retain(|d| !pulls.iter().any(|p| p.range.start < d.range.end && d.range.start < p.range.end));
     decorations.extend(pulls);
+    // The name of a conversation may be the one of an app too: once it is of that, it is only of that.
+    let linked = crate::typing::linked::marks(room, &text, cx);
+    decorations.retain(|d| !linked.iter().any(|p| p.range.start < d.range.end && d.range.start < p.range.end));
+    decorations.extend(linked);
     decorations.sort_by_key(|d| d.range.start);
     room.parts.crew.mention.named = named;
     if let Some(rage) = room.parts.typing.rage.decoration(&text, dark, cx.reduce_motion()) {
@@ -115,7 +119,8 @@ pub fn agents(room: &mut Room, text: &str, window: &Window) -> Vec<avatar::Named
 /// Their faces and their pills over the field, and those of the pull requests and the links. It is painted after the words, where they are in this frame.
 pub fn overlay(room: &Room) -> Option<AnyElement> {
     let named = room.parts.crew.mention.named.clone();
-    let pulls = crate::pulls::field::spots(room);
+    let mut pulls = crate::pulls::field::spots(room);
+    pulls.extend(crate::typing::linked::spots(room));
     if named.is_empty() && pulls.is_empty() { return None; }
     let field = room.fields.text.clone();
     Some(canvas(|_, _, _| (), move |_, _, window, cx| {
@@ -148,6 +153,7 @@ const APP: &str = "app:";
 const LOCAL: &str = "local:";
 const DOC: &str = "doc:";
 const TOOL: &str = "tool:";
+const THREAD: &str = "thread:";
 
 /// What Bruh does with a message besides sending it: its key, its name and its icon. Two models are only compared from the start.
 fn tools(room: &Room) -> Vec<(&'static str, &'static str, &'static str)> {
@@ -167,25 +173,30 @@ fn use_tool(room: &mut Room, key: &str, window: &mut Window, cx: &mut Context<Ro
 /// The panel over the field, while an «@» word is being typed.
 pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
     let text = room.fields.text.read(cx).value().to_string();
-    let Some(typed) = token(&text).filter(|_| room.parts.crew.mention.dismissed.as_deref() != Some(text.as_str())) else {
+    // After «el hilo» only the conversations are offered.
+    let said = if token(&text).is_none() { crate::typing::linked::typed(room, &text) } else { None };
+    let Some(typed) = token(&text).or(said.as_deref()).filter(|_| room.parts.crew.mention.dismissed.as_deref() != Some(text.as_str())) else {
         room.parts.crew.mention.open = None;
         room.parts.crew.mention.ids.clear();
         return None;
     };
-    let typed = typed.to_owned();
-    let all: Vec<(String, String, String, usize, Client)> = room.desk.read(|s| s.crew.members.iter().map(|m| { let p = &m.profile; (p.id.clone(), p.name.clone(), p.model.clone(), avatar::guise(p), p.client) }).collect());
+    let (typed, only) = (typed.to_owned(), said.is_some());
+    let mut all: Vec<(String, String, String, usize, Client)> = room.desk.read(|s| s.crew.members.iter().map(|m| { let p = &m.profile; (p.id.clone(), p.name.clone(), p.model.clone(), avatar::guise(p), p.client) }).collect());
     // The agents, then the documents of the conversation, the tools, the connectors and then the apps of this computer (`Brain.entries`).
-    let apps = room.desk.connections.connectors();
-    let local: Vec<String> = room.body.hands.installed().into_iter().map(|a| a.name).filter(|n| !apps.iter().any(|c| c.name.eq_ignore_ascii_case(n))).collect();
-    let docs = crate::typing::hand::documents(room);
-    let tools = tools(room);
-    // Where the tools begin, the connectors and the apps.
-    let one = all.len() + docs.len();
+    let apps = if only { Default::default() } else { room.desk.connections.connectors() };
+    let mut local: Vec<String> = room.body.hands.installed().into_iter().map(|a| a.name).filter(|n| !apps.iter().any(|c| c.name.eq_ignore_ascii_case(n))).collect();
+    let docs = if only { Default::default() } else { crate::typing::hand::documents(room) };
+    let mut tools = tools(room);
+    if only { all.clear(); local.clear(); tools.clear(); }
+    let threads = crate::typing::linked::offered(room, &typed);
+    // Where the conversations begin, the tools, the connectors and the apps.
+    let talks = all.len() + docs.len();
+    let one = talks + threads.len();
     let (mid, two) = (one + tools.len(), one + tools.len() + apps.len());
-    let names: Vec<String> = all.iter().map(|a| a.1.clone()).chain(docs.iter().map(|d| d.name.clone())).chain(tools.iter().map(|t| t.1.to_owned())).chain(apps.iter().map(|c| c.name.clone())).chain(local.iter().cloned()).collect();
+    let names: Vec<String> = all.iter().map(|a| a.1.clone()).chain(docs.iter().map(|d| d.name.clone())).chain(threads.iter().map(|t| t.name.clone())).chain(tools.iter().map(|t| t.1.to_owned())).chain(apps.iter().map(|c| c.name.clone())).chain(local.iter().cloned()).collect();
     let mut found = search(&typed, &names);
     found.truncate(60);
-    let id_of = |i: usize| if i < all.len() { all[i].0.clone() } else if i < one { format!("{DOC}{}", docs[i - all.len()].path.display()) } else if i < mid { format!("{TOOL}{}", tools[i - one].0) } else if i < two { format!("{APP}{}", apps[i - mid].id) } else { format!("{LOCAL}{}", names[i]) };
+    let id_of = |i: usize| if i < all.len() { all[i].0.clone() } else if i < talks { format!("{DOC}{}", docs[i - all.len()].path.display()) } else if i < one { format!("{THREAD}{}", threads[i - talks].id) } else if i < mid { format!("{TOOL}{}", tools[i - one].0) } else if i < two { format!("{APP}{}", apps[i - mid].id) } else { format!("{LOCAL}{}", names[i]) };
     let s = &mut room.parts.crew.mention;
     s.ids = found.iter().map(|&i| id_of(i)).collect();
     if s.open.as_deref() != Some(typed.as_str()) { s.open = Some(typed.clone()); s.at = 0; s.scroll.scroll_to_item(0); }
@@ -201,7 +212,8 @@ pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>)
         let (id, name) = (id_of(i), names[i].clone());
         let (picture, detail) = match all.get(i) {
             Some((_, _, model, tone, client)) => (face(room, *tone, Mood::Warm, 24.0, Some(*client), window, cx).into_any_element(), tf!("Agente · {}", super::model_name(*client, model))),
-            None if i < one => { let path = &docs[i - all.len()].path; (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(crate::cards::files::mark(path, 20.0, cx)).into_any_element(), crate::cards::files::facts(path)) }
+            None if i < talks => { let path = &docs[i - all.len()].path; (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(crate::cards::files::mark(path, 20.0, cx)).into_any_element(), crate::cards::files::facts(path)) }
+            None if i < one => (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(glyph("message-circle", 18.0, l.ink)).into_any_element(), threads[i - talks].detail.clone()),
             None if i < mid => (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(glyph(tools[i - one].2, 18.0, l.ink)).into_any_element(), t!("Función").into()),
             None => (crate::links::logo(&name, 24.0, &l).into_any_element(), if id.starts_with(APP) { t!("Conector").into() } else { t!("Aplicación").into() }),
         };
@@ -231,13 +243,12 @@ pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>)
     let list = div().relative().h(px(tall)).child(div().id("mentions").size_full().overflow_y_scroll().track_scroll(&scroll).flex().flex_col().gap(px(2.0))
         .children(rows))
         .child(div().absolute().left_0().right_0().top(px(spot + f32::from(scroll.offset().y))).h(px(32.0)).rounded(px(9.0)).bg(accent.opacity(0.19)).when(spot + f32::from(scroll.offset().y) > tall - 20.0 || spot + f32::from(scroll.offset().y) < -12.0, |d| d.invisible()));
-    Some(crate::typing::suggest::sheet(&l)
+    Some(sheet(&l)
         .child(div().px(px(6.0)).flex().items_center().justify_between()
-            .child(div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::BOLD).child(if docs.is_empty() { t!("Agentes y aplicaciones") } else { t!("Agentes, documentos y aplicaciones") }))
+            .child(div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::BOLD).child(if only { t!("Hilos") } else if docs.is_empty() && !threads.is_empty() { t!("Agentes, hilos y aplicaciones") } else if docs.is_empty() { t!("Agentes y aplicaciones") } else { t!("Agentes, documentos y aplicaciones") }))
             .child(div().text_size(px(10.0)).line_height(px(13.0)).text_color(l.soft).child(t!("↑ ↓  Elegir    ⇥  Añadir"))))
         .child(if empty { div().py(px(8.0)).flex().justify_center().text_size(px(13.0)).text_color(l.soft).child(t!("Sin coincidencias")).into_any_element() } else { list.into_any_element() })
-        .child(div().h(px(1.0)).flex_none().bg(l.ink.opacity(0.1)))
-        .child(make))
+        .when(!only, |d| d.child(div().h(px(1.0)).flex_none().bg(l.ink.opacity(0.1))).child(make)))
 }
 
 fn take(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
@@ -252,6 +263,13 @@ fn take(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         room.fields.write(rest, window, cx);
         crate::typing::hand::put(room, std::path::Path::new(path), window, cx);
         return crate::typing::touch::align();
+    }
+    if let Some(thread) = id.strip_prefix(THREAD) {
+        room.parts.crew.mention.ids.clear();
+        let text = room.fields.text.read(cx).value().to_string();
+        if let Some(text) = crate::typing::linked::chosen(room, &text, thread) { room.body.chimes.play(Chime::Pick); room.fields.write(text, window, cx); }
+        crate::typing::touch::align();
+        return cx.notify();
     }
     if let Some(key) = id.strip_prefix(TOOL) {
         room.body.chimes.play(Chime::Pick);
@@ -284,8 +302,10 @@ fn take(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 pub fn key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Room>) -> bool {
     let m = &stroke.modifiers;
     let text = room.fields.text.read(cx).value().to_string();
-    if room.parts.crew.mention.open.is_none() || token(&text).is_none() || menu::is_open(cx) || crate::typing::picker::is_open(room) || m.platform || m.control || m.alt || m.shift || !room.fields.text.focus_handle(cx).is_focused(window) { return false; }
+    if room.parts.crew.mention.open.is_none() || token(&text).is_none() && crate::typing::linked::typed(room, &text).is_none() || menu::is_open(cx) || crate::typing::picker::is_open(room) || m.platform || m.control || m.alt || m.shift || !room.fields.text.focus_handle(cx).is_focused(window) { return false; }
     let s = &mut room.parts.crew.mention;
+    // Offered without «@», Return still sends: the words may be an ordinary sentence. Tab or the arrows choose.
+    if stroke.key == "enter" && s.at == 0 && token(&text).is_none() { return false; }
     let count = s.ids.len();
     match stroke.key.as_str() {
         "up" if count > 0 => { s.at = (s.at + count - 1) % count; s.scroll.scroll_to_item(s.at); }

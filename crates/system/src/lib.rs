@@ -50,6 +50,7 @@ pub mod awake;
 pub mod waline;
 pub mod extra;
 pub mod capture;
+pub mod ccusage;
 pub mod chime;
 pub mod companion;
 pub mod courier;

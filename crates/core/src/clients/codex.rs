@@ -1,6 +1,6 @@
 //! Codex, through `app-server`: a conversation of requests and notices.
 use super::{Heard, asks, flags, read::Read, steps};
-use crate::{model::*, text, todo};
+use crate::{change::{Code, Hands}, model::*, text, todo};
 use serde_json::{Value, json};
 
 pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
@@ -44,6 +44,8 @@ fn open(r: &mut Read) {
     let approval = if full || ask.access.looks() { "never" } else if ask.writable && ask.access == Access::Ask { "untrusted" } else { "on-request" };
     let mut open = json!({"cwd": ask.folder, "sandbox": sandbox, "approvalPolicy": approval});
     if !ask.engine.model.is_empty() { open["model"] = json!(ask.engine.model); }
+    // It tells a patch while it writes it. Asked for here and not when it is started, one that does not know it goes on without it.
+    if ask.writable { open["config"] = json!({"features.apply_patch_streaming_events": true, "suppress_unstable_features_warning": true}); }
     if !ask.rules.is_empty() { open["developerInstructions"] = json!(ask.rules); }
     if (ask.fast || flags::chosen(ask).is_some()) && ask.resume.is_none() { open["ephemeral"] = json!(true); }
     let method = if let Some(id) = &ask.resume { open["threadId"] = json!(id); open["excludeTurns"] = json!(true); if ask.fork { "thread/fork" } else { "thread/resume" } } else { "thread/start" };
@@ -60,6 +62,37 @@ fn turn(r: &mut Read, result: &Value) {
     let mut turn = json!({"threadId": r.main, "input": flags::seen(r.ask), "summary": "auto"});
     if !r.ask.engine.effort.is_empty() { turn["effort"] = json!(r.ask.engine.effort); }
     r.hand.write(&json!({"id": 3, "method": "turn/start", "params": turn}));
+}
+/// The files of a patch, each one a step. While it is written (`done` is none) it comes whole each time, with its files in the order of
+/// their names: each keeps the place it had when it was first seen.
+fn patched(r: &mut Read, item: &Value, done: Option<bool>, hear: &mut dyn FnMut(Heard)) {
+    let name = text(item, "id");
+    if r.patch.0 != name { r.patch = (name.into(), vec![]); }
+    let same = |a: &str, b: &str| std::path::Path::new(a).ends_with(b) || std::path::Path::new(b).ends_with(a);
+    let mut all: Vec<(usize, Step)> = steps::changed(item, done == Some(true)).into_iter().map(|step| {
+        let n = r.patch.1.iter().position(|p| same(p, &step.detail)).unwrap_or_else(|| { r.patch.1.push(step.detail.clone()); r.patch.1.len() - 1 });
+        (n, step)
+    }).collect();
+    all.sort_by_key(|s| s.0);
+    let last = r.patch.1.len().saturating_sub(1);
+    for (n, mut step) in all {
+        step.id = if n == 0 { name.into() } else { format!("{name}/{n}") };
+        let was = r.places.get(&step.id).and_then(|&i| r.steps[i].code.clone());
+        if done.is_none() {
+            // Of the last place only its beginning is known. Before it says any, it is known at least in what file.
+            let mut code = step.code.as_deref().cloned().unwrap_or(Code { path: step.detail.clone(), ..Code::default() }).within(&r.ask.folder);
+            code.over = n < last;
+            if let Some(p) = code.pieces.last_mut().filter(|_| !code.over && code.hands == Hands::Edits) { p.known = false; }
+            if was.as_deref() == Some(&code) { continue; }
+            step.code = Some(code.into());
+        } else if let Some(mut code) = was.filter(|c| c.changes() && !c.pieces.is_empty()).map(|c| c.as_ref().clone()) {
+            // It is told once more in another way: what was seen being written is already that.
+            code.over = true;
+            for p in &mut code.pieces { p.known = true; }
+            step.code = Some(code.into());
+        }
+        r.put(step, hear);
+    }
 }
 fn notice(r: &mut Read, method: &str, params: &Value, hear: &mut dyn FnMut(Heard)) {
     if method == "account/rateLimits/updated" {
@@ -104,8 +137,15 @@ fn notice(r: &mut Read, method: &str, params: &Value, hear: &mut dyn FnMut(Heard
             // The older of its two ways to say it. With both, it is one.
             if r.out.compacted { hear(Heard::Compacting(false)); } else { r.compacted(0, 0, hear); }
         }
+        "item/fileChange/patchUpdated" => patched(r, &json!({"id": params["itemId"], "changes": params["changes"]}), None, hear),
         "item/started" | "item/completed" => {
             let (item, done) = (&params["item"], method == "item/completed");
+            // Its answer goes on to something else: a patch that never ran was left half written.
+            if !done && matches!(text(item, "type"), "agentMessage" | "reasoning") {
+                let name = std::mem::take(&mut r.patch).0;
+                let left: Vec<Step> = r.steps.iter().filter(|s| s.running && !name.is_empty() && s.id.split('/').next() == Some(&name)).cloned().collect();
+                for step in left { r.put(Step { running: false, failed: true, ..step }, hear); }
+            }
             if text(item, "type") == "contextCompaction" {
                 if done { r.compacted(0, 0, hear); } else { hear(Heard::Compacting(true)); }
                 return;
@@ -128,7 +168,7 @@ fn notice(r: &mut Read, method: &str, params: &Value, hear: &mut dyn FnMut(Heard
                     r.out.text = whole.clone();
                     r.note(text(item, "id").into(), &whole, hear);
                 }
-            } else if text(item, "type") == "fileChange" { for step in steps::changed(item, done) { r.put(step, hear); } }
+            } else if text(item, "type") == "fileChange" { patched(r, item, Some(done), hear); }
             else if let Some(step) = steps::codex(item, done) { r.put(step, hear); }
         }
         "turn/completed" => {

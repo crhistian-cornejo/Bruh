@@ -87,7 +87,7 @@ pub fn overlay(
 
 #[cfg(feature = "puppet")]
 pub(super) fn is_frozen() -> bool {
-    crate::typing::FREEZE.load(std::sync::atomic::Ordering::Relaxed) != u32::MAX
+    bruh_ui::beat::FROZEN.load(std::sync::atomic::Ordering::Relaxed) != u32::MAX
 }
 #[cfg(not(feature = "puppet"))]
 pub(super) fn is_frozen() -> bool {

@@ -1,6 +1,7 @@
 //! What each step says of itself while it goes up: what it is, its name and what it brought. Plain logic.
 use super::said;
-use bruh_core::{model::{Kind, Step}, webs::host};
+use bruh_core::{change::Code, model::{Kind, Step}, webs::host};
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum What { Think, Note, Search, Read, Edit, Run, Look, Web, Pages, Skill, Other(&'static str) }
@@ -56,6 +57,18 @@ pub fn rows(steps: &[Step]) -> Vec<Row<'_>> {
     }
     out
 }
+/// Going up, the changes of one file that follow each other are one row, that counts them all. In the list each one is still its own.
+pub fn joined(rows: Vec<Row>) -> Vec<Row> {
+    let mut out: Vec<Row> = vec![];
+    for r in rows {
+        let file = |r: &Row| if r.what == What::Edit { code(r.steps[0]).map(|c| c.path.clone()) } else { None };
+        // What it thinks between one and the other is told by the line over them.
+        match (file(&r), out.iter_mut().rev().find(|o| o.what != What::Think)) { (Some(f), Some(o)) if file(o).as_ref() == Some(&f) => o.steps.extend(r.steps), _ => out.push(r) }
+    }
+    out
+}
+/// The code a step reads or changes, for it to be seen as it does it. Nothing of what holds keys.
+pub fn code(s: &Step) -> Option<&Arc<Code>> { s.code.as_ref().filter(|c| matches!(what(s), What::Read | What::Edit | What::Run) && !bruh_core::review::secret(&c.path)) }
 impl<'a> Row<'a> {
     pub fn id(&self) -> &'a str { &self.steps[0].id }
     pub fn running(&self) -> bool { self.steps.iter().any(|s| s.running) }
@@ -195,6 +208,16 @@ mod tests {
         // One after the other, each goes up by itself.
         let all = [page("https://web.dev/a", 1.0, 2.0), page("https://www.w3.org/b", 3.0, 4.0)];
         assert_eq!(rows(&all).iter().map(|r| r.name()).collect::<Vec<_>>(), ["web.dev", "w3.org"]);
+    }
+    #[test]
+    fn changes_of_one_file_that_follow_go_up_as_one() {
+        use super::{joined, code};
+        let edit = |id: &str, path: &str| Step { id: id.into(), kind: Kind::Edit, code: bruh_core::change::given("Edit", &serde_json::json!({"file_path": path, "old_string": "a", "new_string": "b"})).map(Into::into), ..tool("edit", "Editó a.rs", "- a\n+ b") };
+        let all = [edit("1", "/x/a.rs"), Step { kind: Kind::Thinking, ..tool("", "Pensó", "") }, edit("2", "/x/a.rs"), edit("3", "/y/a.rs"), Step { kind: Kind::Note, ..tool("", "Nota", "") }, edit("4", "/y/a.rs"), Step { code: None, ..edit("5", "/y/a.rs") }];
+        let ids = |rows: Vec<super::Row>| rows.iter().map(|r| r.steps.iter().map(|s| s.id.clone()).collect::<Vec<_>>().join("+")).collect::<Vec<_>>();
+        assert_eq!(ids(joined(rows(&all))), ["1+2", "Pensó", "3", "Nota", "4", "5"]);
+        assert_eq!(rows(&all).len(), 7);
+        assert!(code(&edit("1", "/x/a.rs")).is_some() && code(&edit("1", "/x/.env")).is_none() && code(&edit("1", "/x/id_rsa")).is_none());
     }
     #[test]
     fn a_picture_is_known_before_it_comes() {

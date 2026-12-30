@@ -4,7 +4,7 @@
 //! A column is given back only when nothing it shows can have changed: nobody touches the window, the room said nothing and no
 //! small state of the window (a caret, the light of a list) moved. And every two seconds it is drawn anyway. What turns for ever in
 //! one goes in a layer of its own (`spark`).
-pub mod spark;
+pub use bruh_ui::spark;
 use crate::{feel::RowLight, float, room::Room, stage};
 use gpui::{prelude::*, *};
 use gpui_component::input::{EditorState, InputState, TextareaState};
@@ -85,7 +85,7 @@ impl State {
 pub fn start(room: &mut Room, cx: &mut Context<Room>) {
     let me = cx.entity();
     room.parts.panes.panes = KINDS.iter().map(|&kind| cx.new(|cx| Pane {
-        room: me.downgrade(), kind, news: true, tall: Rc::default(), over: spark::has(kind).then(|| spark::of(cx.entity_id(), cx)),
+        room: me.downgrade(), kind, news: true, tall: Rc::default(), over: (kind != Kind::Column).then(|| spark::of(cx.entity_id(), cx)),
         _told: [cx.observe(&me, |_, _, cx| cx.notify()), cx.observe_self(|pane: &mut Pane, _| pane.news = true)],
     })).collect();
     ALL.with(|a| *a.borrow_mut() = (room.parts.panes.panes.iter().map(Entity::downgrade).collect(), Some(room.fields.text.entity_id())));

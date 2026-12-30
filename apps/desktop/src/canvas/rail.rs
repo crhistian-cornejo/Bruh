@@ -1,8 +1,7 @@
 //! The canvases in the bar at the left (`RailBoards` and `BoardRow` in `Rail.swift`, `BoardLine` in `RailLines.swift`).
-use crate::{feel::{row as lit_row, rows as lit}, look::{Look, corner, glyph, text}, room::{Room, Side}, sides::{geometry::{APART, EDGE, PAIR, PART, ROW}, action, drawer, list::{ago, fold, place}}, speech::{Edge, tip}, typing::menu::{self, Entry}};
+use crate::{feel::{row as lit_row, rows as lit}, look::{Chevron, Look, TextField, corner, drawer, glyph, text}, room::{Room, Side}, sides::{geometry::{APART, EDGE, PAIR, PART, ROW}, action, list::{ago, fold, place}}, speech::{Edge, tip}, typing::menu::{self, Entry}};
 use bruh_core::{board::store::{self, Card}, model::now};
 use gpui::{prelude::*, *};
-use gpui_component::input::Input;
 
 /// How many show at first.
 const FEW: usize = 3;
@@ -39,9 +38,8 @@ fn asked(cx: &mut Context<Room>, id: &str) -> impl Fn(&MouseDownEvent, &mut Wind
 fn writing(room: &Room, id: &str, tall: f32, cx: &mut Context<Room>) -> Option<AnyElement> {
     if !super::naming(room, id) { return None; }
     let field = room.parts.sides.rename.clone()?;
-    Some(div().h(px(tall)).flex_none().mb(px(1.0)).px(px(EDGE)).flex().items_center().rounded(corner::ROW).bg(Look::of(cx).ink.opacity(0.07)).text_size(text::BODY).font_weight(FontWeight::MEDIUM)
-        .on_key_down(cx.listener(|room, e: &KeyDownEvent, _, cx| if e.keystroke.key == "escape" { room.parts.sides.renaming = None; cx.notify(); }))
-        .child(Input::new(&field).appearance(false).px_0().text_size(text::BODY)).into_any_element())
+    Some(TextField::new(&field, cx).h(px(tall)).flex_none().mb(px(1.0)).px(px(EDGE)).font_weight(FontWeight::MEDIUM)
+        .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.notify(); })).into_any_element())
 }
 
 /// One of them among the conversations of its project, or among what a search finds.
@@ -128,11 +126,11 @@ pub fn section(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
     let wide = room.parts.canvas.wide;
     let many = rest.len();
     let more = (many > 0).then(|| div().id("boards-wide").h(px(PART)).flex().items_center().gap(px(5.0)).px(px(EDGE)).rounded(corner::ROW).cursor_pointer().text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(crate::scenery::quiet_ink(&l, cx))
-        .hover(|d| d.text_color(l.ink.opacity(0.9))).child(if wide { t!("Ver menos").to_owned() } else { tf!("Ver más ({n})", n = many) }).child(glyph(if wide { "chevron-up" } else { "chevron-down" }, 10.0, crate::scenery::quiet_ink(&l, cx))).on_click(cx.listener(|room, _, _, cx| { room.parts.canvas.wide = !room.parts.canvas.wide; cx.notify(); })));
+        .hover(|d| d.text_color(l.ink.opacity(0.9))).child(if wide { t!("Ver menos").to_owned() } else { tf!("Ver más ({n})", n = many) }).child(Chevron::new("boards-wide", wide).down().size(10.0).ink(crate::scenery::quiet_ink(&l, cx))).on_click(cx.listener(|room, _, _, cx| { room.parts.canvas.wide = !room.parts.canvas.wide; cx.notify(); })));
     let tint = l.ink.opacity(0.055);
-    out = out.child(drawer("boards-drawer", !folded, move || {
+    out = out.child(drawer("boards-drawer", !folded, move |_, _| {
         lit(&light, tint).flex().flex_col().gap(px(1.0)).children(first)
-            .when(!rest.is_empty(), |d| d.child(drawer("boards-rest", wide, move || div().id("boards-rest-rows").flex().flex_col().gap(px(1.0)).max_h(px(214.0)).overflow_y_scroll().children(rest).into_any_element())))
+            .when(!rest.is_empty(), |d| d.child(drawer("boards-rest", wide, move |_, _| div().id("boards-rest-rows").flex().flex_col().gap(px(1.0)).max_h(px(214.0)).overflow_y_scroll().children(rest).into_any_element())))
             .children(more).into_any_element()
     }));
     out.into_any_element()

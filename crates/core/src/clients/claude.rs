@@ -83,14 +83,15 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
                 if hour || short { hear(Heard::Cached(hour)); }
             }
             match text(chunk, "type") {
-                "message_start" if std::mem::take(&mut r.unsure) => usage(r),
+                "message_start" => { r.written(false, hear); if std::mem::take(&mut r.unsure) { usage(r); } }
                 "content_block_start" => match text(&chunk["content_block"], "type") {
                     "text" => r.block = true,
                     "thinking" | "redacted_thinking" => r.thinks(hear),
-                    "tool_use" => r.notice(text(&chunk["content_block"], "name")),
+                    "tool_use" => { let name = text(&chunk["content_block"], "name"); r.notice(name); r.writes(text(&chunk["content_block"], "id"), name); }
                     _ => {}
                 },
                 "content_block_delta" if text(&chunk["delta"], "type") == "thinking_delta" => r.thinking(text(&chunk["delta"], "thinking"), hear),
+                "content_block_delta" if text(&chunk["delta"], "type") == "input_json_delta" => r.writing(text(&chunk["delta"], "partial_json"), hear),
                 "content_block_stop" => r.thought_over(hear),
                 // What it says after handing in the plan is only a goodbye.
                 "content_block_delta" if text(&chunk["delta"], "type") == "text_delta" && r.out.proposal.is_empty() => {
@@ -121,6 +122,7 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
                     "text" if text(event, "type") == "assistant" && r.out.proposal.is_empty() => r.note(id(), text(block, "text"), hear),
                     "tool_use" => {
                         let name = text(block, "name");
+                        if r.coming.as_ref().is_some_and(|c| c.id == text(block, "id")) { r.written(true, hear); }
                         if r.ask.raw.is_some() { r.asked.insert(text(block, "id").into(), block["input"].clone()); }
                         r.notice(name);
                         if let Some(list) = todo::tool(name, &block["input"]) { r.listed(list, hear); }

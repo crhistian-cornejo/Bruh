@@ -4,7 +4,6 @@ use super::{At, chat};
 use crate::{look::*, room::Room, speech::tip::tip};
 use bruh_core::crew::gifs::{self, Gif};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Input};
 use std::{collections::{HashMap, HashSet}, sync::{Arc, LazyLock}, time::{Duration, Instant}};
 
 type Reel = LazyLock<Vec<Arc<Image>>>;
@@ -117,8 +116,7 @@ pub(super) fn picker(room: &Room, window: &mut Window, cx: &mut Context<Room>) -
     let l = Look::of(cx);
     let field = room.parts.crew.fields()?.search.clone();
     let query = field.read(cx).value();
-    let search = div().flex().items_center().h(px(32.0)).px(px(8.0)).gap(px(6.0)).child(glyph("search", 16.0, l.soft))
-        .child(div().min_w_0().flex_1().child(Input::new(&field).xsmall().appearance(false).bordered(false).text_size(px(14.0)).aria_label(t!("Buscar GIF"))))
+    let search = SearchField::new(&field, cx).sign(16.0).words(14.0).label(t!("Buscar GIF")).px(px(8.0)).gap(px(10.0)).bg(transparent_black())
         .child(crate::feel::stir("close-gifs", div().id("close-gifs").cursor_pointer().aria_label(t!("Cerrar")).size(px(24.0)).rounded_full().flex().items_center().justify_center()
             .hover(move |d| d.bg(l.ink.opacity(0.08))).child(glyph("x", 14.0, l.soft))
             .on_click(cx.listener(|room, _, window, cx| toggle(room, window, cx)))));

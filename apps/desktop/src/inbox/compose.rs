@@ -3,7 +3,7 @@
 use super::*;
 use super::bubble::{Style, bubble, skin};
 use crate::speech::tip::tip;
-use gpui_component::{Sizable, input::Textarea};
+use bruh_ui::components::Tone;
 
 /// The card of the composer of the chat: round, on the colour of the field, with its light along the top.
 pub fn card(l: &Look, cx: &App) -> Div {
@@ -57,13 +57,8 @@ pub fn deeds(key: &str, ids: &[String], tab: Tab, more: super::sweep::More, l: &
 }
 
 /// A button with its words, filled when it is the expected one.
-pub fn button(id: SharedString, icon: Option<&str>, words: &str, strong: bool, dim: bool, l: &Look, cx: &App) -> Stateful<Div> {
-    let (fill, on) = crate::scenery::main_colours(cx);
-    let ink = if strong { on } else { l.ink };
-    div().id(id).h(px(28.0)).flex_none().flex().items_center().gap(px(6.0)).px(px(11.0)).rounded_full().cursor_pointer().text_size(text::NOTE).line_height(px(16.0)).font_weight(FontWeight::MEDIUM)
-        .map(|d| if strong { d.bg(fill).text_color(on) } else { d.bg(l.ink.opacity(0.07)).hover(|d| d.bg(l.ink.opacity(0.12))) })
-        .when(dim, |d| d.opacity(0.4).cursor_default())
-        .children(icon.map(|i| sign(i, 11.0, ink))).child(words.to_owned())
+pub fn button(id: SharedString, icon: Option<&str>, words: &str, strong: bool, dim: bool, _: &Look, _: &App) -> Button {
+    Button::new(id, words.to_owned()).icon(icon.unwrap_or_default().to_owned()).frame(Frame::CAPSULE).tone(if strong { Tone::Main } else { Tone::Grey }).dim(dim)
 }
 
 /// A message as its app shows one: `mine` on the right and filled, the other on the left and soft.
@@ -81,7 +76,7 @@ pub fn asking(room: &mut Room, l: &Look, window: &mut Window, cx: &mut Context<R
     let n = ask.ids.len();
     let empty = field.read(cx).value().trim().is_empty();
     let reply = match &answer {
-        _ if busy => Some(div().flex().items_center().gap(px(7.0)).text_color(l.soft).child(crate::scenery::loops::spinner("bandeja-pensando", l.soft)).child(t!("Pensando…")).into_any_element()),
+        _ if busy => Some(div().flex().items_center().gap(px(7.0)).text_color(l.soft).child(bruh_ui::components::Spinner::new(l.soft)).child(t!("Pensando…")).into_any_element()),
         Some(Ok(reply)) => Some(div().id("bandeja-respuesta").max_h(px(150.0)).overflow_y_scroll().child(if reply.text.is_empty() { t!("Listo.").to_owned() } else { reply.text.clone() }).into_any_element()),
         Some(Err(why)) => Some(div().text_color(l.bad).child(why.clone()).into_any_element()),
         None => None,
@@ -99,7 +94,7 @@ pub fn asking(room: &mut Room, l: &Look, window: &mut Window, cx: &mut Context<R
     let busy = room.parts.inbox.ask.as_ref().is_some_and(|a| a.busy);
     let alive = room.parts.inbox.alive.get(super::ASK).filter(|a| busy || !a.busy()).and_then(|a| a.frame(a.age()));
     let card = card(l, cx).children(alive.map(|frame| crate::alive::light(frame, 21.0, cx)))
-        .child(div().relative().px(px(6.0)).child(Textarea::new(&field).xsmall().appearance(false).bordered(false).text_size(text::LEAD))).child(row);
+        .child(div().relative().px(px(6.0)).child(bruh_ui::components::plain_area(&field).text_size(text::LEAD))).child(row);
     let reply = reply.map(|inner| div().w_full().flex().items_end().gap(px(7.0)).child(crate::scenery::emblem::emblem(24.0)).child(div().flex_1().min_w_0().child(said(Source::Agents, false, inner, l, cx))));
     Some(div().relative().top(px((1.0 - p) * 10.0)).opacity(p).w_full().flex_none().flex().flex_col().gap(px(6.0)).text_size(text::BODY).children(reply).child(card).into_any_element())
 }

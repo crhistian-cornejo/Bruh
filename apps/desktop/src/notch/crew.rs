@@ -1,7 +1,7 @@
 //! Who is at work, on the notch: closed, the marks of who works and what plays or, in silence, what they are at; open, a row for each with how far it has got; and when
 //! the last one ends, what it left to look at. What is counted is in `work`.
 use super::{draw::Stage as Span, island::Notch, paint::*, rules::*, work::{self, Act, Job, Place, Round, Stage}};
-use crate::{feel::{self, Moving}, look::icon, speech::{brand, loops::{sweep, turn}, matrix}};
+use crate::{feel::{self, Moving}, look::icon, speech::{brand, matrix, sweep}};
 use bruh_core::model::{Client, now};
 use gpui::{prelude::*, *};
 use std::{collections::HashMap, f32::consts::{PI, TAU}, sync::Arc, time::{Duration, Instant}};
@@ -389,7 +389,7 @@ impl Notch {
         // One is gone before the other comes: over each other neither could be read.
         let (gone, come, t) = (ramp(t * 2.0), ramp(t * 2.0 - 1.0), feel::ease_in_out(t));
         // The shine of the words of a turn, with the light of its matrix, but never as faint: here the grain is behind them.
-        let light = (!cx.reduce_motion()).then(|| -0.45 + 1.9 * turn(1.9) as f32);
+        let light = (!cx.reduce_motion()).then(|| -0.45 + 1.9 * bruh_ui::beat::turn(1.9));
         let mut font = window.text_style().font();
         (font.family, font.weight) = (".SystemUIFont".into(), FontWeight::MEDIUM);
         let wide = |word: &'static str| {

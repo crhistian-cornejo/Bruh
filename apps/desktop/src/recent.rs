@@ -124,8 +124,8 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let list = div().relative().flex().flex_col().gap(px(2.0))
         .child(div().absolute().left_0().w_full().top(px(spot)).h(px(TALL - 2.0)).rounded(px(10.0)).bg(l.ink.opacity(0.1)))
         .children(lines);
-    let sheet = crate::typing::suggest::sheet(&l).w_full().max_w(px(440.0)).child(list);
-    Some(deferred(div().absolute().inset_0().flex().items_center().justify_center().px(px(20.0)).child(rise("recent", sheet, cx))).with_priority(3).into_any_element())
+    let card = sheet(&l).w_full().max_w(px(440.0)).child(list);
+    Some(Dialog::new("recent", card, cx).middle().into_any_element())
 }
 
 #[cfg(feature = "puppet")]

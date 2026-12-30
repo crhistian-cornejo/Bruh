@@ -1,7 +1,7 @@
 //! The agents in the bar: up to three pinned ones in large, side by side, and under them the rest with what each is at. Pins keep
 //! their order, and a question never hides behind the disclosure.
 use super::{At, avatar, badge, face};
-use crate::{feel::{drawer, row, rows as lit}, look::*, room::Room, sides::{self, action}, speech::{shimmer, tip::{Edge, tip}}, stage::View, typing::menu::{self, Entry}};
+use crate::{feel::{row, rows as lit}, look::*, room::Room, sides::{self, action}, speech::{shimmer, tip::{Edge, tip}}, stage::View, typing::menu::{self, Entry}};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
 use crate::sides::geometry::{EDGE, ICON, PAIR, PART};
@@ -96,7 +96,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
             out = out.child(div().flex().flex_col()
                 .child(drawer("crew-rest", open, move |_, _| crate::frost::well("crew-rest-rows", px(WELL), more).into_any_element()))
                 .child(crate::feel::stir("crew-all", row(&light, "crew-all").h(px(PART)).flex().flex_none().items_center().gap(px(5.0)).px(px(EDGE)).rounded(corner::ROW).cursor_pointer()
-                    .text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(crate::scenery::quiet_ink(&l, cx)).child(words).child(glyph(if open { "chevron-up" } else { "chevron-down" }, 12.0, l.soft))
+                    .text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(crate::scenery::quiet_ink(&l, cx)).child(words).child(Chevron::new("crew-all", open).down())
                     .on_click(cx.listener(|room, _, _, cx| { room.parts.crew.rail.all = !room.parts.crew.rail.all; cx.notify(); })))));
         }
     }

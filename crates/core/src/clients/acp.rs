@@ -1,7 +1,7 @@
 //! The clients that work as an ACP server, so they can take more words while they work: Antigravity (`agy acp`), Grok
 //! (`grok agent stdio`) and Devin (`devin acp`).
 use super::{Heard, edits, flags, read::Read, steps};
-use crate::{model::{Access, Client, Head, Kind}, text, todo, webs};
+use crate::{change::Code, model::{Access, Client, Head, Kind}, text, todo, webs};
 use serde_json::{Value, json};
 use std::collections::HashMap;
 
@@ -27,6 +27,8 @@ pub(super) struct Gemini {
     /// Up to which of the prompts put in while it worked its words have been parted.
     parted: Option<u64>,
     window: u64,
+    /// The tool whose input Grok is giving as it writes it, by its place in the answer.
+    writing: Option<u64>,
     /// True once `usage_update` reported real per-window context usage in this turn.
     context_seen: bool,
     /// Something was refused, which ends its turn without a word. Times it was told to go on.
@@ -40,6 +42,8 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
     if let Some(method) = event["method"].as_str() {
         if !event["id"].is_null() { return request(r, method, event, hear); }
         if method == "session/update" && r.gemini.begun { update(r, &event["params"]["update"], hear); }
+        // Its helpers have a session of their own.
+        if method == "_x.ai/session_notification" && r.gemini.begun && event["params"]["sessionId"] == r.main.as_str() { ahead(r, &event["params"]["update"], hear); }
         return;
     }
     let Some(id) = event["id"].as_u64() else { return };
@@ -316,6 +320,23 @@ fn pages(step: &mut crate::model::Step, info: &Value) {
     let said = step.output.clone();
     webs::learn(step, &said);
 }
+/// Grok gives each change as soon as it has written it, and runs them all when its answer is over: seconds later when there are several.
+fn ahead(r: &mut Read, update: &Value, hear: &mut dyn FnMut(Heard)) {
+    if update["sessionUpdate"] != "tool_call_delta_chunk" { return; }
+    let place = update["tool_index"].as_u64();
+    if let (Some(key), Some(name)) = (update["tool_call_id"].as_str(), update["name"].as_str()) {
+        r.gemini.writing = None;
+        if r.gemini.calls.contains_key(key) || crate::change::Coming::new(key, name).is_none() { return; }
+        end_saying(r, hear);
+        r.gemini.step += 1;
+        let index = r.gemini.step;
+        r.gemini.calls.insert(key.into(), (index, json!({"name": name})));
+        r.notice(name);
+        r.writes(&format!("g{index}"), name);
+        r.gemini.writing = place;
+    }
+    if let Some(crumb) = update["arguments_delta"].as_str().filter(|_| place.is_some() && place == r.gemini.writing) { r.writing(crumb, hear); }
+}
 fn update(r: &mut Read, update: &Value, hear: &mut dyn FnMut(Heard)) {
     match text(update, "sessionUpdate") {
         "agent_message_chunk" => {
@@ -365,6 +386,8 @@ fn update(r: &mut Read, update: &Value, hear: &mut dyn FnMut(Heard)) {
             r.notice(&name);
             if steps::elsewhere(&name) || steps::planning(&name, &given) { return; }
             let mut step = steps::tool(&format!("g{index}"), &name, &given);
+            // Some only give the file before and after.
+            if step.kind == Kind::Edit && (r.ask.engine.client == Client::Devin || step.code.as_ref().is_none_or(|c| c.pieces.is_empty())) { step.code = Code::acp(&info["content"]).map(Into::into).or(step.code); }
             if matches!(status, "completed" | "failed") {
                 usage(r);
                 step.running = false;

@@ -11,7 +11,6 @@ pub mod settings;
 pub mod puppet;
 mod rail;
 pub use rail::state_mark_shape;
-pub(crate) use rail::Chevron;
 pub(crate) use rail::Carried;
 pub(crate) use panel::lantern::Lantern;
 #[cfg(feature = "puppet")]
@@ -27,12 +26,12 @@ use bruh_system::{chime::Chime, music::Music};
 use bruh_voice::{Event, Heard, Phase};
 use futures::{StreamExt, channel::mpsc};
 use gpui::{prelude::*, *};
-use gpui_component::{input::{InputEvent, InputState, TextareaState}};
+use gpui_component::{input::{InputContent, InputEvent, InputState, TextareaState}};
 use serde_json::Value;
 use std::{collections::{HashMap, HashSet}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Side { Changes, Web, Routines, Settings, Home, Helper, Canvas, Terminal, Simulator, Computer, File, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
+pub enum Side { Changes, Web, Routines, Settings, Home, Helper, Canvas, Terminal, Simulator, Computer, File, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
 /// What a tool gave, as the door sends it.
 fn parts(all: Vec<Content>) -> Vec<Part> { all.into_iter().map(|c| match c { Content::Text(t) => Part::Text(t), c => Part::Jpeg(c.json()["data"].as_str().unwrap_or("").into()) }).collect() }
 /// What the tools of the agents ask of the window, from their own threads.
@@ -49,10 +48,12 @@ pub struct Fields {
 }
 impl Fields {
     /// Puts words in the field and leaves the caret after them. By itself the field leaves it before, and what is typed next would go first.
-    pub fn write(&self, words: impl Into<SharedString>, window: &mut Window, cx: &mut App) {
+    /// Plain words keep the chips of what they did not change; a draft that was put away brings its own.
+    pub fn write(&self, words: impl Into<InputContent>, window: &mut Window, cx: &mut App) {
         let words = words.into();
         self.text.update(cx, |f, cx| {
-            let end = words.len();
+            let words = if words.tokens().is_empty() { crate::typing::voice::kept(&f.content(), words.text().clone()) } else { words };
+            let end = words.text().len();
             f.set_value(words, window, cx);
             f.focus(window, cx);
             f.set_selected_range(end..end, cx);
@@ -86,7 +87,7 @@ pub struct Room {
     /// When the one that will answer was last told that a message is being written.
     foreseen: Option<std::time::Instant>,
     draft_files: HashMap<String, (Vec<String>, Option<crate::speech::Quote>)>,
-    drafts: HashMap<String, String>, _tasks: Vec<Task<()>>, _subs: Vec<Subscription>,
+    drafts: HashMap<String, InputContent>, _tasks: Vec<Task<()>>, _subs: Vec<Subscription>,
 }
 
 const THINKING: &str = mark!("Pensando…");
@@ -354,9 +355,9 @@ impl Room {
         }
         crate::life::hush(self, false);
         // Each conversation keeps what was half written in it.
-        let old = self.fields.text.read(cx).value().to_string();
+        let old = self.fields.text.read(cx).content();
         self.drafts.insert(self.chat.clone().unwrap_or_default(), old);
-        let text = self.drafts.remove(&chat.clone().unwrap_or_default()).unwrap_or_default();
+        let text = self.drafts.remove(&chat.clone().unwrap_or_default()).unwrap_or_else(|| InputContent::new(""));
         let swapped = self.swap_lists(&chat);
         if !self.files.is_empty() || self.parts.speech.quote.is_some() {
             self.draft_files.insert(self.chat.clone().unwrap_or_default(), (std::mem::take(&mut self.files), self.parts.speech.quote.take()));
@@ -372,7 +373,7 @@ impl Room {
         (self.back, self.notice, self.risky, self.risky_archive, self.goal, self.comparing) = (None, None, None, false, false, false);
         self.parts.sides.unread = None;
         if let Some(id) = &self.chat { self.desk.seen(id); self.desk.look(id); } else { self.new = fresh(&self.desk.read(|s| s.prefs.clone())); }
-        self.parts.typing.rage.reset(&text);
+        self.parts.typing.rage.reset(text.text());
         self.fields.write(text, window, cx);
         self.changed(window, cx);
         self.parts.speech.quote = quote;
@@ -465,6 +466,7 @@ impl Room {
             let source = self.parts.links.chosen.take();
             self.parts.social.track_sent(&id, &posts);
             crate::pulls::field::sent(self, &id, &words);
+            crate::typing::linked::sent(self, &id, &words);
             self.desk.send_posts(&id, &words, files, posts, source, after);
             for post in newly_inline {
                 crate::social::resolve_async(self, post, Some(id.clone()), cx);
@@ -548,25 +550,35 @@ impl Room {
             News::Heard(Heard::Dictation(text)) => {
                 if text.is_some() && self.dictated.is_none() {
                     self.body.chimes.play(Chime::Listen);
+                    self.parts.typing.born = std::time::Instant::now();
                     self.parts.typing.dictation_end = Default::default();
                     self.parts.typing.voice_stream.reset();
                     crate::typing::voice::cancel_swell(self);
                 } else if text.is_none() {
                     self.parts.typing.voice_stream.reset();
                 }
+                if let Some(raw) = &text { self.parts.typing.review.listen(raw, cx); }
                 self.dictated = text;
             }
             News::Heard(Heard::Dictated(text)) => {
                 self.dictated = None; self.body.chimes.play(Chime::Heard);
                 let end = std::mem::take(&mut self.parts.typing.dictation_end);
                 self.parts.typing.voice_stream.reset();
-                if end == crate::typing::voice::End::Drop { crate::typing::voice::cancel_swell(self); } else { crate::typing::voice::trigger_swell(self, cx); }
-                if end != crate::typing::voice::End::Drop { self.put(&text, window, cx); }
-                if end == crate::typing::voice::End::Send { self.send(window, cx); }
+                let review = std::mem::take(&mut self.parts.typing.review);
+                if end == crate::typing::voice::End::Drop || text.trim().is_empty() {
+                    crate::typing::voice::cancel_swell(self);
+                } else {
+                    let (words, chips) = review.finish(&text);
+                    self.put(&words, window, cx);
+                    crate::typing::voice::place(&self.fields.text, &words, &chips, cx);
+                    if end == crate::typing::voice::End::Send { self.send(window, cx); }
+                    crate::typing::voice::trigger_swell(self, cx);
+                }
             }
             News::Heard(Heard::Lost(text)) => {
                 self.dictated = None;
                 self.parts.typing.voice_stream.reset();
+                self.parts.typing.review = Default::default();
                 crate::typing::voice::cancel_swell(self);
                 self.put(&text, window, cx);
             }
@@ -594,6 +606,7 @@ impl Room {
             },
             News::Aide(wish) => crate::aide::answer(self, wish, window, cx),
             News::Reads { chat, path, asked } => crate::outputs::read(self, &chat, &path, asked, cx),
+            News::Filled(path) => crate::outputs::filled(self, &path, cx),
             News::Tune(asked) => crate::tunes::asked(self, asked, cx),
             News::Music => {
                 if let Some(m) = &mut self.music { let news = m.poll(); crate::tunes::news(self, news, cx); }
@@ -607,7 +620,10 @@ impl Room {
         let old = self.fields.text.read(cx).value().trim_end().to_string();
         self.fields.write(if old.is_empty() { words.to_owned() } else { format!("{old} {words}") }, window, cx);
     }
-    pub fn dictate(&mut self, cx: &mut Context<Self>) { if self.dictated.is_some() { self.body.voice().end_dictation(); } else { self.body.voice().dictate(); } cx.notify(); }
+    pub fn dictate(&mut self, cx: &mut Context<Self>) {
+        if self.dictated.is_some() { self.body.voice().end_dictation(); } else { crate::typing::voice::start(self, cx); }
+        cx.notify();
+    }
     /// Begins the live conversation, or ends it. It is one of all of Bruh, or of the chat in front when the user chose that.
     pub fn talk_aloud(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.body.calling() { self.body.hang(); return; }
@@ -669,7 +685,7 @@ impl Room {
                 match done {
                     // Another conversation may be in front by now, with something half written.
                     Ok((words, _)) if room.chat.as_ref() == Some(&id) => { room.notice = None; room.fields.write(words, window, cx); }
-                    Ok((words, _)) => { room.drafts.insert(id, words); }
+                    Ok((words, _)) => { room.drafts.insert(id, words.into()); }
                     Err(why) => room.notice = Some(why),
                 }
                 room.changed(window, cx);

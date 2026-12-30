@@ -149,7 +149,7 @@ fn access(n: usize, p: &Device, cx: &mut Context<Room>) -> Stateful<Div> {
     menu::trigger(("phone-access", n), true, move |_, _| ACCESS.iter().map(|&(access, title, note)| {
         let (me, id) = (me.clone(), id.clone());
         Entry::row(bruh_lang::tr(title), move |_, cx| { let _ = me.update(cx, |room, cx| { let done = room.remote.limit(&id, |p| p.access = access); room.say(done, cx); }); }).note(bruh_lang::tr(note)).on(access == now)
-    }).collect(), kit::chosen("phone-access", words.into(), Look::of(cx)))
+    }).collect(), kit::chosen("phone-access", words.into(), cx))
 }
 /// For how long. Choosing the same again counts from now, which is how one that ran out comes back.
 fn lent(n: usize, p: &Device, cx: &mut Context<Room>) -> Stateful<Div> {
@@ -158,5 +158,5 @@ fn lent(n: usize, p: &Device, cx: &mut Context<Room>) -> Stateful<Div> {
     menu::trigger(("phone-days", n), true, move |_, _| DAYS.iter().map(|&(days, title)| {
         let (me, id) = (me.clone(), id.clone());
         Entry::row(bruh_lang::tr(title), move |_, cx| { let _ = me.update(cx, |room, cx| { let done = room.remote.limit(&id, |p| p.lend(days)); room.say(done, cx); }); }).on(days == now)
-    }).collect(), kit::chosen("phone-days", words.into(), Look::of(cx)))
+    }).collect(), kit::chosen("phone-days", words.into(), cx))
 }

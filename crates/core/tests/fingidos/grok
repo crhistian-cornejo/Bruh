@@ -51,6 +51,18 @@ while (m := read()) is not None:
             if "tarde" in words: end(m); out({"id": more["id"], "result": {"result": {"status": "queued"}}}); continue
             out({"id": more["id"], "result": {"result": {"status": "queued"}}})
             chunk(" y vi: " + more["params"]["text"]); end(m); continue
+        if "cambia en vivo" in words:
+            # What it writes is given as soon as it is written, apart, and run when all of it is.
+            ahead = lambda who="g-1", **u: out({"method": "_x.ai/session_notification", "params": {"sessionId": who, "update": {"sessionUpdate": "tool_call_delta_chunk", **u}}})
+            one = lambda n: {"file_path": os.path.join(os.getcwd(), f"{n}.rs"), "old_string": f"let {n};", "new_string": f"let {n} = 1;"}
+            chunk("Voy.")
+            ahead(tool_call_id="r", tool_index=0, name="read_file"); ahead(tool_index=0, arguments_delta='{"target_file":"a.rs"}')
+            for i, n in enumerate("ab"):
+                said = json.dumps(one(n)); ahead(tool_call_id=n, tool_index=i, name="search_replace"); ahead(tool_index=i, arguments_delta=said[:20]); ahead(tool_index=i, arguments_delta=said[20:])
+            ahead(who="ayudante", tool_call_id="x", tool_index=0, name="search_replace"); ahead(who="ayudante", tool_index=0, arguments_delta=json.dumps(one("x")))
+            for n in "ab": update(sessionUpdate="tool_call", toolCallId=n, title="search_replace", rawInput=one(n), **tool("search_replace"))
+            for n in "ab": update(sessionUpdate="tool_call_update", toolCallId=n, status="completed", content=[{"type": "diff", "path": one(n)["file_path"], "oldText": one(n)["old_string"], "newText": one(n)["new_string"]}])
+            chunk("Hecho."); end(m); continue
         chunk("Voy a "); chunk("mirar.")
         update(sessionUpdate="tool_call", toolCallId="c1", title="read_file", rawInput={"target_file": "src/uno.txt"}, **tool("read_file"))
         update(sessionUpdate="tool_call_update", toolCallId="c1", title="Read `src/uno.txt`", **tool("read_file"))

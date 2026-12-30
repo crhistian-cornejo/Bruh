@@ -92,6 +92,18 @@ if "piensa en alto" in asked:
 if words.startswith("El usuario te escribe"):
     more = read(); out({"type": "user", "isReplay": True, "uuid": more["uuid"], "message": more["message"]})
     said = "vi: " + more["message"]["content"][0]["text"]; text(said); end(said); sys.exit()
+# A change as it is written, in crumbs: one the net cuts, and the same one again until it is whole.
+if "cambia en vivo" in asked:
+    inp = {"file_path": "a.rs", "old_string": "let a = 1;", "new_string": "let a = \"ñ\";\n"}; said = json.dumps(inp)
+    def writes(i, crumbs):
+        out({"type": "stream_event", "event": {"type": "message_start", "message": {"model": model, "usage": {}}}})
+        out({"type": "stream_event", "event": {"type": "content_block_start", "content_block": {"type": "tool_use", "id": i, "name": "Edit", "input": {}}}})
+        for c in crumbs: out({"type": "stream_event", "event": {"type": "content_block_delta", "delta": {"type": "input_json_delta", "partial_json": c}}}); time.sleep(0.06)
+    every = [said[n:n + 9] for n in range(0, len(said), 9)]
+    writes("roto", every[:6]); writes("bien", every)
+    out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "m", "model": model, "content": [{"type": "tool_use", "id": "bien", "name": "Edit", "input": inp}]}})
+    out({"type": "user", "parent_tool_use_id": None, "message": {"content": [{"type": "tool_result", "tool_use_id": "bien", "content": "ok", "is_error": False}]}})
+    text("Hecho."); end("Hecho."); sys.exit()
 for line in asked.splitlines():
     if line == "empieza":
         open("vueltas.txt", "w").write("1"); tool("Write", {"file_path": os.path.join(os.getcwd(), "vueltas.txt")}, "ok")

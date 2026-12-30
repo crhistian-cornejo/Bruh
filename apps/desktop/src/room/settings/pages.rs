@@ -4,7 +4,6 @@ use crate::{feel::tap, speech::tip::Named as _};
 use super::{kit, *};
 use bruh_system::{chime::{Board, Style, Timbre}, login::{self, Login}};
 use bruh_voice::{Credit, VOICES};
-use gpui_component::{Sizable, input::Input};
 
 const TAKEN: &str = mark!("La está usando otra app.");
 
@@ -182,9 +181,7 @@ impl Room {
             }
         });
         let level = self.body.chimes.volume() as f32;
-        let held = self.parts.sides.nav.volume.get_or_insert_with(|| cx.new(|_| false)).clone();
-        let me = cx.entity().downgrade();
-        let slider = crate::scenery::slider(level, 0.1, 1.0, 150.0, held, move |v, done, _, cx| { let _ = me.update(cx, |room, cx| { room.body.chimes.set_volume(v as f64); if done { room.body.chimes.play(Chime::Receive); } cx.notify(); }); }, cx);
+        let slider = Slider::new("volume", level, 0.1..1.0).wide(150.0).colour(crate::scenery::control(cx)).on_change(cx.listener(|room, to: &Slide, _, cx| { room.body.chimes.set_volume(to.value as f64); if to.done { room.body.chimes.play(Chime::Receive); } cx.notify(); })).into_any_element();
         let aloud = self.kept("readAloud", false, window, cx);
         // Heard one by one, not from a menu that closes with each: that is how two of them are told apart.
         let narrow = kit::column(window, 660.0) < 480.0;
@@ -227,7 +224,7 @@ impl Room {
         // The money is written from the right: the field itself has to be told.
         let l = Look::of(cx);
         let field = div().w(px(80.0)).h(px(28.0)).flex().items_center().rounded(px(7.0)).bg(l.ink.opacity(0.05)).border_1().border_color(l.ink.opacity(0.12)).text_size(px(12.5))
-            .child(Input::new(&self.fields.balance).appearance(false).xsmall().text_align(TextAlign::Right));
+            .child(bruh_ui::components::plain_input(&self.fields.balance).text_align(TextAlign::Right));
         let balance = div().flex().items_center().gap(px(6.0)).child(field).child(save).into_any_element();
         // In a call the voice cannot be changed.
         let voices = if self.body.call.lock().unwrap().is_some() { div().opacity(0.45).text_size(px(13.0)).child(VOICES.iter().find(|(id, _)| *id == voice).map_or(VOICES[0].1, |v| v.1)).into_any_element() }

@@ -12,7 +12,7 @@ impl Desk {
         // One beside another is beside the same conversation, not one deeper.
         if let Some(aside) = &c.aside { return self.aside(&aside.of.clone()); }
         if c.items.is_empty() { return Err(t!("Primero empieza la conversación.").into()); }
-        let mut new = Chat { id: id(), title: String::new(), named: false, aside: Some(Aside { of: c.id.clone(), from: c.items.len() }), parent: None, created: now(), updated: now(), news: false, group: None, automation: None, goal: None, ship: Ship::default(), wake: None, left: vec![], born: None, ..c };
+        let mut new = Chat { id: id(), title: String::new(), named: false, aside: Some(Aside { of: c.id.clone(), from: c.items.len() }), parent: None, created: now(), updated: now(), news: false, group: None, automation: None, goal: None, ship: Ship::default(), wake: None, awaits: vec![], left: vec![], born: None, ..c };
         // What was changed there is taken back there.
         for i in &mut new.items { i.changes = None; i.offers.clear(); }
         // It works in the same place, copy included, from the head of each client as it is now.

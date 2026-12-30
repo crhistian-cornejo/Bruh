@@ -82,7 +82,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "release" => send(vec![up(at(rest))], window, cx),
         "key" => { if let Ok(stroke) = Keystroke::parse(rest.to_owned().leak()) { window.defer(cx, move |window, cx| { window.dispatch_keystroke(stroke, cx); }); } }
         // Seconds into every movement that starts from now on; alone, the clock runs again.
-        "freeze" => super::FREEZE.store(rest.parse::<f32>().map_or(u32::MAX, f32::to_bits), Ordering::Relaxed),
+        "freeze" => bruh_ui::beat::FROZEN.store(rest.parse::<f32>().map_or(u32::MAX, f32::to_bits), Ordering::Relaxed),
         "picker" => super::picker::toggle(room, window, cx),
         "effort" => room.set(cx, |e, _, _| e.effort = if rest == "auto" { String::new() } else { rest.into() }),
         // A letter as the keyboard sends it, through the system and not straight to GPUI; says who had the keyboard.

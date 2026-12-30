@@ -156,7 +156,7 @@ fn row(at: usize, i: usize, place: &Place, alone: bool, room: f32, state: &State
         .on_click(cx.listener(move |a, _, _, cx| focus(a, at, Some(i), false, cx)))
         .child(div().w_full().flex().items_start().gap(px(9.0)).child(badge(i, pinned, l)).child(words)
             .when(!open, |d| d.children(place.image.clone().map(|u| frame::thumb(&u, 44.0, 44.0, 9.0, icon, cx)))))
-        .when(more, |d| { let place = place.clone(); d.child(crate::feel::drawer(("place-more", key), open, move |_, cx| sheet(&place, room, icon, clock, l, cx))) })
+        .when(more, |d| { let place = place.clone(); d.child(drawer(("place-more", key), open, move |_, cx| sheet(&place, room, icon, clock, l, cx))) })
         // The buttons have the whole width, so they stay in one line.
         .child(buttons.pl(px(29.0)))
         .into_any_element()

@@ -278,5 +278,141 @@
   "Esa ficha no salió de una consulta de Bruh. Ábrela para comprobarla.": [
     "That entry didn’t come from a Bruh search. Open it to check it.",
     "该条目不是由 Bruh 查询得到的。请打开核对。"
+  ],
+  "No hay nada que guardar.": [
+    "There is nothing to save.",
+    "没有需要保存的内容。"
+  ],
+  "No pude cambiar las celdas sin tocar lo demás, y no se guardó nada.": [
+    "I couldn’t change the cells without touching the rest, so nothing was saved.",
+    "无法只更改这些单元格而不影响其他内容，因此未保存任何更改。"
+  ],
+  "Solo se pueden cambiar los libros .xlsx y .xlsm.": [
+    "Only .xlsx and .xlsm workbooks can be changed.",
+    "只能更改 .xlsx 和 .xlsm 工作簿。"
+  ],
+  "«{}» no es una celda: escríbela como B13.": [
+    "“{}” isn’t a cell: write it like B13.",
+    "“{}”不是单元格：请写成 B13 这样的形式。"
+  ],
+  "El texto de «{}» es más largo de lo que cabe en una celda.": [
+    "The text of “{}” is longer than a cell can hold.",
+    "“{}”的文字超出了单元格的容量。"
+  ],
+  "No entiendo la fórmula «={}».": [
+    "I don’t understand the formula “={}”.",
+    "无法理解公式“={}”。"
+  ],
+  "En «={}» no se sabe si la coma separa decimales o valores: usa «;» entre los valores.": [
+    "In “={}” it isn’t clear whether the comma separates decimals or values: use “;” between values.",
+    "在“={}”中，无法判断逗号是小数点还是分隔符：请用“;”分隔各个值。"
+  ],
+  "Excel no tiene la función «{}», o aquí no se sabe guardar.": [
+    "Excel has no function “{}”, or it can’t be saved from here.",
+    "Excel 没有“{}”函数，或无法在此保存。"
+  ],
+  "«{}» reparte su resultado en varias celdas, y eso aquí no se sabe guardar.": [
+    "“{}” spreads its result over several cells, and that can’t be saved from here.",
+    "“{}”的结果会占用多个单元格，无法在此保存。"
+  ],
+  "No hay ninguna hoja «{}» en el libro.": [
+    "There is no sheet “{}” in the workbook.",
+    "工作簿中没有工作表“{}”。"
+  ],
+  "No hay nada que se llame «{}» en el libro.": [
+    "Nothing in the workbook is called “{}”.",
+    "工作簿中没有名为“{}”的内容。"
+  ],
+  "A «{0}» le faltan o le sobran valores: tiene {1}.": [
+    "“{0}” has too few or too many values: it has {1}.",
+    "“{0}”的参数过少或过多：现有 {1} 个。"
+  ],
+  "«={}» da un resultado por cada celda de un rango, y eso aquí no se sabe guardar. Usa SUMAPRODUCTO, o una fórmula por celda.": [
+    "“={}” gives one result for each cell of a range, and that can’t be saved from here. Use SUMPRODUCT, or one formula per cell.",
+    "“={}”会为区域中的每个单元格给出一个结果，无法在此保存。请使用 SUMPRODUCT，或为每个单元格单独写公式。"
+  ],
+  "No pude preparar el archivo: {}": [
+    "I couldn’t prepare the file: {}",
+    "无法准备文件：{}"
+  ],
+  "Está abierto en Excel: ciérralo y vuelve a aplicar.": [
+    "It’s open in Excel: close it and apply again.",
+    "文件正在 Excel 中打开：请关闭后重新应用。"
+  ],
+  "Está abierto en LibreOffice: ciérralo y vuelve a aplicar.": [
+    "It’s open in LibreOffice: close it and apply again.",
+    "文件正在 LibreOffice 中打开：请关闭后重新应用。"
+  ],
+  "El archivo está protegido contra escritura.": [
+    "The file is write-protected.",
+    "文件受写保护。"
+  ],
+  "No pude guardar el archivo: {}": [
+    "I couldn’t save the file: {}",
+    "无法保存文件：{}"
+  ],
+  "El archivo cambió mientras se preparaba. Vuelve a aplicar.": [
+    "The file changed while it was being prepared. Apply again.",
+    "准备期间文件发生了变化。请重新应用。"
+  ],
+  "No pude guardar la copia de antes: {}": [
+    "I couldn’t save the copy from before: {}",
+    "无法保存更改前的副本：{}"
+  ],
+  "Ya no está la copia de antes.": [
+    "The copy from before is no longer there.",
+    "更改前的副本已不存在。"
+  ],
+  "El archivo cambió después de guardarlo: si se deshace, se pierde lo nuevo.": [
+    "The file changed after it was saved: undoing would lose what is new.",
+    "文件在保存后又有改动：撤销会丢失新内容。"
+  ],
+  "El libro lleva una firma digital y dejaría de valer. Cámbialo en Excel.": [
+    "The workbook has a digital signature that would no longer be valid. Change it in Excel.",
+    "工作簿带有数字签名，更改后将失效。请在 Excel 中更改。"
+  ],
+  "«{}» no es una hoja de celdas.": [
+    "“{}” isn’t a sheet of cells.",
+    "“{}”不是单元格工作表。"
+  ],
+  "La hoja «{0}» está protegida y «{1}» no se puede cambiar. Quítale la protección en Excel.": [
+    "The sheet “{0}” is protected and “{1}” can’t be changed. Remove its protection in Excel.",
+    "工作表“{0}”受保护，无法更改“{1}”。请在 Excel 中取消保护。"
+  ],
+  "«{0}» está combinada con otras: escribe en «{1}», que es la primera.": [
+    "“{0}” is merged with others: write in “{1}”, which is the first one.",
+    "“{0}”已与其他单元格合并：请写入第一个单元格“{1}”。"
+  ],
+  "«{0}» es parte de una fórmula que llena {1}: cámbiala en Excel.": [
+    "“{0}” is part of a formula that fills {1}: change it in Excel.",
+    "“{0}”属于填充 {1} 的公式：请在 Excel 中更改。"
+  ],
+  "«{}» es de una tabla dinámica: cambia sus datos y actualízala en Excel.": [
+    "“{}” belongs to a pivot table: change its data and refresh it in Excel.",
+    "“{}”属于数据透视表：请更改其数据并在 Excel 中刷新。"
+  ],
+  "«{0}» es del título o de los totales de la tabla «{1}»: cámbiala en Excel.": [
+    "“{0}” is in the header or the totals of the table “{1}”: change it in Excel.",
+    "“{0}”位于表格“{1}”的标题行或汇总行：请在 Excel 中更改。"
+  ],
+  "La fórmula de «{}» acaba dependiendo de sí misma.": [
+    "The formula in “{}” ends up depending on itself.",
+    "“{}”中的公式最终依赖于自身。"
+  ],
+  "Está dañado y no se puede leer.": [
+    "It’s damaged and can’t be read.",
+    "文件已损坏，无法读取。"
+  ],
+  "No tengo permiso para abrirlo.": [
+    "I don’t have permission to open it.",
+    "没有打开它的权限。"
+  ],
+  "No queda sitio en el disco para guardar lo que dice.": [
+    "There’s no room on the disk to keep what it says.",
+    "磁盘空间不足，无法保存其内容。"
+  ],
+  "Tarda demasiado en leerse.": [
+    "It takes too long to read.",
+    "读取时间过长。"
   ]
 }

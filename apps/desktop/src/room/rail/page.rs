@@ -50,24 +50,19 @@ impl Room {
             if more {
                 let rest: Vec<AnyElement> = rows.iter().skip(FEW).map(|e| self.page_row(e, said.get(&e.id), cx)).collect();
                 let light = self.parts.sides.light(&key, cx);
-                out = out.child(drawer(SharedString::from(key.clone()), self.parts.sides.wide.contains(&key), move || div().flex().flex_col().children(rest).into_any_element()))
+                out = out.child(drawer(SharedString::from(key.clone()), self.parts.sides.wide.contains(&key), move |_, _| div().flex().flex_col().children(rest).into_any_element()))
                     .child(lit(&light, l.ink.opacity(0.06)).child(self.more_line(&key, rows.len() - FEW, &light, cx)));
             }
         }
         if let Some(id) = self.parts.sides.asking.clone() { let width = self.parts.sides.page_width.get(); sides::prepare(self, &id, width, false, window, cx); }
 
-        let written = !query.is_empty();
-        let field = div().h(px(32.0)).flex_none().flex().items_center().gap(px(7.0)).px(px(8.0)).rounded_full().bg(l.ink.opacity(0.06))
+        let field = SearchField::new(&search, cx).sign(16.0).flex_none().px(px(8.0)).clearable("page-unsearch")
             .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" {
                 cx.stop_propagation();
                 if let Some(f) = room.parts.sides.page_search.clone() { f.update(cx, |f, cx| f.set_value("", window, cx)); }
                 room.fields.text.update(cx, |f, cx| f.focus(window, cx));
                 cx.notify();
-            }))
-            .child(glyph("magnifyingglass", 16.0, l.soft))
-            .child(div().flex_1().min_w_0().text_size(px(13.0)).child(Input::new(&search).appearance(false).px_0().text_size(px(13.0))))
-            .when(written, |d| d.child(crate::feel::stir("page-unsearch", div().id("page-unsearch").flex_none().cursor_pointer().active(|s| s.opacity(0.82)).child(glyph("xmark.circle.fill", 16.0, l.soft))
-                .on_click(cx.listener(|room, _, window, cx| { if let Some(f) = room.parts.sides.page_search.clone() { f.update(cx, |f, cx| f.set_value("", window, cx)); } cx.notify(); })))));
+            }));
         div().size_full().flex().flex_col().gap(px(8.0)).child(field)
             .child(div().id("page-scroll").flex_1().min_h_0().overflow_y_scroll().child(out.child(dust::layer(&ash))))
             .into_any_element()
@@ -117,6 +112,7 @@ impl Room {
         let current = self.chat.as_ref() == Some(&id);
         let (working, pinned) = (e.status == Status::Working, e.pinned);
         let mark: AnyElement = match e.status {
+            Status::Idle | Status::Ready if e.awaits.is_some() => super::rows::waits(&id, e.awaits.as_deref().unwrap_or_default(), &l),
             Status::Idle => glyph(if current { "message-circle-fill" } else { "message-circle" }, 14.0, if current { l.ink } else { l.soft }).into_any_element(),
             Status::Working => {
                 let shape = self.desk.read(|s| crate::speech::matrix::Shape::from_chat(s, &id));

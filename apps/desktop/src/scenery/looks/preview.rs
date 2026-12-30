@@ -23,7 +23,7 @@ impl Looks {
 
     /// The sample out of focus as the window is, as far as the switch has gone.
     fn misted(&mut self, of: Backdrop, picture: u64, dark: bool, size: (f32, f32), amount: u8, make: impl FnOnce() -> Option<(Arc<press::Mist>, (f32, f32))>, window: &mut Window) -> Option<Img> {
-        let much = self.switches[5].value();
+        let much = self.mist_in.value();
         if much <= 0.0 || size.0 <= 0.0 { return None; }
         let key = (of, picture, dark, [size.0.round() as i32, size.1.round() as i32], amount);
         if self.mist.as_ref().is_none_or(|(k, _)| *k != key) {

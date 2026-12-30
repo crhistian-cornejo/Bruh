@@ -1081,8 +1081,10 @@ dependencies = [
 name = "bruh_ui"
 version = "0.0.1"
 dependencies = [
+ "bruh_code",
  "bruh_lang",
  "gpui",
+ "gpui-component",
  "phosphor-svgs",
  "regex",
  "resvg",

@@ -444,7 +444,10 @@ impl Platform for Win {
         eye::shoot(window, limit)
     }
     fn words(&self, picture: &Picture, place: Rect) -> Vec<Spot> {
-        eye::words(picture, place)
+        eye::words(picture, place).unwrap_or_default()
+    }
+    fn lines(&self, picture: &Picture) -> Option<Vec<String>> {
+        Some(eye::words(picture, Rect::new(0.0, 0.0, 1.0, 1.0))?.into_iter().map(|s| s.label).collect())
     }
 
     fn ghosts(&self, windows: &[u64]) {

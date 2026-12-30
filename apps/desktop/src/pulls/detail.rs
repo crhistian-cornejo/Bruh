@@ -16,7 +16,7 @@ pub(super) fn read(room: &mut Room, width: f32, cx: &mut Context<Room>) -> AnyEl
     let Some(d) = kept.and_then(|k| k.value.clone()) else {
         return match trouble {
             Some(why) => stuck(&why, cx),
-            None => div().size_full().flex().items_center().justify_center().child(crate::scenery::loops::spinner("pull-loading", l.soft)).into_any_element(),
+            None => div().size_full().flex().items_center().justify_center().child(bruh_ui::components::Spinner::new(l.soft)).into_any_element(),
         };
     };
     let tab = room.parts.pulls.tab;
@@ -139,7 +139,7 @@ fn question(ask: &Ask, d: &Detail, cx: &mut Context<Room>) -> Div {
     });
     let sending = ask.sending;
     let buttons = div().flex().flex_wrap().items_center().justify_end().gap(px(6.0))
-        .when(sending, |d| d.child(crate::scenery::loops::spinner("pull-sending", l.soft)))
+        .when(sending, |d| d.child(bruh_ui::components::Spinner::new(l.soft)))
         .child(button("pull-cancel", "xmark", t!("Cancelar"), false, cx).when(sending, |d| d.opacity(0.4)).on_click(cx.listener(|room, _, window, cx| if room.parts.pulls.ask.as_ref().is_some_and(|a| !a.sending) { super::back(room, window, cx); })))
         .child(button("pull-yes", icon, yes, true, cx).when(sending, |d| d.opacity(0.4)).on_click(cx.listener(|room, _, _, cx| send(room, cx))));
     div().w_full().flex().flex_col().gap(px(8.0))

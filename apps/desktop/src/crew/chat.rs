@@ -5,7 +5,6 @@ use bruh_core::{crew::{Profile, seat, talk_of}, model::*};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Textarea};
 use std::time::Duration;
 
 /// The newest messages. The rest wait, so it opens at once.
@@ -275,7 +274,7 @@ fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, window: &mu
     let header = div().relative().w_full().when(bar.is_some(), |d| d.pr(px(154.0)))
         .child(super::helpers::signed(mark, &name, model, cx)).children(bar);
     // The same card as in a conversation: review, and undo that answer's code files.
-    let changed = item.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(&place, &item.id, c, window, cx));
+    let changed = item.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(&place, &item.id, c, cx));
     response().id(SharedString::from(format!("agent-a{}", item.id))).on_hover(cx.listener(move |room, on: &bool, _, cx| hovered(room, &held, 0, *on, cx)))
         .child(header)
         .when(!item.helpers.is_empty(), |d| d.child(super::helpers::chips(&item.helpers, cx)))
@@ -356,7 +355,7 @@ pub fn under(list: impl IntoElement) -> Div {
 pub fn head(picture: AnyElement, name: String, detail: String, working: Option<Hsla>, leading: Option<AnyElement>, trailing: Vec<AnyElement>, margins: (f32, f32), cx: &App) -> AnyElement {
     let l = Look::of(cx);
     let dark = l.paper.l < 0.5;
-    let ring = working.map(|c| div().absolute().left(px(-3.0)).top(px(-3.0)).child(bits::spinner(56.0, 1.8, c, l.ink.opacity(0.08))));
+    let ring = working.map(|c| div().absolute().left(px(-3.0)).top(px(-3.0)).child(Spinner::new(c).sized(56.0, 1.8).track(l.ink.opacity(0.08))));
     let circle = div().relative().size(px(50.0)).rounded_full().flex().items_center().justify_center().child(crate::frost::liquid(25.0, dark)).child(div().relative().child(picture)).children(ring);
     // The plate is a drop over the foot of the circle: it blurs the words that go under it, so none is read through it.
     let plate = div().relative().mt(px(-7.0)).max_w_full().px(px(14.0)).py(px(5.0)).rounded_full().flex().flex_col().items_center().child(crate::frost::liquid(19.0, dark))
@@ -413,7 +412,7 @@ fn composer(room: &mut Room, who: &str, now: &Now, window: &mut Window, cx: &mut
     let send_button = tip("tip agent-send", send_words).edge(Edge::Trailing).child(round("agent-send", "arrow-up", l.ink, l.paper, 18.0).on_click(cx.listener(|room, _, window, cx| send(room, window, cx))));
     let me = cx.entity().downgrade();
     let paste_owner = id.clone();
-    let input = div().flex_1().min_w_0().min_h(px(29.0)).flex().flex_col().justify_center().text_size(px(14.0)).child(Textarea::new(&field).xsmall().appearance(false).bordered(false).text_size(px(14.0)).on_paste(move |item, _, cx| {
+    let input = div().flex_1().min_w_0().min_h(px(29.0)).flex().flex_col().justify_center().text_size(px(14.0)).child(plain_area(&field).text_size(px(14.0)).on_paste(move |item, _, cx| {
         let owner = paste_owner.clone();
         tray::pasted(item, &me, move |room, paths, cx| attach(room, &owner, paths.to_vec(), cx), cx)
     }));

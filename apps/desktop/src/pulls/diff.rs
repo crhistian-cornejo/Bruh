@@ -47,7 +47,7 @@ pub(super) fn changes(room: &mut Room, at: &At, width: f32, cx: &mut Context<Roo
     let Some(patch) = kept.and_then(|k| k.value.clone()) else {
         return match trouble {
             Some(why) => stuck(&why, cx),
-            None => div().size_full().flex().items_center().justify_center().child(crate::scenery::loops::spinner("diff-loading", l.soft)).into_any_element(),
+            None => div().size_full().flex().items_center().justify_center().child(bruh_ui::components::Spinner::new(l.soft)).into_any_element(),
         };
     };
     if patch.files.is_empty() && !patch.cut { return blank("git-pull-request", t!("No cambia ningún archivo"), "", None, cx); }

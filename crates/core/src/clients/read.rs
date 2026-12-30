@@ -1,8 +1,11 @@
 //! What one run has read so far, and what every reader shares.
-use super::{Ask, End, Heard, asks, claude, codex, opencode, trust};
-use crate::{hand::{Extra, Hand}, model::*, todo::Todo};
+use super::{Ask, End, Heard, asks, claude, codex, opencode, steps, trust};
+use crate::{change::{Code, Coming}, hand::{Extra, Hand}, model::*, todo::Todo};
 use serde_json::{Value, json};
 use std::{collections::HashMap, sync::Arc};
+
+/// How often a change being written is told: with less between two drawings of a column, what moves by itself in it would not leave it.
+const WRITING: std::time::Duration = std::time::Duration::from_millis(50);
 
 pub(super) struct Read<'a> {
     pub stream: Option<&'a mut dyn FnMut(&str, usize)>,
@@ -39,11 +42,17 @@ pub(super) struct Read<'a> {
     pub peeks: u8,
     /// What it is thinking, as it comes; how much of it was told; and its name, for the whole of it to take its place.
     pub thought: Option<Step>, pub told: usize, pub thinker: String,
+    /// The change it is writing, before it is whole.
+    pub coming: Option<Coming>,
+    /// The files its commands rewrite.
+    pub rewrites: super::rewrites::Rewrites,
+    /// The patch of Codex that is being written: its name, and its files in the order they came.
+    pub patch: (String, Vec<String>),
 }
 
 impl<'a> Read<'a> {
     pub fn new(ask: &'a Ask, hand: &'a Arc<Hand>) -> Read<'a> {
-        Read { ask, hand, stream: None, delivered: 0, out: End { model: ask.engine.model.clone(), ..End::default() }, done: false, main: String::new(), block: false, steps: vec![], places: HashMap::new(), plan: None, said: String::new(), current: String::new(), until: None, foreign: false, touched: false, failed: false, reason: String::new(), rest: false, gemini: Default::default(), todos: vec![], asked: HashMap::new(), before: false, cut: String::new(), asking: false, fixed: 0, unsure: false, thought: None, told: 0, thinker: String::new(), peeks: 0 }
+        Read { ask, hand, stream: None, delivered: 0, out: End { model: ask.engine.model.clone(), ..End::default() }, done: false, main: String::new(), block: false, steps: vec![], places: HashMap::new(), plan: None, said: String::new(), current: String::new(), until: None, foreign: false, touched: false, failed: false, reason: String::new(), rest: false, gemini: Default::default(), todos: vec![], asked: HashMap::new(), before: false, cut: String::new(), asking: false, fixed: 0, unsure: false, thought: None, told: 0, thinker: String::new(), coming: None, rewrites: super::rewrites::Rewrites::new(matches!(ask.engine.client, Client::Codex | Client::Opencode)), patch: Default::default(), peeks: 0 }
     }
     pub fn event(&mut self, event: &Value, hear: &mut dyn FnMut(Heard)) {
         match self.ask.engine.client {
@@ -65,6 +74,11 @@ impl<'a> Read<'a> {
     pub fn put(&mut self, mut step: Step, hear: &mut dyn FnMut(Heard)) {
         let old = self.places.get(&step.id).map(|&i| (self.steps[i].began, self.steps[i].ended)).unwrap_or_default();
         step.began = if old.0 > 0.0 { old.0 } else { now() };
+        if step.kind == Kind::Command && step.code.is_none() { step.code = self.rewrites.of(&step, &self.ask.folder).or_else(|| Code::looked(&step.detail)).map(Arc::new); }
+        if let Some(code) = &mut step.code && std::path::Path::new(&code.path).is_relative() { *code = Arc::new(code.as_ref().clone().within(&self.ask.folder)); }
+        if let Some(code) = step.code.as_ref().filter(|_| !step.running && step.kind != Kind::Command) { self.rewrites.saw(std::path::Path::new(&code.path), code.changes()); }
+        // Told again once it is over, what it changed is not looked for twice.
+        else if let Some(was) = self.places.get(&step.id).and_then(|&i| self.steps[i].code.as_ref()).filter(|c| c.changes() && step.kind == Kind::Command && step.code.as_ref().is_none_or(|n| !n.changes())) { step.code = Some(was.clone()); }
         step.ended = if step.running { 0.0 } else if old.1 > 0.0 { old.1 } else { now() };
         match self.places.get(&step.id) {
             Some(&i) => self.steps[i] = step.clone(),
@@ -113,6 +127,28 @@ impl<'a> Read<'a> {
         self.put(step, hear);
     }
     pub fn thought_over(&mut self, hear: &mut dyn FnMut(Heard)) { if let Some(mut step) = self.thought.take() { step.running = false; self.put(step, hear); } }
+    /// A tool that changes code begins to be written.
+    pub fn writes(&mut self, id: &str, name: &str) { self.coming = Coming::new(id, name); }
+    pub fn writing(&mut self, crumb: &str, hear: &mut dyn FnMut(Heard)) {
+        let Some(coming) = &mut self.coming else { return };
+        coming.heard(crumb);
+        // Each one told draws the conversation again: what comes in a moment goes together.
+        if !coming.ready() || !std::mem::take(&mut coming.news) && coming.told.is_some() { return; }
+        if coming.told.is_some_and(|t| t.elapsed() < WRITING) { coming.news = true; return; }
+        coming.told = Some(std::time::Instant::now());
+        let input = serde_json::json!({"file_path": coming.code.path});
+        if steps::planning(&coming.tool, &input) { self.coming = None; return; }
+        let mut step = steps::tool(&coming.id, &coming.tool, &input);
+        step.code = Some(Arc::new(coming.code.clone()));
+        self.put(step, hear);
+    }
+    /// It is whole, and its client tells it; or it never will be, for the answer was cut and begins again.
+    pub fn written(&mut self, whole: bool, hear: &mut dyn FnMut(Heard)) {
+        let Some(coming) = self.coming.take().filter(|c| !whole && c.told.is_some()) else { return };
+        let Some(mut step) = self.places.get(&coming.id).map(|&i| self.steps[i].clone()).filter(|s| s.running) else { return };
+        (step.running, step.failed) = (false, true);
+        self.put(step, hear);
+    }
     pub fn note(&mut self, key: String, said: &str, hear: &mut dyn FnMut(Heard)) { self.put(Step { id: key, kind: Kind::Note, title: "Nota".into(), detail: said.into(), ..Step::default() }, hear) }
     /// Its client left room by itself, here. Some say it twice, and it is one.
     pub fn compacted(&mut self, before: u64, after: u64, hear: &mut dyn FnMut(Heard)) {

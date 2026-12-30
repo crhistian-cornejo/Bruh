@@ -1,11 +1,11 @@
 //! What opens from the bar (`UsagePanel`): only what is left and what has been used, and the credit of Claude Duet.
 use crate::speech::tip::Named as _;
 use super::{back, of};
-use crate::{look::{Look, glyph}, room::Room, scenery::dither::bayer};
+use crate::{look::{Look, Progress, glyph, plain_input}, room::Room, scenery::dither::bayer};
 use bruh_core::{catalog, model};
-use bruh_system::usage::{self, Client, DuetCredit, Quota, Spent, Tone};
+use bruh_system::{ccusage, usage::{self, Client, DuetCredit, Quota, Spent, Tone}};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, InputEvent, InputState}};
+use gpui_component::input::{InputEvent, InputState};
 
 pub const WIDTH: f32 = 286.0;
 /// How many models are listed at most.
@@ -37,7 +37,7 @@ pub fn height(room: &Room) -> f32 {
 /// The models keep the height of the longest list, whatever is picked: the footer never moves under the pointer.
 fn models_height(room: &Room) -> f32 {
     let data = &room.parts.usage.data;
-    let rows = data.rows(1, ROWS).len().max(data.rows(7, ROWS).len());
+    let rows = data.bar_rows(1, ROWS).len().max(data.bar_rows(7, ROWS).len());
     18.0 + 3.0 + if rows == 0 { 14.0 } else { rows as f32 * 16.0 - 3.0 }
 }
 /// The models of one client, or of all, as many as fit.
@@ -47,7 +47,16 @@ fn listed(all: Vec<(String, Spent, bool)>, only: Option<Client>, fit: usize) -> 
 fn colour(used: f64) -> Hsla { rgb(match usage::tone(used) { Tone::Red => 0xff453a, Tone::Orange => 0xff9f0a, Tone::Green => 0x32d74b }).into() }
 /// The colour of its logo, for small charts.
 fn hue(client: Client, l: &Look) -> Hsla {
-    match client { Client::Claude => rgb(0xd97857).into(), Client::Codex => rgb(0x7a80fa).into(), Client::Antigravity => rgb(0x4294f5).into(), _ => l.ink }
+    let base: Hsla = match client {
+        Client::Claude => rgb(0xd97857).into(),
+        Client::Codex => rgb(0x7a80fa).into(),
+        Client::Antigravity => rgb(0x4294f5).into(),
+        Client::Grok => rgb(0xf59e0b).into(),
+        Client::Opencode => rgb(0x10b981).into(),
+        Client::Cursor => rgb(0x06b6d4).into(),
+        Client::Devin => rgb(0xec4899).into(),
+    };
+    base.opacity(if l.paper.l < 0.5 { 1.0 } else { 0.95 })
 }
 fn logo(client: Client, size: f32) -> Div { crate::speech::brand::logo(Some(back(client)), size) }
 fn title(words: &str) -> Div { div().text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).child(words.to_owned()) }
@@ -56,7 +65,7 @@ fn gauge(name: &str, used: f64, figure: String, rest: String, l: &Look) -> Div {
     let fill = colour(used);
     div().h(px(15.0)).flex().items_center().gap(px(8.0)).text_size(px(11.0))
         .child(div().w(px(88.0)).flex_none().truncate().child(name.to_owned()))
-        .child(div().flex_1().h(px(5.0)).rounded_full().bg(l.ink.opacity(0.10)).when(used > 0.0, |d| d.child(div().h_full().rounded_full().bg(fill).min_w(px(5.0)).w(relative((used.min(100.0) / 100.0) as f32)))))
+        .child(div().flex_1().child(Progress::new((used / 100.0) as f32).ink(fill).track(l.ink.opacity(0.10)).least(5.0).h(px(5.0))))
         .child(div().w(px(74.0)).flex_none().flex().justify_end().whitespace_nowrap().child(div().font_weight(FontWeight::SEMIBOLD).child(figure)).child(div().text_color(l.soft).child(rest)))
 }
 /// An amount as a strip of dots that thins out towards its end.
@@ -169,7 +178,7 @@ impl Panel {
         let again = |d: Stateful<Div>| d.when(can, |d| { let room = self.room.clone(); d.cursor_pointer().active(|s| s.opacity(0.6)).on_click(move |_, _, cx| room.update(cx, |room, cx| super::reread(room, client, cx))) });
         let name = div().id(SharedString::from(format!("{} head", client.brand()))).flex_1().min_w_0().h_full().flex().items_center().gap(px(6.0)).child(title(client.brand()))
             .child(div().text_size(px(10.5)).text_color(l.soft).child(plan.map(|p| p.name.clone()).unwrap_or_default())).child(div().flex_1().min_w(px(4.0)))
-            .map(|d| if state.reading.contains(&client) { d.child(crate::scenery::loops::spinner(client.brand(), l.soft).sized(10.0, 1.4)) }
+            .map(|d| if state.reading.contains(&client) { d.child(bruh_ui::components::Spinner::new(l.soft).sized(10.0, 1.4)) }
                 else { d.children(next.map(|r| div().text_size(px(10.5)).text_color(l.soft).truncate().child(tf!("se renueva {r}", r = r)))) });
         let name = again(name).when(can, |d| { let words = tf!("Actualizar los límites de {}", client.brand()); d.role(Role::Button).aria_label(SharedString::from(words.clone())).says(words, "") });
         let head = div().h(px(16.0)).flex().items_center().gap(px(6.0)).child(sieve).child(name);
@@ -190,13 +199,13 @@ impl Panel {
         let credit = credit.filter(|c| c.current(now));
         let renewal = usage::renewal(credit.as_ref().and_then(|c| c.resets).or(room_week));
         let head = div().h(px(16.0)).flex().items_center().gap(px(6.0)).child(logo(Client::Claude, 14.0)).child(title("Claude Duet")).child(div().flex_1().min_w(px(4.0)))
-            .map(|d| if state == super::Credit::Reading { d.child(crate::scenery::loops::spinner("duet", l.soft).sized(10.0, 1.4)) }
+            .map(|d| if state == super::Credit::Reading { d.child(bruh_ui::components::Spinner::new(l.soft).sized(10.0, 1.4)) }
                 else { d.children(renewal.map(|r| div().text_size(px(10.5)).text_color(l.soft).truncate().child(tf!("se renueva {r}", r = r)))) });
         let read = |room: &Entity<Room>| { let room = room.clone(); move |_: &ClickEvent, _: &mut Window, cx: &mut App| room.update(cx, super::read_credit) };
         let button = |id: &'static str, words: &'static str, strong: bool| div().id(id).cursor_pointer().active(|s| s.opacity(0.6)).when(strong, |d| d.font_weight(FontWeight::SEMIBOLD)).child(words);
         let line = div().h(px(15.0)).flex().items_center().gap(px(8.0)).text_size(px(11.0));
         let body = if let Some(field) = self.field.clone() {
-            line.child(div().flex_1().min_w_0().child(Input::new(&field).appearance(false).xsmall()))
+            line.child(div().flex_1().min_w_0().child(plain_input(&field)))
                 .when(self.wrong, |d| d.child(div().text_color(rgb(0xff9f0a)).child(t!("No lo entiendo"))))
                 .child(button("duet-page", t!("Ver en claude.ai"), false).text_color(l.soft).on_click(|_, _, cx| cx.open_url(DuetCredit::PAGE)))
                 .child(button("duet-save", t!("Guardar"), true).on_click(cx.listener(|panel, _, _, cx| panel.save(cx))))
@@ -219,7 +228,13 @@ impl Panel {
     }
     fn models(&mut self, entity: &Entity<Room>, l: &Look, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let days = if self.week { 7 } else { 1 };
-        let (rows, lists) = { let room = entity.read(cx); (room.parts.usage.data.rows(days, usize::MAX), room.parts.clients.lists().clone()) };
+        let (rows, lists, has_cc, period_cost) = {
+            let room = entity.read(cx);
+            let data = &room.parts.usage.data;
+            let has_cc = data.cc.has_data();
+            let cost = has_cc.then(|| data.cc.period_totals(days).1).filter(|&c| c > 0.0);
+            (data.bar_rows(days, usize::MAX), room.parts.clients.lists().clone(), has_cc, cost)
+        };
         // Each family once, the most used first. All of them stay in sight while one is picked, to go to another.
         let mut families: Vec<Client> = vec![];
         for row in rows.iter().take(ROWS) { if !families.contains(&row.1.client) { families.push(row.1.client); } }
@@ -241,7 +256,10 @@ impl Panel {
             // Only here do the others fade: over its limits, a faded logo would say that they do not count.
             self.sieve(client.brand().into(), client, face, cx).when(self.only.is_some_and(|c| c != client), |d| d.opacity(0.35)).when(i > 0, |d| d.ml(px(-5.0)))
         }));
-        let head = div().h(px(18.0)).flex().items_center().gap(px(7.0)).child(title(t!("Con Bruh"))).child(stack).child(div().flex_1())
+        let head = div().h(px(18.0)).flex().items_center().gap(px(6.0))
+            .child(title(if has_cc { t!("Uso") } else { t!("Con Bruh") }))
+            .children(period_cost.map(|c| div().text_size(px(10.5)).text_color(l.soft).child(ccusage::format_usd(c))))
+            .child(stack).child(div().flex_1())
             .children([(false, t!("Hoy")), (true, t!("7 días"))].map(|(week, words)| {
                 let on = self.week == week;
                 div().id(words).cursor_pointer().active(|s| s.opacity(0.6)).text_size(px(10.5)).when(on, |d| d.font_weight(FontWeight::SEMIBOLD)).when(!on, |d| d.text_color(l.soft)).child(words)
@@ -251,22 +269,23 @@ impl Panel {
         div().h(px(tall)).flex().flex_col().gap(px(3.0)).child(head).when(empty, |d| d.child(div().text_size(px(11.0)).line_height(px(14.0)).text_color(l.soft).child(t!("Nada todavía"))))
             .children(rows.into_iter().zip(fill).enumerate().map(|(i, ((model, spent, live), fill))| {
                 let client = back(spent.client);
-                let amount = if spent.tokens() == 0 { if live { t!("en uso").to_owned() } else { tf!("{} resp.", spent.turns) } } else { usage::short(spent.tokens()) };
+                let amount = if spent.tokens() == 0 { if live { t!("en uso").to_owned() } else { tf!("{} resp.", spent.turns) } } else { ccusage::format_tokens(spent.tokens().max(0) as u64) };
                 let name = catalog::short(&model, client, &lists);
                 let words = format!("{}{}", if live { t!("En uso ahora. ") } else { "" }, detail(&model, &spent, &lists));
                 div().id(("model", i)).h(px(13.0)).flex().items_center().gap(px(8.0)).text_size(px(10.5)).text_color(l.soft)
                     .child(div().w(px(88.0)).flex_none().flex().items_center().gap(px(4.0)).child(div().min_w_0().truncate().when(live, |d| d.text_color(l.ink)).child(name)).when(live, |d| d.child(div().size(px(5.0)).flex_none().rounded_full().bg(rgb(0x32d74b)))))
                     .child(dither(fill, hue(spent.client, l), l))
-                    .child(div().w(px(44.0)).flex_none().flex().justify_end().whitespace_nowrap().child(amount))
+                    .child(div().w(px(48.0)).flex_none().flex().justify_end().whitespace_nowrap().child(amount))
                     .says(words, "")
             }))
     }
 }
 fn detail(model: &str, spent: &Spent, lists: &catalog::Lists) -> String {
     let answers = if spent.turns == 1 { t!("1 respuesta").to_owned() } else { tf!("{} respuestas", spent.turns) };
-    let tokens = if spent.tokens() == 0 { t!("sin cuenta de tokens").to_owned() } else { tf!("{} tokens nuevos, {} en caché y {} escritos", usage::short(spent.input), usage::short(spent.cached), usage::short(spent.output)) };
+    let tokens = if spent.tokens() == 0 { t!("sin cuenta de tokens").to_owned() } else { tf!("{} tokens nuevos, {} en caché y {} escritos", ccusage::format_tokens(spent.input.max(0) as u64), ccusage::format_tokens(spent.cached.max(0) as u64), ccusage::format_tokens(spent.output.max(0) as u64)) };
     let name = if spent.client == of(model::Client::Antigravity) { catalog::display(model, model::Client::Antigravity, lists) } else { usage::title(model) };
-    format!("{name}: {answers} · {tokens}")
+    let cost = if spent.cost > 0.0 { format!(" · {}", ccusage::format_usd(spent.cost)) } else { String::new() };
+    format!("{name}: {answers} · {tokens}{cost}")
 }
 /// «lunes 9:30», of when the credit was written down.
 fn written(at: f64) -> String {
@@ -313,15 +332,27 @@ impl Render for Panel {
                     cx.notify();
                 });
             });
+        let dashboard_btn = div().id("usage-dashboard").h(px(18.0)).flex().items_center().gap(px(4.0)).cursor_pointer().active(|s| s.opacity(0.6))
+            .text_size(px(10.5)).font_weight(FontWeight::MEDIUM).text_color(l.ink)
+            .child(glyph("chart-column", 11.5, l.ink))
+            .child(t!("Panel"))
+            .says(t!("Abrir el panel general de uso y tokens").to_owned(), "")
+            .on_click(cx.listener(|panel, _, window, cx| {
+                panel.leave(window, cx);
+                super::open_dashboard_from_panel(cx);
+            }));
         let refresh_btn = div().id("usage-refresh").h(px(18.0)).flex().items_center().gap(px(4.0)).cursor_pointer().active(|s| s.opacity(0.6))
             .text_size(px(10.5)).text_color(l.soft).when(reading, |d| d.opacity(0.45))
             .child(glyph("rotate-cw", 11.0, l.soft))
             .child(t!("Actualizar"))
             .says(t!("Volver a leer los límites ahora").to_owned(), "")
             .on_click(move |_, _, cx| {
-                let _ = room_refresh.update(cx, |room, cx| super::refresh_smart(room, 0.0, 0.0, true, cx));
+                let _ = room_refresh.update(cx, |room, cx| {
+                    super::refresh_smart(room, 0.0, 0.0, true, cx);
+                    super::refresh_cc(room, 7, false, true, cx);
+                });
             });
-        all.push(div().h(px(18.0)).flex().items_center().justify_between().child(alert_btn).child(refresh_btn).into_any_element());
+        all.push(div().h(px(18.0)).flex().items_center().justify_between().child(alert_btn).child(dashboard_btn).child(refresh_btn).into_any_element());
         let alone = window.window_handle().downcast::<Panel>().is_some();
         // On the Mac it hangs from his face in a popover of the system, that brings the glass, the arrow and the edge.
         let hangs = alone && self.hang(tall, window, cx);

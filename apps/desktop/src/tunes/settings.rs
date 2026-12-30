@@ -53,9 +53,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Vec
     let only = kit::switch("music-only", c.players_only, window, cx, |room, on, _, _| choose(room, Choice::PlayersOnly(on)));
     let detail = kit::switch("music-detail", c.detail, window, cx, |room, on, _, _| choose(room, Choice::Detail(on)));
     let offers = kit::switch("music-offers", now.offers, window, cx, |room, on, _, _| choose(room, Choice::Offers(on)));
-    let held = room.parts.tunes.level.get_or_insert_with(|| cx.new(|_| false)).clone();
-    let me = cx.weak_entity();
-    let level = crate::scenery::slider(c.intensity as f32, 0.0, 1.15, 170.0, held, move |v, _, _, cx| { let _ = me.update(cx, |room, cx| { choose(room, Choice::Intensity(v as f64)); cx.notify(); }); }, cx);
+    let level = bruh_ui::components::Slider::new("music-level", c.intensity as f32, 0.0..1.15).colour(crate::scenery::control(cx)).on_change(cx.listener(|room, to: &bruh_ui::components::Slide, _, cx| { choose(room, Choice::Intensity(to.value as f64)); cx.notify(); })).into_any_element();
     let previewing = now.previewing;
     let probe = kit::button("music-try", if previewing { t!("Bailando…") } else { t!("Probar") }, false, cx).on_click(cx.listener(move |room, _, _, cx| if !previewing { super::preview(room, cx) })).into_any_element();
     let mut steps = vec![];

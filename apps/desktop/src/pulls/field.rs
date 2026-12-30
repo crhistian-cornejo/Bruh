@@ -68,21 +68,25 @@ pub(crate) fn marks(room: &mut Room, text: &str, cx: &mut App) -> Vec<TextDecora
 }
 pub(crate) fn spots(room: &Room) -> Vec<Spot> { room.parts.pulls.field.spots.clone() }
 impl Spot {
+    pub(crate) fn new(range: Range<usize>, under: Option<Range<usize>>, icon: &'static str, tone: Hsla) -> Spot { Spot { range, under, icon, tone } }
     /// What has to be found in the field to paint it.
     pub(crate) fn places(&self) -> impl Iterator<Item = Range<usize>> + use<> { [Some(self.range.clone()), self.under.clone(), self.under.as_ref().map(|u| u.end..self.range.end)].into_iter().flatten() }
     /// Over the words, where they are in this frame.
     pub(crate) fn paint(&self, place: impl Fn(&Range<usize>) -> Option<Bounds<Pixels>>, row: Pixels, window: &mut Window, cx: &mut App) {
         let Some(all) = place(&self.range) else { return };
-        // One that goes on in another row has no pill: its rectangle would take both whole. Of a pull request, its number does.
-        let (all, under) = if all.size.height <= row * 1.5 { (all, self.under.as_ref()) } else {
-            match self.under.as_ref().and_then(|u| place(&(u.end..self.range.end))) { Some(number) => (number, None), None => return }
-        };
-        // The icon is narrower than the letters it stands for: the ground begins with it.
-        let left = if under.is_some() { px(-1.5) } else { px(3.0) };
-        let high = f32::from(all.size.height).min(20.0);
-        let pill = Bounds::new(point(all.origin.x - left, all.center().y - px(high / 2.0)), size(all.size.width + left + px(4.0), px(high)));
-        window.paint_quad(fill(pill, self.tone.opacity(if self.icon.is_empty() { 0.07 } else { 0.14 })).corner_radii(px(6.0)));
-        let Some(under) = under.and_then(place) else { return };
+        // One that goes on in another row has no pill: its rectangle would take both whole. What follows its sign does, if it is all in one.
+        let one = |b: &Bounds<Pixels>| b.size.height <= row * 1.5;
+        let under = self.under.as_ref().and_then(&place).filter(one);
+        let (whole, rest) = (one(&all), || self.under.as_ref().and_then(|u| place(&(u.end..self.range.end))).filter(one));
+        if let Some(all) = if whole { Some(all) } else { rest() } {
+            // The icon is narrower than the letters it stands for: the ground begins with it.
+            let left = if whole && under.is_some() { px(-1.5) } else { px(3.0) };
+            let high = f32::from(all.size.height).min(20.0);
+            let pill = Bounds::new(point(all.origin.x - left, all.center().y - px(high / 2.0)), size(all.size.width + left + px(4.0), px(high)));
+            window.paint_quad(fill(pill, self.tone.opacity(if self.icon.is_empty() { 0.07 } else { 0.14 })).corner_radii(px(6.0)));
+        }
+        // Its letters are not seen: with no icon there would be a hole.
+        let Some(under) = under else { return };
         let icon = Bounds::centered_at(under.center() - point(px(0.5), px(0.0)), size(px(14.0), px(14.0)));
         let _ = window.paint_svg(icon, crate::symbols::path(self.icon), None, TransformationMatrix::unit(), self.tone, cx);
     }

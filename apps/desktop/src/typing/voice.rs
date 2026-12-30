@@ -1,9 +1,17 @@
 //! What takes the place of the field while one dictates (`DictationBar` in `Dictation.swift`) or talks with him (`LiveBar.swift`):
 //! streaming words with motion blur, monochrome waveform bars, a bottom-up granular colour pulse under the waveform and a
 //! rising granular colour swell when dictation finishes.
+mod chips;
 mod glow;
+mod phrase;
+mod project;
+mod review;
 mod stream;
 
+pub use chips::{kept, place, token};
+pub use review::{Review, start};
+#[cfg(feature = "puppet")]
+pub use review::scripted;
 pub use stream::Stream;
 
 use crate::speech::tip::Named as _;
@@ -23,15 +31,15 @@ pub enum End { #[default] Write, Drop, Send }
 
 pub fn end(room: &mut Room, how: End, cx: &mut Context<Room>) {
     room.parts.typing.dictation_end = how;
-    if how == End::Drop { cancel_swell(room); } else { trigger_swell(room, cx); }
+    // The recogniser may take another 900 ms. Only the final transcript starts the rising glow.
+    if how == End::Drop { cancel_swell(room); }
     room.body.voice().end_dictation();
     cx.notify();
 }
 
-/// Starts the bottom-to-top granular colour swell unless reduced motion is enabled or one just began.
+/// Starts the bottom-to-top granular colour swell when the words have reached the field.
 pub fn trigger_swell(room: &mut Room, cx: &mut Context<Room>) {
     if cx.reduce_motion() { return; }
-    if room.parts.typing.voice_swell.is_some_and(|at| at.elapsed().as_secs_f32() < 0.35) { return; }
     room.parts.typing.voice_swell = Some(Instant::now());
     keep_moving(room, cx);
 }
@@ -133,8 +141,14 @@ pub fn dictation(room: &mut Room, words: String, window: &mut Window, cx: &mut C
     let soft = l.ink.opacity(0.09);
     let empty = words.is_empty();
     let (mac, keys_esc) = (if cfg!(windows) { t!("Intro") } else { "↩" }, "esc");
-    let text = said(room, if empty { t!("Te escucho…").into() } else { words }, empty, &l, window, cx);
-    div().flex().flex_col().gap(px(6.0))
+    let heading = phrase::heading(room, &l, cx);
+    let text = if room.parts.typing.review.terms.is_empty() {
+        said(room, if empty { t!("Te escucho…").into() } else { words }, empty, &l, window, cx)
+    } else {
+        phrase::words(room, &l, window, cx)
+    };
+    div().flex().flex_col().gap(px(9.0))
+        .child(heading)
         .child(text)
         .child(div().flex().items_center().gap(px(7.0))
             .child(round("dictation-drop", "x", 18.0, soft, l.ink, t!("Descartar"), keys_esc, cx).on_click(cx.listener(|room, _, _, cx| end(room, End::Drop, cx))))

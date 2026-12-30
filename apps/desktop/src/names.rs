@@ -45,6 +45,12 @@ pub fn follow(room: &mut Room, cx: &mut Context<Room>) {
     }).detach();
 }
 
+/// Reuse the same snapshot as inline file links. Never offer a previous project's names.
+pub fn vocabulary(folder: &Path, cx: &App) -> Option<(Arc<Index>, Vec<PathBuf>)> {
+    let shelf = cx.try_global::<Shelf>().filter(|s| s.folder.as_deref() == Some(folder) && s.read.is_some())?;
+    Some((shelf.index.clone(), shelf.changed.iter().take(16).cloned().collect()))
+}
+
 /// Where what is written in code is, if it is anywhere.
 pub fn find(code: &str, cx: &mut App) -> Option<Found> {
     if !files::looks(code) { return None; }

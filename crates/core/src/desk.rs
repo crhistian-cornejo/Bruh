@@ -30,6 +30,7 @@ mod tasks;
 mod tests;
 mod threads;
 mod turn;
+mod wait;
 pub use files::Sieve;
 pub(crate) use files::{ARTIFACT, HINT as FILES, PAPERS, joined, paged};
 pub(crate) use turn::Draft;
@@ -153,6 +154,8 @@ pub struct State {
     paces: HashMap<String, (f64, f64)>,
     /// Somebody is already looking at them.
     following: bool,
+    /// The conversations between the end of a turn and what follows it: they are not over yet.
+    between: HashSet<String>,
     /// The conversations whose copy is being joined with the main branch. A turn that begins meanwhile waits for it to be over.
     joining: HashSet<String>,
     /// Monotonic persistence revision bumped on chat mutations, archive, unarchive and delete.
@@ -213,7 +216,7 @@ impl State {
             if self.quick.get(&c.id).is_some_and(|q| q.iter().any(|r| r.pending)) { return true; }
             if self.coming.get(&c.id).is_some_and(|l| !l.is_empty()) { return true; }
             if self.cuts.contains_key(&c.id) { return true; }
-            if c.wake.is_some() { return true; }
+            if c.wake.is_some() || !c.awaits.is_empty() { return true; }
             if c.goal.as_ref().is_some_and(|g| matches!(g.state, goal::State::Active | goal::State::Waiting)) { return true; }
             if !c.ship.busy.is_empty() || (c.ship.pull["state"] == "OPEN" && (c.ship.fix || c.ship.pull["verdict"] == "running")) { return true; }
             false
@@ -252,7 +255,7 @@ impl State {
     }
 }
 
-fn rested(chat: &Chat) -> Status { if chat.news { if chat.items.last().is_some_and(|i| i.failed) { Status::Failed } else { Status::Ready } } else { Status::Idle } }
+fn rested(chat: &Chat) -> Status { if chat.awaits.iter().any(|a| a.end == Some(crate::model::Ended::Stopped) && !a.skip) { Status::Waiting } else if chat.news { if chat.items.last().is_some_and(|i| i.failed) { Status::Failed } else { Status::Ready } } else { Status::Idle } }
 
 /// How what the voice said in a call is signed.
 pub const VOICE: &str = "Bruh, de voz";
@@ -282,6 +285,8 @@ pub struct Desk { pub home: PathBuf, state: Mutex<State>, bells: Mutex<Vec<Bell>
     named_apps: Mutex<HashMap<(String, String), String>>,
     /// What goes with a message about to be sent, by its conversation and its words, for the model alone.
     briefs: Mutex<HashMap<(String, String), String>>,
+    /// The conversations that go with a message about to be sent.
+    links: Mutex<HashMap<(String, String), Vec<Linked>>>,
     /// What the turns that ended spent, until the app writes it down.
     bills: Mutex<Vec<(Client, Bill)>>,
     /// The conversation being written that does not exist yet, and the name it will have.
@@ -372,7 +377,7 @@ impl Desk {
         let flights = flight::mend(&home, &mut state);
         crate::leash::sweep(&home);
         let connections = Connections::at(Some(home.join("conectores.json")));
-        let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), sieve: Default::default() });
+        let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), links: Mutex::default(), sieve: Default::default() });
         desk.settle_accounts();
         let ringing = Arc::downgrade(&desk);
         desk.connections.listen(move || if let Some(desk) = ringing.upgrade() { desk.change(|_| {}) });
@@ -439,6 +444,8 @@ impl Desk {
         more.push(question::offered());
         more.push(threads::offered());
         more.push(threads::merge_offered());
+        more.push(wait::read_offered());
+        more.push(wait::tell_offered());
         more.push(automate::offered());
         // Putting others to work is of the engine; the rest, of the window. A helper asks in the name of its conversation.
         let me = Arc::downgrade(self);
@@ -451,6 +458,8 @@ impl Desk {
             if tool == "ask_user" { return me.upgrade().ok_or("Bruh se está cerrando.")?.ask_user(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "suggest_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.suggest_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "merge_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.merge_thread(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == "read_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.read_thread(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == "tell_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.tell_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "automations" { return me.upgrade().ok_or("Bruh se está cerrando.")?.automations(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "run_agents" { return me.upgrade().ok_or("Bruh se está cerrando.")?.run_agents(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "ask_agent" { return me.upgrade().ok_or("Bruh se está cerrando.")?.ask_agent(who, input).map(|said| vec![Part::Text(said)]); }
@@ -619,7 +628,7 @@ pub(crate) fn part(steps: &mut Vec<Step>, draft: &mut String, client: Client, mo
     let (running, done): (Vec<Step>, Vec<Step>) = std::mem::take(steps).into_iter().partition(|s| s.running);
     *steps = running;
     let text = std::mem::take(draft).trim().to_owned();
-    (!text.is_empty() || !done.is_empty()).then(|| Item { id: id(), created: now(), client: Some(client), model: model.into(), steps: done, text, part: true, ..Item::default() })
+    (!text.is_empty() || !done.is_empty()).then(|| Item { id: id(), created: now(), client: Some(client), model: model.into(), steps: crate::change::put_down(done), text, part: true, ..Item::default() })
 }
 /// What the user added, now that the model has read it.
-pub(crate) fn steered(one: Extra) -> Item { Item { id: one.id, steered: true, files: one.files, posts: one.posts, ..Item::mine(&one.text) } }
+pub(crate) fn steered(one: Extra) -> Item { Item { id: one.id, steered: true, files: one.files, posts: one.posts, threads: one.threads, ..Item::mine(&one.text) } }

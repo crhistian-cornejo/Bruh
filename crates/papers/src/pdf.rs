@@ -117,6 +117,11 @@ fn preview(path: &Path, app: &str) -> Done<Vec<u8>> {
 fn guarded<T>(work: impl FnOnce() -> T) -> Option<T> { std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).ok() }
 
 impl Words {
+    /// Whether what it ends with leaves a gap before `next` that is not a space.
+    fn narrow(&self, next: &str) -> bool {
+        let mut back = self.text.bytes().rev();
+        match back.next() { Some(b'1') => !next.starts_with(char::is_alphabetic), Some(b'.' | b',') => next.starts_with(|c: char| c.is_ascii_digit()) && back.next().is_some_and(|b| b.is_ascii_digit()), _ => false }
+    }
     /// The letter nearest to a point of the page, as a place between letters of `text`, and whether the point is over a word.
     /// The line counts more than the distance along it: past the end of one, it is its end.
     pub fn near(&self, x: f32, y: f32) -> Option<(usize, bool)> {
@@ -171,8 +176,9 @@ impl Ear {
                 // A wide gap is another paragraph.
                 self.words.text.push_str(if drop > tall * 1.9 || gap > tall * 6.0 { "\n\n" } else { "\n" });
             }
-            // The ink of a «1» ends well before its place does: «120» is not «1 20». A real space after it is wider still.
-            else if gap > tall * if self.words.text.ends_with('1') && !said.starts_with(char::is_alphabetic) { 0.38 } else { 0.17 } && !self.words.text.ends_with(' ') { self.words.text.push(' '); }
+            // The ink of a «1» ends well before its place does: «120» is not «1 20». A real space after it is wider still. So does the
+            // one of the point between two figures: «37.840» is not «37. 840».
+            else if gap > tall * if self.words.narrow(&said) { 0.38 } else { 0.17 } && !self.words.text.ends_with(' ') { self.words.text.push(' '); }
         }
         let spot = Spot { x: start.x as f32, y: (start.y - size * 0.78) as f32, w: (right - start.x).max(size * 0.1) as f32, h: size as f32 };
         for c in said.chars() {
@@ -202,7 +208,7 @@ mod tests {
     /// A narrow «1» leaves a gap that is not a space.
     #[test]
     fn a_figure_with_ones_is_one_word() {
-        let line = "BT /F1 12 Tf 72 700 Td (Son 120 y 11.18 % de 1 200) Tj ET";
+        let line = "BT /F1 12 Tf 72 700 Td (Son 120 y 11.18 % de 1 200, no 37.840 ni 12,50. 3 al) Tj ET";
         let parts = ["<</Type/Catalog/Pages 2 0 R>>".to_owned(), "<</Type/Pages/Count 1/Kids[4 0 R]>>".into(), "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>".into(), "<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F1 3 0 R>>>>/Contents 5 0 R>>".into(), format!("<</Length {}>>stream\n{line}\nendstream", line.len())];
         let (mut out, mut table) = ("%PDF-1.4\n".to_owned(), "xref\n0 6\n0000000000 65535 f \n".to_owned());
         for (n, part) in parts.iter().enumerate() { table += &format!("{:010} 00000 n \n", out.len()); out += &format!("{} 0 obj{part}endobj\n", n + 1); }
@@ -212,7 +218,7 @@ mod tests {
         std::fs::write(&path, out).unwrap();
         let words = Paper::open(&path).unwrap().words(0);
         std::fs::remove_file(path).unwrap();
-        assert_eq!(words.text, "Son 120 y 11.18 % de 1 200");
+        assert_eq!(words.text, "Son 120 y 11.18 % de 1 200, no 37.840 ni 12,50. 3 al");
         // Before the line, on it, past its end and far under it.
         let line = words.spots(0..words.text.len())[0];
         let mid = line.y + line.h / 2.0;

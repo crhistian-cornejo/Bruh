@@ -4,7 +4,7 @@ use super::view::{Card, rounded};
 use crate::{feel::tap, look::{Look, icon}, speech::{joined, sign}};
 use bruh_core::model::{Answer, Approval};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, InputEvent, InputState}};
+use gpui_component::{Sizable, input::{InputEvent, InputState}};
 
 pub(crate) fn detail(a: &Approval, size: f32, pad: f32, most: f32, ground: Hsla, radius: f32) -> impl IntoElement {
     div().id(SharedString::from(format!("callcard-detail {}", a.id))).max_h(px(most)).overflow_y_scroll().p(px(pad)).rounded(px(radius)).bg(ground)
@@ -94,7 +94,7 @@ impl Card {
             div().flex().flex_col().gap(px(5.0)).child(div().text_size(px(12.5)).line_height(px(15.0)).text_color(white()).child(q.text.clone())).children(options)
                 // Only a click here takes the keyboard from the app in front.
                 .when_some(field, |d, f| d.child(div().id(("callcard-other", i)).capture_any_mouse_down(|_, window, _| window.activate_window())
-                    .px(px(3.0)).py(px(1.0)).rounded(px(9.0)).bg(ground).text_size(px(12.0)).child(Input::new(&f).appearance(false).small().text_color(ink))))
+                    .px(px(3.0)).py(px(1.0)).rounded(px(9.0)).bg(ground).text_size(px(12.0)).child(bruh_ui::components::plain_input(&f).small().text_color(ink))))
                 .into_any_element()
         }).collect();
         let (no, yes) = (a.id.clone(), a.id.clone());

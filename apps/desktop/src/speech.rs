@@ -14,7 +14,6 @@ pub(crate) mod webs;
 #[cfg(feature = "puppet")]
 mod demo;
 mod doing;
-pub(crate) mod loops;
 pub(crate) mod matrix;
 mod menu;
 mod pick;
@@ -36,7 +35,7 @@ mod words;
 #[allow(unused_imports)]
 pub use blocks::{fence, indented, noted, plain};
 #[allow(unused_imports)]
-pub use loops::{beat, shimmer, sweep};
+pub use bruh_ui::{beat::pace as beat, components::{fading, shimmer, sweep}};
 pub use menu::Entry;
 pub use pick::{Pick, Quote};
 pub(crate) use reply::{Prose, formulas};

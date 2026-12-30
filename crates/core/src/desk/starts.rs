@@ -123,6 +123,7 @@ impl Desk {
     pub fn tick(self: &Arc<Self>, time: f64) {
         self.try_again(time);
         self.wake_jobs();
+        self.settle_waits();
         self.rest(time);
         self.sum_idle(time);
         for one in self.read(|s| s.routines.iter().filter(|r| r.due(time)).cloned().collect::<Vec<_>>()) { self.launch(&one, None, time, false); }

@@ -1,5 +1,5 @@
 //! The pie and the donut that sweep in, the small lines and the figure that matters (`ChartCard.swift`).
-use super::{Answer, blocks::Block, chart::{self, Chart, color}, ink::{Path, Sheet}, spec::{ChartSpec, Kind, number, shown}};
+use super::{Answer, grain, blocks::Block, chart::{self, Chart, color}, ink::{Path, Sheet}, spec::{ChartSpec, Kind, number, shown}};
 use crate::{feel::{ease_out, curve}, look::*};
 use gpui::{prelude::*, *};
 use std::f32::consts::{FRAC_PI_2, TAU};
@@ -9,6 +9,23 @@ pub fn sectors(values: &[f64], sweep: f32) -> Vec<(f32, f32)> {
     let total: f64 = values.iter().sum::<f64>().max(1e-12);
     let mut at = -FRAC_PI_2;
     values.iter().map(|v| { let from = at; at += (v / total) as f32 * TAU * sweep; (from, at) }).collect()
+}
+/// The slices: a wash of each ink, its dots, denser towards the rim, and the rim drawn whole.
+fn slices(sheet: &mut Sheet, c: (f32, f32), inner: f32, outer: impl Fn(usize) -> f32, all: &[(f32, f32)], ink: impl Fn(usize) -> Hsla) {
+    const RIM: f32 = 3.0;
+    let round = if inner > 0.0 { 3.0 } else { 2.0 };
+    for (i, &(from, to)) in all.iter().enumerate() { let ink = ink(i); sector(sheet, c, inner, outer(i), from, to, round, ink.opacity(ink.a * 0.2)); }
+    let most = (0..all.len()).map(&outer).fold(0.0, f32::max);
+    grain::fill(sheet, grain::boxed(c.0 - most, c.1 - most, most * 2.0, most * 2.0), |x| { let (outer, ink) = (&outer, &ink); move |y| {
+        let (dx, dy) = (x - c.0, y - c.1);
+        let (far, angle) = (dx.hypot(dy), (dy.atan2(dx) + FRAC_PI_2).rem_euclid(TAU) - FRAC_PI_2);
+        let i = all.iter().position(|s| angle >= s.0 && angle < s.1)?;
+        // Whole dots only: none is cut by the edge of its slice.
+        let edge = (angle - all[i].0).min(all[i].1 - angle) * far;
+        let rim = outer(i) - RIM;
+        (far > inner + 1.0 && far < rim && edge > 2.6).then(|| (1.0 - 0.7 * (rim - far) / (rim - inner), ink(i)))
+    } });
+    for (i, &(from, to)) in all.iter().enumerate() { sector(sheet, c, outer(i) - RIM, outer(i), from, to, 1.0, ink(i)); }
 }
 /// One slice with its corners rounded and a hair of air at each side.
 fn sector(sheet: &mut Sheet, center: (f32, f32), inner: f32, outer: f32, from: f32, to: f32, corner: f32, ink: Hsla) {
@@ -34,7 +51,7 @@ fn sector(sheet: &mut Sheet, center: (f32, f32), inner: f32, outer: f32, from: f
 }
 const ROUND: f32 = 75.0;
 /// How far in the hole of a donut reaches.
-const HOLE: f32 = 0.64;
+const HOLE: f32 = 0.6;
 /// The room it takes in the picture that is saved.
 pub fn tall(spec: &ChartSpec) -> f32 { 190f32.max(spec.slices.len() as f32 * 26.0 + 8.0) }
 /// The same pie on the page that is saved: the round at the left and its parts beside.
@@ -44,7 +61,7 @@ pub fn plate(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, l: Look) {
     let (left, top, wide, tall) = (f32::from(b.origin.x), f32::from(b.origin.y), f32::from(b.size.width), f32::from(b.size.height));
     let (round, donut) = (90.0, spec.kind == Kind::Donut);
     let c = (left + round + 4.0, top + tall / 2.0);
-    for (i, (from, to)) in sectors(&values, 1.0).into_iter().enumerate() { sector(sheet, c, if donut { round * HOLE } else { 0.0 }, round, from, to, if donut { 4.0 } else { 2.0 }, chart::slice(spec, i, l)); }
+    slices(sheet, c, if donut { round * HOLE } else { 0.0 }, |_| round, &sectors(&values, 1.0), |i| chart::slice(spec, i, l));
     if donut { sheet.write(t!("Total"), (c.0, c.1 - 17.0), 0.5, 11.0, FontWeight::NORMAL, l.soft); sheet.write(&spec.format(total, true), (c.0, c.1 - 3.0), 0.5, 18.0, FontWeight::SEMIBOLD, l.ink); }
     let (x, end) = (left + round * 2.0 + 40.0, left + wide);
     let start = c.1 - values.len() as f32 * 13.0;
@@ -83,9 +100,7 @@ pub fn pie(at: usize, chart: &mut Chart, window: &mut Window, cx: &mut Context<A
     let paint = { let values = values.clone(); move |b: Bounds<Pixels>, _: (), window: &mut Window, cx: &mut App| {
         place.set(b);
         let c = (f32::from(b.center().x), f32::from(b.center().y));
-        for (i, (from, to)) in sectors(&values, grow).into_iter().enumerate() {
-            sector(&mut Sheet::Window(window, cx), c, if donut { ROUND * HOLE } else { 0.0 }, ROUND * (0.93 + 0.07 * swell[i]), from, to, if donut { 4.0 } else { 2.0 }, inks[i]);
-        }
+        slices(&mut Sheet::Window(window, cx), c, if donut { ROUND * HOLE } else { 0.0 }, |i| ROUND * (0.93 + 0.07 * swell[i]), &sectors(&values, grow), |i| inks[i]);
     } };
     let (plot, over) = (chart.place.clone(), values.clone());
     let moved = cx.listener(move |a: &mut Answer, e: &MouseMoveEvent, _, cx| {
@@ -123,7 +138,7 @@ pub fn pie(at: usize, chart: &mut Chart, window: &mut Window, cx: &mut Context<A
 
 /// A small line with no axes, for a trend at a glance.
 fn sparkline(values: Vec<Option<f64>>, ink: Hsla, shown: f32) -> impl IntoElement {
-    canvas(|_, _, _| (), move |b: Bounds<Pixels>, _, window, _| {
+    canvas(|_, _, _| (), move |b: Bounds<Pixels>, _, window, cx| {
         let known: Vec<(usize, f64)> = values.iter().enumerate().filter_map(|(i, v)| v.map(|v| (i, v))).collect();
         let (low, high) = known.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), k| (a.min(k.1), b.max(k.1)));
         let (left, top, wide, tall) = (f32::from(b.origin.x), f32::from(b.origin.y) + 1.0, f32::from(b.size.width), f32::from(b.size.height) - 2.0);
@@ -135,7 +150,7 @@ fn sparkline(values: Vec<Option<f64>>, ink: Hsla, shown: f32) -> impl IntoElemen
                 let line: Vec<(f32, f32)> = run.iter().map(|&(i, _, v)| place(i, v)).collect();
                 let base: Vec<(f32, f32)> = line.iter().map(|p| (p.0, top + tall)).collect();
                 if line.len() == 1 { chart::disc(line[0], 1.6, ink, None, window); }
-                chart::under(&line, &base, "", ink.opacity(0.2), ink.opacity(0.0), window);
+                grain::areas(&mut Sheet::Window(window, cx), b, &[grain::Band { line: line.clone(), base, ink: ink.opacity(0.75) }], "");
                 chart::stroke(&line, "", 1.6, ink, window);
             }
         });

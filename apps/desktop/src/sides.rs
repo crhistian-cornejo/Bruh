@@ -1,6 +1,5 @@
 //! The two sides of the window: the list of conversations and the panels, and how the room opens and changes. The list is drawn in
 //! `room/rail.rs` and the panels in `room/panel.rs`; here is what they keep and how it moves, from `Sources/Room/`.
-mod drawer;
 pub mod dust;
 pub mod doors;
 pub mod geometry;
@@ -8,12 +7,11 @@ pub mod lights;
 pub mod list;
 pub mod logo;
 pub mod marks;
-pub use drawer::drawer;
 pub use lights::{LIGHTS, lights};
 pub use crate::room::state_mark_shape;
 
 use crate::speech::tip::Named as _;
-use crate::{hotkeys::{self, Act}, feel::{Moving, RowLight, Tap, tap}, look::*, room::{Room, Side}};
+use crate::{hotkeys::{self, Act}, feel::{Moving, RowLight}, look::*, room::{Room, Side}};
 use bruh_core::desk::Status;
 use futures::{StreamExt, channel::mpsc};
 use gpui::{prelude::*, *};
@@ -179,9 +177,17 @@ impl State {
         was
     }
     pub fn keep(&mut self) { if let Some(s) = &self.saver { let _ = s.unbounded_send(self.marks.clone()); } }
+    /// The surroundings are not in the panel: they go away on their own, also when they float over a divided chat.
+    pub fn shut_place(&mut self) {
+        self.lantern.open = false;
+        if self.marks.place { self.marks.place = false; self.keep(); }
+    }
     /// What was kept is here. Until now nothing was written: the conversation the window opens with is touched before the file is
-    /// read, and keeping it then left the file with that alone.
-    fn loaded(&mut self, marks: marks::Marks, saver: mpsc::UnboundedSender<marks::Marks>) {
+    /// read, and keeping it then left the file with that alone. `fresh` is a window that opens with a new conversation: it does not
+    /// take the surroundings of the last one.
+    fn loaded(&mut self, mut marks: marks::Marks, saver: mpsc::UnboundedSender<marks::Marks>, fresh: bool) {
+        if fresh { marks.place = self.marks.place; }
+        self.place_in.jump(if marks.place { 1.0 } else { 0.0 });
         let early = std::mem::replace(&mut self.marks, marks).used;
         self.saver = Some(saver);
         if !early.is_empty() { self.marks.used.extend(early); self.keep(); }
@@ -253,10 +259,10 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         use crate::room::BackIn as _;
         let marks = cx.background_executor().spawn(async move { marks::Marks::read(&from) }).await;
         let _ = this.back_in(cx, |room, window, cx| {
+            let fresh = room.chat.is_none();
             let s = &mut room.parts.sides;
             s.rail.jump(if marks.rail { 1.0 } else { 0.0 });
-            s.place_in.jump(if marks.place { 1.0 } else { 0.0 });
-            s.loaded(marks, save);
+            s.loaded(marks, save, fresh);
             room.remote.marks(&room.parts.sides.marks);
             crate::archive::sweep_inactive(room, window, cx);
             cx.notify();
@@ -433,7 +439,7 @@ pub fn toggle_rail(room: &mut Room, cx: &mut Context<Room>) {
 }
 
 /// The pages with nothing beside them.
-pub fn alone(room: &Room) -> bool { matches!(room.parts.stage.page, crate::stage::Page::Music | crate::stage::Page::Inbox | crate::stage::Page::Automations | crate::stage::Page::Pulls) }
+pub fn alone(room: &Room) -> bool { matches!(room.parts.stage.page, crate::stage::Page::Music | crate::stage::Page::Inbox | crate::stage::Page::Automations | crate::stage::Page::Pulls | crate::stage::Page::Usage) }
 /// Where everything is now. Called before the window is drawn.
 fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let still = cx.reduce_motion();
@@ -543,25 +549,15 @@ pub const TALL_CARD: f32 = 46.0;
 pub fn red(cx: &App) -> Hsla { rgb(if Look::of(cx).paper.l < 0.5 { 0xff4245 } else { 0xff383c }).into() }
 
 /// A `ToolbarAction` that says its name under the pointer: what comes after two spaces in it are its keys.
-pub fn action(id: impl Into<ElementId>, name: &str, tip: impl Into<SharedString>, active: bool, cx: &App) -> Tap {
+pub fn action(id: impl Into<ElementId>, name: &str, tip: impl Into<SharedString>, active: bool, cx: &App) -> IconButton {
     let tip: SharedString = tip.into();
     let (words, keys) = tip.split_once("  ").unwrap_or((&tip, ""));
-    round_tool(id, name, tip.clone(), active, false, None, cx).says(words.to_owned(), keys.to_owned())
+    bare(id, name, tip.clone(), active, cx).says(words.to_owned(), keys.to_owned())
 }
 /// The same with no name of its own, for the ones wrapped in `speech::tip`.
-pub fn bare(id: impl Into<ElementId>, name: &str, label: impl Into<SharedString>, active: bool, cx: &App) -> Tap { round_tool(id, name, label.into(), active, false, None, cx) }
+pub fn bare(id: impl Into<ElementId>, name: &str, label: impl Into<SharedString>, active: bool, _: &App) -> IconButton { IconButton::new(id, name.to_owned(), label).on(active) }
 /// The round way back of a page, on glass (`.glassEffect(.regular,in:Circle())` over its `ToolbarAction`).
-pub fn back(id: impl Into<ElementId>, label: impl Into<SharedString>, cx: &App) -> Tap { round_tool(id, "chevron-left", label.into(), false, true, None, cx) }
-fn round_tool(id: impl Into<ElementId>, name: &str, label: SharedString, active: bool, glass: bool, ink: Option<Hsla>, cx: &App) -> Tap {
-    let (mut l, name) = (Look::of(cx), name.to_owned());
-    l.ink = ink.unwrap_or(l.ink);
-    tap(id, move |p, _, _| {
-        let lit = l.ink.opacity((if active { 0.09 } else { 0.0 }) * (1.0 - p.light) + 0.13 * p.light);
-        div().size(relative(p.scale)).relative().flex().items_center().justify_center().rounded_full()
-            .map(|d| if glass { let (fill, rim) = crate::look::glass(&l); d.bg(fill).border(px(0.5)).border_color(rim).child(div().absolute().inset_0().rounded_full().bg(l.ink.opacity(0.13 * p.light))) } else { d.bg(lit) })
-            .child(icon(&name).size(px(18.0 * p.scale)).text_color(l.ink.opacity(if active || glass { 1.0 } else { 0.82 + 0.18 * p.light })))
-    }).size(px(30.0)).aria_label(label)
-}
+pub fn back(id: impl Into<ElementId>, label: impl Into<SharedString>, _: &App) -> IconButton { IconButton::new(id, "chevron-left", label).glass() }
 
 /// Brings the bar back, with a new conversation at hand while it is away: at the left of the header of the first thread.
 pub fn rail_button(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
@@ -645,8 +641,8 @@ pub fn own_corner(room: &Room, window: &Window, cx: &mut Context<Room>) -> AnyEl
     div().flex_none().flex().items_center().gap(px(2.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).children(place).children(panel).into_any_element()
 }
 /// Which width is remembered for what is in the panel.
-pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Helper => "helper", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
-pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Helper => 420.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
+pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Helper => "helper", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
+pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Helper => 420.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
 pub fn pull_to(room: &mut Room, wanted: f32, total: f32, cx: &mut Context<Room>) {
     let Some(side) = room.side else { return };
     let rail = room.parts.sides.rail_on();

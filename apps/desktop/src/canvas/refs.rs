@@ -3,7 +3,7 @@
 use super::{studio::{Aim, Pick, Studio}, view::{menu_button, paint}, *};
 use crate::{look::{Look, glyph}, room::Room, speech::{Edge, tip}, typing::menu::Entry};
 use bruh_core::board::{Kind, Piece, design, store as boards};
-use gpui_component::{Sizable, input::Input, spinner::Spinner};
+use gpui_component::{Sizable, spinner::Spinner};
 use futures::{StreamExt, channel::mpsc};
 use std::{path::{Path, PathBuf}, time::Duration};
 use wry::{Rect, WebView, WebViewBuilder, dpi::{LogicalPosition, LogicalSize}};
@@ -370,7 +370,7 @@ pub fn shelf(room: &mut Room, cx: &mut Context<Room>) -> Div {
         if let Some(fields) = &room.parts.canvas.ui.fields {
             all = all.child(div().h(px(30.0)).px(px(9.0)).rounded(px(9.0)).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0))
                 .child(glyph("link", 14.0, l.soft))
-                .child(div().flex_1().min_w_0().child(Input::new(&fields.link).xsmall().appearance(false).bordered(false).text_size(px(12.5))))
+                .child(div().flex_1().min_w_0().child(bruh_ui::components::plain_input(&fields.link).text_size(px(12.5))))
                 .child(crate::feel::stir("link-off", div().id("link-off").size(px(18.0)).flex().items_center().justify_center().cursor_pointer().child(glyph("xmark", 12.0, l.soft).bold(true))
                     .on_click(cx.listener(|room, _, _, cx| { room.parts.canvas.ui.linking = false; cx.notify(); })))));
         }

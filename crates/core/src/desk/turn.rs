@@ -81,7 +81,10 @@ impl Desk {
         // What another turn left owed goes with this one: its words, its files and what they allow.
         let owed = owed(&chat);
         let files: Vec<String> = owed.iter().flat_map(|l| l.files()).chain(files).collect();
+        let links = wait::fresh(&chat);
         let wish = owed.as_ref().map_or_else(|| asked.clone(), |l| format!("{}\n\n{asked}", l.words()));
+        // What it goes on with is what the user asked before it had to wait.
+        let wish = if links.iter().any(|t| t.role == Role::Back) { chat.items.iter().rev().find(|i| i.mine && !i.auto).map_or(wish.clone(), |i| format!("{}\n\n{wish}", i.text)) } else { wish };
         let app = self.named_apps.lock().unwrap().remove(&(id.to_owned(), asked.clone()));
         let brief = self.briefed(id, &asked);
         let folder = match self.place(&chat) { Ok(f) => f, Err(why) => return self.finish(id, turn, chat.engine.client, End { text: why, ..End::default() }, None, false, String::new()) };
@@ -131,7 +134,7 @@ impl Desk {
         self.during(id, turn, |l| l.engine = engine.clone());
         // A long request with several parts, that nobody chose a model for, is shared out and checked.
         let began = now();
-        let shared = named.is_none() && chat.engine.automatic() && source.is_none() && skills.is_empty() && owed.is_none() && chat.aside.is_none() && !access.looks()
+        let shared = named.is_none() && chat.engine.automatic() && source.is_none() && links.is_empty() && skills.is_empty() && owed.is_none() && chat.aside.is_none() && !access.looks()
             && chat.items.last().is_some_and(|i| i.mine && !i.auto) && intent::needs_plan(asked) && self.leads();
         // Several work in one that is shared out: what was written before waits for all of them to end.
         if shared { hand.missed(); self.change(|s| if let Some(early) = s.adding.remove(id) { s.queue.entry(id.into()).or_default().splice(0..0, early); }); }
@@ -160,7 +163,8 @@ impl Desk {
             let app = app.as_ref().map(|path| format!("Aplicación mencionada: {path}"));
             let science = (pass.is_some() && tooled).then(|| self.read(|s| s.prefs.science.clone())).filter(|s| s.fits(asked) || s.on && files.iter().any(|f| files::document(f))).map(|s| s.hint());
             let git_hint = if writable && chat.project.is_some() { self.read(|s| s.prefs.git.hint(id)) } else { None };
-            let way = [git_hint, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), unready.clone(), science, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
+            let linked = (!links.is_empty() || !chat.awaits.is_empty()).then(|| self.links_told(id, &links, pass.is_some() && tooled));
+            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), unready.clone(), science, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
             // What is known of the user goes in every conversation. A session that goes on only hears what is new.
             let known = self.known(session.as_ref().map(|s| chat.items.iter().find(|i| i.id == s.last).map_or(0.0, |i| i.created - i.seconds)), pass.is_some() && tooled, asked);
             let way = Some(way).filter(|w| !w.is_empty()).into_iter().chain(known).reduce(|a, b| a + "\n\n" + &b);
@@ -338,6 +342,7 @@ impl Desk {
                         }
                         if kept.is_empty() { s.quick.remove(id); } else { *all = kept; }
                     }
+                    s.arm(id, &one.threads);
                     if let Some(c) = s.chat_mut(id) { c.items.extend(part); c.items.push(steered(one)); c.updated = now(); }
                 });
                 for qh in stop_quick { qh.stop(); }
@@ -443,7 +448,7 @@ impl Desk {
         // It is said that nothing has to be written again.
         let text = if end.halted() && ran && self.read(|s| s.chat(id).is_some_and(|c| c.goal.is_none() && c.automation.is_none())) { format!("{text}\n\n{}", t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.")) } else { text };
         let answer = Item {
-            id: self::id(), created: now(), client: None, model: end.model.clone(), steps: end.steps.clone(), changes, failed: !end.ok, halted: end.halted(), stopped: end.stopped,
+            id: self::id(), created: now(), client: None, model: end.model.clone(), steps: crate::change::put_down(end.steps.clone()), changes, failed: !end.ok, halted: end.halted(), stopped: end.stopped,
             plan: !proposal.is_empty(), proposal, text, spent: end.spent(), ..Item::default()
         };
         let key = answer.id.clone();
@@ -503,9 +508,14 @@ impl Desk {
         self.rest_helpers(id, lost);
         if end.compacted { self.change(|s| { s.compact_fails.remove(id); }); }
         let Some((live, goal)) = kept else { return };
+        // Stopping it is stopping all of it, also what it would do by itself later. Given to another model, it goes on.
+        if halt && self.read(|s| !s.passing.contains_key(id) && s.chat(id).is_some_and(|c| !c.awaits.is_empty())) { self.edit(id, |c| c.awaits.clear()); }
+        let waits = self.read(|s| s.chat(id).and_then(|c| c.awaits.first()).map(|a| a.title.clone()));
+        let (waits, whom) = (waits.is_some(), waits.unwrap_or_default());
         // The goal is checked before the turn is over: its command may take a while, and it can be stopped too.
         let mut next = None;
-        if let Some(mut goal) = goal.filter(|g| g.state == goal::State::Active) {
+        // Without quota the goal notes when to come back, also while it waits for another.
+        if let Some(mut goal) = goal.filter(|g| g.state == goal::State::Active && (!waits || end.quota.is_some())) {
             if !goal.check.is_empty() { self.during(id, turn, |l| { l.phase = t!("Comprobando el objetivo…").into(); l.draft.clear(); }); }
             let until = end.quota.map(|t| t.unwrap_or_else(|| now() + 3_600.0));
             let ask = json!({"answer": end.text, "clean": end.ok, "folder": folder, "until": until});
@@ -517,6 +527,7 @@ impl Desk {
         self.close_asked(turn);
         let (waiting, auto_compact) = self.change(|s| {
             s.live.remove(id);
+            s.between.insert(id.into());
             // What did not get in goes first, all of it as one message: it was for the same task.
             let mut queue: Vec<Extra> = Extra::joined(s.adding.remove(id).unwrap_or_default()).into_iter().chain(s.queue.remove(id).unwrap_or_default()).collect();
             if end.stopped { let left = std::mem::take(&mut queue); s.give_back(id, left); }
@@ -537,6 +548,8 @@ impl Desk {
         if end.ok && !end.stopped { self.cleanup_merged_threads(id); }
         if auto_compact && self.compact_as(id, super::forks::Sums::Full).is_ok() {
             if ran { self.look(id); }
+            self.change(|s| s.between.remove(id));
+            self.settle_waits();
             return;
         }
         // What the user wrote goes before what Bruh would say by himself.
@@ -545,12 +558,16 @@ impl Desk {
             (_, Some(words)) => { self.begin(id, &words, true, false); }
             _ if !end.stopped => {
                 let goal = self.read(|s| s.chat(id).and_then(|c| c.goal.clone()));
-                self.say(id, match goal.map(|g| g.state) { Some(goal::State::Done) => t!("Objetivo cumplido."), Some(goal::State::Waiting) => t!("Sigo cuando vuelva la cuota."), Some(goal::State::Blocked | goal::State::Paused) => t!("El objetivo te necesita."), _ if end.ok => t!("Terminé."), _ => t!("No pude terminar.") });
+                let whom_said = tf!("Espera a «{name}».", name = whom);
+                self.say(id, match goal.map(|g| g.state) { Some(goal::State::Done) => t!("Objetivo cumplido."), Some(goal::State::Waiting) => t!("Sigo cuando vuelva la cuota."), Some(goal::State::Blocked | goal::State::Paused) => t!("El objetivo te necesita."), _ if end.ok && waits => &whom_said, _ if end.ok => t!("Terminé."), _ => t!("No pude terminar.") });
                 // If all child branches finished while this parent was busy on its own turn, start the review & merge now.
                 if end.ok { self.maybe_review_threads(id); }
             }
             _ => {}
         }
+        self.change(|s| s.between.remove(id));
+        // Somebody may be waiting for this one, or this one for others that ended meanwhile.
+        self.settle_waits();
         // It may have sent something up itself: its pull request is not left for a quarter of an hour.
         if ran { self.look(id); self.hurry(id); }
     }

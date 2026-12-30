@@ -3,7 +3,7 @@
 mod pixels;
 
 use super::files::weight;
-use crate::{feel::{Moving, smooth}, look::{Look, glyph, round, text}, speech::{brand, tip::Named as _}};
+use crate::{feel::{Moving, smooth}, look::{Look, Slide, Slider, glyph, round, text}, speech::{brand, tip::Named as _}};
 use bruh_core::{Done, review::Sides};
 use gpui::{prelude::*, *};
 use pixels::{Frame, Open};
@@ -147,7 +147,6 @@ pub struct Compare {
     /// Where the line is, and how much of the new one is seen through the old.
     line: f32,
     mix: f32,
-    held: Entity<bool>,
     /// The hand on the stage: where it was, or that it carries the line.
     hand: Option<Hand>,
     stage: Rc<Cell<Bounds<Pixels>>>,
@@ -158,7 +157,7 @@ enum Hand { Line, Move { from: Point<Pixels>, pan: (f32, f32) } }
 
 impl Compare {
     pub fn new(path: String, read: Read, window: &mut Window, cx: &mut Context<Self>) -> Compare {
-        let (focus, held) = (cx.focus_handle(), cx.new(|_| false));
+        let focus = cx.focus_handle();
         focus.focus(window, cx);
         cx.on_release(|me: &mut Compare, cx| if let Some(full) = me.full.take() {
             for image in [full.before.map(|p| p.image), full.after.map(|p| p.image), full.changed.map(|c| c.1)].into_iter().flatten() { cx.drop_image(image, None); }
@@ -171,7 +170,7 @@ impl Compare {
             let found = cx.background_executor().spawn(async move { Full::read(read, &name, &svg, ink, under) }).await;
             let _ = this.update(cx, |me, cx| { match found { Ok(full) => me.full = Some(full), Err(why) => me.problem = why } cx.notify(); });
         }).detach();
-        Compare { path, full: None, problem: String::new(), mode: Mode::Beside, zoom: 0, scale: Moving::new(1.0), fitted: (0.0, 0.0, false), pan: (0.0, 0.0), line: 0.5, mix: 0.5, held, hand: None, stage: Rc::default(), focus }
+        Compare { path, full: None, problem: String::new(), mode: Mode::Beside, zoom: 0, scale: Moving::new(1.0), fitted: (0.0, 0.0, false), pan: (0.0, 0.0), line: 0.5, mix: 0.5, hand: None, stage: Rc::default(), focus }
     }
     fn both(&self) -> bool { self.full.as_ref().is_some_and(|f| f.before.is_some() && f.after.is_some()) }
     fn turn(&mut self, mode: Mode, cx: &mut Context<Self>) { if self.mode != mode && self.both() { (self.mode, self.hand) = (mode, None); cx.notify(); } }
@@ -323,9 +322,9 @@ impl Compare {
                 .child(div().absolute().left(px(x - 14.0)).top(px(stage.1 / 2.0 - 14.0)).size(px(28.0)).rounded_full().bg(white()).shadow_md().flex().items_center().justify_center().child(glyph("arrow-left-right", 15.0, black().opacity(0.8))));
         }
         let slider = matches!(self.mode, Mode::Slide | Mode::Through).then(|| {
-            let (me, slide) = (cx.entity(), self.mode == Mode::Slide);
+            let slide = self.mode == Mode::Slide;
             let wide = if narrow { 150.0 } else { 220.0 };
-            div().flex_none().child(crate::scenery::looks::slider(if slide { self.line } else { self.mix }, 0.0, 1.0, wide, self.held.clone(), move |v, _, _, cx| me.update(cx, |me, cx| { if slide { me.line = v } else { me.mix = v } cx.notify(); }), cx))
+            div().flex_none().child(Slider::new("compare-slider", if slide { self.line } else { self.mix }, 0.0..1.0).wide(wide).colour(crate::scenery::control(cx)).on_change(cx.listener(move |me, to: &Slide, _, cx| { if slide { me.line = to.value } else { me.mix = to.value } cx.notify(); })))
         });
         div().flex_1().min_h_0().flex().flex_col().gap(px(8.0)).child(seen).child(div().flex_none().min_h(px(20.0)).flex().items_center().gap(px(8.0)).child(was).children(slider).child(is)).into_any_element()
     }

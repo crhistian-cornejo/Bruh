@@ -1,13 +1,13 @@
 //! Words that take the place of others: what leaves goes up out of focus, what comes rises into its place, and the room they take
 //! goes from one to the other.
-use super::{loops, sights::{Face, print}};
+use super::{sights::{Face, print}};
 use crate::{feel::{Moving, curve, ease_in, ease_out}, look::*};
 use gpui::{prelude::*, *};
 use std::{cell::Cell, rc::Rc, time::Instant};
 
 /// The one movement of the work: rows, pictures, heights and words share it. It leaves at once and takes its time to arrive.
 pub(crate) fn rise(t: f32) -> f32 { curve(0.22, 1.0, 0.36, 1.0)(t) }
-/// How far words come from and go to, and how much out of focus: the copies of `loops` spread half of what a real blur does.
+/// How far words come from and go to, and how much out of focus: the copies of `FOCUS` spread half of what a real blur does.
 const FAR: f32 = 9.0;
 const HAZE: f32 = 2.6;
 /// What is left at each side for letters out of focus, which are not cut.
@@ -83,7 +83,7 @@ impl RenderOnce for Swap {
         });
         let (sign, before) = (sign(&new, true, cx), old.as_ref().and_then(|o| sign(o, false, cx)));
         let line = move |s: Said, sign: Option<Div>, light: f32, up: f32, soft: f32| div().absolute().top(px(up)).left(px(AIR)).when(gives, |d| d.right(px(AIR))).h(px(TALL)).flex().items_center().gap(px(6.0)).opacity(light).children(sign)
-            .children(s.words.into_iter().filter(|w| !w.0.is_empty()).map(|(w, color)| div().min_w_0().when(!gives, |d| d.flex_none()).flex().when_some(color, |d, c| d.text_color(c)).child(if shine { loops::shimmer(w) } else { loops::fading(w) }.haze(soft))));
+            .children(s.words.into_iter().filter(|w| !w.0.is_empty()).map(|(w, color)| div().min_w_0().when(!gives, |d| d.flex_none()).flex().when_some(color, |d, c| d.text_color(c)).child(if shine { super::shimmer(w) } else { super::fading(w) }.haze(soft))));
         let coming = { let t = new.at.map_or(1.0, |at| (now - at).as_secs_f32()); line(new, sign, ease_out((t / 0.3).min(1.0)), FAR * (1.0 - rise((t / 0.42).min(1.0))), (HAZE * (1.0 - ease_out((t / 0.36).min(1.0)))).max(haze)) };
         let leaving = old.map(|o| { let t = o.at.map_or(1.0, |at| (now - at).as_secs_f32()); line(o, before, 1.0 - ease_in((t / 0.17).min(1.0)), -FAR * ease_in((t / 0.22).min(1.0)), HAZE * ease_in((t / 0.17).min(1.0))) });
         div().relative().h(px(TALL)).w(px(room + 2.0 * AIR)).mr(px(-AIR)).ml(px(-AIR - self.air * (1.0 - (room / 12.0).clamp(0.0, 1.0)))).overflow_hidden()

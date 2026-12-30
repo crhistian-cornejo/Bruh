@@ -180,7 +180,7 @@ pub struct Nav {
     pub recording: Option<crate::hotkeys::Recording>,
     /// The keys are of the settings while they are open, not of the field of the chat under them.
     pub seat: Option<FocusHandle>,
-    pub open: bool, pub shown: Moving, pub search: Option<Entity<InputState>>, pub volume: Option<Entity<bool>>,
+    pub open: bool, pub shown: Moving, pub search: Option<Entity<InputState>>,
     pub login: bruh_system::login::Login,
     /// Where Messages writes to, while it is typed.
     pub number: Option<Entity<InputState>>,
@@ -192,7 +192,7 @@ pub struct Nav {
     pub auto: automations::Auto,
 }
 impl Default for Nav {
-    fn default() -> Nav { Nav { vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, volume: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
+    fn default() -> Nav { Nav { vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
 }
 
 impl Room {

@@ -61,7 +61,7 @@ fn card(room: &mut Room, c: Card, window: &mut Window, cx: &mut Context<Room>) -
     let (fill, on_fill) = (l.ink, l.paper);
     let status = match (&c.run, c.last) {
         (Some((since, doing)), _) => Some(div().flex_none().flex().flex_col().items_end().gap(px(2.0))
-            .child(div().flex().items_center().gap(px(5.0)).text_color(l.faint).child(bits::spinner(12.5, 1.6, super::avatar::ink(tone, cx), l.ink.opacity(0.13))).child(bits::elapsed(*since)))
+            .child(div().flex().items_center().gap(px(5.0)).text_color(l.faint).child(Spinner::new(super::avatar::ink(tone, cx)).sized(12.5, 1.6).track(l.ink.opacity(0.13))).child(bits::elapsed(*since)))
             .child(div().font_weight(FontWeight::MEDIUM).child(shimmer(bruh_lang::tr(*doing))))
             .when(c.waiting > 0, |d| d.child(tf!("+{} en espera", c.waiting)))),
         // What needs you is the one thing here that looks like a button; the whole row opens it.

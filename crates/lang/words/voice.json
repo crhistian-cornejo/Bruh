@@ -1,4 +1,24 @@
 {
+  "Dictando": [
+    "Dictating",
+    "正在听写"
+  ],
+  "Ver original": [
+    "Show original",
+    "查看原文"
+  ],
+  "Ver sugerencias": [
+    "Show suggestions",
+    "查看建议"
+  ],
+  "Tal como lo oí": [
+    "As heard",
+    "听到的原文"
+  ],
+  "Usar sugerencia": [
+    "Use suggestion",
+    "使用建议"
+  ],
   "Activa «Reconocimiento de voz en línea» en Configuración → Privacidad y seguridad → Voz.": [
     "Turn on “Online speech recognition” in Settings → Privacy & security → Speech.",
     "请在“设置”→“隐私和安全性”→“语音”中打开“联机语音识别”。"

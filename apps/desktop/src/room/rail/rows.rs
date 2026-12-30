@@ -2,8 +2,7 @@
 //! that shows more, the question before erasing and what an erased one leaves behind.
 use crate::speech::tip::Named as _;
 use super::{*, drag::{Carried, Shelf, carried, mark_line}};
-use crate::{feel::{Moving, RowLight, fold, row, tint}, sides::{geometry::{EDGE, ICON, PAIR, PART, ROW}, Gone, SLIM_CARD, TALL_CARD, dust, list::{ago, initials, place, tone}, logo}};
-
+use crate::{feel::{RowLight, row, tint}, sides::{geometry::{EDGE, ICON, PAIR, PART, ROW}, Gone, SLIM_CARD, TALL_CARD, dust, list::{ago, initials, place, tone}, logo}};
 
 /// The colours of the tiles of the projects with no logo, from their top left corner to the opposite one. The user asked for
 /// colour here; none of them is the blue of the accent.
@@ -19,6 +18,11 @@ fn raised(tile: Div) -> Div {
 pub(super) fn green(l: &Look, cx: &App) -> Hsla { if crate::scenery::on_place(cx) { l.good } else { rgb(if l.paper.l < 0.5 { 0x30d158 } else { 0x34c759 }).into() } }
 pub(super) fn orange(l: &Look, cx: &App) -> Hsla { if crate::scenery::on_place(cx) { l.wait } else { rgb(if l.paper.l < 0.5 { 0xff9f0a } else { 0xff9500 }).into() } }
 
+/// The mark of one that waits for another, with the name of the other under the pointer.
+pub(super) fn waits(id: &str, name: &str, l: &Look) -> AnyElement {
+    crate::speech::tip::tip(format!("tip waits {id}"), tf!("Espera a «{name}»", name = name)).child(glyph("clock", 14.0, l.soft)).into_any_element()
+}
+
 impl Room {
     pub(super) fn chat_row(&mut self, e: &Entry, listed: bool, light: &Entity<RowLight>, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
@@ -31,9 +35,8 @@ impl Room {
         }
         if s.renaming.as_deref() == Some(&id) && !s.heading {
             let Some(field) = s.rename.clone() else { return div().into_any_element() };
-            return div().h(px(if listed { PAIR } else { ROW })).mb(px(1.0)).px(px(EDGE)).flex().items_center().rounded(corner::ROW).bg(l.ink.opacity(0.07)).text_size(text::BODY).font_weight(FontWeight::MEDIUM)
-                .on_key_down(cx.listener(|room, ev: &KeyDownEvent, _, cx| if ev.keystroke.key == "escape" { room.parts.sides.renaming = None; cx.notify(); }))
-                .child(Input::new(&field).appearance(false).px_0().text_size(text::BODY)).into_any_element();
+            return TextField::new(&field, cx).h(px(if listed { PAIR } else { ROW })).mb(px(1.0)).px(px(EDGE)).font_weight(FontWeight::MEDIUM)
+                .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.notify(); })).into_any_element();
         }
         // Only while it is what is seen: with the inbox or another page open, that one is the place.
         let current = self.parts.stage.page == crate::stage::Page::Chat && self.chat.as_ref() == Some(&id);
@@ -46,6 +49,8 @@ impl Room {
         let name = div().flex_1().min_w_0().truncate().text_size(text::BODY).when(current || alert, |d| d.font_weight(FontWeight::MEDIUM))
             .text_color(if current || beside || hot || working || alert { l.ink } else if e.done.is_some() { crate::scenery::quiet_ink(&l, cx) } else { l.ink.opacity(0.82) }).child(crate::decode::name(&id, e.title.clone()));
         let mark: AnyElement = match e.status {
+            // At rest, but not done.
+            Status::Idle | Status::Ready if e.awaits.is_some() => waits(&id, e.awaits.as_deref().unwrap_or_default(), &l),
             Status::Idle if e.pinned => glyph("pin", 12.0, l.faint).into_any_element(),
             Status::Idle if listed => div().text_size(text::SMALL).text_color(l.faint).child(ago(e.updated, now())).into_any_element(),
             Status::Idle => div().w(px(14.0)).into_any_element(),
@@ -77,6 +82,7 @@ impl Room {
                 (None, Some(client)) => (div().size(px(15.0)).flex_none().flex().items_center().justify_center().children(logo_of).into_any_element(), if lent { "Claude".to_owned() } else { client.name().to_owned() }, None),
                 _ => (self.chip_of(project.as_deref(), cx), place(project.as_deref()), logo_of),
             };
+            let under = e.awaits.as_ref().map_or(under, |name| tf!("Espera a «{name}»", name = name));
             div().h(px(PAIR)).flex().flex_col().justify_center().gap(px(3.0))
                 .child(div().h(px(16.0)).flex().items_center().gap(px(6.0)).child(name).child(trailing))
                 .child(div().h(px(15.0)).flex().items_center().gap(px(5.0)).opacity(rest).child(chip)
@@ -214,7 +220,7 @@ impl Room {
         let toggle = crate::feel::stir(SharedString::from(format!("f{key}")), div().id(SharedString::from(format!("f{key}"))).flex_1().min_w_0().h_full().flex().items_center().gap(px(EDGE)).cursor_pointer()
             .child(div().w(px(ICON)).flex().flex_none().justify_center().child(mark))
             .child(div().min_w_0().truncate().text_size(text::BODY).font_weight(FontWeight::MEDIUM).child(name.clone()))
-            .child(div().opacity(if count > 0 && (hot || folded) { 1.0 } else { 0.0 }).child(Chevron { key: format!("c{key}").into(), open: !folded, color: l.faint }))
+            .child(div().opacity(if count > 0 && (hot || folded) { 1.0 } else { 0.0 }).child(Chevron::new(format!("c{key}"), !folded).size(8.0).ink(l.faint)))
             .child(div().flex_1())
             .when(folded && !hot && count > 0, |d| d.child(div().flex_none().text_size(text::NOTE).text_color(l.soft).child(count.to_string())))
             // One with nothing in it has nothing to fold: it starts its first conversation.
@@ -256,7 +262,7 @@ impl Room {
                 .on_drop(cx.listener(move |room, held: &Carried, _, cx| room.drop_on_part(&held.id, key, cx))))
             .child(div().text_size(text::NOTE).font_weight(FontWeight::MEDIUM).child(words))
             .when(count > 0, |d| d.child(div().text_size(text::SMALL).text_color(l.faint).child(count.to_string())))
-            .when_some(folded, |d, shut| d.cursor_pointer().child(div().opacity(if shut || crate::scenery::on_place(cx) { 1.0 } else { 0.55 }).child(Chevron { key: format!("s{key}").into(), open: !shut, color: l.faint })).on_click(cx.listener(move |room, _, _, cx| {
+            .when_some(folded, |d, shut| d.cursor_pointer().child(div().opacity(if shut || crate::scenery::on_place(cx) { 1.0 } else { 0.55 }).child(Chevron::new(format!("s{key}"), !shut).size(8.0).ink(l.faint))).on_click(cx.listener(move |room, _, _, cx| {
                 let m = &mut room.parts.sides.marks;
                 match key { "pins" => m.pins_folded = !m.pins_folded, "done" => m.done_folded = !m.done_folded, part => m.flip(part) }
                 room.parts.sides.keep();
@@ -271,7 +277,7 @@ impl Room {
         row(light, SharedString::from(format!("more-{key}"))).h(px(PART)).flex().flex_none().items_center().gap(px(5.0)).px(px(EDGE)).rounded(corner::ROW).cursor_pointer()
             .text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(crate::scenery::quiet_ink(&l, cx)).hover(|s| s.text_color(l.ink.opacity(0.9)))
             .child(if open { t!("Ver menos").to_owned() } else { tf!("Ver más ({more})", more = more) })
-            .child(Turn { key: format!("v{key}").into(), name: "chevron-down", at: if open { -std::f32::consts::PI } else { 0.0 }, opening: open, size: 8.0, color: crate::scenery::quiet_ink(&l, cx) })
+            .child(Chevron::new(format!("v{key}"), open).down().size(8.0).ink(crate::scenery::quiet_ink(&l, cx)))
             .on_click(cx.listener(move |room, _, _, cx| { if !room.parts.sides.wide.remove(&of) { room.parts.sides.wide.insert(of.clone()); } cx.notify(); }))
             .into_any_element()
     }
@@ -311,22 +317,4 @@ fn badge(name: &str, ground: Hsla, ink: Hsla) -> Div { div().size(px(13.0)).flex
 pub(super) fn fade_in(id: SharedString, what: Div, cx: &App) -> AnyElement {
     if cx.reduce_motion() { return what.into_any_element(); }
     what.with_animation(id, Animation::new(std::time::Duration::from_millis(140)).with_easing(ease_out), |d, t| d.opacity(t)).into_any_element()
-}
-
-/// An icon that turns from one angle to another with the spring of what folds.
-#[derive(IntoElement)]
-struct Turn { key: SharedString, name: &'static str, at: f32, opening: bool, size: f32, color: Hsla }
-impl RenderOnce for Turn {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let angle = window.use_keyed_state(ElementId::Name(self.key), cx, |_, _| Moving::new(self.at));
-        let still = cx.reduce_motion();
-        let (value, moving) = angle.update(cx, |a, _| { if still { a.jump(self.at) } else { a.to(self.at, fold(self.opening)) } (a.value(), a.moving()) });
-        if moving { window.request_animation_frame(); }
-        icon(self.name).size(px(self.size)).text_color(self.color).rotate(radians(value))
-    }
-}
-#[derive(IntoElement)]
-pub(crate) struct Chevron { pub key: SharedString, pub open: bool, pub color: Hsla }
-impl RenderOnce for Chevron {
-    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement { Turn { key: self.key, name: "chevron-right", at: if self.open { std::f32::consts::FRAC_PI_2 } else { 0.0 }, opening: self.open, size: 8.0, color: self.color } }
 }

@@ -5,7 +5,6 @@ use bruh_core::{catalog::{Lists, ModelOption}, crew::{ASKS, helpers::length}, de
 use bruh_figure::Mood;
 use bruh_system::{chime::Chime, usage::short};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Input};
 use std::rc::Rc;
 
 /// Every row is as tall as any other, whatever it says: three lines and their air.
@@ -66,7 +65,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
         if fold {
             let (open, rest) = (room.parts.crew.board.all, mine.len() - FEW);
             rows.push(tap("board-rest", move |p, _, _| div().h(px(28.0)).px(px(10.0)).flex().items_center().gap(px(5.0)).rounded(corner::TILE).bg(l.ink.opacity(0.05 * p.light)).text_size(text::NOTE).text_color(l.soft)
-                .child(if open { t!("Ver menos").to_owned() } else { tf!("Ver {n} más", n = rest) }).child(glyph(if open { "chevron-up" } else { "chevron-down" }, 12.0, l.soft)))
+                .child(if open { t!("Ver menos").to_owned() } else { tf!("Ver {n} más", n = rest) }).child(Chevron::new("board-rest", open).down()))
                 .on_click(cx.listener(|room, _, _, cx| { room.parts.crew.board.all = !room.parts.crew.board.all; cx.notify(); })).into_any_element());
         }
         out = out.child(div().flex().flex_col().gap(px(5.0))
@@ -182,7 +181,7 @@ fn field(room: &mut Room, left: Pixels, cx: &mut Context<Room>) -> Option<AnyEle
     Some(div().id("board-tell").absolute().left(left).right(px(8.0)).bottom(px(4.0)).h(px(30.0)).flex().items_center().gap(px(4.0))
         .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" { cx.stop_propagation(); leave(room, window, cx); }))
         .child(div().flex_1().min_w_0().h(px(30.0)).pl(px(9.0)).pr(px(4.0)).flex().items_center().gap(px(4.0)).rounded_full().bg(l.ink.opacity(0.07))
-            .child(div().flex_1().min_w_0().child(Input::new(&field).xsmall().appearance(false).bordered(false).text_size(px(12.5)).aria_label(t!("Decirle algo")))).child(send))
+            .child(div().flex_1().min_w_0().child(plain_input(&field).text_size(px(12.5)).aria_label(t!("Decirle algo")))).child(send))
         .child(close).into_any_element())
 }
 fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
@@ -271,11 +270,11 @@ fn pass(me: &WeakEntity<Room>, r: &Row, offer: &Rc<Offer>) -> Vec<Entry> {
                 let next = catalog::choose(client, model, &r.engine);
                 let on = catalog::chosen(&r.engine, client, model, &offer.lists);
                 let (me, who) = (me.clone(), r.who.clone());
-                Entry { art: super::mark(client), ..Entry::row(catalog::short(&model.id, client, &offer.lists), move |_, cx| { let _ = me.update(cx, |room, cx| to_model(room, &who, next.clone(), cx)); }) }.on(on).enabled(!on)
+                Entry { logo: super::mark(client), ..Entry::row(catalog::short(&model.id, client, &offer.lists), move |_, cx| { let _ = me.update(cx, |room, cx| to_model(room, &who, next.clone(), cx)); }) }.on(on).enabled(!on)
             }).collect();
             if models.is_empty() { continue; }
             let out = offer.spent.contains(&client);
-            let entry = Entry { art: super::mark(client), ..Entry::more(catalog::title(client), models) };
+            let entry = Entry { logo: super::mark(client), ..Entry::more(catalog::title(client), models) };
             all.push(if out { entry.note(t!("Sin cuota")).enabled(false) } else { entry });
         }
     }

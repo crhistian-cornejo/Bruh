@@ -38,7 +38,7 @@ fn menu(id: &'static str, names: &'static [&'static str], at: usize, hub: &Entit
         std::rc::Rc::new(choose(hub, cx, move |h, cx| if i != at { pick(h, i, cx); h.body.chimes.play(Chime::Pick); })) as _
     }).collect();
     let entries = move |_: &mut Window, _: &mut App| names.iter().zip(&picks).enumerate().map(|(i, (name, pick))| { let pick = pick.clone(); Entry::row(bruh_lang::tr(*name), move |w, cx| pick(&(), w, cx)).on(i == at) }).collect();
-    menu::trigger(id, true, entries, kit::chosen(id, bruh_lang::tr(names[at]).into(), Look::of(cx))).mr(px(-8.0)).into_any_element()
+    menu::trigger(id, true, entries, kit::chosen(id, bruh_lang::tr(names[at]).into(), cx)).mr(px(-8.0)).into_any_element()
 }
 /// The silhouettes, each with its name, and a ring that closes around the chosen one.
 fn figures(hub: &Entity<Hub>, chosen: Shape, thumbs: Vec<Arc<RenderImage>>, cx: &mut Context<Room>) -> Div {

@@ -1,7 +1,8 @@
 //! The pages an answer comes from, as they are seen: the icon of each site, the card of a citation and the light on the words it
 //! holds up. Icons and pages are only asked of what the model looked at (`bruh_core::webs`), four at a time and away from the
 //! interface; once here nothing moves nor asks for frames.
-use super::{cites::{self, Cite}, loops, words::MONO};
+use super::{cites::{self, Cite}, words::MONO};
+use bruh_ui::beat;
 use crate::{feel::{Moving, ease_out, follow, glide, lift, mix, smooth, snappy, tap, tint}, look::*, symbols::icon};
 use bruh_core::webs::{Web, host, key};
 use bruh_system::{net::Internet, webs::{Page, Shelf, passage}};
@@ -226,7 +227,7 @@ impl RenderOnce for Tile {
             stamp(&url, point(place.origin.x, place.origin.y - px(up)), shown, 1.0, window, cx);
             if ring <= 0.01 { return; }
             // A piece of a ring that turns; once it is read it closes and goes out.
-            let turn = if cx.reduce_motion() { 0.0 } else { loops::turn(0.9) as f32 };
+            let turn = if cx.reduce_motion() { 0.0 } else { beat::turn(0.9) };
             let long = mix(0.999, 0.3, ring.min(1.0));
             let (middle, round) = (b.center(), px(side / 2.0 + 2.6));
             let on = |t: f32| { let a = (turn + t * long) * std::f32::consts::TAU - std::f32::consts::FRAC_PI_2; middle + point(round * a.cos(), round * a.sin()) };
@@ -234,7 +235,7 @@ impl RenderOnce for Tile {
             path.move_to(on(0.0));
             for n in 1..=3 { path.arc_to(point(round, round), px(0.0), false, true, on(n as f32 / 3.0)); }
             if let Ok(path) = path.build() { window.paint_path(path, Look::of(cx).ink.opacity(0.8 * (ring * 2.5).min(1.0))); }
-            loops::beat(60, window, cx);
+            beat::pace(60, window, cx);
         }).size_full())
     }
 }
@@ -546,7 +547,7 @@ pub(super) fn card(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
         }
         (None, Some(about)) => Some(said.child(brief(&about, 170))),
         // Its place, while the page comes.
-        _ if page.is_none() => Some(said.flex().flex_col().gap(px(8.0)).py(px(5.0)).children([1.0, 0.72].map(|w| div().h(px(9.0)).w(relative(w)).rounded_full().bg(l.ink.opacity(0.07))))),
+        _ if page.is_none() => Some(said.py(px(5.0)).child(Skeleton::new([1.0, 0.72]))),
         _ => None,
     };
     let (url, link) = (web.url.clone(), address(&web.url));

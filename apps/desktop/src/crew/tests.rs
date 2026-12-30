@@ -1,4 +1,4 @@
-use super::{bits::{clock, comet_alpha, dot_light}, doing_word, mention, model_name, rail, summary};
+use super::{bits::clock, doing_word, mention, model_name, rail, summary};
 use bruh_core::{crew::Profile, model::Client};
 
 #[test]
@@ -38,12 +38,7 @@ fn what_an_agent_runs_on_is_said_in_a_line() {
 }
 
 #[test]
-fn what_moves_and_what_is_painted() {
-    assert_eq!(clock(67.4), "1:07");
-    // The tail of the comet fades behind its head, and past the head there is nothing.
-    assert!(comet_alpha(0.9) > comet_alpha(0.5) && comet_alpha(0.15) < 0.2 && comet_alpha(0.99) == 0.0);
-    assert!((0..5).all(|band| (0.14..=0.76).contains(&dot_light(0.3, band))));
-}
+fn a_time_gone_is_said_as_a_clock() { assert_eq!(clock(67.4), "1:07"); }
 
 #[test]
 fn the_answer_is_not_a_second_step() {

@@ -11,11 +11,11 @@ pub(super) fn only_looks(command: &str, folder: &Path) -> bool {
     !parts.is_empty() && parts.iter().all(|words| one(words, folder, &mut at))
 }
 
-struct Word { text: String, /// It has a `*`, `?` or `[` that the shell will open.
-    open: bool }
+pub(crate) struct Word { pub text: String, /// It has a `*`, `?` or `[` that the shell will open.
+    pub open: bool }
 
 /// The words of each command of a line. None if it has anything of the shell beyond pipes, `&&`, `||` and `;`.
-fn split(line: &str) -> Option<Vec<Vec<Word>>> {
+pub(crate) fn split(line: &str) -> Option<Vec<Vec<Word>>> {
     let (mut all, mut words, mut word) = (vec![], vec![], None::<Word>);
     let mut letters = line.trim().chars().peekable();
     let fresh = || Word { text: String::new(), open: false };

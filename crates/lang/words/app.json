@@ -814,5 +814,241 @@
   "Trabaja sola y con acceso total: no te pedirá permiso.": [
     "It works on its own with full access: it will not ask you.",
     "它自动运行并拥有完全访问权限，不会征求许可。"
+  ],
+  "Uso": [
+    "Usage",
+    "用量"
+  ],
+  "Panel": [
+    "Dashboard",
+    "面板"
+  ],
+  "Panel de uso": [
+    "Usage dashboard",
+    "用量面板"
+  ],
+  "Uso y tokens": [
+    "Usage & tokens",
+    "用量与令牌"
+  ],
+  "Abrir el panel general de uso y tokens": [
+    "Open the full usage and tokens dashboard",
+    "打开完整的用量与令牌面板"
+  ],
+  "Registro local": [
+    "Local log",
+    "本地记录"
+  ],
+  "7d": [
+    "7d",
+    "7天"
+  ],
+  "30d": [
+    "30d",
+    "30天"
+  ],
+  "90d": [
+    "90d",
+    "90天"
+  ],
+  "Tokens": [
+    "Tokens",
+    "令牌"
+  ],
+  "Coste": [
+    "Cost",
+    "费用"
+  ],
+  "Actualizar uso y cuotas": [
+    "Refresh usage and limits",
+    "刷新用量和额度"
+  ],
+  "Todos": [
+    "All",
+    "全部"
+  ],
+  "Lectura caché": [
+    "Cache read",
+    "缓存读取"
+  ],
+  "Escritura caché": [
+    "Cache write",
+    "缓存写入"
+  ],
+  "Entrada nueva": [
+    "Fresh input",
+    "新输入"
+  ],
+  "Salida generada": [
+    "Generated output",
+    "生成输出"
+  ],
+  "Traducción en tokens": [
+    "Token breakdown",
+    "令牌构成与换算"
+  ],
+  "Composición del tráfico y escala humana": [
+    "Traffic mix and human-scale equivalent",
+    "流量构成与可读规模换算"
+  ],
+  "Tarifa efectiva: {rate} / 1M tokens": [
+    "Effective rate: {rate} / 1M tokens",
+    "有效单价：{rate} / 1M 令牌"
+  ],
+  "Salida / entrada: {ratio}×": [
+    "Output / input: {ratio}×",
+    "输出 / 输入：{ratio}×"
+  ],
+  "{date} · sin uso": [
+    "{date} · no usage",
+    "{date} · 无用量"
+  ],
+  "{n} días activos en el rango": [
+    "{n} active days in range",
+    "范围内活跃 {n} 天"
+  ],
+  "Mapa de actividad": [
+    "Activity map",
+    "活跃度热图"
+  ],
+  "Últimas 12 semanas": [
+    "Past 12 weeks",
+    "过去 12 周"
+  ],
+  "Menos": [
+    "Less",
+    "少"
+  ],
+  "L": [
+    "M",
+    "一"
+  ],
+  "M": [
+    "T",
+    "二"
+  ],
+  "X": [
+    "W",
+    "三"
+  ],
+  "J": [
+    "T",
+    "四"
+  ],
+  "V": [
+    "F",
+    "五"
+  ],
+  "S": [
+    "S",
+    "六"
+  ],
+  "D": [
+    "S",
+    "日"
+  ],
+  "Cuotas en vivo": [
+    "Live quotas",
+    "实时额度"
+  ],
+  "Haz clic en una tarjeta para actualizar": [
+    "Click a card to refresh",
+    "点击卡片刷新"
+  ],
+  "Por proveedor": [
+    "By provider",
+    "按提供商"
+  ],
+  "Clic para filtrar": [
+    "Click to filter",
+    "点击筛选"
+  ],
+  "Sin actividad en este rango": [
+    "No activity in this range",
+    "此范围内无活动"
+  ],
+  "caché {pct}": [
+    "cache {pct}",
+    "缓存 {pct}"
+  ],
+  "Por modelo": [
+    "By model",
+    "按模型"
+  ],
+  "1 modelo": [
+    "1 model",
+    "1 个模型"
+  ],
+  "Sin modelos registrados todavía": [
+    "No models recorded yet",
+    "尚未记录模型"
+  ],
+  "Ver todos ({n})": [
+    "Show all ({n})",
+    "查看全部 ({n})"
+  ],
+  "Tokens totales": [
+    "Total tokens",
+    "总令牌数"
+  ],
+  "Equivalente API": [
+    "API equivalent",
+    "API 折合费用"
+  ],
+  "Caché aprovechada": [
+    "Cache hit rate",
+    "缓存命中率"
+  ],
+  "{read} leídos · {fresh} nuevos": [
+    "{read} read · {fresh} fresh",
+    "读取 {read} · 新输入 {fresh}"
+  ],
+  "Bloque activo (5h)": [
+    "Active block (5h)",
+    "当前 5h 计费块"
+  ],
+  "{} eventos en el bloque": [
+    "{} events in block",
+    "块内 {} 次事件"
+  ],
+  "Día pico": [
+    "Peak day",
+    "峰值日"
+  ],
+  "Días activos": [
+    "Active days",
+    "活跃天数"
+  ],
+  "de {n} días en el rango": [
+    "of {n} days in range",
+    "共 {n} 天"
+  ],
+  "sin actividad": [
+    "no activity",
+    "无活动"
+  ],
+  "Total del rango: {tok} · {usd}": [
+    "Range total: {tok} · {usd}",
+    "范围总计：{tok} · {usd}"
+  ],
+  "Coste equivalente por día": [
+    "API-equivalent cost per day",
+    "每日折合费用"
+  ],
+  "Tokens por día": [
+    "Tokens per day",
+    "每日令牌数"
+  ],
+  "Instala ccusage para ver todos tus agentes y costes en USD": [
+    "Install ccusage to see all your agents and USD costs",
+    "安装 ccusage 以查看所有代理的用量与美元费用"
+  ],
+  "Mientras tanto, Bruh muestra su propio registro local.": [
+    "Meanwhile, Bruh shows its own local log.",
+    "在此之前，Bruh 会显示本地记录。"
+  ],
+  "Copiar brew install ccusage": [
+    "Copy brew install ccusage",
+    "复制 brew install ccusage"
   ]
 }

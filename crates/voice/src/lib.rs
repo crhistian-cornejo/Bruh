@@ -25,6 +25,7 @@ mod relay;
 mod resample;
 mod room;
 mod talk;
+pub mod technical;
 mod tools;
 mod vocabulary;
 mod voice;

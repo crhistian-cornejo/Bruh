@@ -2006,5 +2006,26 @@
   "Sus conversaciones": [
     "Its conversations",
     "它的对话"
-  ]
+  ],
+  "De «{name}»": ["From “{name}”", "来自“{name}”"],
+  "Esperar a que termine": ["Wait until it finishes", "等它完成"],
+  "Esperar": ["Wait", "等待"],
+  "Hilo · {state}": ["Thread · {state}", "对话 · {state}"],
+  "Se detuvo": ["Stopped", "已停止"],
+  "Se lee": ["Will be read", "将被读取"],
+  "Solo leerlo": ["Only read it", "仅读取"],
+  "Terminó": ["Finished", "已完成"],
+  "Tiene algo pendiente": ["Has something pending", "有待处理的事"],
+  "Ya no está": ["No longer there", "已不存在"],
+  "Decide si sigue o si continúas sin él.": ["Decide whether it goes on or you continue without it.", "决定让它继续，还是不等它。"],
+  "Espera a «{name}»": ["Waiting for “{name}”", "正在等待“{name}”"],
+  "No esperar": ["Don’t wait", "不等待"],
+  "Pedirle que siga": ["Ask it to go on", "让它继续"],
+  "Seguir sin él": ["Continue without it", "不等它，继续"],
+  "Seguir ya": ["Continue now", "立即继续"],
+  "Sigue sin esperar a «{name}»": ["Continues without waiting for “{name}”", "不等“{name}”，继续"],
+  "«{name}» no pudo terminar": ["“{name}” couldn’t finish", "“{name}”未能完成"],
+  "«{name}» se detuvo sin terminar": ["“{name}” stopped before finishing", "“{name}”未完成就停止了"],
+  "«{name}» ya no está": ["“{name}” is no longer there", "“{name}”已不存在"],
+  "Agentes, hilos y aplicaciones": ["Agents, threads and apps", "智能体、对话和应用"]
 }

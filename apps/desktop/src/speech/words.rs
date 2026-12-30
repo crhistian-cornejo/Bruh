@@ -1,6 +1,7 @@
 //! A line of an answer on the screen: its words with their styles, the links and files that can be pressed, the piece selected and,
 //! while it is written, the words of the edge coming in. The text is shaped by GPUI and kept from frame to frame.
-use super::{pills, blocks::{self, Line}, loops::FOCUS, pick::Pick, reveal::Wake, tip, webs::{self, Glow}};
+use bruh_ui::components::FOCUS;
+use super::{pills, blocks::{self, Line}, pick::Pick, reveal::Wake, tip, webs::{self, Glow}};
 use crate::{crew::avatar::Named, feel::tint, look::Look, math, names};
 use gpui::*;
 use std::{ops::Range, rc::Rc};

@@ -1,8 +1,7 @@
 //! What the viewers of documents share: where a link points inside a file, and the bar that searches in it.
 use crate::{look::*, sides::action};
-use gpui_component::Sizable as _;
 use gpui::{prelude::*, *};
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use std::{path::{Path, PathBuf}, time::Duration};
 
 /// The place of a document that a citation names: `#page=12&find=…`, `#sheet=Ventas&cell=B7`.
@@ -120,22 +119,17 @@ pub fn step<V: Finder>(v: &mut V, by: i32, cx: &mut Context<V>) {
     cx.notify();
 }
 /// The field with its count and its arrows. `most` is where the search stops counting.
-pub fn bar<V: Finder>(f: &Find, most: usize, cx: &mut Context<V>) -> Div {
+pub fn bar<V: Finder>(f: &Find, most: usize, cx: &mut Context<V>) -> SearchField {
     let l = Look::of(cx);
     let words = if f.said.is_empty() || f.busy { String::new() } else if f.count == 0 { t!("Nada").into() } else { tf!("{at} de {count}{more}", at = f.at + 1, count = f.count, more = if f.count == most { "+" } else { "" }) };
     let some = f.count > 0;
-    div().h(px(34.0)).flex_none().flex().items_center().gap(px(2.0)).pl(px(11.0)).pr(px(4.0)).rounded(px(10.0)).bg(l.ink.opacity(0.055))
-        .child(glyph("search", 14.0, l.soft))
-        .child(div().flex_1().min_w_0().text_size(px(12.5)).on_key_down(cx.listener(|v: &mut V, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" && !v.find().said.is_empty() {
-            let input = v.find().input.clone();
-            input.update(cx, |i, cx| i.set_value("", window, cx));
-            cx.stop_propagation();
-        })).child(Input::new(&f.input).appearance(false).xsmall()))
+    let after = div().flex_none().flex().items_center().gap(px(2.0))
         .when(!words.is_empty(), |d| d.child(div().flex_none().px(px(4.0)).text_size(px(11.0)).text_color(l.soft).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))).child(words)))
         .when(some, |d| d
             .child(action("find-back", "chevron-up", t!("Anterior  ⇧↩"), false, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| step(v, -1, cx))))
             .child(action("find-next", "chevron-down", t!("Siguiente  ↩"), false, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| step(v, 1, cx))))
-            .child(action("find-list", "list", if f.open { t!("Ocultar los resultados") } else { t!("Ver los resultados") }, f.open, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| { let f = v.find(); f.open = !f.open; cx.notify(); }))))
+            .child(action("find-list", "list", if f.open { t!("Ocultar los resultados") } else { t!("Ver los resultados") }, f.open, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| { let f = v.find(); f.open = !f.open; cx.notify(); }))));
+    SearchField::new(&f.input, cx).words(10.5).escapes().h(px(34.0)).flex_none().gap(px(6.0)).pl(px(11.0)).pr(px(4.0)).rounded(px(10.0)).bg(l.ink.opacity(0.055)).child(after)
 }
 /// A result: where it is and the words around it, with the ones that were looked for in bold.
 pub fn result<V: Finder>(n: usize, place: String, around: String, hit: std::ops::Range<usize>, now: bool, wide: f32, cx: &mut Context<V>) -> AnyElement {

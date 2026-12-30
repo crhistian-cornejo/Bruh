@@ -215,6 +215,8 @@ impl Room {
             Some(i) if i.mine && after_cut => None,
             Some(i) if i.cut => Some(div().child(self.cut_line(id, &i, at + 1 == all, cx))),
             Some(i) if i.compacted => Some(div().child(speech::compacted::line(&i.id, &i.text, i.created, window, cx))),
+            // What others left is said by its card, and not by the words that woke it.
+            Some(i) if i.mine && crate::waits::back(self, &i, cx).is_some() => { let t = self.entrance(&i.id, window, cx); Some(div().relative().top(px((1.0 - t) * 12.0)).opacity(t).children(crate::waits::back(self, &i, cx))) }
             Some(i) if i.mine => { let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window)); Some(shine(lit, cx).relative().top(px((1.0 - t) * 26.0)).opacity(t).child(self.mine(i, window, cx))) }
             Some(i) => {
                 let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window));
@@ -268,7 +270,7 @@ impl Room {
             div().min_w_0().max_w_full().flex().flex_col().items_start().gap(px(4.0)).px(px(13.0)).py(px(10.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).text_size(px(14.0)).line_height(px(19.0))
                 .children(crate::links::answered(&i, cx))
                 // What Bruh asked himself, said as the Swift says where a message comes from.
-                .when(i.auto, |d| d.child(div().text_size(px(10.0)).line_height(px(13.0)).font_weight(FontWeight::BOLD).opacity(0.85).child(if bruh_core::handed(&i.text) { t!("Automático") } else { t!("Objetivo") })))
+                .when(i.auto, |d| d.child(div().text_size(px(10.0)).line_height(px(13.0)).font_weight(FontWeight::BOLD).opacity(0.85).child(if let Some(from) = crate::waits::from(&i) { tf!("De «{name}»", name = from.title) } else if bruh_core::handed(&i.text) { t!("Automático").into() } else { t!("Objetivo").into() })))
                 .when(!i.files.is_empty(), |d| d.child(div().id(SharedString::from(format!("files {key}"))).max_w_full().overflow_x_scroll().flex().gap(px(6.0)).children((0..i.files.len()).map(|n| attached(&format!("mine·{id}"), &i.files, n, cx)))))
                 .when_some(quote, |d, q| {
                     let (here, text) = (id.clone(), q.text.clone());
@@ -276,6 +278,7 @@ impl Room {
                     d.child(div().max_w_full().min_w_0().flex().child(replies::piece(SharedString::from(format!("piece {key}")), crate::cards::files::middle(q.name(), 48), &q.text, l.ink, true).on_click(cx.listener(move |room, _, _, cx| room.go_to_piece(&here, "", &text, cx)))))
                 })
                 .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(self.said(&key, &words, window, cx))))
+                .children(crate::waits::chips(&i, cx))
         });
 
         let post_link = i.posts.first().map(|p| p.url.clone());
@@ -425,7 +428,7 @@ impl Room {
         // What it made in the project is handed over too, so a picture is seen here.
         let handed = crate::cards::given(&i);
         let words = (!shown.is_empty() || !handed.is_empty()).then(|| if coming { self.sourced(&key, &webs); self.reply(&key, &shown, Some(i.id.as_str()), window, cx).into_any_element() } else { crate::cards::sourced(&rest, &i.id, i.failed, &handed, (&webs, !i.part), window, cx) });
-        if self.parts.speech.reveals.get(&i.id).is_some_and(|r| r.busy(now)) { crate::speech::loops::follow(window, cx); }
+        if self.parts.speech.reveals.get(&i.id).is_some_and(|r| r.busy(now)) { bruh_ui::beat::step(window, cx); }
 
         let copy_mark = format!("c{}", i.id);
         let copied = self.parts.speech.copied.contains_key(&copy_mark);
@@ -476,8 +479,9 @@ impl Room {
             .children(passages)
             .children(rest_column)
             .children(replies::pills(&i, None, cx))
-            .when_some(i.changes.as_ref().filter(|_| !coming).and_then(code_changes), |d, c| d.child(self.changes_card(chat, &i.id, c, window, cx)))
+            .when_some(i.changes.as_ref().filter(|_| !coming).and_then(code_changes), |d, c| d.child(self.changes_card(chat, &i.id, c, cx)))
             .when(!coming && !plan.is_empty(), |d| { let waits = i.plan && last && !self.desk.read(|s| s.live.contains_key(chat)); d.child(self.proposal(&i, waits, window, cx)) })
+            .children(if coming { None } else { crate::outputs::proposed::cards(self, chat, &i, cx) })
             .children(if coming { None } else { crate::threads::cards(self, chat, &i.offers, window, cx) })
             .children(actions)
             .into_any_element()
@@ -518,7 +522,7 @@ impl Room {
     }
     fn see_changes(&mut self, item: &str, path: Option<&str>, cx: &mut Context<Self>) { crate::review::open(self, Some(item.to_owned()), path.map(str::to_owned), cx); }
     /// What an answer left in the project (`ChangesCard`). Each file opens its changes.
-    pub(crate) fn changes_card(&mut self, place: &str, item: &str, c: Changes, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(crate) fn changes_card(&mut self, place: &str, item: &str, c: Changes, cx: &mut Context<Self>) -> AnyElement {
         const SHORT: usize = 4;
         let l = Look::of(cx);
         let open_key = format!("changes {item}");
@@ -532,18 +536,17 @@ impl Room {
         // Folded, only how much changed is left.
         let fold_key = format!("folded {item}");
         let folded = self.parts.speech.opened.contains(&fold_key);
-        let turned = crate::feel::follow(SharedString::from(format!("turn {item}")), if folded { 0.0 } else { 0.25 }, crate::feel::smooth(0.22), window, cx);
         let mut head = div().id(SharedString::from(format!("head {item}"))).h(px(36.0)).pl(px(9.0)).pr(px(8.0)).flex().items_center().gap(px(8.0)).cursor_pointer()
             .aria_label(if folded { t!("Ver los archivos") } else { t!("Plegar los archivos") })
             .on_click(cx.listener(move |room, _, _, cx| { if !room.parts.speech.opened.remove(&fold_key) { room.parts.speech.opened.insert(fold_key.clone()); } room.remeasure(); cx.notify(); }))
-            .child(crate::symbols::icon("chevron-right").size(px(12.0)).flex_none().text_color(l.soft).rotate(gpui::radians(turned * std::f32::consts::TAU)))
+            .child(Chevron::new(format!("changes {item}"), !folded))
             .child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(if files == 1 { t!("1 archivo modificado").to_owned() } else { tf!("{files} archivos modificados", files = files) }))
             .when(!asking, |d| d.child(count(c.added(), c.removed(), cx)))
             .child(div().flex_1().min_w(px(4.0)));
         let working = self.parts.speech.undoing.as_deref() == Some(item);
         let failed = self.parts.speech.undo_failed.get(item).cloned();
         head = if working {
-            head.child(crate::crew::spinner(12.0, 1.5, l.soft, l.ink.opacity(0.1)))
+            head.child(bruh_ui::components::Spinner::new(l.soft).sized(12.0, 1.5).track(l.ink.opacity(0.1)))
         } else if c.undone {
             head.child(div().text_color(l.soft).child(t!("Deshecho")))
         } else if asking {
@@ -596,7 +599,7 @@ impl Room {
             .child(crate::feel::stir(SharedString::from(format!("head {item}")), head))
             .when(c.mixed && !folded, |d| d.child(div().px(px(11.0)).pb(px(7.0)).text_color(l.wait).child(t!("Otra conversación trabajó a la vez aquí, así que no sé de quién es cada cambio."))))
             .children(failed.map(|why| div().px(px(11.0)).pb(px(7.0)).text_color(l.wait).child(why)))
-            .child(crate::feel::drawer(SharedString::from(format!("files {item}")), !folded, move |_, _| div().w_full().child(div().h(px(1.0)).bg(l.ink.opacity(0.06))).child(div().py(px(4.0)).flex().flex_col().children(list).children(more)).into_any_element()))
+            .child(drawer(SharedString::from(format!("files {item}")), !folded, move |_, _| div().w_full().child(div().h(px(1.0)).bg(l.ink.opacity(0.06))).child(div().py(px(4.0)).flex().flex_col().children(list).children(more)).into_any_element()))
             .into_any_element()
     }
 
@@ -638,7 +641,7 @@ impl Room {
             let offers = self.desk.read(|s| s.offers.get(id).cloned().unwrap_or_default());
             all.extend(crate::threads::cards(self, id, &offers, window, cx).map(|w| div().w_full().px(px(4.0)).opacity(t).child(w).into_any_element()));
             all.extend(crate::cards::work(&handed, cx).map(|w| div().w_full().px(px(4.0)).opacity(t).child(w).into_any_element()));
-            if self.parts.speech.reveals.get(&live.turn).is_some_and(|r| r.busy(now)) { crate::speech::loops::follow(window, cx); }
+            if self.parts.speech.reveals.get(&live.turn).is_some_and(|r| r.busy(now)) { bruh_ui::beat::step(window, cx); }
         }
         for a in asks {
             // It comes from below.
@@ -675,6 +678,7 @@ impl Room {
             let ack = quick.iter().find(|q| q.extra_id == one.id);
             all.push(held(id, one, true, now, live, ack, cx));
         }
+        all.extend(crate::waits::waiting(self, id, window, cx));
         if all.is_empty() { return None; }
         let all = div().w_full().flex().flex_col().gap(px(10.0)).children(all).into_any_element();
         Some(match turn { Some(turn) => self.steady(id, &turn, all, cx).into_any_element(), None => all })
@@ -715,7 +719,7 @@ impl Room {
                 .into_any_element()
         }).collect();
         div().w_full().flex().flex_col().child(head)
-            .child(crate::feel::drawer(SharedString::from(format!("qdrawer {item_id}")), open, move |_, _| {
+            .child(drawer(SharedString::from(format!("qdrawer {item_id}")), open, move |_, _| {
                 div().w_full().pt(px(4.0)).child(
                     div().w_full().flex().flex_col().rounded(px(10.0)).overflow_hidden().bg(l.ink.opacity(0.028)).border_1().border_color(l.ink.opacity(0.08)).children(rows)
                 ).into_any_element()

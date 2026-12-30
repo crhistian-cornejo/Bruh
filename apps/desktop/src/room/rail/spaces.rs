@@ -1,6 +1,6 @@
 //! The bar in its two halves: the workspaces, which are the folders of projects with the chats of each, and the chats that have no
 //! folder. The pinned ones of both go over them, and the order chosen for the list is the one of both.
-use super::{*, rows::Chevron};
+use super::*;
 use crate::sides::marks::Since;
 use crate::life::projects;
 
@@ -27,7 +27,7 @@ impl Room {
         let folders = self.desk.read(|s| s.prefs.spaces.iter().map(String::as_str).chain(all.iter().filter_map(|e| e.project.as_deref())).collect::<HashSet<_>>().len());
         let spaces = self.part_head(SPACES, t!("Proyectos"), folders, folded, None, vec![self.filter_menu(cx), self.spaces_menu(cx)], cx);
         let busy = self.busy(SPACES, &homed, folded, cx);
-        let spaces = div().flex().flex_col().child(spaces).child(busy).child(drawer("drawer-spaces", !folded, move || div().flex().flex_col().children(body).into_any_element()));
+        let spaces = div().flex().flex_col().child(spaces).child(busy).child(drawer("drawer-spaces", !folded, move |_, _| div().flex().flex_col().children(body).into_any_element()));
 
         let folded = shut(self, CHATS);
         let since = self.parts.sides.marks.since;
@@ -36,7 +36,7 @@ impl Room {
         let add = action("rail-chat-add", "square-pen", t!("Chat nuevo, sin carpeta"), false, cx).on_click(cx.listener(|room, _, window, cx| room.begin_in(None, window, cx)));
         let chats = self.part_head(CHATS, t!("Chats"), seen, folded, (since != Since::All).then(|| since.name()), vec![self.since_menu(cx), add.into_any_element()], cx);
         let busy = self.busy(CHATS, &loose, folded, cx);
-        let chats = div().flex().flex_col().pb(px(6.0)).child(chats).child(busy).child(drawer("drawer-chats", !folded, move || div().flex().flex_col().children(body).into_any_element()));
+        let chats = div().flex().flex_col().pb(px(6.0)).child(chats).child(busy).child(drawer("drawer-chats", !folded, move |_, _| div().flex().flex_col().children(body).into_any_element()));
         div().flex().flex_col().children(pins).child(spaces).child(chats).into_any_element()
     }
     /// The name of a half with its buttons, each in the column of the ones at the top. A click on the name folds it.
@@ -50,7 +50,7 @@ impl Room {
             // What the filter leaves is said beside the name, so that nobody misses the rest.
             .children(note.map(|note| div().min_w_0().truncate().text_size(text::SMALL).text_color(l.faint).child(note)))
             .when(folded && count > 0, |d| d.child(div().text_size(text::SMALL).text_color(l.faint).child(count.to_string())))
-            .child(div().opacity(if folded || crate::scenery::on_place(cx) { 1.0 } else { 0.55 }).child(Chevron { key: format!("s{key}").into(), open: !folded, color: l.faint }))
+            .child(div().opacity(if folded || crate::scenery::on_place(cx) { 1.0 } else { 0.55 }).child(Chevron::new(format!("s{key}"), !folded).size(8.0).ink(l.faint)))
             .on_click(cx.listener(move |room, _, _, cx| { room.parts.sides.marks.flip(key); room.parts.sides.keep(); cx.notify(); })));
         div().id(key).h(px(28.0)).mt(px(geometry::APART)).mr(px(-OUT)).pl(px(geometry::EDGE)).flex_none().flex().items_center().rounded(corner::ROW).when(aimed, |d| d.bg(l.ink.opacity(0.07)))
             .when(takes, |d| d.on_drag_move::<Carried>(cx.listener(move |room, ev: &DragMoveEvent<Carried>, _, cx| room.aim(key, ev, cx)))
@@ -119,9 +119,9 @@ impl Room {
         let last = more.then(|| self.more_line(key, rest.len(), light, cx));
         let rest: Vec<AnyElement> = if more && self.unfolding(key, wide && open) { rest.into_iter().map(|e| self.chat_row(e, listed, light, cx)).collect() } else { vec![] };
         let key = key.to_owned();
-        div().flex().flex_col().children(alerts).child(drawer(SharedString::from(format!("drawer-{key}")), open, move || {
+        div().flex().flex_col().children(alerts).child(drawer(SharedString::from(format!("drawer-{key}")), open, move |_, _| {
             div().flex().flex_col().children(ordinary)
-                .when(more, |d| d.child(drawer(SharedString::from(format!("wide-{key}")), wide, move || crate::frost::well(SharedString::from(format!("well-{key}")), px(258.0), rest).into_any_element())))
+                .when(more, |d| d.child(drawer(SharedString::from(format!("wide-{key}")), wide, move |_, _| crate::frost::well(SharedString::from(format!("well-{key}")), px(258.0), rest).into_any_element())))
                 .children(last).into_any_element()
         })).into_any_element()
     }

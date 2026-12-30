@@ -1,8 +1,8 @@
 //! «Nuevo proyecto»: an empty folder under git, or a repository brought from GitHub. A card over the window, as the search.
-use crate::{life::projects, look::*, room::Room, tunes::kit::tabs, typing::suggest::sheet};
+use crate::{life::projects, look::*, room::Room};
 use bruh_core::create::{self, Repo};
 use gpui::{prelude::*, *};
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use std::path::PathBuf;
 
 #[derive(Default)]
@@ -93,7 +93,7 @@ fn go(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     cx.notify();
 }
 
-pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
+pub fn over(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let l = Look::of(cx);
     let parent = projects::for_new(room);
     let s = room.parts.newproject.open.as_ref()?;
@@ -101,14 +101,13 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let name = if s.github { found.as_ref().map(|f| f.1.clone()).unwrap_or_default() } else { s.name.read(cx).value().trim().to_owned() };
     let ready = !s.busy && parent.is_some() && if s.github { found.is_some() } else { create::named(&name) };
     let me = cx.entity().downgrade();
-    let which = tabs("newproject-kind", &[t!("En blanco"), t!("Desde GitHub")], s.github as usize, window, cx, {
+    let which = Tabs::new("newproject-kind", [t!("En blanco"), t!("Desde GitHub")], s.github as usize).on_change({
         let me = me.clone();
-        move |i, window, cx| { let _ = me.update(cx, |room, cx| turn(room, i == 1, window, cx)); }
+        move |&i, window, cx| { let _ = me.update(cx, |room, cx| turn(room, i == 1, window, cx)); }
     });
     let s = room.parts.newproject.open.as_ref()?;
     // A field of the same ink as the rest of the card, without the ring of the borrowed control.
-    let field = div().w_full().h(px(34.0)).px(px(10.0)).flex().items_center().rounded(corner::ROW).bg(l.ink.opacity(0.06)).text_size(text::BODY)
-        .child(Input::new(if s.github { &s.from } else { &s.name }).appearance(false).px_0());
+    let field = TextField::new(if s.github { &s.from } else { &s.name }, cx).words(12.25).w_full().h(px(34.0)).px(px(10.0)).bg(l.ink.opacity(0.06));
     let list = s.github.then(|| {
         let said = |words: String| div().h(px(72.0)).px(px(10.0)).flex().items_center().justify_center().text_center().text_size(text::NOTE).text_color(l.soft).child(words).into_any_element();
         match &s.repos {
@@ -137,7 +136,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let how = s.github.then(|| {
         let me = me.clone();
         let ssh = s.ssh;
-        div().w(px(150.0)).flex_none().child(tabs("newproject-how", &["SSH", "HTTPS"], !ssh as usize, window, cx, move |i, _, cx| { let _ = me.update(cx, |room, cx| { if let Some(s) = &mut room.parts.newproject.open { s.ssh = i == 0; } cx.notify(); }); }))
+        div().w(px(150.0)).flex_none().child(Tabs::new("newproject-how", ["SSH", "HTTPS"], !ssh as usize).on_change(move |&i, _, cx| { let _ = me.update(cx, |room, cx| { if let Some(s) = &mut room.parts.newproject.open { s.ssh = i == 0; } cx.notify(); }); }))
     });
     let s = room.parts.newproject.open.as_ref()?;
     let place = parent.map(|p| {
@@ -161,8 +160,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
             match e.keystroke.key.as_str() { "enter" => go(room, window, cx), "escape" => leave(room, window, cx), _ => return }
             cx.stop_propagation();
         }));
-    let ground = div().id("newproject-ground").absolute().inset_0().occlude().bg(black().opacity(0.18)).on_mouse_down(MouseButton::Left, cx.listener(|room, _, window, cx| leave(room, window, cx)));
-    Some(deferred(div().absolute().inset_0().child(ground).child(div().absolute().left_0().right_0().top(px(56.0)).px(px(20.0)).flex().justify_center().child(rise("newproject", card, cx)))).with_priority(4).into_any_element())
+    Some(Dialog::new("newproject", card, cx).on_leave(cx.listener(|room, _, window, cx| leave(room, window, cx))).into_any_element())
 }
 
 /// `newproject blank` or `newproject github` opens it, `newproject demo` with repositories that are not anyone's, and

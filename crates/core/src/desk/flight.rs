@@ -54,7 +54,7 @@ struct Flight {
 }
 /// A turn that was cut and has not gone on yet.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Cut { pub tries: u32, auto: bool, look: bool, repair: bool, pid: Option<u32>, client: Client, model: String, task: Option<Task>, folder: String, before: Option<String>, seen: f64 }
+pub(crate) struct Cut { pub tries: u32, pub(super) auto: bool, look: bool, repair: bool, pid: Option<u32>, client: Client, model: String, task: Option<Task>, folder: String, before: Option<String>, seen: f64 }
 impl Cut {
     pub(super) fn task(&self) -> Option<&Task> { self.task.as_ref() }
     pub fn by(&self) -> Option<(Client, String)> { (!self.model.is_empty()).then(|| (self.client, self.model.clone())) }

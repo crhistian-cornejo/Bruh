@@ -1,26 +1,13 @@
 //! The work of an answer (`StepViews.swift`): a line that says what is being done or was done and under it each step, that goes up
 //! as it comes (`belt`). A click opens all of them as a list, and one on a step shows its command, its change or its text.
 use super::{belt::{self, Belt, HEAD, Mode}, matrix::{self, Shape}, rows::{self, Row, What}, said, sights, swap::swap, webs as seen};
-use crate::{cards::Slide, feel::{Moving, ease_out, smooth, tap}, look::*, room::Room};
+use crate::{cards::Slide, feel::{ease_out, tap}, look::*, room::Room};
 use bruh_core::model::{Kind, Step};
 use gpui::{prelude::*, *};
 use std::{path::Path, rc::Rc, time::Instant};
 
-/// A chevron that turns to its new side.
-pub fn chevron(id: impl Into<SharedString>, open: bool, side: f32, color: Hsla, from: f32, to: f32) -> Turn { Turn { id: id.into(), open, side, color, from, to } }
-#[derive(IntoElement)]
-pub struct Turn { id: SharedString, open: bool, side: f32, color: Hsla, from: f32, to: f32 }
-impl RenderOnce for Turn {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let goal = if self.open { self.to } else { self.from };
-        let angle = window.use_keyed_state(ElementId::Name(format!("turn {}", self.id).into()), cx, |_, _| Moving::new(goal));
-        let still = cx.reduce_motion();
-        let (value, moving) = angle.update(cx, |a, _| { if still { a.jump(goal) } else { a.to(goal, smooth(0.18)) } (a.value(), a.moving()) });
-        if moving { window.request_animation_frame(); }
-        let name = if self.from < 0.0 || self.to < 0.0 { "chevron-down" } else { "chevron-right" };
-        crate::symbols::icon(name).size(px(self.side)).text_color(self.color).rotate(radians(value.to_radians()))
-    }
-}
+/// The arrow of a line of work, which answers at once.
+pub fn chevron(id: impl Into<SharedString>, open: bool, side: f32, color: Hsla, from: f32, to: f32) -> Chevron { Chevron::new(id, open).size(side).ink(color).turn(from, to).quick() }
 /// The least a sentence of its thinking stays: they come faster than they are read.
 const READ: std::time::Duration = std::time::Duration::from_millis(1100);
 /// Muted grey for a collapsible step header and its quieter metadata (time, diff counts, chevron).
@@ -49,6 +36,13 @@ pub(super) fn greys(l: &Look) -> (Hsla, Hsla) {
 /// It ended this moment: another one often comes right after, and to say meanwhile that it thinks would be a flicker.
 fn just_done(r: &Row) -> bool { let ended = r.steps.iter().map(|s| s.ended).fold(0.0, f64::max); ended > 0.0 && bruh_core::model::now() - ended < 0.7 }
 
+/// What it does now has no code. One asked for together with some code, and that takes a moment, does not close it.
+fn aside(steps: &[Step], now: f64) -> bool {
+    let Some(at) = steps.iter().rposition(|s| rows::code(s).is_some()) else { return true };
+    let since = steps[at].began;
+    steps[at + 1..].iter().filter(|s| !matches!(s.kind, Kind::Thinking | Kind::Note)).any(|s| s.began > since + 0.5 || if s.running { now } else { s.ended } - s.began > 2.0)
+}
+
 /// What a turn is doing, for the stretch of its work that is not over.
 #[derive(Clone)]
 pub struct Doing { pub key: String, pub doing: String, pub shape: Shape, pub open: bool, pub since: Option<f64> }
@@ -67,7 +61,7 @@ pub struct List<'a> {
     pub listed: bool,
     /// One line that says it all, folded until it is asked for.
     pub quiet: bool,
-    /// With the process shown, every step goes up; without it, only what it sees and where it looks.
+    /// With the process shown, every step goes up; without it, only what it sees, where it looks and the code it reads or changes.
     pub open: bool,
     /// Since when it does what it does, to count it in its line.
     pub since: Option<f64>,
@@ -103,10 +97,11 @@ impl Room {
         let name = it.steps.first().map_or_else(|| it.key.clone(), |s| format!("w{}", s.id));
         let line_id = if it.working { it.key.clone() } else { name.clone() };
         let rows = rows::rows(it.steps);
-        // Without the process, only what it sees and where it looks goes up; the list always has them all.
+        // Without the process, only what it sees, where it looks and the code in its hands goes up; the list always has them all.
         let open = listed && { let s = &self.parts.speech; s.opened.contains(&name) || !s.folded.contains_key(&name) && !it.quiet && !it.working && self.open.contains(it.owner) };
         let mode = if open { Mode::Open } else if it.working { Mode::Live } else { Mode::Shut };
-        let rows: Vec<Row> = rows.into_iter().filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages)).collect();
+        let rows: Vec<Row> = rows.into_iter().filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages) || rows::code(r.steps[0]).is_some()).collect();
+        let rows = if mode == Mode::Live { rows::joined(rows) } else { rows };
 
         // What it was a moment ago goes on from there. Someone else's that is still at work is not touched.
         let mut belt = match self.parts.speech.belts.remove(&name) {
@@ -125,6 +120,11 @@ impl Room {
         for ((item, row), hung) in items.iter_mut().zip(&rows).zip(&hung) {
             (item.hangs, item.spots) = (hung.tall, hung.spots.clone());
             if open && self.parts.speech.opened.contains(&format!("{name}/{}", item.id)) { item.inside = Some(belt::inside(belt.as_ref(), item, row)); }
+        }
+        if let Some(b) = &mut belt {
+            // What it says or thinks meanwhile does not close the code: the next change may be of the same file.
+            b.code.aside = aside(it.steps, bruh_core::model::now());
+            self.code_asked(b, &name, &items, cx);
         }
         let placed = belt.as_mut().map(|b| b.place(&items, mode, self.parts.speech.full.contains(&name), still));
         if belt.as_ref().is_some_and(|b| b.stirs()) { window.request_animation_frame(); }
@@ -246,8 +246,9 @@ impl Room {
 
 #[cfg(test)]
 mod tests {
-    use super::{greys, muted};
+    use super::{aside, greys, muted};
     use crate::look::Look;
+    use bruh_core::{change::given, model::{Kind, Step}};
     use gpui::rgb;
 
     #[test]
@@ -277,5 +278,16 @@ mod tests {
             assert!((theme_head.a - 0.70).abs() < 0.01, "theme: {:?}", theme_head);
             assert!((theme_meta.a - 0.70 * 0.82).abs() < 0.01, "theme meta: {:?}", theme_meta);
         }
+    }
+    #[test]
+    fn only_what_comes_after_the_code_or_lasts_closes_it() {
+        let read = Step { kind: Kind::Tool, tool: "read".into(), title: "Leyó a.rs".into(), began: 10.0, ended: 10.1, code: given("read", &serde_json::json!({"path": "/x/a.rs"})).map(Into::into), ..Step::default() };
+        let other = |began, ended| Step { kind: Kind::Command, tool: "bash".into(), detail: "cargo test".into(), running: ended == 0.0, began, ended, ..Step::default() };
+        let thinks = Step { kind: Kind::Thinking, running: true, began: 20.0, ..Step::default() };
+        assert!(aside(&[], 11.0) && aside(&[other(10.0, 10.1)], 11.0) && !aside(&[read.clone(), thinks], 30.0));
+        // Asked for in the same breath, and after it.
+        assert!(!aside(&[read.clone(), other(10.0, 10.2)], 30.0) && aside(&[read.clone(), other(12.0, 12.1)], 30.0));
+        // One that takes its time, while it does and once it is over.
+        assert!(!aside(&[read.clone(), other(10.0, 0.0)], 11.0) && aside(&[read.clone(), other(10.0, 0.0)], 13.0) && aside(&[read, other(10.0, 14.0)], 30.0));
     }
 }

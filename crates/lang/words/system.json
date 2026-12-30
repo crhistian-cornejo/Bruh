@@ -998,5 +998,29 @@
   "No pude comprobar que WhatsApp lo hiciera.": [
     "Couldn't verify that WhatsApp did it.",
     "无法确认 WhatsApp 是否已完成。"
+  ],
+  "ccusage no devolvió datos.": [
+    "ccusage returned no data.",
+    "ccusage 未返回数据。"
+  ],
+  "Formato inesperado en la salida de ccusage.": [
+    "Unexpected format in ccusage output.",
+    "ccusage 输出格式异常。"
+  ],
+  "< 1 página": [
+    "< 1 page",
+    "不足 1 页"
+  ],
+  "≈ {n} páginas": [
+    "≈ {n} pages",
+    "约 {n} 页"
+  ],
+  "≈ {n} mil páginas": [
+    "≈ {n}k pages",
+    "约 {n} 千页"
+  ],
+  "≈ {n} mil libros": [
+    "≈ {n}k books",
+    "约 {n} 千本书"
   ]
 }

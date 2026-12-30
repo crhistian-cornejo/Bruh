@@ -472,7 +472,7 @@ impl Desk {
             let name = member.profile.name.clone();
             let answers = reply::settle(member.log_mut(agent), &marks, &name);
             let item = Item {
-                reply: answers, id: id(), created: now(), seconds: now() - run.started, client: Some(member.profile.client), agent: member.profile.name.clone(), steps: end.steps.clone(), changes, helpers, failed, halted,
+                reply: answers, id: id(), created: now(), seconds: now() - run.started, client: Some(member.profile.client), agent: member.profile.name.clone(), steps: crate::change::put_down(end.steps.clone()), changes, helpers, failed, halted,
                 model: if end.ok { Some(end.model.clone()).filter(|m| !m.is_empty()).unwrap_or(member.profile.model.clone()) } else { String::new() },
                 text: if failed && said.is_empty() { t!("El cliente no devolvió una respuesta.").into() } else { said }, files, ..Item::default()
             };
@@ -538,7 +538,7 @@ impl Desk {
             let helpers = s.crew.helpers.dismiss(&format!("{ASKS}{agent}"));
             let item = run.as_ref().and_then(|run| {
                 let member = s.crew.member_mut(agent)?;
-                let item = Item { client: Some(member.profile.client), agent: member.profile.name.clone(), steps: run.steps.clone(), helpers, stopped: true, ..Item::note(t!("Tarea cancelada."), true) };
+                let item = Item { client: Some(member.profile.client), agent: member.profile.name.clone(), steps: crate::change::put_down(run.steps.clone()), helpers, stopped: true, ..Item::note(t!("Tarea cancelada."), true) };
                 member.log_mut(agent).push(item.clone());
                 member.paid(run.heard());
                 // An automation has its next time.

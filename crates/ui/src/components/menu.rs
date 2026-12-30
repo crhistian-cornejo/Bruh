@@ -1,13 +1,11 @@
 //! The menus that Bruh draws: what goes in them, where each row and each card goes and how they move. Anyone may open one:
-//! `menu::open(entries, button, down, window, cx)`, or `menu::trigger` around a button. From `FloatingMenu.swift` and `IconMenu.swift`.
-#![allow(dead_code)]
-use crate::feel::{ease_out, mix, spring};
+//! `menu::open(entries, button, down, window, cx)`, or `menu::trigger` around a button.
+use crate::motion::{ease_out, mix, spring};
 use gpui::{AnyElement, App, SharedString, SpringState, Window};
 use std::rc::Rc;
 
-// The public face of the menus: not all of it is used by the composer itself.
-#[allow(unused_imports)]
-pub use super::menu_view::{Scope, close, is_open, layer, open, smoke, trigger, trigger_genie};
+mod view;
+pub use view::{Scope, close, inside, is_open, layer, open, smoke, trigger, trigger_genie};
 
 pub const PAD: f32 = 5.0;
 pub const GAP: f32 = 6.0;
@@ -28,6 +26,8 @@ pub const UNFOLD: f32 = 0.14;
 pub type Run = Rc<dyn Fn(&mut Window, &mut App)>;
 /// A picture that is drawn each time the menu is: a face may still be on its way when it opens.
 pub type Picture = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+/// The same for a logo in its own colours, told how tall to be: it grows with the card.
+pub type Logo = Rc<dyn Fn(f32, &mut Window, &mut App) -> AnyElement>;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Kind { #[default] Row, Header, Line }
 
@@ -38,10 +38,10 @@ pub struct Entry {
     pub title: SharedString,
     /// A second line, smaller, under the title.
     pub note: SharedString,
-    /// The path of its picture in the assets, drawn in the ink of the text.
+    /// The name of its icon, drawn in the ink of the text.
     pub art: Option<SharedString>,
-    /// The app whose logo is its picture, in its own colours.
-    pub app: Option<SharedString>,
+    /// The logo that is its picture, in its own colours.
+    pub logo: Option<Logo>,
     /// What stands in the place of its picture, such as the face of an agent.
     pub picture: Option<Picture>,
     /// What stands at the right of the row and may change while the menu is open, such as a clock.
@@ -62,15 +62,15 @@ impl Entry {
     pub fn line() -> Entry { Entry { kind: Kind::Line, ..Entry::default() } }
     pub fn more(title: impl Into<SharedString>, children: Vec<Entry>) -> Entry { Entry { title: title.into(), children, ..Entry::default() } }
     /// All menu icons resolve through the unified Phosphor icon set so every row shares the same size and style.
-    pub fn art(mut self, name: &str) -> Entry { self.art = Some(format!("sym:{name}").into()); self }
-    pub fn icon(mut self, name: &str) -> Entry { self.art = Some(format!("sym:{name}").into()); self }
-    pub fn app(mut self, name: impl Into<SharedString>) -> Entry { self.app = Some(name.into()); self }
+    pub fn art(mut self, name: &str) -> Entry { self.art = Some(name.to_owned().into()); self }
+    pub fn icon(mut self, name: &str) -> Entry { self.art = Some(name.to_owned().into()); self }
+    pub fn logo(mut self, draw: impl Fn(f32, &mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.logo = Some(Rc::new(draw)); self }
     pub fn picture(mut self, draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.picture = Some(Rc::new(draw)); self }
     pub fn tail(mut self, draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.tail = Some(Rc::new(draw)); self }
     /// A symbol resolved through the unified icon set.
-    pub fn symbol(mut self, name: &str) -> Entry { self.art = Some(format!("sym:{name}").into()); self }
+    pub fn symbol(mut self, name: &str) -> Entry { self.art = Some(name.to_owned().into()); self }
     /// Unified icon entry (keeps the historical two-argument call site, resolving the canonical name).
-    pub fn sf(mut self, _system: &str, line: &str) -> Entry { self.art = Some(format!("sym:{line}").into()); self }
+    pub fn sf(mut self, _system: &str, line: &str) -> Entry { self.art = Some(line.to_owned().into()); self }
     pub fn note(mut self, note: impl Into<SharedString>) -> Entry { self.note = note.into(); self }
     pub fn on(mut self, on: bool) -> Entry { self.on = on; self }
     pub fn enabled(mut self, on: bool) -> Entry { self.off = !on; self }
@@ -101,7 +101,7 @@ impl Plan {
     pub fn new(entries: &[Entry], mut measure: impl FnMut(&str, f32) -> f32) -> Plan {
         let mut y = PAD;
         let tops = entries.iter().map(|e| { let top = y; y += tall(e); top }).collect();
-        let pictures = entries.iter().any(|e| e.art.is_some() || e.app.is_some() || e.picture.is_some());
+        let pictures = entries.iter().any(|e| e.art.is_some() || e.logo.is_some() || e.picture.is_some());
         let mut text = 0f32;
         for e in entries { text = text.max(measure(&e.title, if e.kind == Kind::Header { 11.0 } else { 13.0 })).max(if e.note.is_empty() { 0.0 } else { measure(&e.note, 11.0) }); }
         // They are drawn heavier than they are measured here.

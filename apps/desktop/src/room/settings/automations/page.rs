@@ -1,7 +1,7 @@
 //! The automations by themselves, in the middle of the window: their button in the bar, the list with its form and the conversations
 //! they opened. Where they send what they find and the cloud stay in the settings, one press away.
 use super::super::{kit, *};
-use crate::{scenery::loops::spinner, sides::{self, geometry::{CORNER, ROUND}, list::{ago, place}}, speech::tip::{Edge, tip}, stage::{self, Page as Place}};
+use crate::{sides::{self, geometry::{CORNER, ROUND}, list::{ago, place}}, speech::tip::{Edge, tip}, stage::{self, Page as Place}};
 use bruh_core::model::now;
 
 const PAD: f32 = 14.0;
@@ -19,7 +19,7 @@ pub fn rail_button(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
     let button = crate::sides::action("rail-automations", "calendar-clock", name, on, cx)
         .on_click(cx.listener(move |room, _, window, cx| stage::open(room, if on { Place::Chat } else { Place::Automations }, window, cx)));
     div().relative().flex_none().child(button)
-        .when(working, |d| d.child(div().absolute().top(px(2.0)).right(px(1.0)).p(px(1.5)).rounded_full().bg(l.paper).child(spinner("rail-automations-working", l.ink).sized(9.0, 1.5))))
+        .when(working, |d| d.child(div().absolute().top(px(2.0)).right(px(1.0)).p(px(1.5)).rounded_full().bg(l.paper).child(bruh_ui::components::Spinner::new(l.ink).sized(9.0, 1.5))))
         .into_any_element()
 }
 

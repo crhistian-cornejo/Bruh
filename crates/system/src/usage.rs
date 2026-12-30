@@ -164,8 +164,11 @@ pub struct Usage {
     pub days: BTreeMap<String, Bill>,
     /// What the runs under way have used so far. It joins the day when each one ends.
     pub live: HashMap<String, Bill>,
+    /// Real multi-agent token and USD analytics from `ccusage`, cached in `ccusage.json`.
+    pub cc: crate::ccusage::Report,
     file: Option<PathBuf>,
     plans_file: Option<PathBuf>,
+    cc_file: Option<PathBuf>,
     /// Last reset timestamp announced per `(client, quota name)`, to avoid duplicate alerts across clock + fetch.
     reset_announced: HashMap<(Client, String), f64>,
     /// Reserves already announced per client, so static credits do not repeat on every poll.
@@ -191,8 +194,30 @@ impl Usage {
             }
             self.plans = plans;
         }
+        let cc_file = file.with_file_name("ccusage.json");
+        if let Some(cc) = std::fs::read(&cc_file).ok().and_then(|d| serde_json::from_slice::<crate::ccusage::Report>(&d).ok()) {
+            self.cc = cc;
+        }
         self.file = Some(file);
         self.plans_file = Some(plans_file);
+        self.cc_file = Some(cc_file);
+    }
+    pub fn save_cc(&self) {
+        if let (Some(file), Ok(data)) = (&self.cc_file, serde_json::to_vec(&self.cc)) { let _ = keep(file, &data); }
+    }
+    /// Rows for the bar popover: prefers real `ccusage` multi-agent data when available, falling back to local `uso.json`.
+    pub fn bar_rows(&self, days: u64, limit: usize) -> Vec<(String, Spent, bool)> {
+        if self.cc.has_data() {
+            let mut rows = self.cc.bar_rows(days, &self.live, limit);
+            if !rows.is_empty() {
+                // ccusage does not know every client: what only Bruh counted is not lost.
+                let known: Vec<Client> = rows.iter().map(|r| r.1.client).collect();
+                rows.extend(self.rows(days, limit).into_iter().filter(|r| !known.contains(&r.1.client)));
+                rows.truncate(limit);
+                return rows;
+            }
+        }
+        self.rows(days, limit)
     }
     fn save_plans(&self) {
         if let (Some(file), Ok(data)) = (&self.plans_file, serde_json::to_vec(&self.plans)) { let _ = keep(file, &data); }

@@ -9,6 +9,7 @@ mod flags;
 mod glance;
 mod opencode;
 mod read;
+mod rewrites;
 pub mod bring;
 mod steps;
 mod trust;
@@ -23,6 +24,7 @@ pub use warm::{ahead, retire, waiting};
 pub(crate) use warm::{clear, forget};
 #[cfg(windows)]
 pub(crate) use warm::empty;
+pub(crate) use glance::split;
 pub(crate) use flags::{acp_content, attached, pictures, unkeyed, with as pictured};
 pub use read::when;
 pub use asks::used;

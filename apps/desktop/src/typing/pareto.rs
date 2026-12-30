@@ -1,7 +1,7 @@
 //! Intelligence against cost per task, as Artificial Analysis measures it, for the models of one maker: each one a line through
 //! its efforts, and the one in view lit, with its efforts named and a ring on the one chosen. Beside the menu of models.
 //! From `ParetoCard.swift`.
-use super::{catalog, menu_view::{ground, shade}, scores::Point};
+use super::{catalog, scores::Point};
 use crate::look::Look;
 use gpui::{prelude::*, *};
 use gpui_component::ActiveTheme as _;
@@ -32,7 +32,7 @@ pub fn card(name: String, focus: Option<Point>, lines: Vec<Vec<Point>>, cx: &App
         Some(_) => t!("Artificial Analysis aún no publica su coste por tarea").into(),
         None => t!("Artificial Analysis aún no mide este modelo").into(),
     };
-    crate::look::floating(&l, 15.0, 0.11).w(px(WIDTH)).p(px(11.0)).flex().flex_col().gap(px(6.0)).shadow(vec![shade(0.2, 12.0, 4.0)]).text_color(l.ink)
+    crate::look::floating(&l, 15.0, 0.11).w(px(WIDTH)).p(px(11.0)).flex().flex_col().gap(px(6.0)).shadow(vec![crate::look::shadow(0.2, 12.0, 4.0)]).text_color(l.ink)
         .child(div().flex().items_center().gap(px(6.0)).child(div().size(px(8.0)).flex_none().rounded_full().bg(tone))
             .child(div().flex_1().min_w_0().truncate().text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).child(focus.as_ref().map(Point::short).unwrap_or(name)))
             .children(focus.as_ref().map(|p| div().flex_none().text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).child(tf!("IA {}", p.index.round() as i64)))))
@@ -133,7 +133,7 @@ fn plot(focus: Option<Point>, lines: Vec<Vec<Point>>, tone: Hsla, l: Look) -> im
         if let Some(f) = focus.as_ref().filter(|f| f.cost.unwrap_or(0.0) > 0.0) {
             let c = spot(f);
             dot(window, c, 8.5, tone.opacity(0.28));
-            dot(window, c, 5.75, ground(&l));
+            dot(window, c, 5.75, crate::look::ground(&l));
             dot(window, c, 4.25, tone);
             taken.push(around(c, 8.0));
             let words = f.effort.as_deref().map(catalog::label).map(str::to_owned).unwrap_or_else(|| f.short());

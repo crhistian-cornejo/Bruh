@@ -1,7 +1,7 @@
 //! Under an answer, what came out of reviewing its citations (`bruh_papers::review`): how many hold and which do not. It is only
 //! done with Bruh Ciencia on, away from the window and one answer at a time, since it reads whole documents.
 use super::{Answer, blocks::Block};
-use crate::{feel::{arrive, drawer, ease_out, tap, tint}, look::*, outputs::find};
+use crate::{feel::{arrive, ease_out, tap, tint}, look::*, outputs::find};
 use bruh_papers::review::{self, Check, Place, Verdict};
 use gpui::{prelude::*, *};
 use std::{rc::Rc, sync::LazyLock};

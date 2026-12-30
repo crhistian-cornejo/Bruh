@@ -1,6 +1,6 @@
 //! How the steps that go up are drawn, where `belt` says.
 use super::{Belt, FIT, HEAD, Item, Line, Mode, ROW, SEEN, SITE, TOP, pop};
-use crate::{cards::Slide, feel::{ease_out, mix, tap}, frost, look::*, room::Room, speech::{brand, loops, rows::{Row, Tone, What}, sights::{self, CARD, FLIGHT, Face, THUMB}, steps::{chevron, greys}, swap::swap, webs as seen, words::MONO}};
+use crate::{cards::Slide, feel::{ease_out, mix, tap}, frost, look::*, room::Room, speech::{brand, fading, rows::{Row, Tone, What}, sights::{self, CARD, FLIGHT, Face, THUMB}, steps::{chevron, greys}, swap::swap, webs as seen, words::MONO}};
 use bruh_core::webs::host;
 use gpui::{prelude::*, *};
 use std::{rc::Rc, time::Instant};
@@ -54,6 +54,8 @@ impl Room {
         let mut leaves = false;
         for &i in &listed {
             let (row, item) = (&rows[i], &items[i]);
+            // The changes are counted as they are written, all the ones of its file.
+            let counted = ((row.what == What::Edit || row.what == What::Run && super::super::rows::code(row.steps[0]).is_some_and(|c| c.changes())) && mode != Mode::Open && !row.failed()).then(|| belt.code.count(row, mode == Mode::Live)).flatten();
             let Some(line) = belt.lines.get(&item.id) else { continue };
             let (light, y) = (line.light.value(), line.y.value());
             leaves |= mode == Mode::Live && y < -0.5 && light > 0.01;
@@ -68,11 +70,17 @@ impl Room {
             let mark = if row.what == What::Web && found > 0 { "found".to_owned() } else { meta.iter().map(|m| m.0.as_str()).collect::<Vec<_>>().join(" ") };
             let sited = line.up.value() * if item.sites.is_empty() { 0.0 } else { 1.0 };
             let room = (item.sites.len().min(FIT) as f32 - 1.0) * super::NEXT.1 + SITE.1;
+            let (mark, meta) = match counted {
+                Some((more, less)) => ("counted".to_owned(), [(more, "+", l.good), (less, "−", l.bad)].into_iter().filter(|p| p.0 > 0).map(|(n, sign, tone)| (format!("{sign}{n}"), Some(tone))).collect()),
+                None => (mark, meta),
+            };
+            let mini = line.mini.value();
             let chip = div().id(SharedString::from(format!("row {id}"))).relative().min_w_0().h(px(28.0)).pl(px(8.0)).pr(px(11.0)).rounded(px(9.0)).flex().items_center().gap(px(7.0)).bg(l.ink.opacity(0.065 * line.lit.value())).text_size(px(13.0)).line_height(px(18.0)).text_color(name_tone)
                 .child(div().flex_none().w(px(mix(16.0, THUMB.0, small))).h(px(18.0)).flex().items_center().opacity(1.0 - small).child(match row.file() { Some(path) => brand::badge(&path, 15.0, cx), None => glyph(row.icon(), 16.0, name_tone).into_any_element() }))
-                .child(div().min_w_0().flex().when(row.typed(), |d| d.font_family(MONO).text_size(px(12.0))).child(loops::fading(row.name()).haze(haze)))
+                .child(div().min_w_0().flex().when(row.typed(), |d| d.font_family(MONO).text_size(px(12.0))).child(fading(row.name()).haze(haze)))
                 // Where its sites go. It is measured, as a long name gives way to them.
                 .when(!item.sites.is_empty(), |d| d.child(div().flex_none().h(px(14.0)).w(px(room * sited)).ml(px(-7.0 * (1.0 - sited))).child(canvas({ let base = belt.base.clone(); move |b, _, _| gap.set(f32::from(b.origin.x - base.get().x) + 7.0 * (1.0 - sited)) }, |_, _, _, _| {}).size_full())))
+                .when(mini > 0.0, |d| d.child(div().flex_none().h(px(14.0)).w(px(super::code::WIDE * mini)).ml(px(-7.0 * (1.0 - mini))).child(canvas({ let (base, gap) = (belt.base.clone(), line.gap.clone()); move |b, _, _| gap.set(f32::from(b.origin.x - base.get().x) + 7.0 * (1.0 - mini)) }, |_, _, _, _| {}).size_full())))
                 .child(swap(format!("meta {id}"), mark, meta).sized(12.0, FontWeight::NORMAL).air(7.0).haze(haze))
                 .when(opens, |d| d.child(chevron(format!("r{id}"), inside > 0.5, 10.0, meta_tone, -90.0, 0.0)));
             let (toggle, owner) = (id.clone(), belt.by.clone());
@@ -106,6 +114,9 @@ impl Room {
             }.into_any_element());
         }
         self.sites_drawn(belt, rows, items, &listed, below, now, &mut all);
+        let (code, strips) = self.code_drawn(belt, now, cx);
+        all.extend(code);
+        all.extend(strips);
         // The pictures: the one that is seen large, and the ones in their rows over it.
         let mut over: Vec<AnyElement> = vec![];
         let mut large: Vec<AnyElement> = vec![];

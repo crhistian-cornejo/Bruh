@@ -4,6 +4,7 @@ mod book;
 pub(crate) mod find;
 mod live;
 mod paper;
+pub(crate) mod proposed;
 pub(crate) mod reading;
 mod view;
 pub use view::{header, page};
@@ -171,6 +172,11 @@ pub fn read(room: &mut Room, chat: &str, path: &Path, asked: reading::Asked, cx:
     if !s.file.as_ref().is_some_and(|f| same(f, path)) { return; }
     if let Viewer::Paper(view) = &s.viewer { view.update(cx, |v, cx| v.read(asked, cx)); }
 }
+/// A tool proposed cells for that book: if it is open, they are seen in it, and its card says so. It does not open by itself.
+pub fn filled(room: &mut Room, path: &Path, cx: &mut Context<Room>) {
+    proposed::changed(Path::new(&room.desk.home), cx);
+    if let (Some(file), Viewer::Book(view)) = (&room.parts.outputs.file, &room.parts.outputs.viewer) && same(file, path) { view.update(cx, |v, cx| v.reload(false, cx)); }
+}
 /// Nothing over the window: it only keeps the live page and the links in step with it.
 pub fn over(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
     live::sync(room, cx);
@@ -188,6 +194,15 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "photo" => live::photo(room, more.to_owned()),
         "way" => { room.parts.outputs.way = match more { "code" => live::Way::Code, "both" => live::Way::Both, _ => live::Way::Page }; cx.notify() }
         "file" => { let (path, target) = find::place(more).unwrap_or((more.into(), Default::default())); open_at(room, path, target, cx) }
+        // Cells for a book, as a model proposes them: `outputs fill /x.xlsx|{"cells":[…]}`; then `outputs apply`, `outputs undo` or `outputs drop`.
+        "fill" => if let Some((path, asked)) = more.split_once('|') {
+            let home = PathBuf::from(&room.desk.home);
+            match serde_json::from_str(asked).map_err(|e| e.to_string()).and_then(|asked| bruh_papers::propose::offer(&home, Path::new(path), &asked)) { Ok(said) => eprintln!("{said}"), Err(why) => eprintln!("no: {why}") }
+            if let Some(chat) = room.chat.clone() { room.desk.edit(&chat, |c| if let Some(i) = c.items.iter_mut().rev().find(|i| !i.mine) { i.steps.push(bruh_core::model::Step { id: bruh_core::model::id(), tool: bruh_papers::propose::NAME.into(), title: "Propuso cambios en una hoja".into(), detail: path.into(), ..Default::default() }); }); }
+            filled(room, Path::new(path), cx);
+            room.remeasure();
+        },
+        "apply" | "undo" | "drop" => if let Viewer::Book(view) = &room.parts.outputs.viewer { view.update(cx, |v, cx| v.order(verb, cx)) },
         // The menu of a link of an answer: `outputs enlace /ruta` or an address.
         "enlace" => { let file = Path::new(more).is_absolute().then(|| PathBuf::from(more)); link_menu(more.to_owned(), file, point(px(520.0), px(360.0)), window, cx) }
         _ => eprintln!("salidas: {:?}, lado {:?}", room.parts.outputs.all, room.side.map(crate::sides::kind)),
@@ -288,7 +303,7 @@ fn bring(room: &mut Room, path: PathBuf, target: find::Target, cx: &mut Context<
                 Found::Missing => Viewer::Missing,
                 Found::Broken(why) => Viewer::Broken(why),
                 Found::Paper(paper) => Viewer::Paper(cx.new(|cx| paper::PaperView::new(paper, path, target, cx))),
-                Found::Book(book) => Viewer::Book(cx.new(|cx| book::BookView::new(*book, target, cx))),
+                Found::Book(book) => Viewer::Book(cx.new(|cx| book::BookView::new(*book, Path::new(&room.desk.home).into(), path, target, cx))),
                 Found::Live => { let mut page = live::Live::new(path, cx); if page.aim(&target, cx) { room.parts.outputs.way = live::Way::Both; } Viewer::Live(Box::new(page)) }
                 Found::Document => Viewer::Document(cx.new(|cx| { let mut r = Reader::bare(path, cx); r.aim(&target.find, cx); r.line(target.line, cx); r })),
                 Found::Sheet(sheet) => Viewer::Sheet(Rc::new(sheet)),

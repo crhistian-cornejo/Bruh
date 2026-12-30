@@ -2918,5 +2918,13 @@
   "Esa conversación no tiene mensajes que traer.": [
     "That conversation has no messages to bring in.",
     "该对话没有可导入的消息。"
-  ]
+  ],
+  "Espera a «{name}».": ["Waiting for “{name}”.", "正在等待“{name}”。"],
+  "Los hilos que esperabas terminaron. Sigue con lo que quedó pendiente.": ["The threads you were waiting for finished. Continue with what was left pending.", "你等待的对话已完成。请继续未完成的工作。"],
+  "Sigue con lo que quedó pendiente.": ["Continue with what was left pending.", "请继续未完成的工作。"],
+  "Sigue sin esperar a «{name}».": ["Continue without waiting for “{name}”.", "不等“{name}”，请继续。"],
+  "«{name}» no pudo terminar. Mira qué dejó y sigue con lo que puedas.": ["“{name}” couldn’t finish. Look at what it left and continue with what you can.", "“{name}”未能完成。看看它留下了什么，然后继续你能做的部分。"],
+  "«{name}» se detuvo sin terminar.": ["“{name}” stopped before finishing.", "“{name}”未完成就停止了。"],
+  "«{name}» terminó. Sigue con lo que quedó pendiente.": ["“{name}” finished. Continue with what was left pending.", "“{name}”已完成。请继续未完成的工作。"],
+  "«{name}» ya no está. Sigue con lo que quedó pendiente.": ["“{name}” is no longer there. Continue with what was left pending.", "“{name}”已不存在。请继续未完成的工作。"]
 }

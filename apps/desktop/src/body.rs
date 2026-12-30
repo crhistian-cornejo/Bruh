@@ -11,9 +11,9 @@ mod spoken;
 
 /// What the live conversation asks of the window, and what it is told back.
 pub struct Wish { pub tool: String, pub input: Value, pub reply: std::sync::mpsc::Sender<Result<String, String>> }
-pub enum News { /** Only the voice asks for these. */ Aide(Wish), Cue(Cue), Heard(Heard), Call(Event), Music, Rang(String), /** Music that a model or an order wants on. */ Tune(crate::tunes::Asked), /** A document a model is reading for a conversation. */ Reads { chat: String, path: PathBuf, asked: crate::outputs::reading::Asked } }
+pub enum News { /** Only the voice asks for these. */ Aide(Wish), Cue(Cue), Heard(Heard), Call(Event), Music, Rang(String), /** Music that a model or an order wants on. */ Tune(crate::tunes::Asked), /** Cells were proposed for that book. */ Filled(PathBuf), /** A document a model is reading for a conversation. */ Reads { chat: String, path: PathBuf, asked: crate::outputs::reading::Asked } }
 /// Everything of the computer a model may ask for: the hands and the things of every day.
-pub fn tools() -> Value { Value::Array(bruh_hands::tools().as_array().cloned().unwrap_or_default().into_iter().chain(bruh_system::tools::list()).chain(bruh_papers::tools::list()).chain(crate::tools::offered()).chain(crate::scholar::offered()).chain([crate::figures::offered(), crate::bases::offered()]).chain(crate::computer::offered()).collect()) }
+pub fn tools() -> Value { Value::Array(bruh_hands::tools().as_array().cloned().unwrap_or_default().into_iter().chain(bruh_system::tools::list()).chain(bruh_papers::tools::list()).chain([bruh_papers::propose::offered()]).chain(crate::tools::offered()).chain(crate::scholar::offered()).chain([crate::figures::offered(), crate::bases::offered()]).chain(crate::computer::offered()).collect()) }
 /// A call belongs to a conversation, but what it may do ends with it: it has its own pass.
 const CALL: &str = "llamada:";
 
@@ -92,6 +92,12 @@ impl Body {
         if bruh_papers::tools::NAMES.contains(&tool) {
             if let Ok(path) = crate::tools::readable(&self.desk.home, &input["path"]) { let _ = self.news.unbounded_send(News::Reads { chat: chat.into(), path, asked: crate::outputs::reading::Asked::of(tool, input) }); }
             return papers(&self.desk.home, tool, input);
+        }
+        if tool == bruh_papers::propose::NAME {
+            let path = crate::tools::readable(&self.desk.home, &input["path"])?;
+            let said = bruh_papers::propose::offer(Path::new(&self.desk.home), &path, input)?;
+            let _ = self.news.unbounded_send(News::Filled(path));
+            return Ok(vec![Content::Text(said)]);
         }
         self.hands.run(chat, tool, input)
     }
@@ -350,7 +356,7 @@ fn system() -> Arc<dyn bruh_hands::Platform> {
 /// A document that the user could open themself, read for a model.
 fn papers(home: &Path, tool: &str, input: &Value) -> Result<Vec<Content>, String> {
     let path = crate::tools::readable(home, &input["path"])?;
-    Ok(vec![match bruh_papers::tools::run(tool, &path, input)? {
+    Ok(vec![match bruh_papers::tools::run_in(home, tool, &path, input)? {
         bruh_papers::tools::Said::Text(text) => Content::Text(text),
         bruh_papers::tools::Said::Page(p) => {
             let mut jpeg = vec![];

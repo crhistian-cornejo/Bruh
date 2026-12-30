@@ -272,6 +272,10 @@ pub trait Platform: Send + Sync {
     fn shown(&self, app: &App) -> Option<Win>;
     fn shoot(&self, window: &Win, limit: usize) -> Option<Picture>;
     fn words(&self, picture: &Picture, place: Rect) -> Vec<Spot>;
+    /// The lines written in a picture, or `None` if they could not be looked for: that says nothing of the picture.
+    fn lines(&self, picture: &Picture) -> Option<Vec<String>> {
+        Some(self.words(picture, Rect::new(0.0, 0.0, 1.0, 1.0)).into_iter().map(|s| s.label).collect())
+    }
 
     // The mouse and the keyboard.
     /// The windows of Bruh that let the mouse through. Without knowing them, a click under one is refused.

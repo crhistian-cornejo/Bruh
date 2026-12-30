@@ -27,7 +27,7 @@ impl Room {
                     });
                 })
             }).collect()
-        }, kit::chosen("computer-add", t!("Añadir").into(), Look::of(cx)));
+        }, kit::chosen("computer-add", t!("Añadir").into(), cx));
         let mut rows = vec![];
         for &(id, name) in PROTECTED {
             let art = kit::tile(if id.contains("keychain") { "key" } else { "lock" }, cx);

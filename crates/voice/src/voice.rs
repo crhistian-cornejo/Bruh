@@ -28,7 +28,7 @@ pub enum Heard {
 
 enum Word {
     Toggle,
-    Dictate,
+    Dictate(Vec<String>),
     Finish,
     Stop(String),
     Say(String, Option<String>),
@@ -93,7 +93,11 @@ impl Voice {
     }
     /// Writes what it hears and waits. It replaces «Hey Bro» until it ends.
     pub fn dictate(&self) {
-        self.word(Word::Dictate);
+        self.dictate_with(Vec::new());
+    }
+    /// The same, with names that may be said besides the usual ones. They are forgotten when the dictation ends.
+    pub fn dictate_with(&self, words: Vec<String>) {
+        self.word(Word::Dictate(words));
     }
     /// Waits a moment for the last words, and then [`Heard::Dictated`] brings all of them.
     pub fn end_dictation(&self) {
@@ -199,6 +203,8 @@ struct Mind {
     /// It woke by itself and waits for the order until then.
     woken: Option<f64>,
     dictation: Option<Dictation>,
+    /// The names of this dictation, kept for every time it starts listening again.
+    hints: Vec<String>,
     /// «Hey Bro» was on before the dictation, or before the live conversation.
     resumes: bool,
     resumes_after_call: bool,
@@ -231,6 +237,7 @@ impl Mind {
             next_command: false,
             woken: None,
             dictation: None,
+            hints: Vec::new(),
             resumes: false,
             resumes_after_call: false,
             closing: None,
@@ -261,7 +268,7 @@ impl Mind {
                 self.enabled = true;
                 self.authorize();
             }
-            Word::Dictate => self.dictate(),
+            Word::Dictate(words) => self.dictate(words),
             Word::Finish => self.finish(now),
             Word::Stop(reason) => self.stop(&reason),
             Word::Say(text, id) => self.read(&text, id),
@@ -350,10 +357,11 @@ impl Mind {
         self.reset();
     }
 
-    fn dictate(&mut self) {
+    fn dictate(&mut self, words: Vec<String>) {
         if self.silenced || self.dictation.is_some() {
             return;
         }
+        self.hints = words;
         self.mouth.stop();
         self.resumes = self.enabled;
         self.enabled = true;
@@ -376,6 +384,7 @@ impl Mind {
     }
     fn close_dictation(&mut self, now: f64) {
         let text = self.dictation.take().map(|said| said.text()).unwrap_or_default();
+        self.hints.clear();
         self.closing = None;
         if self.resumes {
             self.listen(now)
@@ -399,6 +408,7 @@ impl Mind {
     }
     fn stop(&mut self, reason: &str) {
         (self.next_command, self.enabled, self.woken) = (false, false, None);
+        self.hints.clear();
         self.reset();
         self.update(reason);
         let Some(said) = self.dictation.take() else { return };
@@ -450,7 +460,7 @@ impl Mind {
         } else {
             What::Order
         };
-        let want = Want { words: boosted(&[]), what, meter: dictating.then(|| self.meter.clone()), microphone: self.microphone };
+        let want = Want { words: boosted(&self.hints), what, meter: dictating.then(|| self.meter.clone()), microphone: self.microphone };
         if let Err(why) = self.ear.open(want, Arc::new(move |sense| drop(say.send(Word::Sense(generation, sense))))) {
             return self.stop(&why);
         }
@@ -531,6 +541,7 @@ mod tests {
     struct Stage {
         hear: Option<Hear>,
         opened: Vec<bool>,
+        words: Vec<String>,
         finished: u32,
         speaking: bool,
         said: Vec<String>,
@@ -546,6 +557,7 @@ mod tests {
         fn open(&mut self, want: Want, hear: Hear) -> Result<(), String> {
             let mut stage = self.0.borrow_mut();
             stage.opened.push(want.what == What::Wake);
+            stage.words = want.words;
             stage.hear = Some(hear);
             Ok(())
         }
@@ -615,6 +627,10 @@ mod tests {
         fn opened(&self) -> usize {
             self.stage.borrow().opened.len()
         }
+        /// The names the ear was last opened with.
+        fn words(&self) -> Vec<String> {
+            self.stage.borrow().words.clone()
+        }
     }
     fn status(on: bool, text: &str) -> Heard {
         Heard::Status { on, text: text.into() }
@@ -642,7 +658,7 @@ mod tests {
     fn dictation_waits_for_the_last_words_and_gives_back_the_microphone() {
         let mut scene = Scene::new();
         scene.word(Word::Toggle);
-        scene.word(Word::Dictate);
+        scene.word(Word::Dictate(Vec::new()));
         scene.text("revisa el", false);
         scene.text("revisa el reproductor", true);
         // The recogniser ended by itself: it starts again and keeps what there was.
@@ -659,15 +675,70 @@ mod tests {
         assert!(scene.mind.enabled && scene.stage.borrow().opened.last() == Some(&true), "«Hey Bro» is back");
         // Without last words it does not wait forever.
         scene.word(Word::Toggle);
-        scene.word(Word::Dictate);
+        scene.word(Word::Dictate(Vec::new()));
         scene.word(Word::Finish);
         scene.wait(1.0);
         assert!(scene.told().contains(&Heard::Dictated(String::new())) && !scene.mind.enabled);
     }
     #[test]
+    fn the_names_of_a_dictation_last_as_long_as_it_does() {
+        let (usual, mine) = (boosted(&[]), vec!["Zafiro".to_owned(), "claude".to_owned()]);
+        let extended = boosted(&mine);
+        assert!(extended.len() == usual.len() + 1 && extended.starts_with(&usual) && extended.ends_with(&mine[..1]));
+        let mut scene = Scene::new();
+        scene.word(Word::Toggle);
+        assert_eq!(scene.words(), usual);
+        scene.word(Word::Dictate(mine.clone()));
+        assert_eq!(scene.words(), extended);
+        // After a pause, a failure, another language or reading aloud it listens again with them.
+        scene.text("abre zafiro", true);
+        assert_eq!((scene.opened(), scene.words()), (3, extended.clone()));
+        scene.hear(Sense::Failed("x".into()));
+        scene.wait(0.5);
+        assert_eq!((scene.opened(), scene.words()), (4, extended.clone()));
+        scene.word(Word::Language);
+        assert_eq!((scene.opened(), scene.words()), (5, extended.clone()));
+        scene.word(Word::Say("Listo.".into(), None));
+        scene.word(Word::StopReading);
+        assert_eq!((scene.opened(), scene.words()), (6, extended.clone()));
+        // Asking again in the middle changes nothing.
+        scene.word(Word::Dictate(vec!["Otro".into()]));
+        scene.word(Word::Language);
+        assert_eq!(scene.words(), extended);
+        // «Hey Bro» comes back without them, and so does the order after it.
+        scene.word(Word::Finish);
+        scene.wait(1.0);
+        assert!(scene.stage.borrow().opened.last() == Some(&true) && scene.words() == usual);
+        scene.word(Word::Prompt);
+        scene.word(Word::StopReading);
+        assert!(scene.stage.borrow().opened.last() == Some(&false) && scene.words() == usual);
+        scene.word(Word::Dictate(Vec::new()));
+        assert_eq!(scene.words(), usual);
+    }
+    #[test]
+    fn a_cancelled_dictation_forgets_its_names() {
+        let mine = vec!["Zafiro".to_owned()];
+        let cancels: [fn() -> Word; 3] = [|| Word::Stop(String::new()), || Word::Toggle, || Word::Silence(true)];
+        for cancel in cancels {
+            let mut scene = Scene::new();
+            scene.word(Word::Dictate(mine.clone()));
+            assert_eq!(scene.words(), boosted(&mine));
+            scene.word(cancel());
+            assert!(scene.mind.hints.is_empty() && scene.stage.borrow().hear.is_none());
+            scene.word(Word::Silence(false));
+            scene.word(Word::Toggle);
+            assert_eq!(scene.words(), boosted(&[]));
+        }
+        // A permission that is refused ends it too.
+        let mut scene = Scene::new();
+        scene.stage.borrow_mut().refuse = Some("No.".into());
+        scene.word(Word::Dictate(mine));
+        assert!(scene.mind.hints.is_empty());
+    }
+    #[test]
     fn it_gives_up_after_three_failures_and_keeps_the_words() {
         let mut scene = Scene::new();
-        scene.word(Word::Dictate);
+        scene.word(Word::Dictate(Vec::new()));
         scene.text("algo importante", false);
         for _ in 0..3 {
             scene.hear(Sense::Failed("x".into()));
@@ -708,7 +779,7 @@ mod tests {
         scene.word(Word::Toggle);
         scene.word(Word::Silence(true));
         scene.word(Word::Toggle);
-        scene.word(Word::Dictate);
+        scene.word(Word::Dictate(Vec::new()));
         scene.word(Word::Say("nada".into(), None));
         assert!(scene.stage.borrow().hear.is_none() && scene.stage.borrow().said.is_empty());
         scene.word(Word::Silence(false));

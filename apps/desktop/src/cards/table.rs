@@ -1,7 +1,9 @@
-//! A table of an answer (`TableBlock.swift`): a thin frame, a quiet header with a symbol for what each column holds, and lines
-//! only between rows.
+//! A table in an answer keeps its rows and column widths even when viewed as a chart.
+mod columns;
+mod plots;
+pub(super) use columns::Columns;
 use crate::speech::tip::Named as _;
-use super::Answer;
+use super::{Answer, chart, frame};
 use crate::math::{self, find};
 use crate::{feel::{tap, tint}, look::*};
 use gpui::{prelude::*, *};
@@ -11,16 +13,22 @@ use std::sync::LazyLock;
 
 pub struct Table {
     pub rows: Vec<Vec<String>>,
-    /// What each column would take, and the width the table had in the last frame.
     natural: Vec<f32>,
-    pub width: f32,
+    columns: Columns,
+    measures: Vec<plots::Measure>,
+    /// The greatest share of each column that is coloured by how high it is.
+    heat: Vec<Option<f64>>,
+    selected: usize,
+    pub(super) chart: Option<Box<chart::Chart>>,
     /// The column it is in order of, and whether from the greatest down. Without one, as it was written.
     pub order: Option<(usize, bool)>,
 }
 /// From this many rows on there is something to put in order.
-const SORTED: usize = 3;
+const SORTED: usize = 2;
 impl Table {
-    pub fn new(rows: Vec<Vec<String>>) -> Table { Table { rows, natural: vec![], width: 700.0, order: None } }
+    pub fn new(rows: Vec<Vec<String>>) -> Table {
+        Table { measures: plots::measures(&rows), heat: plots::heat(&rows), rows, natural: vec![], columns: Columns::default(), order: None, selected: 0, chart: None }
+    }
     /// First up, then down, then as it was.
     pub fn turn(&mut self, column: usize) { self.order = match self.order { Some((c, false)) if c == column => Some((column, true)), Some((c, true)) if c == column => None, _ => Some((column, false)) }; }
     /// The rows as they are seen, with their head.
@@ -190,87 +198,79 @@ pub fn copier(at: usize, tip: &'static str, copied: bool, copy: impl Fn(&mut App
 pub fn corners(group: SharedString, always: bool, all: Vec<AnyElement>) -> AnyElement {
     div().absolute().top(px(4.0)).right(px(4.0)).flex().gap(px(3.0)).when(!always, |d| d.opacity(0.0).group_hover(group, |s| s.opacity(1.0))).children(all).into_any_element()
 }
-pub fn corner(at: usize, group: SharedString, tip: &'static str, copied: bool, copy: impl Fn(&mut App) + 'static, cx: &mut Context<Answer>) -> AnyElement {
-    let button = copier(at, tip, copied, copy, cx);
-    corners(group, copied, vec![button.into_any_element()])
-}
-
-pub fn block(at: usize, table: &mut Table, copied: bool, cx: &mut Context<Answer>) -> AnyElement {
+pub fn block(at: usize, table: &mut Table, copied: bool, window: &mut Window, cx: &mut Context<Answer>) -> AnyElement {
     let l = Look::of(cx);
-    let entity = cx.entity();
-    let count = columns(table);
     // What is copied is what is seen, in its order.
     let rows = table.seen();
     let group = SharedString::from(format!("table{at}"));
-    let inner = canvas_table(at, table, entity.clone(), cx);
-    let (all, md) = (rows.clone(), rows.clone());
-    let button = corner(at, group.clone(), t!("Copiar la tabla"), copied, move |cx| copy_rows(&rows, cx), cx);
-    let shape = div().id(("table", at)).w_full().rounded(px(12.0)).border_1().border_color(l.ink.opacity(0.12)).overflow_hidden();
-    // With many columns the table moves sideways instead of breaking each word.
-    let framed = if count > 7 { shape.overflow_x_scroll().restrict_scroll_to_axis().child(div().w(px(count as f32 * 120.0)).flex_none().child(inner)) } else { shape.child(inner) };
-    // Its button rides the upper edge: inside, it would cover the name of the last column, which is pressed too.
-    let button = div().absolute().top(px(-24.0)).right(px(4.0)).size_0().child(button);
-    div().relative().w_full().group(group).child(framed).child(button)
+    let inner = if let Some(chart) = &mut table.chart {
+        chart::comparison(at, chart, window, cx)
+    } else { canvas_table(at, table, &rows, window, cx).into_any_element() };
+    let all = rows.clone();
+    let button = copier(at, t!("Copiar la tabla"), copied, move |cx| copy_rows(&all, cx), cx).into_any_element();
+    let shape = div().id(("table", at)).w_full().rounded(px(12.0)).bg(chart::sheet(l)).border_1().border_color(l.ink.opacity(0.12)).overflow_hidden();
+    let framed = div().relative().w_full().group(group.clone());
+    let framed = if table.measures.is_empty() {
+        let button = corners(group, copied, vec![button]);
+        framed.child(shape.child(inner)).child(div().absolute().top(px(-24.0)).right(px(4.0)).size_0().child(button))
+    } else { framed.child(shape.child(plots::toolbar(at, table, button, cx)).child(inner)) };
+    framed
         .context_menu(move |menu, _, _| {
-            let (all, md) = (all.clone(), md.clone());
+            let (all, md) = (rows.clone(), rows.clone());
             menu.item(PopupMenuItem::new(t!("Copiar la tabla")).on_click(move |_, _, cx| copy_rows(&all, cx)))
                 .item(PopupMenuItem::new(t!("Copiar como Markdown")).on_click(move |_, _, cx| crate::shortcuts::copy(markdown(&md), cx)))
         }).into_any_element()
 }
 
-fn canvas_table(at: usize, table: &mut Table, entity: Entity<Answer>, cx: &mut Context<Answer>) -> Div {
+fn canvas_table(at: usize, table: &mut Table, rows: &[Vec<String>], window: &mut Window, cx: &mut Context<Answer>) -> Div {
     let l = Look::of(cx);
     let count = columns(table);
-    let wide = if count > 7 { count as f32 * 120.0 } else { table.width };
-    let widths = if table.natural.is_empty() { vec![wide / count.max(1) as f32; count] } else { share(&table.natural, wide) };
-    let known = !table.natural.is_empty();
-    let total = table.rows.len();
-    let mut out = div().relative().w_full().flex().flex_col().child(canvas(move |bounds, window, cx| {
-        let width = f32::from(bounds.size.width);
-        entity.update(cx, |a, cx| {
-            let Some(super::blocks::Block::Table(t)) = a.blocks.get_mut(at) else { return };
-            if !known || t.natural.is_empty() {
-                let count = columns(t);
-                let mut natural = vec![0.0f32; count];
-                let marks = self::marks(&t.rows);
-                for (i, row) in t.rows.iter().enumerate() {
-                    for (j, cell) in row.iter().enumerate() {
-                        let (words, formulas) = drawn(cell, if i == 0 { 12.0 } else { 13.0 });
-                        let wide = formulas + if i == 0 { measure(&words, 12.0, FontWeight::MEDIUM, window) + if symbol(&words).is_some() { 16.0 } else { 0.0 } + if t.rows.len() > SORTED { 12.0 } else { 0.0 } }
-                            else if let Some(name) = cell.trim().strip_prefix('`').and_then(|s| s.strip_suffix('`')).filter(|n| crate::speech::file_name(n)) { measure_chip(name, window) }
-                            else { measure(&words, 13.0, FontWeight::NORMAL, window) + if marks[j] && score(cell).is_some() { 56.0 } else { 0.0 } };
-                        natural[j] = natural[j].max(wide.ceil() + 23.0);
-                    }
-                }
-                t.natural = natural;
-                cx.notify();
+    let (mut right, marks) = (right(rows), marks(rows));
+    // The place in a ranking names the row: it stays at its left, beside the name.
+    if count > 2 && plots::label(&rows[0]) == 1 { right[0] = false; }
+    let sorts = rows.len() > SORTED;
+    if table.natural.is_empty() {
+        table.natural = vec![0.0; count];
+        for (i, row) in rows.iter().enumerate() {
+            for (j, cell) in row.iter().enumerate() {
+                let (words, formulas) = drawn(cell, if i == 0 { 12.0 } else { 13.0 });
+                let wide = formulas + if i == 0 { measure(&words, 12.0, FontWeight::MEDIUM, window) + if symbol(&words).is_some() { 19.0 } else { 0.0 } + if sorts { 15.0 } else { 0.0 } }
+                    else if let Some(name) = cell.trim().strip_prefix('`').and_then(|s| s.strip_suffix('`')).filter(|n| crate::speech::file_name(n)) { measure_chip(name, window) }
+                    else { measure(&words, 13.0, FontWeight::NORMAL, window) + if marks[j] && score(cell).is_some() { 56.0 } else { 0.0 } };
+                table.natural[j] = table.natural[j].max(wide.ceil() + 25.0);
             }
-            if (t.width - width).abs() > 0.5 && width > 0.0 { t.width = width; cx.notify(); }
-        });
-    }, |_, _, _, _| {}).absolute().inset_0());
-    let (right, marks) = (right(&table.rows), marks(&table.rows));
-    let sorts = total > SORTED;
-    for (i, row) in table.seen().iter().enumerate() {
-        let mut line = div().w_full().flex().when(i == 0, |d| d.bg(l.ink.opacity(0.035))).when(i + 1 < total, |d| d.border_b_1().border_color(l.ink.opacity(0.09)));
+        }
+    }
+    let widths = table.columns.widths(&table.natural);
+    let accent = crate::scenery::thread(cx);
+    let mut out = div().flex().flex_col();
+    for (i, row) in rows.iter().enumerate() {
+        let mut line = div().w_full().flex().flex_none().when(i == 0, |d| d.border_b_1().border_color(l.ink.opacity(0.09)))
+            .when(i > 0 && i % 2 == 0, |d| d.bg(l.ink.opacity(0.025)));
         for j in 0..count {
             let text = row.get(j).cloned().unwrap_or_default();
-            let inner = cell(at, i, j, text, marks[j], l, cx);
+            let heat = table.heat[j].filter(|_| i > 0).and_then(|most| Some((plots::share(&text)? / most) as f32));
+            // Narrower than its words by hand, a head is cut short: broken between letters it would make the table jump.
+            let tight = i == 0 && widths[j] < table.natural[j].min(118.0);
+            let inner = cell(at, i, j, text, marks[j] && widths[j] >= 120.0, tight, l, cx);
             // The head puts the table in order of its column; the arrow says of which and which way.
             let inner = if i == 0 && sorts {
                 let order = table.order.filter(|o| o.0 == j).map(|o| o.1);
                 // On the side where the column ends, the name stays over its figures.
                 crate::feel::stir(("sort", at * 100 + j), div().id(("sort", at * 100 + j)).group("sort").min_w_0().flex().when(right[j], |d| d.flex_row_reverse()).items_center().gap(px(3.0)).cursor_pointer().child(inner)
-                    .child(div().flex_none().when(order.is_none(), |d| d.opacity(0.0).group_hover("sort", |s| s.opacity(0.6))).child(glyph(if order == Some(true) { "arrow-down" } else { "arrow-up" }, 12.0, l.soft)))
+                    .child(div().flex_none().when(order.is_none(), |d| d.opacity(0.55).group_hover("sort", |s| s.opacity(1.0))).child(glyph(match order { Some(true) => "arrow-down", Some(false) => "arrow-up", None => "chevrons-up-down" }, 12.0, l.soft)))
                     .on_click(cx.listener(move |a, _, _, cx| if let Some(super::blocks::Block::Table(t)) = a.blocks.get_mut(at) { t.turn(j); cx.notify(); }))).into_any_element()
             } else { inner };
-            line = line.child(div().w(px(widths[j])).flex_shrink_1().min_w_0().px(px(11.0)).py(px(if i == 0 { 7.0 } else { 9.0 })).flex().items_center().when(right[j], |d| d.justify_end().text_right()).child(inner));
+            line = line.child(div().w(px(widths[j])).flex_none().overflow_hidden().px(px(11.0)).py(px(if i == 0 { 9.0 } else { 10.0 })).flex().items_center()
+                .when_some(heat, |d, part| d.bg(accent.opacity(0.04 + 0.34 * part)).when(i + 1 == rows.len() && j + 1 == count, |d| d.rounded_br(px(11.0))))
+                .when(right[j], |d| d.justify_end().text_right().font_features(frame::tabular())).child(inner));
         }
         out = out.child(line);
     }
-    out
+    table.columns.viewport(at, widths, out, cx)
 }
 
-fn cell(at: usize, i: usize, j: usize, text: String, mark: bool, l: Look, cx: &mut Context<Answer>) -> AnyElement {
+fn cell(at: usize, i: usize, j: usize, text: String, mark: bool, tight: bool, l: Look, cx: &mut Context<Answer>) -> AnyElement {
     if !find::spans(&text).is_empty() {
         let size = if i == 0 { 12.0 } else { 13.0 };
         let formulas = crate::speech::formulas(&format!("cell {}-{at}", cx.entity_id()), i * 40 + j, &text, size, cx);
@@ -279,7 +279,7 @@ fn cell(at: usize, i: usize, j: usize, text: String, mark: bool, l: Look, cx: &m
     if i == 0 {
         let words = text.replace('*', "");
         return div().min_w_0().flex().items_center().gap(px(5.0)).text_size(px(12.0)).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft)
-            .when_some(symbol(&words), |d, s| d.child(glyph(s, 14.0, l.faint))).child(div().min_w_0().child(words)).into_any_element();
+            .when_some(symbol(&words), |d, s| d.child(glyph(s, 14.0, l.faint))).child(div().min_w_0().when(tight, |d| d.truncate()).child(words)).into_any_element();
     }
     if let Some((value, most)) = score(&text).filter(|_| mark) {
         return div().flex().items_center().gap(px(8.0)).text_size(px(13.0)).line_height(px(18.0)).child(div().flex_none().child(text)).child(bar((value / most) as f32, l)).into_any_element();

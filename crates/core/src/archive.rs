@@ -102,6 +102,7 @@ fn optimize_steps(steps: &mut [Step]) {
 pub fn optimize(chat: &mut Chat) {
     chat.news = false;
     chat.wake = None;
+    chat.awaits.clear();
     chat.ship = Ship::default();
     for item in &mut chat.items {
         optimize_steps(&mut item.steps);

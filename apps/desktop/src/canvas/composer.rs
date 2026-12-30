@@ -3,7 +3,7 @@
 use super::{header, menus, studio::Plan, view::{floating, hover, menu_button, paint, writing}, *};
 use crate::{look::*, room::Room, speech::Edge, typing::{catalog, menu::Entry}};
 use bruh_core::board::{Area, Kind, Piece, Role, design::{self, Format}, make};
-use gpui_component::{ActiveTheme, Sizable, input::Textarea};
+use gpui_component::ActiveTheme;
 
 fn element(room: &Room) -> bool { room.parts.canvas.studio.as_ref().and_then(|s| s.pick.as_ref()).is_some_and(|p| p.n.is_some()) }
 /// What the box is about: the place asked for, or the piece selected.
@@ -126,7 +126,7 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
         // The field of the library has a margin of its own.
         card = card.child(div().relative().my(px(-2.0)).min_h(px(if plan.is_some() { 36.0 } else { 18.0 })).text_size(px(13.5)).children(hinted)
             // A pasted picture is a reference; the words stay with the field.
-            .child(Textarea::new(field).xsmall().appearance(false).bordered(false).text_size(px(13.5)).on_paste(move |item, _, cx| me.update(cx, |room, cx| super::refs::take(room, item, cx)).unwrap_or_default())));
+            .child(plain_area(field).text_size(px(13.5)).on_paste(move |item, _, cx| me.update(cx, |room, cx| super::refs::take(room, item, cx)).unwrap_or_default())));
     }
     if let Some(piece) = piece.as_ref().filter(|p| p.made()) {
         card = card.children(ideas(room, piece, cx)).children(detail(room, piece, cx)).child(who(room, piece, cx));
@@ -373,7 +373,7 @@ fn detail(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyE
         })));
     let body = if open {
         let field = &room.parts.canvas.ui.fields.as_ref()?.detail;
-        div().mx(px(-4.0)).child(Textarea::new(field).xsmall().appearance(false).bordered(false).text_size(px(12.0))).into_any_element()
+        div().mx(px(-4.0)).child(plain_area(field).text_size(px(12.0))).into_any_element()
     } else { div().text_size(px(12.0)).line_height(px(16.0)).line_clamp(2).text_ellipsis().text_color(p.primary.opacity(0.8)).child(piece.detail.replace('\n', " ")).into_any_element() };
     Some(div().flex().flex_col().gap(px(2.0)).pl(px(10.0)).pr(px(6.0)).pt(px(3.0)).pb(px(8.0)).rounded(px(11.0)).bg(p.primary.opacity(0.045)).child(head).child(div().pr(px(4.0)).child(body)).into_any_element())
 }

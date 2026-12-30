@@ -113,6 +113,22 @@ impl Sheet<'_> {
             }
         }
     }
+    /// Many little squares, each at its top left corner. In the window they go in one layer: none lies over another, and sorting
+    /// thousands of them one by one is what would cost.
+    pub fn dots(&mut self, all: impl Iterator<Item = (Dot, Hsla)>, side: f32) {
+        match self {
+            Sheet::Window(window, _) => window.paint_layer(|window| for (at, ink) in all { window.paint_quad(gpui::fill(Bounds::new(point(px(at.0), px(at.1)), size(px(side), px(side))), ink)); }),
+            Sheet::Page(page) => {
+                // One path for each ink: a tag for each square would make a page of megabytes.
+                let mut inks: Vec<(Hsla, String)> = vec![];
+                for (at, ink) in all {
+                    let n = inks.iter().position(|i| i.0 == ink).unwrap_or_else(|| { inks.push((ink, String::new())); inks.len() - 1 });
+                    let _ = write!(inks[n].1, "M{} {}h{side}v{side}h-{side}z", at.0, at.1);
+                }
+                for (ink, d) in inks { let (color, alpha) = hex(ink); let _ = write!(page.body, r#"<path d="{d}" fill="{color}" fill-opacity="{alpha}"/>"#); }
+            }
+        }
+    }
     /// A box with each corner as round as it is told, from the top left and clockwise.
     pub fn slab(&mut self, area: Bounds<Pixels>, corners: [f32; 4], ink: Hsla, edge: Option<(f32, Hsla)>) {
         let (x, y, w, h) = (f32::from(area.origin.x), f32::from(area.origin.y), f32::from(area.size.width), f32::from(area.size.height));

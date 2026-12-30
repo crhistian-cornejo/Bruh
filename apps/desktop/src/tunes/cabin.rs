@@ -1,11 +1,11 @@
 //! The page of the music: its frame, its colours and the pieces every page is made of. What each one shows is in `home`, `find`, `who`,
 //! `list` and `history`.
 use super::{Shelf, art::{self, Art, Photo, white_a}, find, glyphs, history, home, kit::{self, Act, Scene, order, swap}, letra, list, menu, now::Now, player::{self, Where}, stage, who};
-use crate::{face::Face, feel::{self, Moving}, look::{Look, glyph}, room::Room, sides::geometry, speech::tip::Named as _, stage::dive};
+use crate::{face::Face, feel::{self, Moving}, look::{Look, bone, glyph, plain_input}, room::Room, sides::geometry, speech::tip::Named as _, stage::dive};
 use bruh_figure::{CANVAS, Mood};
 use bruh_system::{music::{Control, Mix, Pick}, rhythm::Rhythm, words::clock};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, InputEvent, InputState}};
+use gpui_component::{Sizable, input::{InputEvent, InputState}};
 use std::sync::Arc;
 
 /// Under this everything goes in one column.
@@ -174,7 +174,7 @@ pub(super) fn asking(room: &mut Room, thinking: bool, tall: f32, named: bool, wi
     let who = room.body.prefs.on("musicAgent", true).then(|| super::brain::chip(room, named, window, cx));
     div().h(px(tall)).min_w_0().flex().items_center().gap(px(6.0)).pr(px(4.0)).rounded_full().bg(l.paper.opacity(0.92)).border_1().border_color(l.ink.opacity(0.13)).text_color(l.ink)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-        .child(div().flex_1().min_w_0().text_size(px(13.5)).child(Input::new(&field).appearance(false).small().px_0())).children(who).child(go)
+        .child(div().flex_1().min_w_0().text_size(px(13.5)).child(plain_input(&field).small().px_0())).children(who).child(go)
 }
 fn send(room: &mut Room, field: &Entity<InputState>, window: &mut Window, cx: &mut Context<Room>) {
     let words = field.read(cx).value().to_string();
@@ -247,7 +247,7 @@ pub(super) fn line(s: Song, now: &Now, p: &Paint, act: &Act, window: &mut Window
     let group = SharedString::from(format!("song {:?}", s.id));
     let radius = side * 0.18;
     let veil = |kid: AnyElement| div().absolute().inset_0().rounded(px(radius)).bg(black().opacity(0.46)).flex().items_center().justify_center().child(kid);
-    let over = if s.busy { veil(crate::scenery::loops::spinner(kit::key(&s.id, "starts"), white()).into_any_element()).into_any_element() } else if on && now.playing() { bars(now, side, window, cx).into_any_element() }
+    let over = if s.busy { veil(bruh_ui::components::Spinner::new(white()).into_any_element()).into_any_element() } else if on && now.playing() { bars(now, side, window, cx).into_any_element() }
         else { veil(glyphs::mark(glyphs::Mark::Play, 18.0, white())).opacity(0.0).group_hover(group.clone(), |d| d.opacity(1.0)).into_any_element() };
     let who = (!s.who.is_empty()).then(|| bruh_system::music::lead(s.who));
     let detail = words(s.detail).text_size(px(13.0)).line_height(px(17.0)).text_color(p.soft);
@@ -266,9 +266,8 @@ pub(super) fn line(s: Song, now: &Now, p: &Paint, act: &Act, window: &mut Window
 /// The places of the songs that are on their way.
 pub(super) fn waiting(n: usize, side: f32, p: &Paint) -> Vec<AnyElement> {
     (0..n).map(|i| {
-        let bar = |w: f32, h: f32, a: f32| div().w(relative(w)).h(px(h)).rounded(px(h / 2.0)).bg(p.ink.opacity(a));
         div().w_full().h(px(side + 14.0)).px(px(8.0)).flex().items_center().gap(px(12.0)).child(div().size(px(side)).flex_none().rounded(px(side * 0.18)).bg(p.ink.opacity(0.08)))
-            .child(div().flex_1().flex().flex_col().gap(px(8.0)).child(bar([0.52, 0.38, 0.6, 0.44][i % 4], 9.0, 0.1)).child(bar([0.3, 0.24, 0.2, 0.34][i % 4], 8.0, 0.06))).into_any_element()
+            .child(div().flex_1().flex().flex_col().gap(px(8.0)).child(bone([0.52, 0.38, 0.6, 0.44][i % 4], 9.0, p.ink.opacity(0.1))).child(bone([0.3, 0.24, 0.2, 0.34][i % 4], 8.0, p.ink.opacity(0.06)))).into_any_element()
     }).collect()
 }
 /// How many of them go in a row of that width, and how wide each is.
@@ -290,7 +289,7 @@ pub(super) fn tile(id: ElementId, side: f32, art: Option<Art>, app: Option<&str>
     let (label, group) = (title.clone(), SharedString::from(format!("tile {id:?}")));
     let (to, for_play, start) = (act.clone(), act.clone(), kit::key(&id, "play"));
     let button = play.map(|what| div().absolute().left(px(side - 46.0)).top(px(side - 46.0)).size(px(38.0)).when(!busy, |d| d.opacity(0.0)).group_hover(group.clone(), |d| d.opacity(1.0))
-        .child(feel::tap(start.clone(), move |t, _, _| div().size(px(38.0 * t.scale)).flex().items_center().justify_center().rounded_full().bg(white()).child(if busy { crate::scenery::loops::spinner("tile-starts", black().opacity(0.8)).into_any_element() } else { glyphs::mark(glyphs::Mark::Play, 18.0, black().opacity(0.86)) }))
+        .child(feel::tap(start.clone(), move |t, _, _| div().size(px(38.0 * t.scale)).flex().items_center().justify_center().rounded_full().bg(white()).child(if busy { bruh_ui::components::Spinner::new(black().opacity(0.8)).into_any_element() } else { glyphs::mark(glyphs::Mark::Play, 18.0, black().opacity(0.86)) }))
             .size(px(38.0)).aria_label(t!("Reproducir")).on_click(move |_, _, cx| { cx.stop_propagation(); take(&for_play, &what, cx) })));
     feel::tap(id, move |t, _, _| {
         let shade = BoxShadow { color: black().opacity(0.05 + 0.07 * t.light), offset: point(px(0.0), px(3.0 + 5.0 * t.light)), blur_radius: px(8.0 + 10.0 * t.light), spread_radius: px(0.0), inset: false };

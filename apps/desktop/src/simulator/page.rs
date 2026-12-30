@@ -3,7 +3,7 @@
 use super::{Failure, Family, State, Work, droid::{self, Phase as DroidPhase}, early, join, other, pair, point as pointer, run, turn_to};
 #[cfg(target_os = "macos")]
 use super::{ios::{self, Phase}, work};
-use crate::{feel::tap, look::*, room::Room, scenery::{accent, loops::spinner}, sides, speech::tip::Named as _, typing::menu};
+use crate::{feel::tap, look::*, room::Room, scenery::accent, sides, speech::tip::Named as _, typing::menu};
 use bruh_core::simulator::{Device, State as Power};
 #[cfg(target_os = "macos")]
 use bruh_system::simulator::{Button, Trouble};
@@ -17,9 +17,9 @@ pub fn push(id: impl Into<ElementId>, words: &'static str, strong: bool, cx: &Ap
     div().id(id).h(px(24.0)).px(px(12.0)).flex().flex_none().items_center().justify_center().rounded(px(6.0)).cursor_pointer().text_size(px(13.0)).child(words)
         .map(|d| if strong { d.bg(fill).text_color(white()).font_weight(FontWeight::MEDIUM).hover(|s| s.opacity(0.9)) } else { d.bg(l.ink.opacity(0.08)).hover(move |s| s.bg(l.ink.opacity(0.13))) })
 }
-pub fn waiting(words: &str, id: impl Into<ElementId>, cx: &App) -> Div {
+pub fn waiting(words: &str, cx: &App) -> Div {
     let l = Look::of(cx);
-    div().h(px(24.0)).flex().items_center().gap(px(8.0)).text_size(px(12.0)).text_color(l.soft).child(spinner(id, l.ink).sized(14.0, 2.0)).child(words.to_owned())
+    div().h(px(24.0)).flex().items_center().gap(px(8.0)).text_size(px(12.0)).text_color(l.soft).child(Spinner::new(l.ink).sized(14.0, 2.0)).child(words.to_owned())
 }
 
 pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
@@ -126,7 +126,7 @@ fn said(s: &State, which: Family, cx: &mut Context<Room>) -> Vec<AnyElement> {
     wrong.map(|f| failure(which, f, cx).into_any_element()).into_iter().chain(busy.map(|w| {
         let building = matches!(w, Work::Building(_));
         div().flex().flex_none().items_center().justify_center().gap(px(8.0)).px(px(12.0)).pb(px(6.0)).text_size(px(12.0)).text_color(l.soft)
-            .child(spinner(("sim-work", key), l.ink).sized(14.0, 2.0)).child(div().min_w_0().truncate().child(w.words()))
+            .child(Spinner::new(l.ink).sized(14.0, 2.0)).child(div().min_w_0().truncate().child(w.words()))
             .when(building, |d| d.child(div().id(("sim-stop", key)).flex_none().cursor_pointer().text_color(tint).child(t!("Detener")).on_click(cx.listener(move |room, _, _, cx| {
                 match which { #[cfg(target_os = "macos")] Family::Ios => work::stop(room), #[cfg(not(target_os = "macos"))] Family::Ios => {} Family::Droid => droid::stop(room) }
                 cx.notify();
@@ -141,10 +141,10 @@ fn idle(s: &ios::State, cx: &mut Context<Room>) -> AnyElement {
     let middle = || div().size_full().flex().flex_col().items_center().justify_center();
     // While Xcode's service starts, the device of the last time is already there; only its state is missing.
     match &s.phase {
-        Phase::Asleep | Phase::Looking if s.device().is_none() => middle().child(spinner("sim-looking", l.ink).sized(16.0, 2.0)).into_any_element(),
+        Phase::Asleep | Phase::Looking if s.device().is_none() => middle().child(Spinner::new(l.ink).sized(16.0, 2.0)).into_any_element(),
         Phase::Trouble(t) => trouble(t, cx),
         Phase::Asleep | Phase::Looking | Phase::Ready => {
-            if s.making { return middle().child(waiting(t!("Creando un iPhone…"), "sim-making", cx)).into_any_element(); }
+            if s.making { return middle().child(waiting(t!("Creando un iPhone…"), cx)).into_any_element(); }
             let Some(device) = s.device() else {
                 return none("iphone", t!("Todavía no hay ningún iPhone"), t!("Bruh lo crea con el iOS que tienes en Xcode.").into(), vec![push("sim-make", t!("Crear iPhone"), true, cx).on_click(cx.listener(|room, _, _, cx| work::make(room, cx))).into_any_element()], l);
             };
@@ -187,7 +187,7 @@ fn bringing(part: Option<f32>, cx: &mut Context<Room>) -> AnyElement {
     let stop = push("droid-stop", t!("Detener"), false, cx).on_click(cx.listener(|room, _, _, cx| { droid::stop_making(room); cx.notify(); }));
     div().size_full().flex().flex_col().items_center().justify_center().gap(px(12.0)).px(px(20.0))
         .child(div().text_size(px(15.0)).font_weight(FontWeight::BOLD).child(t!("Preparando Android")))
-        .child(div().w(px(220.0)).h(px(4.0)).rounded_full().bg(l.ink.opacity(0.1)).child(div().h_full().rounded_full().bg(l.ink).w(relative(part.unwrap_or(0.0)))))
+        .child(Progress::new(part.unwrap_or(0.0)).ink(l.ink).track(l.ink.opacity(0.1)).glides("droid-part").w(px(220.0)))
         .child(div().text_size(px(12.5)).text_color(l.soft).child(match part { Some(p) if p < 0.995 => tf!("Descargando su sistema: {n} %", n = (p * 100.0).round()), Some(_) => t!("Creando el teléfono…").to_owned(), None => t!("Buscando el sistema más nuevo…").to_owned() }))
         .child(stop).into_any_element()
 }
@@ -199,7 +199,7 @@ fn idle_droid(s: &droid::State, cx: &mut Context<Room>) -> AnyElement {
         (DroidPhase::Bare, _) => empty(t!("Hace falta Android Studio"), t!("El emulador viene con él."), vec![
             push("droid-get", t!("Ver Android Studio"), false, cx).on_click(|_, _, cx| cx.open_url("https://developer.android.com/studio")).into_any_element(),
             push("droid-again", t!("Volver a probar"), false, cx).on_click(cx.listener(|room, _, _, cx| { droid::open(room, cx); cx.notify(); })).into_any_element()]),
-        (DroidPhase::Asleep, None) => div().size_full().flex().items_center().justify_center().child(spinner("droid-looking", l.ink).sized(16.0, 2.0)).into_any_element(),
+        (DroidPhase::Asleep, None) => div().size_full().flex().items_center().justify_center().child(Spinner::new(l.ink).sized(16.0, 2.0)).into_any_element(),
         (_, None) => match droid::makes(s) {
             (false, _) => empty(t!("No hay teléfonos Android"), t!("Crea uno en Android Studio, en Device Manager."), vec![]),
             (true, here) => empty(t!("Todavía no hay ningún Android"), if here { t!("Bruh lo crea con el sistema que ya tienes.") } else { t!("Se descarga su sistema, unos 2,2 GB. Al crearlo aceptas la licencia de Android de Google.") },
@@ -217,15 +217,15 @@ fn resting(device: &Device, art: &'static str, state: Option<Power>, which: Fami
         .child(div().flex().flex_col().items_center().gap(px(3.0)).px(px(14.0)).text_center()
             .child(div().text_size(px(14.0)).font_weight(FontWeight::SEMIBOLD).child(device.name.clone())).child(div().text_size(px(12.0)).text_color(l.soft).child(device.system.clone())))
         .child(match state {
-            None => waiting(t!("Buscando…"), ("sim-looking", key), cx).into_any_element(),
+            None => waiting(t!("Buscando…"), cx).into_any_element(),
             Some(Power::Off) => push(("sim-on", key), t!("Encender"), true, cx).on_click(cx.listener(move |room, _, _, cx| {
                 match which { #[cfg(target_os = "macos")] Family::Ios => work::turn_on(room, cx, |_, _, _| {}), #[cfg(not(target_os = "macos"))] Family::Ios => {} Family::Droid => droid::turn_on(room, cx) }
                 cx.notify();
             })).into_any_element(),
-            Some(Power::Stopping) => waiting(t!("Apagando…"), ("sim-off", key), cx).into_any_element(),
+            Some(Power::Stopping) => waiting(t!("Apagando…"), cx).into_any_element(),
             // On, and its screen is on its way.
-            Some(Power::On) => waiting(t!("Conectando…"), ("sim-joining", key), cx).into_any_element(),
-            _ => waiting(t!("Encendiendo…"), ("sim-starting", key), cx).into_any_element(),
+            Some(Power::On) => waiting(t!("Conectando…"), cx).into_any_element(),
+            _ => waiting(t!("Encendiendo…"), cx).into_any_element(),
         }).into_any_element()
 }
 /// The errors of a build or of the device, with what takes them to the field.

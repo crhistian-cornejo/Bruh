@@ -6,15 +6,13 @@ mod page;
 mod rows;
 mod spaces;
 pub use rows::state_mark_shape;
-pub(crate) use rows::Chevron;
 pub(crate) use drag::Carried;
 use drag::Shelf;
 
 use super::*;
 use crate::{hotkeys::{self, Act}, crew::At, sides::marks::{By, Since}, stage::{self, Page}};
 use settings::automations::page as automations;
-use crate::{feel::{arrive, ease_out, rows as lit}, sides::{self, action, drawer, geometry::{self, OUT}, list::{self, Entry}}};
-use gpui_component::{input::Input, Sizable};
+use crate::{feel::{arrive, ease_out, rows as lit}, sides::{self, action, geometry::{self, OUT}, list::{self, Entry}}};
 use std::{collections::{HashMap, HashSet}, hash::{DefaultHasher, Hash, Hasher}, rc::Rc, time::{Duration, Instant}};
 
 /// How many of each show at first.
@@ -207,7 +205,7 @@ impl Room {
                 id: c.id.clone(), // «Conversación» is also what a chat with no words of its own is kept as.
                 title: if c.title.is_empty() || c.title == "Conversación" { t!("Conversación").into() } else { c.title.clone() }, project: c.project.clone(),
                 client: Some(client), model, updated: c.updated, apart: c.copy.is_some(), alone: c.automation.is_some(),
-                pinned, done: None, status, of: c.born.as_ref().and(c.parent.clone()), under: false,
+                pinned, done: None, status, of: c.born.as_ref().and(c.parent.clone()), under: false, awaits: c.awaits.iter().find(|a| !a.skip && a.end.is_none()).map(|a| a.title.clone()),
             }
         }).collect());
         all.extend(s.gone.iter().map(|g| g.entry.clone()));
@@ -227,12 +225,8 @@ impl Room {
         cx.notify();
     }
     fn search_field(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let l = Look::of(cx);
         let Some(field) = self.parts.sides.search.clone() else { return div().into_any_element() };
-        let written = !field.read(cx).value().is_empty();
-        let what = div().h(px(28.0)).mt(px(6.0)).mb(px(6.0)).flex_none().flex().items_center().gap(px(7.0)).px(px(9.0)).rounded_full().bg(l.ink.opacity(0.06))
-            .child(glyph("search", 14.0, l.soft)).child(div().flex_1().min_w_0().text_size(text::BODY).child(Input::new(&field).appearance(false).xsmall()))
-            .when(written, |d| d.child(crate::feel::stir("unsearch", div().id("unsearch").cursor_pointer().child(glyph("circle-x", 16.0, l.soft)).on_click(cx.listener(|room, _, window, cx| { if let Some(f) = &room.parts.sides.search { f.update(cx, |f, cx| f.set_value("", window, cx)); } cx.notify(); })))));
+        let what = SearchField::new(&field, cx).words(10.5).h(px(28.0)).my(px(6.0)).flex_none().gap(px(11.0)).px(px(9.0)).clearable("unsearch");
         let wrap = div().flex_none().on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" { room.seek(false, window, cx); })).child(what);
         if cx.reduce_motion() { return wrap.into_any_element(); }
         arrive("rail-search-in", wrap, 0.16, point(0.0, -10.0), ease_out).into_any_element()
@@ -256,9 +250,9 @@ impl Room {
         let line = self.section("pins", t!("Ancladas"), held.len(), Some(shut), cx);
         let inside: Vec<AnyElement> = held.iter().map(|e| {
             let row = self.chat_row(e, true, light, cx);
-            drawer(SharedString::from(format!("pin-keep-{}", e.id)), !tucked || list::stays_visible(&e.status), move || row).into_any_element()
+            drawer(SharedString::from(format!("pin-keep-{}", e.id)), !tucked || list::stays_visible(&e.status), move |_, _| row).into_any_element()
         }).collect();
-        Some(div().flex().flex_col().pb(px(6.0)).child(line).child(drawer("pins-drawer", !shut || tucked, move || div().flex().flex_col().children(inside).into_any_element())).into_any_element())
+        Some(div().flex().flex_col().pb(px(6.0)).child(line).child(drawer("pins-drawer", !shut || tucked, move |_, _| div().flex().flex_col().children(inside).into_any_element())).into_any_element())
     }
     /// One list cut in parts that fold, by how each one is.
     fn parted_list(&mut self, all: &[Entry], cx: &mut Context<Self>) -> AnyElement {
@@ -315,7 +309,7 @@ impl Room {
             let hidden = rest.len();
             let seen = self.unfolding("recent", open);
             let rest: Vec<AnyElement> = rest.into_iter().take(if seen { hidden } else { 0 }).map(|e| self.chat_row(e, true, &light, cx)).collect();
-            out = out.child(drawer("recent-more", open, move || crate::frost::well("recent-well", px(258.0), rest).into_any_element())).child(self.more_line("recent", hidden, &light, cx));
+            out = out.child(drawer("recent-more", open, move |_, _| crate::frost::well("recent-well", px(258.0), rest).into_any_element())).child(self.more_line("recent", hidden, &light, cx));
         }
         out.into_any_element()
     }
@@ -402,7 +396,7 @@ impl Room {
             let more = !hidden.is_empty();
             let first: Vec<AnyElement> = first.into_iter().map(|e| {
                 let row = self.chat_row(e, false, &light, cx);
-                drawer(SharedString::from(format!("keep-{}", e.id)), !tucked || list::stays_visible(&e.status), move || row).into_any_element()
+                drawer(SharedString::from(format!("keep-{}", e.id)), !tucked || list::stays_visible(&e.status), move |_, _| row).into_any_element()
             }).collect();
             let wide = self.parts.sides.wide.contains(&key);
             let seen = more && self.unfolding(&key, wide && !folded);
@@ -413,19 +407,19 @@ impl Room {
                 let on = out_of_more(e);
                 if !self.unfolding(&format!("late-{}", e.id), on) || (!on && seen) { continue; }
                 let row = self.chat_row(e, false, &light, cx);
-                late.push(drawer(SharedString::from(format!("late-{}", e.id)), on, move || row).into_any_element());
+                late.push(drawer(SharedString::from(format!("late-{}", e.id)), on, move |_, _| row).into_any_element());
             }
             let rest: Vec<AnyElement> = if seen { hidden.iter().copied().filter(|e| !out_of_more(e)).map(|e| self.chat_row(e, false, &light, cx)).collect() } else { vec![] };
             let line = more.then(|| self.more_line(&key, hidden.len(), &light, cx));
             let (ink, inner, below) = (l.ink, key.clone(), key.clone());
-            block = block.child(drawer(SharedString::from(format!("drawer-{key}")), !folded || tucked, move || {
+            block = block.child(drawer(SharedString::from(format!("drawer-{key}")), !folded || tucked, move |_, _| {
                 lit(&light, ink.opacity(0.06)).pl(px(geometry::ICON + geometry::EDGE))
                     .child(div().absolute().left(px(geometry::EDGE + geometry::ICON / 2.0 - 0.5)).top(px(3.0)).bottom(px(3.0)).w(px(1.0)).bg(ink.opacity(0.10)))
-                    .when(!shelf.is_empty(), |d| d.child(drawer(SharedString::from(format!("shelf-{inner}")), !tucked, move || div().flex().flex_col().children(shelf).into_any_element())))
+                    .when(!shelf.is_empty(), |d| d.child(drawer(SharedString::from(format!("shelf-{inner}")), !tucked, move |_, _| div().flex().flex_col().children(shelf).into_any_element())))
                     .children(first)
-                    .when(more, |d| d.child(drawer(SharedString::from(format!("wide-{inner}")), wide && !tucked, move || crate::frost::well(format!("wide-rows-{inner}"), px(258.0), rest).into_any_element())))
+                    .when(more, |d| d.child(drawer(SharedString::from(format!("wide-{inner}")), wide && !tucked, move |_, _| crate::frost::well(format!("wide-rows-{inner}"), px(258.0), rest).into_any_element())))
                     .children(late)
-                    .children(line.map(|line| drawer(SharedString::from(format!("line-{below}")), !tucked, move || line))).into_any_element()
+                    .children(line.map(|line| drawer(SharedString::from(format!("line-{below}")), !tucked, move |_, _| line))).into_any_element()
             }));
             out = out.child(block);
         }
@@ -450,13 +444,13 @@ impl Room {
                     .flex().items_center().justify_center().text_size(text::TINY).line_height(px(12.0)).font_weight(FontWeight::BOLD).text_color(white())
                     .child(label))
             });
-        let (inbox, pulls, automations) = (crate::inbox::rail_button(self, cx), crate::pulls::rail_button(self, cx), automations::rail_button(self, cx));
+        let (inbox, pulls, usage_btn, automations) = (crate::inbox::rail_button(self, cx), crate::pulls::rail_button(self, cx), crate::usage::rail_button(self, cx), automations::rail_button(self, cx));
         div().flex_none().mt(px(6.0)).flex().flex_col()
             .child(div().h(px(1.0)).mx(px(-10.0)).bg(l.ink.opacity(0.07)))
             .child(div().pt(px(6.0)).mr(px(-OUT)).flex().items_center().gap(px(2.0))
                 .child(div().pl(px(EMBLEM_IN)).child(self.me_menu(face, cx)))
                 .child(div().flex_1())
-                .child(inbox).child(pulls).child(automations)
+                .child(inbox).child(pulls).child(usage_btn).child(automations)
                 .child(action("rail-agents", "users", t!("Agentes"), crew, cx).on_click(cx.listener(move |room, _, window, cx| if crew { stage::open(room, Page::Chat, window, cx) } else { room.show_agents(window, cx) })))
                 .child(action("rail-music", "music", crate::speech::tip::named(t!("Música"), &hotkeys::label(Act::Music)), tunes, cx).on_click(cx.listener(move |room, _, window, cx| stage::open(room, if tunes { Page::Chat } else { Page::Music }, window, cx)))))
     }

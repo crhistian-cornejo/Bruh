@@ -5,7 +5,6 @@ use bruh_core::{crew::{self, Profile}, model::Client};
 use bruh_figure::Mood;
 use bruh_system::chime::{Chime, Timbre};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, Textarea}};
 
 /// The red button of what cannot be undone.
 pub fn destructive(id: &'static str, words: &'static str) -> Tap {
@@ -60,14 +59,14 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let area = |state: &Entity<gpui_component::input::TextareaState>, label: &'static str, hint: &'static str, cx: &App| {
         let empty = state.read(cx).value().is_empty();
         small(div().relative().mx(px(-4.0))).when(empty, |d| d.child(div().absolute().top_0().left(px(4.0)).right(px(4.0)).text_color(l.soft).child(hint)))
-            .child(Textarea::new(state).xsmall().appearance(false).bordered(false).text_size(px(11.0)).line_height(px(13.0)).py(px(0.0)).aria_label(label))
+            .child(plain_area(state).text_size(px(11.0)).line_height(px(13.0)).py(px(0.0)).aria_label(label))
     };
 
     let who = inset(&l).flex().flex_col().gap(px(9.0))
         .child(div().h(px(34.0)).flex().items_center().gap(px(3.0)).text_size(px(15.0)).line_height(px(19.0)).font_weight(FontWeight::SEMIBOLD)
             .child(tip("agent-face", t!("Su cara")).child(div().pr(px(7.0)).child(picture)))
             .child(div().text_color(l.soft).child("@"))
-            .child(div().flex_1().min_w_0().child(tip("agent-name", t!("Lo llamas con @nombre")).child(div().w_full().child(Input::new(&name).xsmall().appearance(false).bordered(false).text_size(px(15.0)).px(px(0.0)).aria_label(t!("nombre")))))))
+            .child(div().flex_1().min_w_0().child(tip("agent-name", t!("Lo llamas con @nombre")).child(div().w_full().child(plain_input(&name).text_size(px(15.0)).px(px(0.0)).aria_label(t!("nombre")))))))
         .child(hairline(&l))
         .child(tip("agent-role", t!("Sus instrucciones")).child(area(&role, t!("Función"), t!("¿A qué se dedica? Por ejemplo: revisa errores de audio."), cx)))
         .child(hairline(&l))
@@ -83,7 +82,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     // The picker providers first; the rest only when their program is here or the agent has one (`AgentForm.clients`).
     let mut listed: Vec<Client> = vec![Client::Codex, Client::Claude, Client::Antigravity, Client::Grok, Client::Devin, Client::Opencode];
     listed.extend(Client::ALL.into_iter().filter(|c| !listed.contains(c) && (room.parts.clients.installed(*c) || *c == p.client)).collect::<Vec<_>>());
-    let clients = move |_: &mut Window, _: &mut App| listed.iter().map(|&c| { let me = picked.clone(); let title = if c == Client::Antigravity { "Gemini (Antigravity)" } else { c.name() }; Entry { art: super::mark(c), ..Entry::row(title, move |_, cx| { let _ = me.update(cx, |room, cx| choose_client(room, c, cx)); }) }.on(c == p.client) }).collect();
+    let clients = move |_: &mut Window, _: &mut App| listed.iter().map(|&c| { let me = picked.clone(); let title = if c == Client::Antigravity { "Gemini (Antigravity)" } else { c.name() }; Entry { logo: super::mark(c), ..Entry::row(title, move |_, cx| { let _ = me.update(cx, |room, cx| choose_client(room, c, cx)); }) }.on(c == p.client) }).collect();
     let all = models(room, p.client);
     let model_title = all.iter().find(|m| bruh_core::catalog::same(&m.0, &p.model, p.client)).map_or_else(|| bruh_core::catalog::short(&p.model, p.client, room.parts.clients.lists()), |m| m.1.clone());
     let (picked, now) = (me.clone(), p.model.clone());
@@ -141,7 +140,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         all
     };
     let can = p.can_edit;
-    let lever = bits::switch("agent-edits", can, window, cx).cursor_pointer().on_click(cx.listener(|room, _, _, cx| { room.parts.crew.draft.can_edit = !room.parts.crew.draft.can_edit; cx.notify(); })).aria_label(t!("Puede hacer cambios"));
+    let lever = Switch::new("agent-edits", can).on_change(cx.listener(|room, on: &bool, _, cx| { room.parts.crew.draft.can_edit = *on; cx.notify(); })).aria_label(t!("Puede hacer cambios"));
     let place = p.folder.clone().unwrap_or_else(|| t!("Trabaja en el proyecto activo del chat").into());
     let mut place_box = inset(&l).flex().flex_col().gap(px(9.0)).text_size(px(11.0)).line_height(px(13.0))
         .child(line("agent-folder", t!("Carpeta"), place, bits::menu_field("agent-folder-menu", folder_name.unwrap_or_else(|| t!("Proyecto del chat").into()), None, folders, cx)))
@@ -270,7 +269,7 @@ fn apps(room: &Room, p: &Profile, me: WeakEntity<Room>, cx: &mut Context<Room>) 
         for app in &all {
             let had = now.contains(app);
             let next = if had { now.iter().filter(|a| *a != app).cloned().collect() } else { now.iter().cloned().chain([app.clone()]).collect() };
-            rows.push(Entry::row(app.clone(), pick(false, Some(next))).app(app.clone()).on(had));
+            rows.push(Entry::row(app.clone(), pick(false, Some(next))).logo(crate::links::mark(app)).on(had));
         }
         rows
     };

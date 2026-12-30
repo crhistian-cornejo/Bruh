@@ -1,6 +1,8 @@
 //! What is left of each subscription and what Bruh has spent (`Sources/Usage`): the figures, his face in the menu bar with the
 //! limit around it, and the panel it opens. Asking for the limits asks no model anything.
 mod bar;
+mod dashboard;
+mod dither_viz;
 mod icon;
 mod panel;
 #[cfg(feature = "puppet")]
@@ -10,10 +12,14 @@ use crate::room::BackIn as _;
 use crate::{room::Room, stage};
 use bruh_core::{model, process};
 use bruh_figure::Mood;
-use bruh_system::usage::{self, Alert, AlertKind, DuetCredit, RefreshNeed, Spent, Unread, Usage};
+use bruh_system::{
+    ccusage,
+    usage::{self, Alert, AlertKind, DuetCredit, RefreshNeed, Spent, Unread, Usage},
+};
 use futures::{StreamExt, channel::{mpsc, oneshot}};
 use gpui::*;
 use std::{collections::{HashSet, VecDeque}, time::{Duration, Instant}};
+pub use dashboard::{page, rail_button, shown};
 #[cfg(feature = "puppet")]
 pub use puppet::order;
 
@@ -44,6 +50,13 @@ pub struct State {
     pub told: Vec<Told>,
     /// The same panel inside the window, only for the photos.
     inline: Option<Entity<panel::Panel>>,
+    /// Real multi-agent token & USD sync state via `ccusage`.
+    pub cc_loading: bool,
+    pub cc_missing: bool,
+    pub cc_error: Option<String>,
+    cc_days_loaded: u32,
+    cc_last: Option<Instant>,
+    pub dashboard: dashboard::State,
 }
 
 /// A notice of the limits: of whom it is and what it says.
@@ -116,6 +129,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
                 // Always fetch missing weekly plans or freshly passed resets; skip routine 5h polls while saving power.
                 if first || !saving {
                     refresh_smart(room, if first { 300.0 } else { 900.0 }, 21_600.0, false, cx);
+                    refresh_cc(room, if first { 7 } else { 7 }, false, false, cx);
                 } else {
                     for client in usage::Client::REPORTING {
                         if matches!(room.parts.usage.data.need(client, now, 900.0, 21_600.0), RefreshNeed::Initial | RefreshNeed::Reset) {
@@ -184,6 +198,7 @@ fn pressed(room: &mut Room, event: bar::Event, window: &mut Window, cx: &mut Con
             10 => { let done = bruh_system::login::set(!room.parts.usage.login).map(|_| ()); room.parts.usage.login = bruh_system::login::state() != bruh_system::login::Login::Off; room.say(done, cx); }
             11 => cx.quit(),
             12 => flip(room, ALERTS_PREF, true),
+            13 => open_dashboard(room, window, cx),
             _ => {}
         },
     }
@@ -203,7 +218,7 @@ fn draw(room: &mut Room, cx: &mut Context<Room>) {
     if room.parts.usage.menu != Some((now, bruh_lang::now())) {
         room.parts.usage.menu = Some((now, bruh_lang::now()));
         let mut rows: Vec<bar::Row> = vec![(if hidden { t!("Mostrar a Bruh") } else { t!("Traer a Bruh aquí") }, 1, false), if hidden { (t!("Uso de los modelos"), 3, false) } else { (t!("Esconder a Bruh"), 2, false) }, ("", 0, false),
-            (t!("Abrir el chat"), 4, false), (t!("Revisar cambios"), 5, false), (t!("Ajustes…"), 6, false), ("", 0, false), (t!("Mostrar el % en la barra"), 7, percent), (t!("Icono en color"), 8, colour), (t!("Avisar de reinicios y reservas"), 12, alerts)];
+            (t!("Abrir el chat"), 4, false), (t!("Panel de uso"), 13, false), (t!("Revisar cambios"), 5, false), (t!("Ajustes…"), 6, false), ("", 0, false), (t!("Mostrar el % en la barra"), 7, percent), (t!("Icono en color"), 8, colour), (t!("Avisar de reinicios y reservas"), 12, alerts)];
         if duet { rows.push((t!("Mostrar el crédito de Claude Duet"), 9, now[4])); }
         rows.extend([(t!("Abrir al iniciar sesión"), 10, now[5]), ("", 0, false), (t!("Salir de Bruh"), 11, false)]);
         bar::rows(rows);
@@ -223,6 +238,68 @@ fn draw(room: &mut Room, cx: &mut Context<Room>) {
     let tip = match quota { Some(q) => tf!("{name} · {brand}: {used} % de {quota}", name = name, brand = of(client).brand(), used = q.used.round(), quota = usage::quota_title(&q.name).to_lowercase()), None => name };
     let now = Some((want, title, tip));
     if s.drawn != now { s.drawn = now; if let Some(faces) = &s.faces { let _ = faces.send(want); } }
+}
+
+/// Opens the full general Usage dashboard inside the main Bruh window.
+pub fn open_dashboard(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    close(room, cx);
+    crate::float::reveal(room, cx);
+    stage::open(room, stage::Page::Usage, window, cx);
+    if room.parts.stage.shape != stage::Shape::Room {
+        stage::grow(room, window, cx);
+    }
+}
+
+/// Opens the Usage dashboard from the separate menu-bar popover window.
+pub fn open_dashboard_from_panel(cx: &mut App) {
+    crate::shortcuts::ask(cx, |room, window, cx| open_dashboard(room, window, cx));
+}
+
+/// Refreshes real multi-agent token and USD analytics via `ccusage` off the UI thread.
+pub fn refresh_cc(room: &mut Room, days: u32, with_blocks: bool, force: bool, cx: &mut Context<Room>) {
+    if cfg!(feature = "puppet") && std::env::var_os("BRUH_SCRIPT").is_some() { return; }
+    let s = &mut room.parts.usage;
+    let fresh = s.cc_last.is_some_and(|t| t.elapsed() < Duration::from_secs(60));
+    let enough_days = s.cc_days_loaded >= days && s.data.cc.range_days >= days;
+    let blocks_ok = !with_blocks || !s.data.cc.blocks.is_empty();
+    if s.cc_loading && enough_days { return; }
+    if !force && fresh && enough_days && blocks_ok { return; }
+    s.cc_loading = true;
+    s.cc_error = None;
+    let (tell, told) = oneshot::channel();
+    std::thread::spawn(move || {
+        let daily = ccusage::fetch_daily(days);
+        let blocks = if with_blocks && daily.is_ok() { ccusage::fetch_blocks().ok() } else { None };
+        let _ = tell.send((daily, blocks));
+    });
+    cx.spawn(async move |this, cx| {
+        let Ok((daily, blocks)) = told.await else { return };
+        let _ = this.update(cx, |room, cx| {
+            let s = &mut room.parts.usage;
+            s.cc_loading = false;
+            match daily {
+                Ok(report) => {
+                    s.cc_missing = false;
+                    s.cc_error = None;
+                    s.cc_last = Some(Instant::now());
+                    s.cc_days_loaded = s.cc_days_loaded.max(days);
+                    s.data.cc.merge_daily(report);
+                    if let Some(blocks) = blocks {
+                        s.data.cc.blocks = blocks;
+                    }
+                    s.data.save_cc();
+                }
+                Err(ccusage::FetchError::Missing) => {
+                    s.cc_missing = true;
+                }
+                Err(ccusage::FetchError::Failed(msg)) => {
+                    s.cc_error = Some(msg);
+                }
+            }
+            cx.notify();
+        });
+    }).detach();
+    cx.notify();
 }
 
 /// Active reporting client for the current conversation, so 5-hour refreshes prioritize it first.
@@ -416,6 +493,8 @@ pub fn changed(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) {
         }
         // Gemini's answers do not bring their limits.
         if client == model::Client::Antigravity { refresh(room, 60.0, Some(usage::Client::Antigravity), cx); }
+        // Refresh today's ccusage snapshot quickly when a turn completes so the bar panel stays live.
+        refresh_cc(room, 1, false, false, cx);
     }
     let working: Vec<(String, model::Engine)> = room.desk.read(|s| s.live.iter().map(|(chat, l)| (chat.clone(), l.engine.clone())).collect());
     room.parts.usage.data.live = working.into_iter().map(|(chat, engine)| {
@@ -455,4 +534,5 @@ pub fn toggle(room: &mut Room, cx: &mut Context<Room>) {
         let _ = this.update(cx, |room, _| (room.parts.usage.panel, room.parts.usage.opening) = (panel, false));
     }).detach();
     refresh_smart(room, 180.0, 21_600.0, false, cx);
+    refresh_cc(room, 7, false, false, cx);
 }

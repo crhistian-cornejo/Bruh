@@ -120,7 +120,7 @@ impl Render for Glass {
         let (glass, origin, l) = (self.seat(), self.room.origin, crate::look::Look::of(cx));
         let ring = if self.held { crate::scenery::accent(cx) } else { l.ink.opacity(0.12) };
         div().size_full().relative().child(canvas(move |b, _, cx| { let _ = me.update(cx, |me, cx| me.measured(b, cx)); }, |_, _, _, _| {}).absolute().size_full())
-            .when(self.picture.is_none(), |d| d.child(div().absolute().inset_0().flex().items_center().justify_center().child(crate::scenery::loops::spinner("computer-first", l.ink).sized(16.0, 2.0))))
+            .when(self.picture.is_none(), |d| d.child(div().absolute().inset_0().flex().items_center().justify_center().child(bruh_ui::components::Spinner::new(l.ink).sized(16.0, 2.0))))
             .when_some(self.picture.clone(), |d, picture| d.child(div().id("computer-glass").track_focus(&self.focus).absolute()
                 .left(glass.origin.x - origin.x).top(glass.origin.y - origin.y).w(glass.size.width).h(glass.size.height).rounded(px(8.0)).overflow_hidden().cursor_default()
                 .child(img(ImageSource::Render(picture)).size_full().rounded(px(8.0)))

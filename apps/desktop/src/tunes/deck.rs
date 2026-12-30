@@ -1,6 +1,6 @@
 //! The widgets of the desktop and the windows they live in (WidgetDeck.swift).
 use super::{kit::{self, Act}, now::Now, stage::{self, Show}, words};
-use crate::{look::{Look, glyph}, room::Room};
+use crate::{look::{Look, Progress, glyph}, room::Room};
 use gpui::{prelude::*, *};
 use std::collections::HashMap;
 
@@ -199,7 +199,7 @@ fn small_column(now: &Now, s: f32) -> Div {
     div().flex_1().min_w_0().h(px(112.0 * s)).flex().flex_col().justify_between()
         .child(titles(now, 15.0 * s))
         .child(div().flex().justify_center().items_center().gap(px(18.0 * s)).child(mark(Mark::Back, 18.0 * s)).child(mark(if playing { Mark::Pause } else { Mark::Play }, 24.0 * s)).child(mark(Mark::Forward, 18.0 * s)))
-        .child(div().w_full().h(px(5.0 * s)).rounded_full().bg(white().opacity(0.18)).child(div().w(relative(along)).h_full().rounded_full().bg(white())))
+        .child(Progress::new(along).ink(white()).track(white().opacity(0.18)).h(px(5.0 * s)))
 }
 
 /// Over the middle of the screen for six seconds, to see how it looks.

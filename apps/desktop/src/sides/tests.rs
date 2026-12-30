@@ -3,7 +3,7 @@ use super::{dust, geometry::*, list::*, logo, marks::Marks};
 use bruh_core::desk::Status;
 
 fn entry(id: &str, project: &str, updated: f64) -> Entry {
-    Entry { id: id.into(), title: id.into(), project: (!project.is_empty()).then(|| project.into()), status: Status::Idle, client: None, model: String::new(), updated, apart: false, of: None, under: false, alone: false, pinned: false, done: None }
+    Entry { id: id.into(), title: id.into(), project: (!project.is_empty()).then(|| project.into()), status: Status::Idle, client: None, model: String::new(), updated, apart: false, of: None, under: false, alone: false, pinned: false, done: None, awaits: None }
 }
 #[test]
 fn the_trip_leaves_slowly_and_never_passes_the_end() {
@@ -128,10 +128,27 @@ fn opening_early_does_not_erase_what_was_kept() {
     kept.widths.insert("page".into(), 433.0);
     kept.used.insert("vieja".into(), 1.0);
     let (save, mut saved) = futures::channel::mpsc::unbounded();
-    s.loaded(kept, save);
+    s.loaded(kept, save, false);
     let written = saved.try_recv().expect("lo abierto se guarda");
     assert!(written.done_folded && written.widths["page"] == 433.0);
     assert!(written.used.contains_key("vieja") && written.used.contains_key("abierta"));
+}
+/// The surroundings stay on from one conversation to another, but a new one starts without them.
+#[test]
+fn a_new_conversation_starts_without_its_surroundings() {
+    let kept = super::marks::Marks { place: true, ..Default::default() };
+    let (save, mut saved) = futures::channel::mpsc::unbounded();
+    let mut old = super::State::default();
+    old.loaded(kept.clone(), save.clone(), false);
+    assert!(old.marks.place && old.place_in.value() == 1.0);
+    old.lantern.open = true;
+    old.shut_place();
+    assert!(!old.marks.place && !old.lantern.open);
+    assert!(!saved.try_recv().expect("se guarda").place);
+
+    let mut new = super::State::default();
+    new.loaded(kept, save, true);
+    assert!(!new.marks.place && new.place_in.value() == 0.0);
 }
 #[test]
 fn a_push_goes_where_it_was_going() {

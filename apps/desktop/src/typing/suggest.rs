@@ -1,19 +1,12 @@
 //! What «#» and «/» offer over the field while they are typed: the projects and the skills (`SuggestionList`). One light goes
 //! from row to row, the arrows move it and Tab or Return takes the one lit. «@» is apart, with the agents.
-use super::menu_view::shade;
 use crate::feel::{Moving, glide};
-use crate::look::{Look, glyph};
+use crate::look::{Look, glyph, sheet};
 use crate::room::Room;
 use bruh_core::skills::Skill;
 use gpui::{prelude::*, *};
 use std::path::PathBuf;
 
-/// The list over the field, for skills, projects and agents alike: the regular material with its hairline and shadow.
-pub fn sheet(l: &Look) -> Div {
-    div().p(px(8.0)).flex().flex_col().gap(px(5.0)).rounded(px(15.0)).border_1().border_color(l.ink.opacity(0.12)).text_color(l.ink)
-        .child(crate::frost::frosted(15.0, 1.0, l.paper.l < 0.5, vec![shade(0.25, 12.0, 4.0)]))
-        .child(crate::finish::lip(15.0, -1.0, crate::finish::edge_light(l)))
-}
 /// The word being typed at the end, if it starts with «#» or «/»: the mark and what follows it.
 pub fn token(text: &str) -> Option<(char, &str)> {
     let word = text.rsplit(char::is_whitespace).next()?;
@@ -82,7 +75,7 @@ impl Suggest {
         let (count, empty) = (rows.len(), rows.is_empty());
         let head = div().px(px(6.0)).flex().items_center().gap(px(8.0))
             .child(div().flex_1().text_size(px(13.0)).font_weight(FontWeight::SEMIBOLD).child(if self.mark == '#' { t!("Proyectos") } else { "Skills" }))
-            .when(loading && self.mark == '/', |d| d.child(crate::scenery::loops::spinner("skills-loading", l.soft)))
+            .when(loading && self.mark == '/', |d| d.child(bruh_ui::components::Spinner::new(l.soft)))
             .child(div().text_size(px(10.0)).text_color(l.soft).child(t!("↑ ↓  Elegir    ⇥  Añadir")));
         // The light is the first child, so the rows are one further on.
         let list = div().id("suggestions").relative().h(px((count as f32 * 34.0).min(186.0))).overflow_y_scroll().track_scroll(&self.scroll).flex().flex_col().gap(px(2.0))

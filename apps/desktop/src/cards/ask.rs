@@ -3,7 +3,7 @@ use super::{Answer, blocks::Block, frame, shelf};
 use crate::{feel::tap, look::*, quiz::{self, Act, Turn}};
 use bruh_core::ui::{Ask, Field, FieldKind, Said, amount, snap};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{Input, InputEvent, InputState}};
+use gpui_component::{Sizable, input::{InputEvent, InputState}};
 use std::{cell::Cell, rc::Rc, time::Instant};
 
 pub struct State {
@@ -250,7 +250,7 @@ fn field(at: usize, i: usize, f: &Field, state: &State, l: Look, cx: &mut Contex
             div().w_full().px(px(8.0)).pb(px(4.0)).flex().flex_col().gap(px(2.0)).child(div().text_size(px(17.0)).line_height(px(24.0)).font_weight(FontWeight::SEMIBOLD).font_features(frame::tabular()).child(now)).child(line).child(ends).into_any_element()
         }
         FieldKind::Text => div().mx(px(8.0)).h(px(32.0)).px(px(8.0)).flex().items_center().rounded(px(8.0)).border_1().border_color(l.ink.opacity(0.15)).bg(l.ink.opacity(0.03)).text_size(px(13.0))
-            .children(state.inputs[i].as_ref().map(|s| Input::new(s).appearance(false).small())).into_any_element(),
+            .children(state.inputs[i].as_ref().map(|s| plain_input(s).small())).into_any_element(),
     };
     body
 }

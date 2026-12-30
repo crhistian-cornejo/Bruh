@@ -40,6 +40,7 @@ pub struct Parts {
     pub dock: crate::dock::State,
     pub life: life::State,
     pub outputs: outputs::State,
+    pub library: crate::library::State,
     #[cfg_attr(windows, allow(dead_code))]
     pub simulator: simulator::State,
     pub computer: computer::State,
@@ -133,7 +134,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Vec
         crew::over(room, window, cx),
         archive::over(room, window, cx),
         recent::over(room, window, cx),
-        newproject::over(room, window, cx),
+        newproject::over(room, cx),
         science::over(room, window, cx),
         palette::over(room, window, cx),
     ].into_iter().flatten().collect()
@@ -173,6 +174,8 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         || archive::order(room, what, rest, window, cx)
         || aside::order(room, what, rest, window, cx)
         || crate::threads::order(room, what, rest, window, cx)
+        || crate::waits::order(room, what, rest, cx)
+        || crate::library::order(room, what, rest, window, cx)
         || palette::order(room, what, rest, window, cx)
         || newproject::order(room, what, rest, window, cx)
         || science::order(room, what, rest, window, cx)

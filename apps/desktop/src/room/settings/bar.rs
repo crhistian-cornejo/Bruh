@@ -1,7 +1,6 @@
 //! The bar of the settings: back to the chat, the search field and the pages, or what the search finds.
 use super::{kit, *};
 use crate::feel::{RowLight, row, rows};
-use gpui_component::input::Input;
 
 impl Room {
     pub(super) fn settings_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -14,10 +13,8 @@ impl Room {
         let back = entry(&above, "back", false, false).child(div().flex().items_center().gap(px(8.0))
                 .child(div().w(px(20.0)).flex().justify_center().child(glyph("chevron-left", 16.0, l.soft))).child(div().text_size(px(13.0)).child(t!("Volver al chat"))))
             .on_click(cx.listener(|room, _, window, cx| room.leave_settings(window, cx)));
-        let search = field.map(|field| div().h(px(32.0)).flex().items_center().gap(px(8.0)).px(px(12.0)).rounded(px(8.0)).bg(l.ink.opacity(0.06))
-            .child(glyph("search", 16.0, l.soft)).child(div().flex_1().min_w_0().text_size(px(13.0)).child(Input::new(&field).appearance(false).bordered(false).px_0().h(px(22.0)).text_size(px(13.0))))
-            .when(query.is_empty(), |d| d.child(kit::caps(if cfg!(windows) { "Ctrl F" } else { "⌘ F" }, cx)))
-            .when(!query.is_empty(), |d| d.child(crate::feel::stir("no-search", div().id("no-search").cursor_pointer().child(glyph("circle-x", 16.0, l.soft)).on_click(cx.listener(|room, _, window, cx| { if let Some(f) = &room.parts.sides.nav.search { f.update(cx, |f, cx| f.set_value("", window, cx)); } cx.notify(); }))))));
+        let search = field.map(|field| SearchField::new(&field, cx).sign(16.0).px(px(12.0)).gap(px(8.0)).rounded(px(8.0)).clearable("no-search")
+            .when(query.is_empty(), |d| d.child(kit::caps(if cfg!(windows) { "Ctrl F" } else { "⌘ F" }, cx))));
         let body = if query.is_empty() { self.page_list(&light, cx) } else { self.found(&query, &light, cx) };
         div().size_full().relative().flex().flex_col().bg(l.ink.opacity(0.028)).border_r_1().border_color(l.ink.opacity(0.08)).children(crate::scenery::haze(cx))
             // The buttons of the window are here.

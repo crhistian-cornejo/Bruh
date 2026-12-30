@@ -123,7 +123,9 @@ pub struct Step { pub id: String, pub kind: Kind, pub title: String, pub detail:
     /// tool says is kept; 0 when it is not known.
     #[serde(skip_serializing_if = "nothing")] pub brought: u32,
     /// The lines an edit put and took away, as its client told them; both 0 when it did not.
-    #[serde(skip_serializing_if = "nothing")] pub added: u32, #[serde(skip_serializing_if = "nothing")] pub removed: u32 }
+    #[serde(skip_serializing_if = "nothing")] pub added: u32, #[serde(skip_serializing_if = "nothing")] pub removed: u32,
+    /// The code it reads or changes, as it does it. Only while the turn lasts: it is never saved.
+    #[serde(skip)] pub code: Option<std::sync::Arc<crate::change::Code>> }
 const COMPACTED: &str = "compacted";
 fn none(time: &f64) -> bool { *time == 0.0 }
 fn nothing(count: &u32) -> bool { *count == 0 }
@@ -144,7 +146,7 @@ impl Step {
     /// Whether it may leave files behind. The ones that only look name files of anyone.
     pub fn makes(&self) -> bool {
         !matches!(self.kind, Kind::Thinking | Kind::Note) && !matches!(self.tool.as_str(), "read" | "view_file" | "read_file" | "ls" | "list_dir" | "list_directory" | "list_files" | "imageview" | "show_files"
-            | "grep" | "glob" | "grep_search" | "find_by_name" | "search_files" | "websearch" | "webfetch" | "doc_search" | "doc_read" | "doc_page" | "ask_user" | "look_at_screen" | "read_screen" | "read_canvas" | "look_design" | "read_page")
+            | "grep" | "glob" | "grep_search" | "find_by_name" | "search_files" | "websearch" | "webfetch" | "doc_search" | "doc_read" | "doc_page" | "sheet_fill" | "ask_user" | "look_at_screen" | "read_screen" | "read_canvas" | "look_design" | "read_page")
     }
     /// What he is doing with it, in the words of Swift's `Activity`.
     pub fn doing(&self) -> &'static str {
@@ -261,6 +263,9 @@ pub struct Item {
     /// Bruh says here that the conversation was summed up between two turns.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub compacted: bool,
+    /// Other conversations that go with this message: the ones the user brought, the one that wrote it or the ones that ended.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub threads: Vec<Linked>,
 }
 fn unspent(n: &[u64; 3]) -> bool { *n == [0; 3] }
 impl Item {
@@ -395,7 +400,35 @@ pub struct Chat {
     /// The project it was found to be about, having begun with none: what is told or offered of it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub space: Option<Space>,
+    /// The conversations it waits for: it goes on by itself once all of them are over.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub awaits: Vec<Linked>,
 }
+/// Another conversation seen from this one. Its name is kept: it may be gone by the time this is read.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Linked {
+    pub id: String, pub title: String, pub role: Role,
+    /// Since when it is waited for.
+    pub since: f64,
+    /// How it ended. None while it is at work.
+    pub end: Option<Ended>,
+    /// The user does not want to wait for it any longer: it goes on with what there is.
+    pub skip: bool,
+    /// What it said last and what it changed, once it is over.
+    pub report: String, pub files: u64, pub added: u64, pub removed: u64,
+}
+impl Linked {
+    pub fn new(id: &str, title: &str, role: Role) -> Linked { Linked { id: id.into(), title: title.into(), role, ..Linked::default() } }
+}
+/// `Read`: the user brought it to be known. `Wait`: and to be waited for. `From`: it wrote this message. `Back`: it was waited for, and this is what it left.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Role { Wait, From, Back, #[default] #[serde(other)] Read }
+/// `Stopped` may go on yet; the others are for good.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ended { Well, Badly, Gone, #[default] #[serde(other)] Stopped }
 /// `item` is the message it came from, `fresh` whether the bar did not have that folder before, and `no` the ones he does not want here.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]

@@ -96,6 +96,12 @@ fn picture(key: &str) -> Option<Arc<Image>> {
     Some(SHOWN.lock().unwrap().entry(file).or_insert_with(|| Arc::new(Image::from_bytes(format, bytes.to_vec()))).clone())
 }
 
+/// The logo of an app for a row of a menu.
+pub fn mark(name: &str) -> impl Fn(f32, &mut Window, &mut App) -> AnyElement + 'static {
+    let name = name.to_owned();
+    move |size, _, cx| logo(&name, size, &Look::of(cx)).into_any_element()
+}
+
 pub fn logo(name: &str, size: f32, l: &Look) -> Div {
     let key = key(name);
     let around = div().flex_none().size(px(size));

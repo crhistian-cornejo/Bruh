@@ -120,12 +120,15 @@ impl Room {
         let agent = self.parts.sides.agent.is_some();
         let (changes, results, helpers) = (changes && !agent, if agent { 0 } else { results }, helpers && !agent);
         let threads = super::threads::count(self);
+        crate::library::follow(self, cx);
+        let documents = crate::library::count(self);
         let threads = (agent || threads > 0).then(|| (Side::Threads, "git-fork", t!("Hilos"), vec![], (threads > 0).then(|| figures().text_color(l.soft).child(threads.to_string()).into_any_element())));
         let all = [
             threads,
             crate::pulls::folder(self).is_some().then_some((Side::Pulls, "git-pull-request", t!("Pull requests"), vec![], None)),
             changes.then_some((Side::Changes, "diff", t!("Cambios"), keys(Act::Changes), counts)),
             (results > 0).then_some((Side::File, "doc.richtext", t!("Resultados"), vec![], many)),
+            (!agent && here.is_some()).then(|| (Side::Library, "files", t!("Documentos"), vec![], (documents > 0).then(|| figures().text_color(l.soft).child(documents.to_string()).into_any_element()))),
             Some((Side::Web, "globe", t!("Navegador"), vec![], site)),
             Some((Side::Terminal, "square-terminal", t!("Terminal"), keys(Act::Terminal), None)),
             Some((Side::Canvas, "shapes", t!("Lienzo"), keys(Act::Canvas), tied)),
@@ -158,6 +161,7 @@ impl Room {
                     match which {
                         Side::Aside => crate::aside::open(room, window, cx),
                         Side::Changes => crate::review::open_project(room, cx),
+                        Side::Library => crate::library::open(room, cx),
                         Side::File => { crate::outputs::first(room, cx); }
                         Side::Terminal => room.open_terminal(cx),
                         Side::Canvas => { let here = if free { None } else { crate::canvas::project(room) }; crate::canvas::belong(room, here, cx) }

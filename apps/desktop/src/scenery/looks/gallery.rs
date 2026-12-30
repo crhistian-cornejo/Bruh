@@ -1,5 +1,6 @@
 //! The collection open in Settings is independent of the background in use.
 use super::*;
+use crate::look::{Choices, Manner};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(super) enum Gallery { Places, Gradients, Themes, Prints, Picture }
@@ -50,20 +51,12 @@ impl Looks {
         cx.notify();
     }
 
-    pub(super) fn tabs(&self, cx: &mut Context<Self>) -> Div {
-        let l = Look::of(cx);
+    pub(super) fn tabs(&self, cx: &mut Context<Self>) -> Choices {
         // In a narrow window they come closer, so that the last one does not go alone to a second line.
         let aside = if f32::from(self.frames[0].width) < 540.0 { 8.0 } else { 12.0 };
-        div().w_full().flex().items_center().flex_wrap().gap_x(px(4.0)).children(Gallery::ALL.map(|gallery| {
-            let on = gallery == self.gallery;
-            div().id(("gallery", gallery as usize)).focusable().tab_stop(true).aria_label(gallery.title()).aria_selected(on)
-                .cursor_pointer().rounded(px(8.0)).h(px(32.0)).px(px(aside)).flex().items_center()
-                .text_size(px(13.0)).font_weight(FontWeight::MEDIUM).text_color(if on { l.ink } else { l.soft })
-                .when(on, |d| d.bg(l.ink.opacity(0.09)))
-                .when(!on, |d| d.hover(move |s| s.bg(l.ink.opacity(0.05)).text_color(l.ink)))
-                .focus_visible(move |s| s.bg(l.ink.opacity(0.15))).child(gallery.title())
-                .on_click(cx.listener(move |me, _, _, cx| { me.open(gallery); cx.notify(); }))
-        }))
+        let all = Gallery::ALL.map(|gallery| (format!("gallery-{}", gallery as usize).into(), gallery.title().into(), gallery == self.gallery));
+        Choices::new(all.into()).manner(Manner::Patched).air(aside).w_full().flex_wrap().gap_y(px(0.0))
+            .on_change(cx.listener(|me, i: &usize, _, cx| { me.open(Gallery::ALL[*i]); cx.notify(); }))
     }
 }
 

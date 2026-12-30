@@ -361,7 +361,11 @@ impl Platform for Mac {
         eye::shoot(window, limit)
     }
     fn words(&self, picture: &Picture, place: Rect) -> Vec<Spot> {
-        objc2::rc::autoreleasepool(|_| eye::words(picture, place))
+        objc2::rc::autoreleasepool(|_| eye::words(picture, place).unwrap_or_default())
+    }
+    fn lines(&self, picture: &Picture) -> Option<Vec<String>> {
+        let whole = Rect::new(0.0, 0.0, 1.0, 1.0);
+        objc2::rc::autoreleasepool(|_| Some(eye::words(picture, whole)?.into_iter().map(|s| s.label).collect()))
     }
 
     fn ghosts(&self, windows: &[u64]) {

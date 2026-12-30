@@ -118,7 +118,7 @@ pub fn line(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let (going, waiting, bad) = (step(|s| *s == Step::Updating), step(|s| *s == Step::Waiting), step(|s| matches!(s, Step::Failed(_))));
     let idle: Vec<Client> = told.iter().copied().filter(|c| !fresh.steps.contains_key(c)).collect();
     let small = |id: &'static str, words: &'static str| div().id(id).flex_none().h(px(22.0)).px(px(9.0)).flex().items_center().rounded_full().cursor_pointer().bg(l.ink.opacity(0.09)).hover(|d| d.bg(l.ink.opacity(0.15))).text_size(px(11.0)).font_weight(FontWeight::MEDIUM).text_color(l.ink).child(words);
-    let spin = || crate::scenery::loops::spinner("fresh-spin", l.soft).sized(12.0, 1.6).into_any_element();
+    let spin = || bruh_ui::components::Spinner::new(l.soft).sized(12.0, 1.6).into_any_element();
     let (words, tip, end) = if !going.is_empty() { (tf!("Actualizando {name}…", name = names(&going)), String::new(), spin()) }
         else if !waiting.is_empty() { (tf!("{name}, al terminar", name = names(&waiting)), t!("Se actualiza cuando acabe la respuesta en curso").to_owned(), spin()) }
         else if !bad.is_empty() { (tf!("{name} no se actualizó", name = names(&bad)), String::new(), small("fresh-why", t!("Ver")).on_click(cx.listener(|room, _, window, cx| room.configure(Some(Page::Accounts), window, cx))).into_any_element()) }

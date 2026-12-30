@@ -10,7 +10,7 @@ mod overview;
 #[cfg(feature = "puppet")]
 mod demo;
 
-use crate::{feel::tap, look::*, room::{Room, Side}, sides, speech::tip::{Edge, Named as _, tip}, stage::{self, Page, Shape}};
+use crate::{look::*, room::{Room, Side}, sides, speech::tip::{Edge, Named as _, tip}, stage::{self, Page, Shape}};
 use bruh_core::pulls::{self as core, Act, Detail, Kept, List, Method, Patch, Repo, Sift, Trouble};
 use bruh_lang::Lang;
 use gpui::{prelude::*, *};
@@ -506,7 +506,7 @@ pub fn again(room: &Room, cx: &mut Context<Room>) -> Div {
     let s = &room.parts.pulls;
     let busy = s.lists.values().any(|k| k.loading) || s.chosen.as_ref().is_some_and(|at| s.details.get(at).is_some_and(|k| k.loading) || s.patches.get(at).is_some_and(|k| k.loading));
     let l = Look::of(cx);
-    div().size(px(30.0)).flex_none().flex().items_center().justify_center().map(|d| if busy { d.child(crate::scenery::loops::spinner("pulls-busy", l.soft)) } else {
+    div().size(px(30.0)).flex_none().flex().items_center().justify_center().map(|d| if busy { d.child(Spinner::new(l.soft)) } else {
         d.child(sides::bare("pulls-refresh", "refresh-cw", t!("Actualizar"), false, cx).says(t!("Actualizar"), "").on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(|room, _, _, cx| refresh(room, cx))))
     })
@@ -519,7 +519,7 @@ fn bar(id: &'static str, roomy: bool, left: f32, right: f32, cx: &App) -> Statef
     if roomy { line.window_control_area(WindowControlArea::Drag).on_mouse_down(MouseButton::Left, |e, window, _| if e.click_count == 2 { window.titlebar_double_click() } else { window.start_window_move() }) } else { line }
 }
 /// A round button of that line: pressing it does not move the window.
-fn still(button: crate::feel::Tap) -> crate::feel::Tap { button.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()) }
+fn still(button: IconButton) -> IconButton { button.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()) }
 fn head(room: &mut Room, roomy: bool, cx: &mut Context<Room>) -> AnyElement {
     let (left, _) = crate::crew::margins(room, roomy);
     let l = Look::of(cx);
@@ -529,8 +529,7 @@ fn head(room: &mut Room, roomy: bool, cx: &mut Context<Room>) -> AnyElement {
     let field = room.parts.pulls.search.clone().filter(|_| searching);
     let line = bar("pulls-head", roomy, left, 0.0, cx).child(back);
     let line = match field {
-        Some(field) => line.child(div().flex_1().min_w_0().h(px(BUTTON)).flex().items_center().gap(px(7.0)).px(px(10.0)).rounded(EDGE).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(glyph("search", 14.0, l.soft)).child(div().flex_1().min_w_0().text_size(text::BODY).child(gpui_component::input::Input::new(&field).appearance(false).px_0().text_size(text::BODY)))),
+        Some(field) => line.child(SearchField::new(&field, cx).flex_1().min_w_0().h(px(BUTTON)).rounded(EDGE).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())),
         None => line.child(div().flex_1().min_w_0().truncate().text_size(text::LEAD).font_weight(FontWeight::SEMIBOLD).child(t!("Pull requests"))),
     };
     let look = if searching { ("x", t!("Cerrar la búsqueda")) } else { ("search", t!("Buscar")) };

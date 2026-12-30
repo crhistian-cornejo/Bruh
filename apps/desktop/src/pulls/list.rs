@@ -180,12 +180,7 @@ fn chips(room: &Room, cx: &mut Context<Room>) -> Option<Div> {
 fn field(room: &Room, cx: &mut Context<Room>) -> Option<Div> {
     let l = Look::of(cx);
     let field = room.parts.pulls.search.clone().filter(|_| in_panel(room))?;
-    let written = !field.read(cx).value().is_empty();
-    let clear = |room: &mut Room, window: &mut Window, cx: &mut Context<Room>| { if let Some(f) = room.parts.pulls.search.clone() { f.update(cx, |f, cx| f.set_value("", window, cx)); } cx.notify(); };
-    Some(div().px(px(PAD)).pb(px(8.0)).child(div().h(px(BUTTON)).flex().items_center().gap(px(7.0)).px(px(10.0)).rounded(EDGE).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11))
-        .on_key_down(cx.listener(move |room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" && written { cx.stop_propagation(); clear(room, window, cx); }))
-        .child(glyph("search", 14.0, l.soft)).child(div().flex_1().min_w_0().text_size(text::BODY).child(gpui_component::input::Input::new(&field).appearance(false).px_0().text_size(text::BODY)))
-        .when(written, |d| d.child(press(div().id("pulls-unsearch")).focusable().tab_stop(true).aria_label(t!("Borrar la búsqueda")).flex_none().child(glyph("circle-x", 15.0, l.soft)).on_click(cx.listener(move |room, _, window, cx| clear(room, window, cx)))))))
+    Some(div().px(px(PAD)).pb(px(8.0)).child(SearchField::new(&field, cx).h(px(BUTTON)).rounded(EDGE).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11)).clearable("pulls-unsearch").escapes()))
 }
 fn nothing(room: &Room, looked: bool, cx: &mut Context<Room>) -> AnyElement {
     let s = &room.parts.pulls.sift;
@@ -245,7 +240,7 @@ pub(super) fn column(room: &Room, width: f32, cx: &mut Context<Room>) -> AnyElem
         let loading = kept.is_empty() || kept.iter().any(|k| k.loading);
         match trouble.clone().or_else(|| kept.iter().find_map(|k| k.trouble.clone())) {
             Some(why) if !loading => stuck(&why, cx),
-            _ => div().size_full().flex().flex_col().items_center().justify_center().gap(px(10.0)).child(crate::scenery::loops::spinner("pulls-loading", l.soft)).child(div().text_size(text::NOTE).text_color(l.soft).child(t!("Leyendo GitHub…"))).into_any_element(),
+            _ => div().size_full().flex().flex_col().items_center().justify_center().gap(px(10.0)).child(bruh_ui::components::Spinner::new(l.soft)).child(div().text_size(text::NOTE).text_color(l.soft).child(t!("Leyendo GitHub…"))).into_any_element(),
         }
     } else {
         let groups = arrange(&found, &sift(room), &words);

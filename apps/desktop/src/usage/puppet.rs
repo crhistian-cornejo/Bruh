@@ -1,8 +1,147 @@
 //! Orders for the photos: the panel with figures of example, inside the window. Nothing is read and nothing goes in the bar.
-use super::{panel, State};
-use crate::room::Room;
-use bruh_system::{usage::{Client, DuetCredit, Plan, Quota, Reserve, Spent}, words::now};
+use super::{dashboard, panel, State};
+use crate::{room::Room, stage};
+use bruh_system::{
+    ccusage::{AgentDay, BlockRecord, DayRecord, ModelEntry, Report},
+    usage::{Client, DuetCredit, Plan, Quota, Reserve, Spent},
+    words::now,
+};
+use chrono::{Days, Local};
 use gpui::*;
+
+fn sample_cc_report() -> Report {
+    let today = Local::now().date_naive();
+    let mut days = Vec::new();
+    // Deterministic 75-day synthetic activity across 5 providers (zero personal data).
+    for offset in (0..75u64).rev() {
+        let d = today.checked_sub_days(Days::new(offset)).unwrap_or(today);
+        let ds = d.format("%Y-%m-%d").to_string();
+        // Skip occasional weekends/rest days for a realistic heatmap cadence.
+        let wave = ((offset * 17 + 5) % 11) as u64;
+        if wave == 0 && offset > 2 {
+            continue;
+        }
+        let scale = 1 + (wave % 6) + if offset < 7 { 2 } else { 0 };
+        let c_in = 140_000 * scale;
+        let c_out = 48_000 * scale;
+        let c_cc = 520_000 * scale;
+        let c_cr = 14_500_000 * scale;
+        let c_cost = 4.6 * scale as f64;
+
+        let x_in = 70_000 * scale;
+        let x_out = 26_000 * scale;
+        let x_cc = 110_000 * scale;
+        let x_cr = 6_200_000 * scale;
+        let x_cost = 1.9 * scale as f64;
+
+        let g_in = 55_000 * scale;
+        let g_out = 18_000 * scale;
+        let g_cc = 40_000 * scale;
+        let g_cr = 3_400_000 * scale;
+        let g_cost = 0.85 * scale as f64;
+
+        let k_in = if offset % 2 == 0 { 22_000 * scale } else { 0 };
+        let k_out = if offset % 2 == 0 { 9_000 * scale } else { 0 };
+        let k_cr = if offset % 2 == 0 { 950_000 * scale } else { 0 };
+        let k_cost = if offset % 2 == 0 { 0.42 * scale as f64 } else { 0.0 };
+
+        let o_in = if offset % 3 == 0 { 30_000 * scale } else { 0 };
+        let o_out = if offset % 3 == 0 { 11_000 * scale } else { 0 };
+        let o_cr = if offset % 3 == 0 { 1_300_000 * scale } else { 0 };
+        let o_cost = if offset % 3 == 0 { 0.55 * scale as f64 } else { 0.0 };
+
+        let mut agents = vec![
+            AgentDay {
+                agent: "claude".into(),
+                input: c_in,
+                output: c_out,
+                cache_create: c_cc,
+                cache_read: c_cr,
+                total_tokens: c_in + c_out + c_cc + c_cr,
+                cost: c_cost,
+                models: vec![
+                    ModelEntry { model: "claude-opus-5".into(), agent: "claude".into(), input: c_in * 3 / 4, output: c_out * 3 / 4, cache_create: c_cc * 3 / 4, cache_read: c_cr * 3 / 4, cost: c_cost * 0.82 },
+                    ModelEntry { model: "claude-sonnet-4-6".into(), agent: "claude".into(), input: c_in / 4, output: c_out / 4, cache_create: c_cc / 4, cache_read: c_cr / 4, cost: c_cost * 0.18 },
+                ],
+            },
+            AgentDay {
+                agent: "codex".into(),
+                input: x_in,
+                output: x_out,
+                cache_create: x_cc,
+                cache_read: x_cr,
+                total_tokens: x_in + x_out + x_cc + x_cr,
+                cost: x_cost,
+                models: vec![
+                    ModelEntry { model: "gpt-6.3-astra".into(), agent: "codex".into(), input: x_in, output: x_out, cache_create: x_cc, cache_read: x_cr, cost: x_cost },
+                ],
+            },
+            AgentDay {
+                agent: "antigravity".into(),
+                input: g_in,
+                output: g_out,
+                cache_create: g_cc,
+                cache_read: g_cr,
+                total_tokens: g_in + g_out + g_cc + g_cr,
+                cost: g_cost,
+                models: vec![
+                    ModelEntry { model: "gemini-4-neon-high".into(), agent: "antigravity".into(), input: g_in, output: g_out, cache_create: g_cc, cache_read: g_cr, cost: g_cost },
+                ],
+            },
+        ];
+        if k_in > 0 {
+            agents.push(AgentDay {
+                agent: "grok".into(),
+                input: k_in,
+                output: k_out,
+                cache_create: 0,
+                cache_read: k_cr,
+                total_tokens: k_in + k_out + k_cr,
+                cost: k_cost,
+                models: vec![ModelEntry { model: "grok-4.7".into(), agent: "grok".into(), input: k_in, output: k_out, cache_create: 0, cache_read: k_cr, cost: k_cost }],
+            });
+        }
+        if o_in > 0 {
+            agents.push(AgentDay {
+                agent: "opencode".into(),
+                input: o_in,
+                output: o_out,
+                cache_create: 0,
+                cache_read: o_cr,
+                total_tokens: o_in + o_out + o_cr,
+                cost: o_cost,
+                models: vec![ModelEntry { model: "deepseek-v4.1".into(), agent: "opencode".into(), input: o_in, output: o_out, cache_create: 0, cache_read: o_cr, cost: o_cost }],
+            });
+        }
+        let models: Vec<ModelEntry> = agents.iter().flat_map(|a| a.models.clone()).collect();
+        let input: u64 = agents.iter().map(|a| a.input).sum();
+        let output: u64 = agents.iter().map(|a| a.output).sum();
+        let cache_create: u64 = agents.iter().map(|a| a.cache_create).sum();
+        let cache_read: u64 = agents.iter().map(|a| a.cache_read).sum();
+        let total_tokens: u64 = agents.iter().map(|a| a.total_tokens).sum();
+        let cost: f64 = agents.iter().map(|a| a.cost).sum();
+        days.push(DayRecord { date: ds, input, output, cache_create, cache_read, total_tokens, cost, agents, models });
+    }
+    let blocks = vec![BlockRecord {
+        id: "demo-active".into(),
+        start: "2026-12-29T18:00:00Z".into(),
+        end: "2026-12-29T23:00:00Z".into(),
+        active: true,
+        gap: false,
+        entries: 128,
+        input: 420_000,
+        output: 135_000,
+        cache_create: 880_000,
+        cache_read: 25_340_000,
+        total_tokens: 26_775_000,
+        cost: 17.38,
+        tokens_per_min: 148_700.0,
+        cost_per_hour: 5.79,
+        projected_cost: 28.95,
+        models: vec!["claude-opus-5".into()],
+    }];
+    Report { version: "ccusage 20.1.7".into(), fetched_at: now(), range_days: 90, days, blocks, available: true }
+}
 
 fn sample(s: &mut State, with_reserves: bool) {
     s.data = Default::default();
@@ -54,6 +193,21 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         #[cfg(target_os = "macos")]
         "sight" => println!("usage sight: {:?} open: {}", super::bar::sight(), room.parts.usage.panel.is_some()),
         "where" => println!("usage panel: {} high, open: {}", panel::height(room), room.parts.usage.panel.is_some()),
+        "dashboard" | "dashboard cost" => {
+            sample(&mut room.parts.usage, true);
+            room.parts.usage.data.cc = sample_cc_report();
+            room.parts.usage.dashboard.range = dashboard::Range::Month;
+            room.parts.usage.dashboard.metric = if rest == "dashboard cost" { dashboard::Metric::Cost } else { dashboard::Metric::Tokens };
+            stage::open(room, stage::Page::Usage, window, cx);
+        }
+        "cc" => {
+            sample(&mut room.parts.usage, true);
+            room.parts.usage.data.cc = sample_cc_report();
+            if room.parts.usage.inline.is_none() {
+                let me = cx.entity();
+                cx.defer_in(window, move |room, window, cx| { room.parts.usage.inline = Some(cx.new(|cx| panel::Panel::new(me, window, cx))); cx.notify(); });
+            }
+        }
         _ => {
             match rest {
                 "empty" => room.parts.usage.data = Default::default(),

@@ -3,7 +3,7 @@
 use crate::{feel::{Moving, glide}, hotkeys::{self, Act, INSIDE}, look::*, room::{Room, settings}, sides::list};
 use bruh_core::{desk::Status, model::now};
 use gpui::{prelude::*, *};
-use gpui_component::input::{Input, InputEvent, InputState};
+use gpui_component::input::{InputEvent, InputState};
 use std::path::PathBuf;
 
 actions!(palette, [Open]);
@@ -20,7 +20,7 @@ pub struct State { open: Option<Sheet> }
 impl State { pub fn shown(&self) -> bool { self.open.is_some() } }
 struct Sheet { field: Entity<InputState>, rows: Vec<Row>, /** Nothing is written: the last conversations and what can be done go apart. What is found goes by how well it answers. */ grouped: bool, at: usize, spot: Moving, list: ScrollHandle }
 #[derive(Clone, Debug, PartialEq)]
-enum Go { Chat(String), Do(Act), Page(settings::Page), Project(String), File(PathBuf), Wrap, Archived, ArchiveCurrent, Automations, Pulls }
+enum Go { Chat(String), Do(Act), Page(settings::Page), Project(String), File(PathBuf), Wrap, Archived, ArchiveCurrent, Automations, Pulls, Usage }
 #[derive(Clone, Debug, PartialEq)]
 struct Row { go: Go, icon: &'static str, words: String, note: String, keys: String }
 
@@ -61,15 +61,16 @@ fn rows(room: &Room, query: &str) -> Vec<Row> {
     };
     let automations_row = Row { go: Go::Automations, icon: "calendar-clock", words: t!("Automatizaciones").into(), note: String::new(), keys: String::new() };
     let pulls_row = Row { go: Go::Pulls, icon: "git-pull-request", words: t!("Pull requests").into(), note: String::new(), keys: String::new() };
+    let usage_row = Row { go: Go::Usage, icon: "chart-column", words: t!("Uso y tokens").into(), note: String::new(), keys: String::new() };
     let can_archive = room.chat.as_ref().is_some_and(|id| room.desk.read(|s| s.chat(id).is_some_and(|c| !c.items.is_empty() && c.aside.is_none()) && s.status(id) != Status::Working));
     let archive_current = can_archive.then(|| Row { go: Go::ArchiveCurrent, icon: "archive", words: t!("Archivar conversación").into(), note: String::new(), keys: String::new() });
     // The open one is already in front.
     let wrap = Row { go: Go::Wrap, icon: "text-wrap", words: if crate::cards::code::wraps() { t!("No ajustar las líneas") } else { t!("Ajustar las líneas") }.into(), note: String::new(), keys: String::new() };
-    if wanted.is_empty() { return chats.into_iter().filter(|r| !matches!(&r.go, Go::Chat(id) if room.chat.as_ref() == Some(id))).take(LAST).chain(acts).chain(archive_current).chain([pulls_row, automations_row, archived_row]).collect(); }
+    if wanted.is_empty() { return chats.into_iter().filter(|r| !matches!(&r.go, Go::Chat(id) if room.chat.as_ref() == Some(id))).take(LAST).chain(acts).chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row]).collect(); }
     let projects = room.desk.read(|s| s.prefs.projects.clone()).into_iter().map(|p| Row { icon: "folder", words: crate::remote::name_of(&p), note: t!("Conversación nueva en el proyecto").into(), keys: String::new(), go: Go::Project(p) });
     let files = room.parts.outputs.files().into_iter().map(|p| Row { icon: "file-text", words: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), note: t!("Archivo").into(), keys: String::new(), go: Go::File(p) });
     let pages = std::iter::once(settings::Page::Accounts).chain(settings::GROUPS.iter().flat_map(|g| g.iter().copied())).map(|p| Row { icon: p.symbol(), words: p.title().into(), note: t!("Ajustes").into(), keys: String::new(), go: Go::Page(p) });
-    let named = acts.chain(archive_current).chain([pulls_row, automations_row, archived_row, wrap]).chain(chats.iter().cloned()).chain(files).chain(projects).chain(pages).collect();
+    let named = acts.chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row, wrap]).chain(chats.iter().cloned()).chain(files).chain(projects).chain(pages).collect();
     found(&wanted, named, chats)
 }
 /// What is said over the row at `i`, when it is the first of its group.
@@ -128,6 +129,7 @@ fn take(room: &mut Room, at: usize, window: &mut Window, cx: &mut Context<Room>)
         Go::Archived => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Archived, window, cx) }
         Go::Automations => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Automations, window, cx) }
         Go::Pulls => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Pulls, window, cx) }
+        Go::Usage => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Usage, window, cx) }
         Go::ArchiveCurrent => { if let Some(id) = room.chat.clone() { room.archive_chat(&id, false, window, cx); } }
     }
     cx.notify();
@@ -202,9 +204,8 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
         let at = f32::from(-scroll.offset().y);
         (px(if at > 2.0 { 16.0 } else { 0.0 }), px(if f32::from(scroll.max_offset().y) - at > 2.0 { 28.0 } else { 0.0 }))
     });
-    let sheet = crate::typing::suggest::sheet(&l).w_full().max_w(px(560.0)).occlude()
-        .child(div().h(px(36.0)).px(px(10.0)).flex().items_center().gap(px(10.0)).child(div().w(px(18.0)).flex_none().flex().justify_center().child(glyph("search", 18.0, l.soft)))
-            .child(div().flex_1().min_w_0().text_size(text::LEAD).child(Input::new(&field).appearance(false).px_0())))
+    let card = sheet(&l).w_full().max_w(px(560.0)).occlude()
+        .child(SearchField::new(&field, cx).sign(18.0).words(12.25).h(px(36.0)).gap(px(10.0)).bg(transparent_black()))
         .child(div().h(px(1.0)).mx(px(-8.0)).bg(l.ink.opacity(0.08)))
         .child(if empty { div().h(px(TALL * 2.0)).flex().items_center().justify_center().text_size(text::BODY).text_color(l.soft).child(t!("Nada con ese nombre")).into_any_element() } else { list.into_any_element() })
         // Before the field, which has its own use for the arrows and Enter.
@@ -217,9 +218,8 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
             }
             cx.stop_propagation();
         }));
-    let ground = div().id("palette-ground").absolute().inset_0().occlude().on_mouse_down(MouseButton::Left, cx.listener(|room, _, window, cx| { leave(room, window, cx); }));
     let high = f32::from(window.viewport_size().height);
-    Some(deferred(div().absolute().inset_0().child(ground).child(div().absolute().left_0().right_0().top(px((high * 0.14).min(120.0))).px(px(20.0)).flex().justify_center().child(rise("palette", sheet, cx)))).with_priority(4).into_any_element())
+    Some(Dialog::new("palette", card, cx).top(px((high * 0.14).min(120.0))).dim(0.0).on_leave(cx.listener(|room, _, window, cx| { leave(room, window, cx); })).into_any_element())
 }
 
 /// `palette` opens it and `palette texto` looks for that.

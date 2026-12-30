@@ -1,5 +1,5 @@
 //! A chart the model made, loose in the chat (`ChartCard.swift`): lines, areas and bars, painted by hand. Point at it to read each value.
-use super::{Answer, ink::{Page, Path, Sheet}, spec::{Axis, ChartSpec, Kind, day}, table};
+use super::{Answer, grain, ink::{Page, Path, Sheet}, spec::{Axis, ChartSpec, Kind, day}, table};
 use crate::{feel::{Moving, curve, smooth}, look::*};
 use gpui::{prelude::*, *};
 use gpui_component::menu::{ContextMenuExt, PopupMenuItem};
@@ -20,6 +20,7 @@ pub struct Chart {
     pub over: Option<usize>,
     /// Its figures instead of its drawing.
     pub listed: bool,
+    pub(super) columns: table::Columns,
     /// How it was made, when it was worked out here.
     pub trace: super::origin::State,
 }
@@ -27,7 +28,7 @@ impl Chart {
     pub fn new(spec: ChartSpec) -> Chart {
         let swell = spec.slices.iter().map(|_| Moving::new(0.0)).collect();
         let hidden = vec![false; spec.series.len()];
-        Chart { spec: Rc::new(spec), since: None, place: Default::default(), hot: None, row: None, swell, hidden, over: None, listed: false, trace: Default::default() }
+        Chart { spec: Rc::new(spec), since: None, place: Default::default(), hot: None, row: None, swell, hidden, over: None, listed: false, columns: Default::default(), trace: Default::default() }
     }
     /// What is left with the series put away: their figures go, and with them their room in the axis and among the bars.
     fn seen(&self) -> Rc<ChartSpec> {
@@ -45,15 +46,11 @@ impl Chart {
     }
 }
 
-/// The first series in the ink of the text, the rest apart from one another also for who does not tell red from green: the order
-/// is part of it, and each has its step for the light and for the dark.
+/// The colour of a series: the one the model asks for, or the one of its place.
 pub fn color(index: usize, hex: Option<&str>, l: Look) -> Hsla {
     let asked = hex.and_then(|h| { let d = h.trim_start_matches('#'); (d.len() == 6).then(|| u32::from_str_radix(d, 16).ok()).flatten() }).map(|v| Hsla::from(rgb(v)));
     // A colour of the model that would be lost on this paper is not used.
-    if let Some(c) = asked.filter(|c| (c.l - l.paper.l).abs() > 0.15) { return c; }
-    const LIGHT: [u32; 7] = [0xf47230, 0x00b894, 0xf2a600, 0xee7fac, 0x008a17, 0x6a4ce2, 0xec4647];
-    const DARK: [u32; 7] = [0xe76624, 0x00a888, 0xd28e05, 0xe24d8b, 0x0aac23, 0x9887ef, 0xeb6263];
-    if index == 0 { l.ink } else { rgb(if l.paper.l < 0.5 { DARK } else { LIGHT }[(index - 1) % 7]).into() }
+    asked.filter(|c| (c.l - l.paper.l).abs() > 0.15).unwrap_or_else(|| super::palette::series(index, l))
 }
 /// The colour of a slice: the small ones together are grey, not one more.
 pub fn slice(spec: &ChartSpec, i: usize, l: Look) -> Hsla { if spec.rest(i) { l.faint } else { color(i, spec.slices[i].color.as_deref(), l) } }
@@ -114,7 +111,7 @@ fn alive(spec: &ChartSpec) -> Vec<usize> { (0..spec.series.len()).filter(|&s| sp
 fn sideways(spec: &ChartSpec) -> bool { spec.kind == Kind::Bar && spec.horizontal }
 pub fn height(spec: &ChartSpec) -> f32 {
     if spec.kind == Kind::Scatter { return 230.0; }
-    if !sideways(spec) { return 190.0; }
+    if !sideways(spec) { return 210.0; }
     let n = spec.series.len();
     110f32.max(spec.labels.len() as f32 * if spec.stacked && n > 1 || n == 1 { 40.0 } else { 14.0 * n as f32 + 26.0 } + 24.0)
 }
@@ -128,7 +125,7 @@ pub fn card(at: usize, chart: &mut Chart, copied: bool, window: &mut Window, cx:
     let l = Look::of(cx);
     let spec = chart.spec.clone();
     let group = SharedString::from(format!("chart{at}"));
-    let body = if chart.listed { figures(at, &spec, l) } else { match spec.kind {
+    let body = if chart.listed { figures(at, chart, l, cx) } else { match spec.kind {
         Kind::Line | Kind::Area | Kind::Bar | Kind::Scatter => series(at, chart, window, cx),
         Kind::Pie | Kind::Donut => super::pie::pie(at, chart, window, cx),
         Kind::Sparkline => super::pie::spark_rows(chart, window, cx),
@@ -138,9 +135,9 @@ pub fn card(at: usize, chart: &mut Chart, copied: bool, window: &mut Window, cx:
     let legend = spec.series.len() > 1 && drawn(spec.kind) && !chart.listed;
     let header = (!matches!(spec.kind, Kind::Stat | Kind::Sparkline) && (spec.title.is_some() || spec.subtitle.is_some() || legend)).then(|| {
         div().flex().flex_col().gap(px(5.0))
-            .when_some(spec.title.clone(), |d, t| d.child(div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t)))
-            .when_some(spec.subtitle.clone(), |d, t| d.child(div().mt(px(-3.0)).text_size(px(11.5)).line_height(px(15.0)).text_color(l.soft).child(t)))
-            .when(legend, |d| d.child(div().flex().flex_wrap().gap_x(px(4.0)).gap_y(px(2.0)).ml(px(-5.0)).children((0..spec.series.len()).map(|i| name(at, i, chart, l, cx)))))
+            .when_some(spec.title.clone(), |d, t| d.child(div().text_size(px(15.0)).line_height(px(19.0)).font_weight(FontWeight::SEMIBOLD).child(t)))
+            .when_some(spec.subtitle.clone(), |d, t| d.child(div().mt(px(-3.0)).text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft).child(t)))
+            .when(legend, |d| d.child(names(at, chart, l, cx)))
     });
     let foot = spec.origin.as_ref().map(|o| super::origin::foot(at, chart, o, cx));
     let (rows, data) = (spec.rows(), spec.rows());
@@ -151,7 +148,7 @@ pub fn card(at: usize, chart: &mut Chart, copied: bool, window: &mut Window, cx:
     if pictured { buttons.push(table::small(("chart-save", at), "save", t!("Guardar como imagen"), cx).on_click(cx.listener(move |a, _, _, cx| keep(a, at, cx))).into_any_element()); }
     buttons.push(table::copier(at, t!("Copiar los datos de la gráfica"), copied, move |cx| table::copy_rows(&rows, cx), cx).into_any_element());
     let button = table::corners(group.clone(), copied || chart.listed, buttons);
-    let shape = div().id(("chart", at)).w_full().flex().flex_col().gap(px(8.0)).px(px(12.0)).py(px(10.0)).rounded(px(12.0)).bg(l.ink.opacity(0.03)).border_1().border_color(l.ink.opacity(0.11))
+    let shape = div().id(("chart", at)).w_full().flex().flex_col().gap(px(10.0)).px(px(16.0)).py(px(14.0)).rounded(px(12.0)).bg(sheet(l)).border_1().border_color(l.ink.opacity(0.11))
         .aria_label(spec.summary()).children(header).child(body).children(foot);
     let (listed, me) = (chart.listed, cx.entity());
     div().relative().w_full().group(group).child(shape).child(button)
@@ -164,10 +161,30 @@ pub fn card(at: usize, chart: &mut Chart, copied: bool, window: &mut Window, cx:
         })
         .into_any_element()
 }
+/// What charts and tables lie on: enough paper for the landscape of the chat not to be read as part of them.
+pub(super) fn sheet(l: Look) -> Hsla { l.paper.opacity(0.82).blend(l.ink.opacity(0.03)) }
 /// Whether it is drawn on axes.
 fn drawn(kind: Kind) -> bool { matches!(kind, Kind::Line | Kind::Area | Kind::Bar | Kind::Scatter) }
-fn chart_of(a: &mut Answer, at: usize) -> Option<&mut Chart> { if let Some(super::blocks::Block::Chart(c)) = a.blocks.get_mut(at) { Some(c) } else { None } }
+fn chart_of(a: &mut Answer, at: usize) -> Option<&mut Chart> {
+    match a.blocks.get_mut(at)? {
+        super::blocks::Block::Chart(c) => Some(c),
+        super::blocks::Block::Table(t) => t.chart.as_deref_mut(),
+        _ => None,
+    }
+}
 pub fn list(a: &mut Answer, at: usize, cx: &mut Context<Answer>) { if let Some(c) = chart_of(a, at) { (c.listed, c.hot, c.over) = (!c.listed, None, None); cx.notify(); } }
+
+pub(super) fn comparison(at: usize, chart: &mut Chart, window: &mut Window, cx: &mut Context<Answer>) -> AnyElement {
+    let l = Look::of(cx);
+    div().id(("comparison", at)).w_full().flex().flex_col().p(px(12.0)).gap(px(8.0)).aria_label(chart.spec.summary())
+        .when(chart.spec.series.len() > 1, |d| d.child(names(at, chart, l, cx)))
+        .child(series(at, chart, window, cx)).into_any_element()
+}
+
+fn names(at: usize, chart: &Chart, l: Look, cx: &mut Context<Answer>) -> Div {
+    div().flex().flex_wrap().gap_x(px(4.0)).gap_y(px(2.0)).ml(px(-5.0))
+        .children((0..chart.spec.series.len()).map(|i| name(at, i, chart, l, cx)))
+}
 
 /// The name of a series: over it, the others fade; a press puts it away.
 fn name(at: usize, i: usize, chart: &Chart, l: Look, cx: &mut Context<Answer>) -> impl IntoElement + use<> {
@@ -188,16 +205,22 @@ fn name(at: usize, i: usize, chart: &Chart, l: Look, cx: &mut Context<Answer>) -
 /// How many rows are drawn: past these the copy has them all.
 const ROWS: usize = 200;
 /// The figures of the chart, for who wants to read each one.
-fn figures(at: usize, spec: &ChartSpec, l: Look) -> AnyElement {
+fn figures(at: usize, chart: &Chart, l: Look, cx: &mut Context<Answer>) -> AnyElement {
+    let spec = &chart.spec;
     let rows = spec.rows();
     let wide = rows.first().map_or(0, Vec::len);
+    let widths = chart.columns.widths(&vec![120.0; wide]);
     // Only the figures have the unit: the names stay as they are.
     let lead = if spec.kind == Kind::Scatter { 2 } else { 1 };
     let dress = |j: usize, cell: &str| match cell.parse::<f64>() { Ok(n) if j >= lead => super::spec::shown(n, if spec.kind == Kind::Scatter && j == 2 { spec.xunit.as_deref() } else { spec.unit.as_deref() }, false), _ => if cell.is_empty() && j >= lead { "—".into() } else { cell.to_owned() } };
-    let line = |i: usize, row: &[String]| div().flex().flex_none().gap(px(12.0)).py(px(4.0)).text_size(px(12.0)).line_height(px(16.0)).when(i > 0, |d| d.border_t_1().border_color(l.ink.opacity(0.07)))
-        .children(row.iter().enumerate().map(|(j, cell)| div().flex_1().min_w_0().truncate().font_features(super::frame::tabular()).when(j >= lead, |d| d.text_right()).when(i == 0, |d| d.text_color(l.soft).text_size(px(11.0))).child(if i == 0 { cell.clone() } else { dress(j, cell) })));
+    let line = |i: usize, row: &[String]| div().flex().flex_none().py(px(5.0)).text_size(px(12.0)).line_height(px(16.0)).when(i == 0, |d| d.border_b_1().border_color(l.ink.opacity(0.09)))
+        .when(i > 0 && i % 2 == 0, |d| d.bg(l.ink.opacity(0.025)))
+        .children(row.iter().enumerate().map(|(j, cell)| div().w(px(widths[j])).flex_none().px(px(9.0)).truncate().font_features(super::frame::tabular()).when(j >= lead, |d| d.text_right()).when(i == 0, |d| d.text_color(l.soft).text_size(px(11.0))).child(if i == 0 { cell.clone() } else { dress(j, cell) })));
     let more = rows.len().saturating_sub(ROWS + 1);
-    div().id(("chart-rows", at)).w_full().max_h(px(280.0)).overflow_y_scroll().flex().flex_col().when(wide > 0, |d| d.children(rows.iter().take(ROWS + 1).enumerate().map(|(i, r)| line(i, r))))
+    let grid = div().flex().flex_col().children(rows.iter().take(ROWS + 1).enumerate().map(|(i, r)| line(i, r)));
+    div().id(("chart-rows", at)).w_full().max_h(px(280.0)).overflow_y_scroll().flex().flex_col()
+        .when(spec.title.is_none() && spec.subtitle.is_none(), |d| d.mt(px(22.0)))
+        .child(chart.columns.viewport(at, widths, grid, cx).flex_none())
         .when(more > 0, |d| d.child(div().py(px(4.0)).text_size(px(11.0)).text_color(l.soft).child(tf!("Y {more} filas más: cópialas para verlas todas.", more = more)))).into_any_element()
 }
 
@@ -209,7 +232,7 @@ fn page(chart: &Chart, l: Look) -> (Page, f32) {
     let mut page = Page::default();
     let sheet = &mut Sheet::Page(&mut page);
     let mut top = 20.0;
-    if let Some(t) = &spec.title { sheet.write(t, (24.0, top), 0.0, 15.0, FontWeight::SEMIBOLD, l.ink); top += 22.0; }
+    if let Some(t) = &spec.title { sheet.write(t, (24.0, top), 0.0, 18.0, FontWeight::SEMIBOLD, l.ink); top += 26.0; }
     if let Some(t) = &spec.subtitle { sheet.write(t, (24.0, top), 0.0, 12.0, FontWeight::NORMAL, l.soft); top += 19.0; }
     if spec.series.len() > 1 && drawn(spec.kind) {
         let mut x = 24.0;
@@ -313,19 +336,6 @@ pub fn stroke(points: &[(f32, f32)], kind: &str, width: f32, ink: Hsla, window: 
     follow(&mut path, points, kind);
     if let Ok(path) = path.build() { window.paint_path(path, ink); }
 }
-/// The area under a line, fading down.
-pub fn under(points: &[(f32, f32)], base: &[(f32, f32)], kind: &str, top: Hsla, bottom: Hsla, window: &mut Window) {
-    if points.len() < 2 { return; }
-    let at = |p: (f32, f32)| point(px(p.0), px(p.1));
-    let mut path = PathBuilder::fill();
-    path.move_to(at(points[0]));
-    follow(&mut path, points, kind);
-    let back: Vec<_> = base.iter().rev().copied().collect();
-    path.line_to(at(back[0]));
-    follow(&mut path, &back, kind);
-    path.close();
-    if let Ok(path) = path.build() { window.paint_path(path, linear_gradient(180.0, linear_color_stop(top, 0.0), linear_color_stop(bottom, 1.0))); }
-}
 pub fn disc(center: (f32, f32), radius: f32, ink: Hsla, ring: Option<(f32, Hsla)>, window: &mut Window) {
     let b = Bounds::new(point(px(center.0 - radius), px(center.1 - radius)), size(px(radius * 2.0), px(radius * 2.0)));
     let mut quad = fill(b, ink).corner_radii(px(radius));
@@ -364,7 +374,7 @@ fn series(at: usize, chart: &mut Chart, window: &mut Window, cx: &mut Context<An
             let x = f32::from(e.position.x - b.origin.x) / w.max(1.0);
             places(&spec, w).iter().enumerate().min_by(|a, b| (a.1 - x).abs().total_cmp(&(b.1 - x).abs())).map(|p| p.0)
         };
-        if let Some(super::blocks::Block::Chart(c)) = a.blocks.get_mut(at) { if c.hot != found { c.hot = found; cx.notify(); } }
+        if let Some(c) = chart_of(a, at) { if c.hot != found { c.hot = found; cx.notify(); } }
     } });
     let spots = if scatter { Field::new(&spec, Bounds::new(point(px(0.0), px(0.0)), size(px(wide), px(tall)))).spots(&spec) } else { vec![] };
     let tip = hot.filter(|&i| i < most).map(|i| {
@@ -401,7 +411,7 @@ fn series(at: usize, chart: &mut Chart, window: &mut Window, cx: &mut Context<An
             }))
     });
     div().id(("plot", at)).relative().w_full().h(px(tall)).on_mouse_move(moved)
-        .on_hover(cx.listener(move |a, on: &bool, _, cx| if !on { if let Some(super::blocks::Block::Chart(c)) = a.blocks.get_mut(at) { c.hot = None; cx.notify(); } }))
+        .on_hover(cx.listener(move |a, on: &bool, _, cx| if !on { if let Some(c) = chart_of(a, at) { c.hot = None; cx.notify(); } }))
         .child(canvas(|_, _, _| (), paint).size_full()).children(tip).into_any_element()
 }
 
@@ -415,7 +425,9 @@ fn plot(sheet: &mut Sheet, spec: &ChartSpec, area: Bounds<Pixels>, shown: f32, h
 const GRID: f32 = 0.09;
 const ZERO: f32 = 0.32;
 /// How thick a bar gets, and the air between two that touch.
-const BAR: f32 = 26.0;
+const BAR: f32 = 30.0;
+/// The room over the plot, for the figure of what reaches its top.
+const HEAD: f32 = 16.0;
 const AIR: f32 = 2.0;
 
 /// The mark of a series among loose points: each has its shape too, so that telling them apart does not hang on colour.
@@ -445,9 +457,9 @@ fn aim(sheet: &mut Sheet, spec: &ChartSpec, from: (f32, f32), to: (f32, f32), l:
 fn paint_series(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, shown: f32, hot: Option<usize>, over: Option<usize>, l: Look) {
     let marks = domain(spec);
     let (low, high) = (marks[0], marks[marks.len() - 1]);
-    let (left, top) = (f32::from(b.origin.x), f32::from(b.origin.y) + 6.0);
+    let (left, top) = (f32::from(b.origin.x), f32::from(b.origin.y) + HEAD);
     let wide = f32::from(b.size.width) - axis_width(spec);
-    let tall = f32::from(b.size.height) - 6.0 - 17.0;
+    let tall = f32::from(b.size.height) - HEAD - 17.0;
     let y = |v: f64| top + tall * (1.0 - ((v - low) / (high - low)) as f32);
     let xs: Vec<f32> = places(spec, wide).iter().map(|p| left + p * wide).collect();
     for &mark in &marks {
@@ -479,9 +491,19 @@ fn paint_series(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, shown: f
                 let end = !stacked || live[k + 1..].iter().all(|&s| spec.series[s].values[i].is_none_or(|v| v == 0.0));
                 let gap = if stacked && !end && (a - z).abs() > AIR + 1.0 { AIR } else { 0.0 };
                 let area = Bounds::new(point(px(x), px(a.min(z) + gap)), size(px(thick), px((a - z).abs() - gap)));
-                let round = if !end { [0.0; 4] } else if to >= from { [4.0, 4.0, 0.0, 0.0] } else { [0.0, 0.0, 4.0, 4.0] };
-                sheet.slab(area, round, color(s, spec.series[s].color.as_deref(), l).opacity(faded(s) * if hot.is_none_or(|h| h == i) { 1.0 } else { 0.3 }), None);
+                grain::bar(sheet, area, if to >= from { grain::End::Top } else { grain::End::Foot }, end, color(s, spec.series[s].color.as_deref(), l).opacity(faded(s) * if hot.is_none_or(|h| h == i) { 1.0 } else { 0.3 }));
             }
+        }
+        // The figure over each bar, or the whole of each pile, while they are few and there is room for all.
+        let told: Vec<(f32, f64)> = (0..count).flat_map(|i| {
+            let known = |s: usize| span(spec, s, i).map(|v| v.1);
+            if stacked { live.iter().filter_map(|&s| known(s)).reduce(f64::max).map(|v| (xs[i], v)).into_iter().collect::<Vec<_>>() }
+            else { live.iter().enumerate().filter_map(|(k, &s)| known(s).map(|v| (xs[i] - group / 2.0 + k as f32 * (thick + AIR) + thick / 2.0, v))).collect() }
+        }).collect();
+        let long = told.iter().map(|t| spec.format(t.1, true).chars().count()).max().unwrap_or(0) as f32 * 5.8;
+        let room = if n > 1.0 { thick + AIR } else { wide / count as f32 };
+        if told.len() <= 16 && long + 2.0 <= room && over.is_none() {
+            for (x, v) in told { sheet.write(&spec.format(v, true), (x, if v < 0.0 { y(v) + 2.0 } else { y(v) - 15.0 }), 0.5, 10.5, FontWeight::SEMIBOLD, l.ink.opacity(0.85 * shown.clamp(0.0, 1.0).powi(4))); }
         }
         if low <= 0.0 { sheet.rule((left, y(0.0)), (left + wide, y(0.0)), 1.0, l.ink.opacity(ZERO), None); }
         aim(sheet, spec, spec.target.as_ref().map_or((0.0, 0.0), |t| (left, y(t.value))), spec.target.as_ref().map_or((0.0, 0.0), |t| (left + wide, y(t.value))), l);
@@ -489,11 +511,19 @@ fn paint_series(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, shown: f
     }
     if low < 0.0 && high > 0.0 { sheet.rule((left, y(0.0)), (left + wide, y(0.0)), 1.0, l.ink.opacity(ZERO), None); }
     let kind = spec.curve.as_str();
-    let draw = |sheet: &mut Sheet| for &s in &live {
+    let points = |run: &[(usize, f64, f64)]| -> Vec<(f32, f32)> { run.iter().map(|&(i, _, z)| (xs[i], y(z))).collect() };
+    let draw = |sheet: &mut Sheet| {
+        if spec.kind == Kind::Area {
+            let bands: Vec<grain::Band> = live.iter().flat_map(|&s| runs(&(0..count).map(|i| span(spec, s, i)).collect::<Vec<_>>()).into_iter().map(move |run| (s, run))).map(|(s, run)| grain::Band {
+                line: points(&run), base: run.iter().map(|&(i, a, _)| (xs[i], y(a.max(low)))).collect(), ink: color(s, spec.series[s].color.as_deref(), l).opacity(faded(s)),
+            }).collect();
+            grain::areas(sheet, grain::boxed(left, top, wide, tall), &bands, kind);
+        }
+        for &s in &live {
         let ink = color(s, spec.series[s].color.as_deref(), l).opacity(faded(s));
         // A missing value leaves a hole: what is not known is not drawn as if it were.
         for run in runs(&(0..count).map(|i| span(spec, s, i)).collect::<Vec<_>>()) {
-            let line: Vec<(f32, f32)> = run.iter().map(|&(i, _, z)| (xs[i], y(z))).collect();
+            let line = points(&run);
             if line.len() == 1 { sheet.disc(line[0], 3.0, ink, None); continue; }
             if spec.kind == Kind::Area {
                 let base: Vec<(f32, f32)> = run.iter().rev().map(|&(i, a, _)| (xs[i], y(a.max(low)))).collect();
@@ -502,13 +532,14 @@ fn paint_series(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, shown: f
                 // Backwards the curve is the same one, seen from its other end.
                 let turned: Vec<(f32, f32)> = base.iter().map(|p| (-p.0, p.1)).collect();
                 under.back(&turned, kind).close();
-                let deep = faded(s) * if stacked { 0.34 } else { 0.2 };
-                sheet.fill(&under, ink.opacity(deep), ink.opacity(if stacked { deep * 0.6 } else { 0.01 }));
+                let deep = faded(s) * if stacked { 0.2 } else { 0.1 };
+                sheet.fill(&under, ink.opacity(deep), ink.opacity(if stacked { deep * 0.6 } else { 0.0 }));
             }
             let mut path = Path::default();
             path.go(line[0]).follow(&line, kind);
             sheet.stroke(&path, if spec.kind == Kind::Area { 2.0 } else { 2.2 }, ink, None);
             if spec.markers { for &p in &line { sheet.disc(p, 4.0, ink, Some((1.5, l.paper))); } }
+        }
         }
     };
     // Lines draw themselves from the left.
@@ -520,6 +551,26 @@ fn paint_series(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, shown: f
         sheet => draw(sheet),
     }
     if let Some(t) = &spec.target { aim(sheet, spec, (left, y(t.value)), (left + wide, y(t.value)), l); }
+    // Where each one ends up, with its figure, while they are few and do not tread on one another.
+    if live.len() <= 3 && over.is_none() && shown > 0.9 {
+        let mut taken: Vec<f32> = vec![];
+        for &s in &live {
+            let mut known = (0..count).rev().filter_map(|i| span(spec, s, i).map(|v| (xs[i], y(v.1), spec.series[s].values[i].unwrap_or(v.1))));
+            let Some((x, high, value)) = known.next() else { continue };
+            sheet.disc((x, high), 4.0, color(s, spec.series[s].color.as_deref(), l), Some((1.5, l.paper)));
+            // On the side the line does not come from.
+            let falls = known.next().is_some_and(|before| before.1 < high) && high + 20.0 < top + tall;
+            let at = if falls { high + 7.0 } else { high - 21.0 };
+            if hot.is_some() || taken.iter().any(|t| (t - at).abs() < 16.0) || live.iter().any(|&o| o != s && span(spec, o, count - 1).is_some_and(|v| (y(v.1) - at - 7.0).abs() < 9.0)) { continue; }
+            taken.push(at);
+            let (words, near) = (spec.format(value, true), left + wide - x < 20.0);
+            let (x, side) = if near { (x + 4.0, 1.0) } else { (x, 0.5) };
+            let come = ((shown - 0.9) * 10.0).min(1.0);
+            // Over the dots of an area it needs a little of the paper to be read.
+            if spec.kind == Kind::Area { let long = words.chars().count() as f32 * 6.6 + 8.0; sheet.slab(grain::boxed(x + 4.0 - long + long * (1.0 - side) - if near { 0.0 } else { 4.0 }, at - 1.0, long, 16.0), [4.0; 4], l.paper.opacity(0.88 * come), None); }
+            sheet.write(&words, (x, at), side, 11.5, FontWeight::SEMIBOLD, l.ink.opacity(come));
+        }
+    }
     if let Some(i) = hot.filter(|&i| i < count) {
         sheet.rule((xs[i], top), (xs[i], top + tall), 1.0, l.ink.opacity(0.3), None);
         for &s in &live { if let Some((_, v)) = span(spec, s, i) { sheet.disc((xs[i], y(v)), 5.0, color(s, spec.series[s].color.as_deref(), l), Some((2.0, l.paper))); } }
@@ -618,9 +669,8 @@ fn paint_sideways(sheet: &mut Sheet, spec: &ChartSpec, b: Bounds<Pixels>, shown:
             let end = !stacked || live[k + 1..].iter().all(|&s| spec.series[s].values[i].is_none_or(|v| v == 0.0));
             let gap = if stacked && !end && (z - a).abs() > AIR + 1.0 { AIR } else { 0.0 };
             let area = Bounds::new(point(px(a.min(z)), px(y)), size(px((z - a).abs() - gap), px(thick - if n > 1 { AIR } else { 0.0 })));
-            let round = if !end { [0.0; 4] } else if to >= from { [0.0, 4.0, 4.0, 0.0] } else { [4.0, 0.0, 0.0, 4.0] };
-            sheet.slab(area, round, color(s, spec.series[s].color.as_deref(), l).opacity((if over.is_none_or(|o| o == s) { 1.0 } else { 0.18 }) * if hot.is_none_or(|h| h == i) { 1.0 } else { 0.3 }), None);
-            if single { sheet.write(&spec.format(to, false), (a.max(z) + 6.0, y + thick / 2.0 - 7.0), 0.0, 10.5, FontWeight::MEDIUM, l.soft.opacity(shown.clamp(0.0, 1.0))); }
+            grain::bar(sheet, area, if to >= from { grain::End::Right } else { grain::End::Left }, end, color(s, spec.series[s].color.as_deref(), l).opacity((if over.is_none_or(|o| o == s) { 1.0 } else { 0.18 }) * if hot.is_none_or(|h| h == i) { 1.0 } else { 0.3 }));
+            if single { sheet.write(&spec.format(to, false), (a.max(z) + 6.0, y + thick / 2.0 - 7.0), 0.0, 11.5, FontWeight::SEMIBOLD, l.ink.opacity(shown.clamp(0.0, 1.0))); }
         }
     }
     if low < 0.0 || !single { sheet.rule((x(0.0), top + 14.0), (x(0.0), top + band * count as f32), 1.0, l.ink.opacity(ZERO), None); }

@@ -62,13 +62,14 @@ impl Stream {
             self.next = now;
         }
         if text != self.target {
+            if self.buffer.drained() { self.next = now; }
             self.target = text.to_owned();
             self.buffer.receive(text);
+            // A recogniser may replace a whole phrase with a shorter identifier. Keep the
+            // settled prefix and let the new suffix arrive even if the total length shrank.
+            self.front.wake(0, self.buffer.visible.chars().count(), true, now);
         }
-        // Catch up if frames paused, releasing words slightly snappier than assistant prose so dictation never lags speech.
-        if now.saturating_duration_since(self.next) > Duration::from_millis(300) {
-            self.next = now;
-        }
+        // Catch up after a missed frame without making the user wait for the whole backlog.
         for _ in 0..16 {
             if self.buffer.drained() || now < self.next { break; }
             self.buffer.advance();
@@ -92,6 +93,7 @@ impl Stream {
 pub(crate) struct StreamWords {
     text: SharedString,
     wake: Wake,
+    offset: usize,
     max_lines: usize,
     hidden: usize,
     styled: Option<StyledText>,
@@ -100,8 +102,11 @@ pub(crate) struct StreamWords {
 
 impl StreamWords {
     pub(crate) fn new(text: impl Into<SharedString>, wake: Option<Wake>, max_lines: usize) -> Self {
-        Self { text: text.into(), wake: wake.unwrap_or_default(), max_lines: max_lines.max(1), hidden: usize::MAX, styled: None, scroll_y: px(0.0) }
+        Self { text: text.into(), wake: wake.unwrap_or_default(), offset: 0, max_lines: max_lines.max(1), hidden: usize::MAX, styled: None, scroll_y: px(0.0) }
     }
+
+    /// A run of the same utterance, starting at this character in the shared reveal timeline.
+    pub(super) fn at(mut self, offset: usize) -> Self { self.offset = offset; self }
 }
 
 impl Element for StreamWords {
@@ -114,7 +119,7 @@ impl Element for StreamWords {
     fn request_layout(&mut self, id: Option<&GlobalElementId>, inspector: Option<&InspectorElementId>, window: &mut Window, cx: &mut App) -> (LayoutId, ()) {
         let base = window.text_style();
         if self.wake.start() != usize::MAX {
-            self.hidden = self.text.char_indices().nth(self.wake.start()).map_or(usize::MAX, |(i, _)| i);
+            self.hidden = self.text.char_indices().nth(self.wake.start().saturating_sub(self.offset)).map_or(usize::MAX, |(i, _)| i);
         }
         let len = self.text.len();
         let cut = self.hidden.min(len);
@@ -165,7 +170,7 @@ impl Element for StreamWords {
             let one = &line.unwrapped_layout;
             let height = layout.line_height();
             let base = (height - one.ascent - one.descent) / 2.0 + one.ascent;
-            let first = self.text[..self.hidden].chars().count();
+            let first = self.offset + self.text[..self.hidden].chars().count();
             let (mut row, mut left) = (0usize, px(0.0));
             let mut boundaries = line.wrap_boundaries.iter().peekable();
 
@@ -227,6 +232,18 @@ mod tests {
         }
         assert_eq!(last, "Hola mundo desde Bruh");
         assert!(!s.busy(now + Duration::from_secs(1)));
+    }
+
+    #[test]
+    fn a_shorter_correction_arrives_and_a_slow_frame_catches_up() {
+        let t = Instant::now();
+        let mut s = Stream::default();
+        s.update("En vois punto erre ese y sigue", false, t);
+        let (text, _) = s.update("En vois punto erre ese y sigue", false, t + Duration::from_millis(420));
+        assert_eq!(text, "En vois punto erre ese y sigue");
+        let (text, wake) = s.update("En voice.rs", false, t + Duration::from_secs(2));
+        assert_eq!(text, "En voice.rs");
+        assert_eq!(wake.unwrap().start(), "En voi".chars().count());
     }
 
     #[test]

@@ -7,6 +7,7 @@ use crate::feel::{Moving, ease_in, ease_out, mix};
 use bruh_core::webs::host;
 use gpui::{Pixels, Point};
 use std::{cell::Cell, collections::{HashMap, HashSet}, rc::Rc, time::{Duration, Instant}};
+mod code;
 mod draw;
 pub(super) use draw::{Hung, hangs, inside};
 
@@ -52,10 +53,12 @@ pub(super) struct Item {
     pub hangs: f32, pub spots: Vec<(f32, f32)>,
     /// The room of what is open under it in the list.
     pub inside: Option<f32>,
+    /// The code its steps read or change.
+    pub codes: Vec<code::Held>,
 }
 
 struct Tile { site: String, born: Instant, from: Option<((f32, f32, f32), Instant)>, last: (f32, f32, f32) }
-struct Line { y: Moving, light: Moving, haze: Moving, lit: Moving, /** The room of its thumbnail. */ slot: Moving, /** What hangs from it: there, or in its row. */ up: Moving, here: Moving, inside: Moving, tall: Rc<Cell<f32>>, /** Where its sites go, from its left. */ gap: Rc<Cell<f32>>, tiles: Vec<Tile>, next: Instant }
+struct Line { y: Moving, light: Moving, haze: Moving, lit: Moving, /** The room of its thumbnail. */ slot: Moving, /** The one of the bars of its changes. */ mini: Moving, /** What hangs from it: there, or in its row. */ up: Moving, here: Moving, inside: Moving, tall: Rc<Cell<f32>>, /** Where its sites or its bars go, from its left. */ gap: Rc<Cell<f32>>, tiles: Vec<Tile>, next: Instant }
 struct Print { came: Option<Instant>, small: Moving, light: Moving, stage: Rect, last: Rect, /** On its way to the pile, or in it. */ gone: Option<(Instant, Rect)> }
 struct Front { picture: String, row: String, since: Instant, full: usize }
 
@@ -66,6 +69,8 @@ pub(super) struct Belt {
     born: HashMap<String, Instant>, next: Instant,
     lines: HashMap<String, Line>, prints: HashMap<String, Print>, passed: HashSet<String>, front: Option<Front>,
     high: Moving, card: Moving,
+    /// The code of the step in course, under the rows.
+    pub code: code::Stage,
     /// How wide it is, and where it and its pile are in the window, as last drawn.
     pub wide: Rc<Cell<f32>>, pub base: Rc<Cell<Point<Pixels>>>, pub heap: Rc<Cell<Point<Pixels>>>,
     /// What its line said while it worked, for what it says next to take its place.
@@ -90,7 +95,7 @@ impl Belt {
         let passed = if born.is_empty() { HashSet::new() } else { let all: Vec<&String> = items.iter().flat_map(|i| i.pictures.iter().map(|p| &p.0)).collect(); all.iter().take(all.len().saturating_sub(1)).map(|k| (*k).clone()).collect() };
         Belt {
             by: by.into(), mode: if mode == Mode::Open { Mode::Shut } else { mode }, since: now, born, next: now, lines: HashMap::new(), prints: HashMap::new(), passed, front: None,
-            high: Moving::new(0.0), card: Moving::new(0.0), wide: Rc::default(), base: Rc::default(), heap: Rc::default(), said: None, counted: None, shape: Default::default(), stirs: false,
+            high: Moving::new(0.0), card: Moving::new(0.0), code: code::Stage::new(items, mode != Mode::Live || there > 1), wide: Rc::default(), base: Rc::default(), heap: Rc::default(), said: None, counted: None, shape: Default::default(), stirs: false,
         }
     }
     /// How long ago it changed the way it is seen.
@@ -112,19 +117,22 @@ impl Belt {
         let now = Instant::now();
         if self.mode != mode { (self.mode, self.since) = (mode, now); }
         let mut stirs = false;
+        let last = self.tells(items, mode, still);
+        let may = &items[..items.len().min(last.saturating_add(1))];
         // One after the other, and faster when many wait.
-        let waiting = items.iter().filter(|i| self.born.get(&i.id).is_none_or(|b| *b > now)).count();
-        for item in items {
+        let waiting = may.iter().filter(|i| self.born.get(&i.id).is_none_or(|b| *b > now)).count();
+        for item in may {
             if self.born.contains_key(&item.id) { continue; }
             let at = if item.quiet || still { now } else { let at = now.max(self.next); self.next = at + if waiting > 4 { HURRY } else { APART }; at };
             self.born.insert(item.id.clone(), at);
         }
-        let seen: Vec<usize> = (0..items.len()).filter(|i| self.born[&items[*i].id] <= now).collect();
-        stirs |= seen.len() < items.len();
+        let seen: Vec<usize> = (0..may.len()).filter(|i| self.born[&items[*i].id] <= now).collect();
+        stirs |= seen.len() < may.len();
         let belt: Vec<usize> = seen.iter().copied().filter(|i| !items[*i].quiet).collect();
         let (n, full) = (belt.len(), belt.len().min(SEEN));
 
         stirs |= self.look(items, &belt, full, mode, now);
+        stirs |= self.codes(items, &belt, full, mode, still, now);
 
         // The rows.
         let hidden = if mode == Mode::Open && !all { seen.len().saturating_sub(MOST) } else { 0 };
@@ -151,7 +159,7 @@ impl Belt {
                     Mode::Open => (if item.quiet { y } else { folded }, 0.0, 3.0),
                     _ => (y, light, 0.0),
                 };
-                Line { y: Moving::new(from), light: Moving::new(seen), haze: Moving::new(soft), lit: Moving::new(if fresh { 0.0 } else { (age == 0) as u8 as f32 }), slot: Moving::new(0.0), up: Moving::new(if age == 0 { 0.0 } else { 1.0 }), here: Moving::new(0.0), inside: Moving::new(0.0), tall: Rc::default(), gap: Rc::new(Cell::new(-1.0)), tiles: vec![], next: now }
+                Line { y: Moving::new(from), light: Moving::new(seen), haze: Moving::new(soft), lit: Moving::new(if fresh { 0.0 } else { (age == 0) as u8 as f32 }), slot: Moving::new(0.0), mini: Moving::new(0.0), up: Moving::new(if age == 0 { 0.0 } else { 1.0 }), here: Moving::new(0.0), inside: Moving::new(0.0), tall: Rc::default(), gap: Rc::new(Cell::new(-1.0)), tiles: vec![], next: now }
             });
             let shut = mode == Mode::Shut;
             go(&mut line.y, y, if shut { 0.26 } else { 0.52 }, if shut { ease_in } else { rise }, still);
@@ -164,7 +172,8 @@ impl Belt {
             go(&mut line.inside, if mode == Mode::Open && item.inside.is_some() { 1.0 } else { 0.0 }, 0.52, rise, still);
             let small = item.pictures.last().is_some_and(|p| self.passed.contains(&p.0) || mode == Mode::Open) && item.inside.is_none();
             go(&mut line.slot, if small { 1.0 } else { 0.0 }, 0.52, rise, still);
-            stirs |= [&line.y, &line.light, &line.haze, &line.lit, &line.up, &line.here, &line.inside, &line.slot].iter().any(|m| m.moving());
+            go(&mut line.mini, if mode != Mode::Open && self.code.barred(&item.id) { 1.0 } else { 0.0 }, 0.3, rise, still);
+            stirs |= [&line.y, &line.light, &line.haze, &line.lit, &line.up, &line.here, &line.inside, &line.slot, &line.mini].iter().any(|m| m.moving());
         }
         if mode != Mode::Open { let there: HashSet<&str> = belt.iter().map(|i| items[*i].id.as_str()).collect(); self.lines.retain(|id, l| there.contains(id.as_str()) && (l.light.goal() > 0.0 || l.light.moving() || l.y.moving())); }
 
@@ -174,7 +183,7 @@ impl Belt {
         let last = belt.last().map(|i| &items[*i]);
         let high = match mode {
             Mode::Open => at + 12.0,
-            Mode::Live if n > 0 => full as f32 * ROW + 6.0 + if self.front.is_some() { SHOW + 12.0 } else { last.map_or(0.0, |l| if l.hangs > 0.0 { l.hangs + 4.0 } else { 0.0 }) },
+            Mode::Live if n > 0 => full as f32 * ROW + 6.0 + if self.front.is_some() { SHOW + 12.0 } else if self.code.open() { code::TALL + 12.0 } else { last.map_or(0.0, |l| if l.hangs > 0.0 { l.hangs + 4.0 } else { 0.0 }) },
             _ => 0.0,
         };
         go(&mut self.high, high, 0.52, rise, still);
@@ -279,6 +288,7 @@ impl Belt {
 /// What a row needs to be placed, but for what has to be measured.
 pub(super) fn item(row: &Row, wide: f32, shown: impl Fn(&str) -> bool) -> Item {
     Item {
+        codes: row.steps.iter().flat_map(|s| code::Held::of(s)).collect(),
         id: row.id().to_owned(), quiet: row.what == What::Think, waits: row.steps.iter().any(|s| super::rows::awaits(s)), pages: row.what == What::Pages,
         pictures: row.steps.iter().flat_map(|s| sights::of(std::slice::from_ref(*s)).map(|(key, p)| (key, sights::large(p, wide), shown(&p.path))).collect::<Vec<_>>()).collect(),
         sites: if matches!(row.what, What::Web | What::Pages) { row.sites() } else { vec![] }, ..Item::default()

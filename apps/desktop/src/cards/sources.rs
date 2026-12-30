@@ -1,6 +1,6 @@
 //! Under an answer, where it came from: the documents it cites, a line for each with its pages or cells to go to, and the pages of
 //! the internet that were looked at for it, folded.
-use crate::{feel::{drawer, tap, tint}, look::*, speech::webs as seen, outputs::find::{Target, place}, speech::tip::Named as _};
+use crate::{feel::{tap, tint}, look::*, speech::webs as seen, outputs::find::{Target, place}, speech::tip::Named as _};
 use gpui::{prelude::*, *};
 use bruh_core::webs::Web;
 use std::path::PathBuf;

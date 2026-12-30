@@ -2,7 +2,6 @@
 //! the one that is taking long now. Whichever the model is, they are seen and stopped the same. The agents it puts to work are
 //! another thing, with their own place over the field and in the list: they are never mixed in here.
 use super::super::*;
-use gpui_component::{Sizable, input::Input};
 use crate::{crew::{bits, helpers}, feel::tap, speech::{Edge, tip}};
 use bruh_core::crew::helpers::{State as Work, length};
 
@@ -181,7 +180,7 @@ impl Room {
             let (visible, whole, open) = (s.history, s.all, s.id.clone());
             let clear = history.iter().any(|j| j.removable);
             let toggle = head(t!("Finalizadas"), history.len()).id("over").cursor_pointer()
-                .child(glyph(if visible { "chevron-down" } else { "chevron-right" }, 13.0, l.soft))
+                .child(Chevron::new("jobs-over", visible).size(13.0))
                 .on_click(cx.listener(move |room, _, _, cx| {
                     let s = &mut room.parts.sides.jobs;
                     s.history = !s.history;
@@ -224,7 +223,7 @@ impl Room {
             .when(j.turn, |d| d.child(div().text_size(px(11.0)).text_color(l.soft).child(t!("Del turno"))))
             .child(time(&j, &l))
             .when(j.stops(), |d| d.child(stop(&j, cx)))
-            .child(glyph(if on { "chevron-down" } else { "chevron-right" }, 12.0, l.soft))
+            .child(Chevron::new(format!("job {}", j.id), on))
             .on_click(cx.listener(move |room, _, _, cx| room.look_into(&one, history, cx)));
         div().flex_none().rounded(px(10.0)).bg(color.opacity(if j.attention() { 0.075 } else if on { 0.055 } else { 0.024 }))
             .flex().flex_col().overflow_hidden().child(row)
@@ -253,15 +252,8 @@ impl Room {
             }).clone();
             let query = field.read(cx).value().trim().to_lowercase();
             let (output, matches, more) = filtered(said, &query, s.expanded);
-            let mut search = div().flex().items_center().gap(px(6.0)).h(px(28.0)).px(px(8.0)).rounded(px(7.0)).bg(l.ink.opacity(0.045))
-                .child(glyph("search", 14.0, l.soft))
-                .child(div().flex_1().min_w_0().child(Input::new(&field).small().appearance(false).px_0()));
-            if !query.is_empty() {
-                search = search.child(div().text_size(px(11.0)).text_color(l.soft).child(matches.to_string()))
-                    .child(tap("clear-job-query", move |_, _, _| glyph("circle-x", 14.0, l.soft)).aria_label(t!("Limpiar búsqueda"))
-                        .on_click(cx.listener(move |_, _, window, cx| field.update(cx, |f, cx| f.set_value("", window, cx)))));
-            }
-            inside = inside.child(search);
+            inside = inside.child(SearchField::new(&field, cx).words(12.25).h(px(28.0)).px(px(8.0)).gap(px(6.0)).rounded(px(7.0)).bg(l.ink.opacity(0.045)).clearable("clear-job-query")
+                .when(!query.is_empty(), |f| f.child(div().text_size(px(11.0)).text_color(l.soft).child(matches.to_string()))));
             let below = s.scroll.max_offset().y + s.scroll.offset().y;
             let output: SharedString = output.into();
             if s.seen.as_deref() != Some(output.as_ref()) {

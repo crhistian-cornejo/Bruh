@@ -4,7 +4,6 @@ use super::{At, bits, chat, go, helpers};
 use crate::{feel::tap, look::*, room::Room, sides::{back as back_tool, bare, geometry::CORNER}, speech::{List, brand, split, Passage, tip::{Edge, tip}}, stage, typing::{catalog, menu::{self, Entry}}};
 use bruh_core::{crew::helpers::{State as Work, effort_name}, model::{Engine, Step}};
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::Textarea};
 
 /// The panel of the right: the others of the same task over it, to go from one to another.
 pub fn panel(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
@@ -158,9 +157,9 @@ fn swap(room: &mut Room, id: &str, engine: &Engine, cx: &mut Context<Room>) -> A
             let models: Vec<Entry> = offered.iter().filter(|o| o.0 == client).map(|(_, model)| {
                 let next = catalog::choose(client, model, &engine);
                 let on = catalog::chosen(&engine, client, model, &lists);
-                Entry { art: super::mark(client), ..Entry::row(catalog::short(&model.id, client, &lists), to(next)) }.on(on).enabled(!on)
+                Entry { logo: super::mark(client), ..Entry::row(catalog::short(&model.id, client, &lists), to(next)) }.on(on).enabled(!on)
             }).collect();
-            if !models.is_empty() { all.push(Entry { art: super::mark(client), ..Entry::more(catalog::title(client), models) }); }
+            if !models.is_empty() { all.push(Entry { logo: super::mark(client), ..Entry::more(catalog::title(client), models) }); }
         }
         if levels.len() > 1 {
             all.push(Entry::header(t!("Esfuerzo")));
@@ -183,7 +182,7 @@ fn field(room: &mut Room, name: &str, window: &mut Window, cx: &mut Context<Room
     let send = tap("helper-send", move |p, _, _| div().size(px(28.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(if ready { l.ink } else { l.ink.opacity(0.12) }).child(glyph("arrow-up", 16.0, if ready { l.paper } else { l.soft }))).size(px(28.0))
         .when(ready, |d| d.on_click(cx.listener(|room, _, window, cx| tell(room, window, cx))));
     Some(div().w_full().max_w(px(720.0)).mx_auto().flex().items_end().gap(px(6.0)).p(px(6.0)).rounded(px(20.0)).bg(crate::feel::tint(l.paper, l.ink, 0.06)).border_1().border_color(l.ink.opacity(0.1))
-        .child(div().flex_1().min_w_0().pl(px(7.0)).text_size(px(13.5)).child(Textarea::new(&field).appearance(false).bordered(false).xsmall()))
+        .child(div().flex_1().min_w_0().pl(px(7.0)).text_size(px(13.5)).child(plain_area(&field)))
         .child(send).into_any_element())
 }
 

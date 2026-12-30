@@ -1,5 +1,5 @@
 //! The look of this window: the pieces of `bruh_ui`, with the colours of the background the user chose.
-pub use bruh_ui::{controls::*, icons::icon, theme::*};
+pub use bruh_ui::{components::{Avatar, Button, Chevron, Choices, Dialog, EmptyState, Frame, IconButton, Manner, Progress, SearchField, Slide, Slider, Skeleton, Spinner, Switch, Tabs, TextField, plain_area, plain_input, bone, drawer, sheet}, controls::*, icons::icon, theme::*};
 use gpui::{prelude::*, *};
 use gpui_component::{Theme, ThemeMode};
 

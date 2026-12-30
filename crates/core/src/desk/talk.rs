@@ -132,12 +132,15 @@ impl Desk {
         if words.is_empty() && files.is_empty() && posts.is_empty() { return; }
         let stored = if words.is_empty() && posts.is_empty() { t!("Mira lo que adjunto.") } else { words };
         if !stored.is_empty() { bruh_lang::heard(stored); }
+        let threads = self.threads_brought(chat, words);
         if after {
-            let one = Extra { source: source.clone(), posts: posts.clone(), ..Extra::new(stored, files.clone()) };
+            let one = Extra { source: source.clone(), posts: posts.clone(), threads: threads.clone(), ..Extra::new(stored, files.clone()) };
             if self.add(chat, one, false).is_none() { return; }
         }
         self.answered_in_words(chat);
-        let one = Extra { source, posts, ..Extra::new(stored, files) };
+        // Read in the middle of a task, what it is told of them goes with its words.
+        let note = if threads.is_empty() { String::new() } else { self.links_told(chat, &threads, true) };
+        let one = Extra { source, posts, threads, note, ..Extra::new(stored, files) };
         // While a turn is working, fast mid-turn replies answer read-only questions without interrupting the main agent,
         // and immediately acknowledge steered requests in parallel (0 ms delay on steering).
         let live_turn = self.read(|s| s.live.get(chat).filter(|l| l.turn != "pretend").map(|l| l.turn.clone()));
@@ -371,6 +374,7 @@ impl Desk {
             && one.source.is_none()
             && one.files.is_empty()
             && one.posts.is_empty()
+            && one.threads.is_empty()
             && self.named_skills(&one.text).is_empty()
             && command(&one.text).0.is_none()
             && crate::quick::classify(&one.text, false) == crate::quick::MidRoute::Inspect
@@ -462,12 +466,19 @@ impl Desk {
             if let Some(job) = &notice { if s.live.contains_key(chat) || s.chat(chat).is_none() || !s.heard_job(job) { return false; } }
             let thread_review = one.id.starts_with(threads::REVIEW_ID);
             if thread_review && (s.live.contains_key(chat) || s.queue.get(chat).is_some_and(|q| !q.is_empty())) { return false; }
+            let back = one.id.starts_with(wait::BACK_ID);
+            if back && !s.chat(chat).is_some_and(|c| c.awaits.iter().any(|a| one.threads.iter().any(|t| t.id == a.id))) { return false; }
+            if back && (s.live.contains_key(chat) || s.queue.get(chat).is_some_and(|q| !q.is_empty())) { return false; }
+            // It may have waited its turn in the queue, that knows nothing of who wrote it.
+            let auto = auto || one.threads.iter().any(|t| matches!(t.role, Role::From | Role::Back));
             if s.live.contains_key(chat) { if !repair { s.queue.entry(chat.into()).or_default().push(one); } return false; }
+            s.arm(chat, &one.threads);
             let Some(c) = s.chat_mut(chat) else { return false };
+            if back { c.awaits.retain(|a| !one.threads.iter().any(|t| t.id == a.id)); }
             if c.title.is_empty() {
                 c.title = if !one.text.is_empty() { title(&one.text) } else { crate::social::short_title(&one.posts) };
             }
-            c.items.push(Item { id: if notice.is_some() || thread_review { self::id() } else { one.id }, auto, files: one.files, posts: one.posts, source: one.source, ..Item::mine(&one.text) });
+            c.items.push(Item { threads: one.threads, id: if notice.is_some() || thread_review || back { self::id() } else { one.id }, auto, files: one.files, posts: one.posts, source: one.source, ..Item::mine(&one.text) });
             (c.updated, c.news) = (now(), false);
             let mut live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], phase: t!("Preparando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: !c.access.looks() && c.aside.is_none(), writable: false, engine: c.engine.clone(), repair, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() };
             // Told by the user, it is another turn; gone on with, it remembers how many times it was cut.

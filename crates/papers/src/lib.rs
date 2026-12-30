@@ -4,9 +4,12 @@
 extern crate bruh_lang;
 pub mod bases;
 pub mod figures;
+pub mod fill;
 pub mod fold;
+pub mod library;
 pub mod office;
 pub mod pdf;
+pub mod propose;
 pub mod review;
 pub mod scholar;
 pub mod sheet;

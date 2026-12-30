@@ -140,7 +140,8 @@ impl Desk {
     pub(super) fn maybe_review_threads(self: &Arc<Self>, parent: &str) {
         let ready = self.read(|s| {
             let p = s.chat(parent)?;
-            if p.born.is_some() || p.aside.is_some() || p.automation.is_some() { return None; }
+            // One it waits for tells its end by that way, and the rest are reviewed after.
+            if p.born.is_some() || p.aside.is_some() || p.automation.is_some() || !p.awaits.is_empty() { return None; }
             if s.live.contains_key(parent) || s.queue.get(parent).is_some_and(|q| !q.is_empty()) { return None; }
             if p.items.last().is_some_and(|i| i.cut || i.halted || (i.auto && i.text.starts_with(REVIEW_HEAD))) { return None; }
             let children: Vec<&Chat> = s.threads(parent).collect();
@@ -342,7 +343,7 @@ impl State {
     pub fn has_chat(&self, id: &str) -> bool { self.chat(id).is_some() || self.archived.iter().any(|a| a.id == id) }
 }
 /// One line, so long at most.
-fn line(text: &str, most: usize) -> String { text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(most).collect() }
+pub(super) fn line(text: &str, most: usize) -> String { text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(most).collect() }
 #[cfg(test)]
 mod tests {
     use super::*;

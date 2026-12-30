@@ -1,7 +1,7 @@
 //! A video in the viewer: the film player of the canvas, playing where its picture is, with the few controls a clip
 //! needs. Only the one being shown has a player; where each was left is remembered.
 use super::{Viewer, math::Rect, spots};
-use crate::{cards::files::{self, Media, clock, glass}, look::glyph};
+use crate::{cards::files::{self, Media, clock, glass}, look::{Progress, glyph}};
 use bruh_system::film::{self, Cut, Frame, Job, Player, Take};
 use gpui::{prelude::*, *};
 use std::{cell::Cell, path::PathBuf, rc::Rc, sync::Arc, time::Duration};
@@ -171,7 +171,7 @@ impl Viewer {
         let kept = f.line.clone();
         let line = div().id("zoom-line").flex_1().h(px(26.0)).relative().flex().items_center().cursor_pointer()
             .child(canvas(move |bounds, _, _| kept.set(bounds), |_, _, _, _| {}).absolute().inset_0())
-            .child(div().w_full().h(px(3.0)).rounded_full().bg(white().opacity(0.24)).child(div().h_full().w(relative(share)).rounded_full().bg(white())))
+            .child(Progress::new(share).ink(white()).track(white().opacity(0.24)).h(px(3.0)))
             .child(div().absolute().top(px(8.0)).left(relative(share)).ml(px(-5.0)).size(px(10.0)).rounded_full().bg(white()))
             .on_mouse_down(MouseButton::Left, move |e, _, cx| { cx.stop_propagation(); a.update(cx, |v, cx| v.scrub(e.position, cx)) });
         let capsule = div().size_full().flex().items_center().gap(px(7.0)).pl(px(5.0)).pr(px(5.0)).rounded_full().bg(black().opacity(0.56)).border(px(0.5)).border_color(white().opacity(0.18))

@@ -18,15 +18,35 @@ impl Folded {
         out.from.push(raw.len() as u32);
         out
     }
+    /// Also without what parts the thousands of its numbers, so that «37840», «37.840», «37,840» and «37 840» are the same.
+    pub fn joined(self) -> Folded {
+        let all = self.text.as_bytes();
+        let digit = |at: usize| all.get(at).is_some_and(u8::is_ascii_digit);
+        let parts = |at: usize| matches!(all[at], b'.' | b',' | b' ') && at > 0 && digit(at - 1) && (1..=3).all(|n| digit(at + n)) && !digit(at + 4);
+        let cuts: Vec<usize> = (0..all.len()).filter(|at| parts(*at)).collect();
+        if cuts.is_empty() { return self; }
+        let mut out = Folded { text: String::with_capacity(self.text.len()), from: Vec::with_capacity(self.from.len()) };
+        let mut start = 0;
+        for cut in cuts.into_iter().chain([self.text.len()]) {
+            out.text.push_str(&self.text[start..cut]);
+            out.from.extend_from_slice(&self.from[start..cut]);
+            start = cut + 1;
+        }
+        out.from.extend(self.from.last());
+        out
+    }
     fn add(&mut self, at: usize, c: char) { self.text.push(c); self.from.extend(std::iter::repeat_n(at as u32, c.len_utf8())); }
     /// Where it is in the text as it was. `what` comes folded.
     pub fn find(&self, what: &str) -> Vec<Range<usize>> {
         if what.is_empty() { return vec![]; }
-        self.text.match_indices(what).map(|(at, _)| {
-            let last = self.from[at + what.len() - 1] as usize;
-            let next = self.from[at + what.len()..].iter().map(|n| *n as usize).find(|n| *n > last).unwrap_or(last + 1);
-            self.from[at] as usize..next
-        }).collect()
+        self.text.match_indices(what).filter_map(|(at, _)| self.raw(at..at + what.len())).collect()
+    }
+    /// A piece of this text in the text as it was.
+    pub fn raw(&self, at: Range<usize>) -> Option<Range<usize>> {
+        if at.is_empty() { return None; }
+        let last = *self.from.get(at.end - 1)? as usize;
+        let next = self.from[at.end..].iter().map(|n| *n as usize).find(|n| *n > last).unwrap_or(last + 1);
+        Some(self.from[at.start] as usize..next)
     }
 }
 fn bare(c: char) -> Option<char> {
@@ -67,6 +87,16 @@ mod tests {
         assert_eq!(&raw[found[0].clone()], "Informa-\nción del\n  AÑO");
         assert!(Folded::new(raw).find(&Folded::new("nada").text).is_empty());
         assert_eq!(&raw[Folded::new(raw).find("cion")[0].clone()], "ción");
+    }
+    #[test]
+    fn a_number_is_the_same_with_or_without_its_thousands() {
+        let raw = "Total: 1.037.840,50 € y pi 3,14159 en 2026.";
+        let text = Folded::new(raw).joined();
+        assert_eq!(text.text, "total: 1037840,50 € y pi 3,14159 en 2026.");
+        assert_eq!(&raw[text.find("1037840")[0].clone()], "1.037.840");
+        assert_eq!(&raw[text.find("2026.")[0].clone()], "2026.");
+        for way in ["37840", "37.840", "37,840", "37 840", "37\u{a0}840"] { assert_eq!(Folded::new(way).joined().text, "37840"); }
+        assert_eq!(Folded::new("").joined().text, "");
     }
     #[test]
     fn around_says_where_it_is() {

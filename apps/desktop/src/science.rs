@@ -1,6 +1,6 @@
 //! «Bruh Ciencia»: the card that offers it over the field when the conversation is about papers, and the window where one says
 //! once how the references are wanted. What it does is in `scholar`.
-use crate::{feel::tap, look::*, room::Room, tunes::kit::tabs, typing::suggest::sheet};
+use crate::{feel::tap, look::*, room::Room};
 use bruh_papers::scholar::{Style, academic};
 use gpui::{prelude::*, *};
 use std::{collections::HashMap, path::Path};
@@ -97,7 +97,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
             .h(px(28.0)).aria_label(one.name())
             .on_click(cx.listener(move |room, _, _, cx| { if let Some(d) = &mut room.parts.science.open { d.style = one; } cx.notify(); }))
     }).collect::<Vec<_>>();
-    let which = tabs("science-free", &[t!("Solo gratuitos"), t!("También de pago")], !only_free as usize, window, cx, move |i, _, cx| { let _ = me.update(cx, |room, cx| { if let Some(d) = &mut room.parts.science.open { d.only_free = i == 0; } cx.notify(); }); });
+    let which = Tabs::new("science-free", [t!("Solo gratuitos"), t!("También de pago")], !only_free as usize).on_change(move |&i, _, cx| { let _ = me.update(cx, |room, cx| { if let Some(d) = &mut room.parts.science.open { d.only_free = i == 0; } cx.notify(); }); });
     let who = me_too.clone();
     let life = crate::tunes::kit::switch("science-bases", None, t!("Bases de ciencias de la vida"), bases, "", true, cx, move |on, cx| { let _ = who.update(cx, |room, cx| { if let Some(d) = &mut room.parts.science.open { d.bases = on; } cx.notify(); }); });
     // Claude Science lives inside Claude, in its own page: it is only a way there.
@@ -137,8 +137,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
             match e.keystroke.key.as_str() { "enter" => keep(room, true, window, cx), "escape" => leave(room, window, cx), _ => return }
             cx.stop_propagation();
         }));
-    let ground = div().id("science-ground").absolute().inset_0().occlude().when(roomy, |d| d.bg(black().opacity(0.18))).on_mouse_down(MouseButton::Left, cx.listener(|room, _, window, cx| leave(room, window, cx)));
-    Some(deferred(div().absolute().inset_0().child(ground).child(div().absolute().left_0().right_0().top(px(56.0)).px(px(20.0)).flex().justify_center().child(rise("science", card, cx)))).with_priority(4).into_any_element())
+    Some(Dialog::new("science", card, cx).dim(if roomy { 0.18 } else { 0.0 }).on_leave(cx.listener(|room, _, window, cx| leave(room, window, cx))).into_any_element())
 }
 
 /// `science demo words` shows a conversation that asks that, `science pdf /path` one that only brings a document, `science open`

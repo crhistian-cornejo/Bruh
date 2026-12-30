@@ -13,6 +13,7 @@ Bruh is at version 0.0.1. It is early, it is not signed by Apple or Microsoft, a
 - **Side question** (`/side`) asks something without stopping the task or adding to it.
 - On a reply you can **Go back here** or **Fork from here**. Split the window to follow two conversations.
 - A model can suggest a child thread for work outside your request. It starts only if you open it, and comes back with a report.
+- Drag a conversation to the message field, or name it with **@**, so that the model reads it, writes to it or waits for it to finish before going on.
 - **Plan first** makes the model ask what only you can decide, then waits for you to apply the plan.
 - Type `@` and pick **Goal** to say what must be true. You can add a command that has to pass.
 - Replies can draw [maps, charts, cards, timelines, diagrams and questions](generated-ui.md).
@@ -123,6 +124,8 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - Attach up to 10 files to a message. Models get the text of Word, Excel, PowerPoint and PDF files.
 - Images, audio, PDF, spreadsheets and code open inside the chat.
 - Document citations open the file at the right page or cell, with the text highlighted.
+- The **Documents** panel searches every document of the project at once and opens each result at its place. Scanned pages are read too.
+- Ask for a spreadsheet to be filled in: the cells are proposed in the sheet, and the file changes only when you press **Apply**. You can write in the cells too.
 - **Bruh Science** looks for related research papers and writes references in styles such as APA, Chicago, Vancouver or BibTeX. Check them before you use them.
 
 ## Automations

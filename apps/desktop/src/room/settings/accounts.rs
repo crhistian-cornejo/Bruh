@@ -13,7 +13,7 @@ impl Room {
         let (mut rows, mut away) = (Vec::new(), Vec::new());
         for client in Client::ALL {
             let words = self.parts.clients.accounts.get(&client).cloned().unwrap_or_else(|| "Pendiente".into());
-            let tip = |id: &'static str, words: String, button: crate::feel::Tap| crate::speech::tip(format!("{id} {}", client.command()), words).child(button).into_any_element();
+            let tip = |id: &'static str, words: String, button: Button| crate::speech::tip(format!("{id} {}", client.command()), words).child(button).into_any_element();
             let control = match words.as_str() {
                 "Revisar sesión" | "Sin sesión" => tip("enter", tf!("Entrar en {}", client.name()),
                     kit::button(("enter", client as usize), t!("Iniciar sesión…"), false, cx).on_click(cx.listener(move |room, _, _, cx| crate::clients::sign_in(room, client, cx)))),

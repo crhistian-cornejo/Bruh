@@ -9,7 +9,7 @@ mod backdrop;
 pub mod dither;
 #[cfg_attr(not(feature = "puppet"), allow(dead_code))]
 pub mod disintegrate;
-pub(crate) mod beat;
+pub(crate) use bruh_ui::beat;
 #[cfg_attr(not(feature = "puppet"), allow(dead_code))]
 pub mod emblem;
 mod illustration;
@@ -240,6 +240,8 @@ pub fn over_scene(colour: Hsla, cx: &App) -> Hsla {
 }
 /// The colour of the light of a message by day, for what is always white.
 pub fn daylight(cx: &App) -> Hsla { hsla(cx.try_global::<Kept>().map_or(Backdrop::Natural, |k| k.choice.backdrop).light(false)) }
+/// The same, for what reads over the sheet of the window: by night it is the one of the night.
+pub fn reading(cx: &App) -> Hsla { let c = cx.try_global::<Kept>().map_or_else(|| hsla(Backdrop::Natural.light(false)), |k| hsla(k.choice.backdrop.light(k.dark))); let dark = Look::of(cx).paper.l < 0.5; Hsla { l: if dark { c.l.max(0.68) } else { c.l.min(0.62) }, a: 1.0, ..c } }
 /// `windowBackgroundColor` of macOS in the light chosen.
 fn window_colour(cx: &App) -> Hsla { hsla(if cx.try_global::<Kept>().is_none_or(|k| k.dark) { 0x1E1E1E } else { 0xFFFFFF }) }
 /// The ground of a backdrop, the one its panels are dressed with; the plain panel and a picture have none.
@@ -659,7 +661,7 @@ pub(crate) fn matches_card(group: &str, matches: &dyn Fn(&'static str) -> bool) 
 }
 
 /// Its page in Ajustes (the Swift app calls it «Fondo»).
-pub use looks::slider;
+pub use looks::accent as control;
 pub use backdrop::field_at;
 pub fn settings(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let (view, found) = (looks(room, window, cx), room.parts.sides.nav.lit);

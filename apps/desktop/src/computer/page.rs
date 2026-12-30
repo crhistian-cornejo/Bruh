@@ -28,15 +28,15 @@ pub fn page(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) -> AnyEleme
     if !all.keeper.prepared() {
         let ready = |cx: &mut Context<Room>, words| push("pc-prepare", words, true, cx).on_click(cx.listener(|room, _, _, _| work(room, |k, _| k.prepare()))).into_any_element();
         return match all.keeper.making() {
-            Making::Now(_) => rest(titled, t!("Se está descargando. Tarda unos minutos y solo se hace una vez.").into(), vec![waiting(t!("Preparando…"), "pc-making", cx).into_any_element()]),
+            Making::Now(_) => rest(titled, t!("Se está descargando. Tarda unos minutos y solo se hace una vez.").into(), vec![waiting(t!("Preparando…"), cx).into_any_element()]),
             Making::Bad(why) => rest(t!("No se pudo preparar").into(), why.chars().take(200).collect::<String>().into(), vec![ready(cx, t!("Volver a probar"))]),
             Making::No => rest(titled, t!("Un Linux aparte con navegador, para que haga cosas en la web. No ve tu Mac ni tus archivos. Ocupa unos 3 GB.").into(), vec![ready(cx, t!("Preparar"))]),
         };
     }
     let stage = match seen.phase {
         Phase::On => match &room.parts.computer.glass { Some((_, glass)) => div().size_full().px(px(12.0)).py(px(6.0)).child(glass.clone()).into_any_element(), None => div().into_any_element() },
-        Phase::Starting => rest(titled, "".into(), vec![waiting(t!("Encendiendo…"), "pc-starting", cx).into_any_element()]),
-        Phase::Stopping => rest(titled, "".into(), vec![waiting(t!("Apagando…"), "pc-stopping", cx).into_any_element()]),
+        Phase::Starting => rest(titled, "".into(), vec![waiting(t!("Encendiendo…"), cx).into_any_element()]),
+        Phase::Stopping => rest(titled, "".into(), vec![waiting(t!("Apagando…"), cx).into_any_element()]),
         Phase::Off => rest(titled, seen.wrong.clone().map(|w| w.chars().take(200).collect::<String>().into()).unwrap_or_else(|| t!("Está apagada. Conserva sus sesiones y archivos.").into()),
             vec![push("pc-on", t!("Encender"), true, cx).on_click(cx.listener(|room, _, _, _| work(room, |k, n| { let _ = k.wake(n); }))).into_any_element()]),
     };

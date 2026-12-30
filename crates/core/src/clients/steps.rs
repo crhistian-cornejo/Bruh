@@ -1,6 +1,6 @@
 //! What each tool is called in the list of steps.
 use super::edits;
-use crate::{model::*, process, text, webs};
+use crate::{change, model::*, process, text, webs};
 use serde_json::Value;
 
 fn short(path: &str) -> String { path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned() }
@@ -48,7 +48,7 @@ pub(super) fn tool(id: &str, name: &str, input: &Value) -> Step {
         "bash" | "powershell" | "shell" | "run_command" | "exec_command" | "run_terminal_command" => (Kind::Command, if text(input, "description").is_empty() { "Ejecutó un comando".into() } else { text(input, "description").to_owned() }, first(&["command", "CommandLine"])),
         "edit" | "multiedit" | "notebookedit" | "edit_file" | "search_replace" | "replace_file_content" | "multi_replace_file_content" => {
             let lines = |key: &[&str], mark: &str| Some(first(key)).filter(|t| !t.is_empty()).map(|t| t.lines().map(|l| format!("{mark}{l}")).collect::<Vec<_>>().join("\n"));
-            let change = [lines(&["old_string", "oldString"], "- "), lines(&["new_string", "newString"], "+ ")].into_iter().flatten().collect::<Vec<_>>().join("\n");
+            let change = [lines(&["old_string", "oldString", "Target"], "- "), lines(&["new_string", "newString", "Replacement"], "+ ")].into_iter().flatten().collect::<Vec<_>>().join("\n");
             (Kind::Edit, format!("Editó {}", short(&file)), if change.is_empty() { file.clone() } else { change })
         }
         "write" | "write_to_file" | "write_file" => (Kind::Edit, format!("Editó {}", short(&file)), file.clone()),
@@ -66,7 +66,8 @@ pub(super) fn tool(id: &str, name: &str, input: &Value) -> Step {
         _ if name.starts_with("mcp__bruh__") => (Kind::Tool, web(&name[11..]).into(), first(&["url", "text", "fact", "ref", "query", "path", "command", "id"])),
         _ => (Kind::Tool, format!("Usó {}", name.rsplit("__").next().unwrap_or(name).replace('_', " ").trim_end_matches([':', ' '])), all()),
     };
-    Step { id: id.into(), kind, title, detail, running: true, tool: called(name), ..Step::default() }
+    let code = change::given(name, input).map(Into::into);
+    Step { id: id.into(), kind, title, detail, running: true, tool: called(name), code, ..Step::default() }
 }
 /// How many lines it read or places it found, from all that the tool said.
 pub(super) fn measure(step: &mut Step, said: &str) {
@@ -96,13 +97,13 @@ fn machine(action: &str) -> &'static str { match action { "open" => "Abrió una 
 fn web(name: &str) -> &'static str { match name { "phone_open" => "Abrió un teléfono en Bruh", "phone_look" => "Miró el teléfono", "phone_tap" => "Tocó el teléfono", "phone_type" => "Escribió en el teléfono", "phone_swipe" => "Deslizó en el teléfono", "phone_button" => "Pulsó un botón del teléfono", "web_open" => "Abrió la web local", "web_read" => "Miró la web local", "web_click" => "Pulsó en la web local", "web_type" => "Escribió en la web local", "web_console" => "Leyó la consola", "web_look" => "Miró cómo se ve la web local", "web_scroll" => "Desplazó la web local", "web_comments" => "Miró tus comentarios de la web", "web_logins" => "Miró tus accesos", "web_login" => "Entró con un acceso guardado",
     "screen_help" => "Miró la pantalla", "look_at_screen" => "Miró la ventana", "read_screen" => "Leyó la ventana", "do_steps" => "Dio varios pasos", "point_at" => "Señaló en la pantalla", "click" => "Pulsó en una app", "type_text" => "Escribió en una app", "press_keys" => "Pulsó teclas", "scroll" => "Desplazó la ventana", "window" => "Movió una ventana",
     "remember" => "Guardó un recuerdo", "recall" => "Consultó la memoria", "forget" => "Olvidó un recuerdo", "clipboard" => "Usó el portapapeles", "quit_app" => "Cerró una app", "whats_in_front" => "Miró qué hay delante", "read_page" => "Leyó la página", "search_site" => "Buscó en una web", "write_on_screen" => "Escribió sobre la pantalla", "search_files" => "Buscó archivos", "show_files" => "Mostró archivos", "my_location" => "Miró dónde estás", "places_search" => "Buscó sitios", "change_setting" => "Cambió un ajuste", "open_item" | "open_app" | "open_link" => "Abrió algo",
-    "reveal_in_finder" => "Mostró un archivo", "read_file" => "Leyó un archivo", "ask_agent" => "Pidió ayuda a un agente", "use_skill" => "Usó una skill", "propose_skill" => "Propuso una skill", "find_images" => "Buscó imágenes", "find_papers" => "Buscó papers", "find_similar" => "Buscó papers similares", "get_papers" => "Descargó papers", "cite_papers" => "Escribió las referencias", "make_figure" => "Hizo una figura", "search_science" => "Consultó una base de ciencias", "add_design" => "Puso un diseño en el lienzo", "read_canvas" => "Miró el lienzo", "edit_design" => "Cambió un diseño del lienzo", "look_design" => "Miró un diseño del lienzo", "arrange_canvas" => "Ordenó el lienzo", "add_media" => "Puso una pieza en el lienzo", "use_connector" => "Usó un conector", "open_settings" => "Abrió los ajustes", "doc_search" => "Buscó en un documento", "doc_read" => "Leyó un documento", "doc_page" => "Miró una página", "disk_usage" => "Midió el disco", "mac_status" => "Miró el estado del equipo", "background" => "Usó el segundo plano", "ask_user" => "Te hizo una pregunta", "automations" => "Se ocupó de tus automatizaciones", "merge_thread" => "Integró ramas hijas", _ => "Usó el ordenador" } }
+    "reveal_in_finder" => "Mostró un archivo", "read_file" => "Leyó un archivo", "ask_agent" => "Pidió ayuda a un agente", "sheet_fill" => "Propuso cambios en una hoja", "read_thread" => "Leyó otro hilo", "tell_thread" => "Escribió a otro hilo", "use_skill" => "Usó una skill", "propose_skill" => "Propuso una skill", "find_images" => "Buscó imágenes", "find_papers" => "Buscó papers", "find_similar" => "Buscó papers similares", "get_papers" => "Descargó papers", "cite_papers" => "Escribió las referencias", "make_figure" => "Hizo una figura", "search_science" => "Consultó una base de ciencias", "add_design" => "Puso un diseño en el lienzo", "read_canvas" => "Miró el lienzo", "edit_design" => "Cambió un diseño del lienzo", "look_design" => "Miró un diseño del lienzo", "arrange_canvas" => "Ordenó el lienzo", "add_media" => "Puso una pieza en el lienzo", "use_connector" => "Usó un conector", "open_settings" => "Abrió los ajustes", "doc_search" => "Buscó en un documento", "doc_read" => "Leyó un documento", "doc_page" => "Miró una página", "disk_usage" => "Midió el disco", "mac_status" => "Miró el estado del equipo", "background" => "Usó el segundo plano", "ask_user" => "Te hizo una pregunta", "automations" => "Se ocupó de tus automatizaciones", "merge_thread" => "Integró ramas hijas", _ => "Usó el ordenador" } }
 /// The files Codex changes in one go, each one a step: what is told of each is its own.
 pub(super) fn changed(item: &Value, done: bool) -> Vec<Step> {
     let failed = matches!(text(item, "status"), "failed" | "declined");
     item["changes"].as_array().into_iter().flatten().enumerate().map(|(n, change)| {
         let (id, path) = (text(item, "id"), text(change, "path"));
-        let mut step = Step { id: if n == 0 { id.into() } else { format!("{id}/{n}") }, kind: Kind::Edit, title: format!("Editó {}", short(path)), detail: path.into(), tool: "filechange".into(), running: !done, failed, ..Step::default() };
+        let mut step = Step { id: if n == 0 { id.into() } else { format!("{id}/{n}") }, kind: Kind::Edit, title: format!("Editó {}", short(path)), detail: path.into(), tool: "filechange".into(), running: !done, failed, code: change::Code::codex(change).map(Into::into), ..Step::default() };
         if done && !failed { edits::codex(&mut step, change); }
         step
     }).collect()

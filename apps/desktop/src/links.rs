@@ -6,7 +6,7 @@ mod logo;
 mod page;
 pub use chat::{answered, welcome_chosen};
 pub use dock::tray;
-pub use logo::{bare, brought, logo};
+pub use logo::{bare, brought, logo, mark};
 pub use apps::{installed as app_icon, picture};
 pub use page::{page, refresh_tool};
 

@@ -4,7 +4,7 @@ use crate::{feel::tap, look::*, room::{Room, Side}, sides::bare, speech::{Passag
 use bruh_core::model::{Chat, Item};
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
-use gpui_component::{Sizable, input::{InputEvent, Textarea, TextareaState}};
+use gpui_component::input::{InputEvent, TextareaState};
 
 /// The widest its column gets.
 const WIDE: f32 = 720.0;
@@ -223,7 +223,7 @@ fn answer(room: &mut Room, chat: &str, i: &Item, last: bool, window: &mut Window
     let passages = room.passages(&i.id, parts, &name, None, &webs, window, cx);
     room.author(&format!("m{}", i.id), &name, cx);
     let words = (!rest.is_empty() || !handed.is_empty()).then(|| crate::cards::sourced(&rest, &i.id, i.failed, &handed, (&webs, true), window, cx));
-    let changes = i.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(chat, &i.id, c, window, cx));
+    let changes = i.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(chat, &i.id, c, cx));
     let mark = format!("c{}", i.id);
     let copied = room.parts.speech.copied.contains_key(&mark);
     let (group, copy, cite, author, held) = (SharedString::from(format!("aside row {}", i.id)), i.text.clone(), i.text.clone(), name.clone(), mark.clone());
@@ -262,7 +262,7 @@ fn field(room: &mut Room, on: Option<&str>, window: &mut Window, cx: &mut Contex
         .child(glyph(if stop { "stop" } else { "arrow-up" }, 16.0 * p.scale, if ready || stop { l.paper } else { l.soft }))).size(px(28.0)).flex_none().aria_label(says)
         .on_click(cx.listener(move |room, _, window, cx| if stop { if let Some(id) = &live { room.desk.stop(id); } cx.notify() } else { send(room, window, cx) }));
     Some(div().w_full().max_w(px(WIDE)).mx_auto().flex().items_end().gap(px(6.0)).p(px(6.0)).rounded(px(20.0)).bg(crate::scenery::field(0.06, cx)).border_1().border_color(l.ink.opacity(0.1))
-        .child(div().flex_1().min_w_0().pl(px(7.0)).pb(px(4.5)).text_size(px(13.5)).child(Textarea::new(&field).appearance(false).bordered(false).xsmall().aria_label(t!("Pregunta al margen…"))))
+        .child(div().flex_1().min_w_0().pl(px(7.0)).pb(px(4.5)).text_size(px(13.5)).child(plain_area(&field).aria_label(t!("Pregunta al margen…"))))
         .child(tip("tip aside-send", says).keys(keys).edge(Edge::Trailing).child(button)).into_any_element())
 }
 /// The row of the home of the panel says how many there are.

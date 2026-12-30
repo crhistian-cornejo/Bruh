@@ -192,7 +192,8 @@ pub fn shoot(window: &Win, limit: usize) -> Option<Picture> {
     Some(Picture { width: wide, height: high, bytes: cut }.fitted(limit))
 }
 /// Every line that can be read, with the place of each word. It is read in the languages that the user has in Windows.
-pub fn words(picture: &Picture, place: Rect) -> Vec<Spot> {
+/// `None` if it could not look, as when none of them can be read.
+pub fn words(picture: &Picture, place: Rect) -> Option<Vec<Spot>> {
     let read = || -> windows::core::Result<Vec<Spot>> {
         let small = picture.fitted(OcrEngine::MaxImageDimension()? as usize);
         let (across, down) = (place.w / small.width as f64, place.h / small.height as f64);
@@ -223,7 +224,7 @@ pub fn words(picture: &Picture, place: Rect) -> Vec<Spot> {
         }
         Ok(found)
     };
-    read().unwrap_or_default()
+    read().ok()
 }
 
 pub fn place(app: &App, place: Place) -> Result<(), Stuck> {

@@ -51,7 +51,7 @@ pub(super) fn page(room: &mut Room, name: Option<&str>, now: &Now, p: &Paint, at
     let ready = theirs || !known.songs.is_empty();
     let busy = known.songs.first().is_some_and(|s| starting.as_deref() == Some(&s.id()));
     let says = if playing { t!("Pausar") } else { t!("Reproducir") };
-    let play = feel::tap("who-play", move |t, _, _| div().size(px(48.0 * t.scale)).flex().items_center().justify_center().rounded_full().bg(solid.opacity(1.0 - 0.12 * t.light)).child(if busy { crate::scenery::loops::spinner("who-starts", on_solid).into_any_element() } else { glyphs::mark(if playing { Mark::Pause } else { Mark::Play }, 22.0, on_solid) }))
+    let play = feel::tap("who-play", move |t, _, _| div().size(px(48.0 * t.scale)).flex().items_center().justify_center().rounded_full().bg(solid.opacity(1.0 - 0.12 * t.light)).child(if busy { bruh_ui::components::Spinner::new(on_solid).into_any_element() } else { glyphs::mark(if playing { Mark::Pause } else { Mark::Play }, 22.0, on_solid) }))
         .size(px(48.0)).flex_none().when(!ready, |d| d.opacity(0.4)).aria_label(says).says(says, "").on_click({ let (act, who) = (act.clone(), known.name.clone()); move |_, _, cx| if theirs { order(&act, cx, |m| m.control(Control::Toggle)) } else if ready { super::cabin::take(&act, &Take::Artist(who.clone(), 0), cx) } });
     // The radio of whoever plays is the known one; of another, it goes by their name.
     let asked = if theirs { bruh_lang::tr(RADIO).to_owned() } else { tf!("Radio de {name}", name = shown) };

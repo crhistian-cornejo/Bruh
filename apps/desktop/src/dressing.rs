@@ -94,7 +94,7 @@ impl Turn {
 fn name(key: &str) -> SharedString { match key { "" => t!("Del sistema").into(), ROUND => t!("Redondeada").into(), SERIF => t!("Con serifa").into(), own => own.to_owned().into() } }
 /// The menu of letters: each one with a sample of itself.
 pub fn letters(cx: &mut Context<Room>) -> AnyElement {
-    let (l, me) = (Look::of(cx), cx.entity().downgrade());
+    let me = cx.entity().downgrade();
     let now = NOW.read().unwrap().clone();
     let words = name(&now);
     menu::trigger("letter", true, move |_, cx| {
@@ -115,7 +115,7 @@ pub fn letters(cx: &mut Context<Room>) -> AnyElement {
         all.push(Entry::line());
         all.push(Entry::more(t!("Instaladas"), others.into_iter().map(row).collect()).icon("type"));
         all
-    }, kit::chosen("letter", words, l)).mr(px(-8.0)).into_any_element()
+    }, kit::chosen("letter", words, cx)).mr(px(-8.0)).into_any_element()
 }
 /// Five corners in a row, from the square one to the roundest, each drawn as it leaves things.
 pub fn corners(cx: &mut Context<Room>) -> AnyElement {

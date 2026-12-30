@@ -136,31 +136,14 @@ fn quoted(paper: &Paper, page: usize, what: &str) -> Option<Hit> {
     if what.is_empty() { return None; }
     paper.find(what, 200).into_iter().filter(|h| h.page.abs_diff(page) <= 1).min_by_key(|h| h.page.abs_diff(page))
 }
-/// How many points each slice of the wave takes.
-const SLICE: f32 = 3.0;
 /// The light over a page: a wave of colour with no edge, that fades on both sides and leaves its trail behind.
 pub fn band(light: &Light, colour: Hsla, still: bool) -> AnyElement {
     // Without movement the page is only tinted.
     if still { return div().absolute().inset_0().bg(colour.opacity(0.07)).border_2().border_color(colour.opacity(0.4)).into_any_element(); }
     let (down, speed, strong, time) = (light.down, light.speed, light.strong, light.time);
     canvas(|_, _, _| (), move |b: Bounds<Pixels>, _, window, _| {
-        let (w, h) = (f32::from(b.size.width), f32::from(b.size.height));
-        let long = (h * 0.26).clamp(70.0, 240.0);
-        let short = long * 0.3;
-        // The trail is as long as the light is fast: where it turns it has none, so it never jumps from one side to the other.
-        let (above, below) = (short + (long - short) * speed.max(0.0), short + (long - short) * (-speed).max(0.0));
-        let high = (h * 0.022).clamp(6.0, 16.0);
-        let clear = colour.opacity(0.0);
-        window.with_content_mask(Some(ContentMask { bounds: b }), |window| for n in 0..(w / SLICE).ceil() as usize {
-            let x = n as f32 * SLICE;
-            let u = x / w;
-            let y = down * h + high * ((u * 5.2 + time * 1.5).sin() + 0.55 * (u * 9.1 - time * 1.1).sin());
-            // It is not the same all along, as light through water.
-            let peak = colour.opacity(strong * (0.2 + 0.05 * (u * 6.3 - time * 0.9).sin()));
-            let at = |y: f32, tall: f32| Bounds::new(point(b.origin.x + px(x), b.origin.y + px(y)), size(px(SLICE.min(w - x)), px(tall)));
-            window.paint_quad(fill(at(y - above, above), linear_gradient(180.0, linear_color_stop(clear, 0.0), linear_color_stop(peak, 1.0))));
-            window.paint_quad(fill(at(y, below), linear_gradient(180.0, linear_color_stop(peak, 0.0), linear_color_stop(clear, 1.0))));
-        });
+        let h = f32::from(b.size.height);
+        bruh_ui::components::band(b, down * h, speed, strong, time, ((h * 0.26).clamp(70.0, 240.0), (h * 0.022).clamp(6.0, 16.0)), colour, window);
     }).absolute().inset_0().into_any_element()
 }
 /// The light of a message, as it is by day: paper is always white.

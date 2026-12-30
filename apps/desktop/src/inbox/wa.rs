@@ -296,8 +296,8 @@ pub fn card(room: &mut Room, l: &Look, cx: &mut Context<Room>) -> Option<AnyElem
     let foot = |all: Vec<AnyElement>| div().w_full().flex().justify_end().gap(px(6.0)).pt(px(6.0)).children(all).into_any_element();
     let no = |label: &str, cx: &mut Context<Room>| compose::button("wa-no".into(), None, label, false, false, l, cx).on_click(cx.listener(|room, _, _, cx| shut(room, cx))).into_any_element();
     let yes = |label: &str, cx: &mut Context<Room>| compose::button("wa-si".into(), None, label, true, false, l, cx).on_click(cx.listener(|room, _, _, cx| link(room, cx))).into_any_element();
-    let spin = |t: &str| div().w_full().h(px(244.0)).flex().flex_col().items_center().justify_center().gap(px(10.0)).child(crate::scenery::loops::spinner("wa-espera", l.soft)).child(div().text_size(px(12.0)).text_color(l.soft).child(t.to_owned())).into_any_element();
-    let bar = |part: u64| div().w_full().h(px(4.0)).rounded_full().bg(l.ink.opacity(0.09)).child(div().h_full().w(relative(part.max(3) as f32 / 100.0)).rounded_full().bg(l.ink.opacity(0.75))).into_any_element();
+    let spin = |t: &str| div().w_full().h(px(244.0)).flex().flex_col().items_center().justify_center().gap(px(10.0)).child(bruh_ui::components::Spinner::new(l.soft)).child(div().text_size(px(12.0)).text_color(l.soft).child(t.to_owned())).into_any_element();
+    let bar = |part: u64| Progress::new(part.max(3) as f32 / 100.0).glides("wa-parte").into_any_element();
     let bringing = (stage == Stage::Ask && !WHATSAPP.current(&home)).then(|| WHATSAPP.megas()).flatten();
     let (title, body): (&str, Vec<AnyElement>) = match stage {
         Stage::Ask => (if held { t!("Vincula WhatsApp para enviar") } else { t!("WhatsApp en Bruh") }, vec![
@@ -325,9 +325,7 @@ pub fn card(room: &mut Room, l: &Look, cx: &mut Context<Room>) -> Option<AnyElem
     };
     let head = div().w_full().flex().items_center().gap(px(9.0)).child(rows::mark(Source::WhatsApp, "", 22.0, l)).child(div().flex_1().min_w_0().text_size(px(14.0)).line_height(px(19.0)).font_weight(FontWeight::SEMIBOLD).child(title))
         .child(compose::act("wa-cerrar".into(), "x", t!("Cerrar"), l, cx.listener(|room, _, _, cx| shut(room, cx))));
-    Some(div().absolute().inset_0().flex().items_center().justify_center().p(px(14.0))
-        .child(div().id("wa-detras").absolute().inset_0().occlude().bg(black().opacity(p * if dark { 0.34 } else { 0.12 })).on_mouse_down(MouseButton::Left, cx.listener(|room, _, _, cx| shut(room, cx))))
-        .child(floating(l, 22.0, 0.11).id("wa-tarjeta").occlude().relative().top(px((1.0 - p) * 10.0)).opacity(p).w(px(320.0)).max_w_full().max_h_full().overflow_y_scroll().shadow(vec![shadow(if dark { 0.5 } else { 0.16 }, 26.0, 10.0)])
-            .p(px(14.0)).flex().flex_col().gap(px(10.0)).child(head).children(body))
-        .into_any_element())
+    let card = floating(l, 22.0, 0.11).id("wa-tarjeta").occlude().w(px(320.0)).max_w_full().max_h_full().overflow_y_scroll().shadow(vec![shadow(if dark { 0.5 } else { 0.16 }, 26.0, 10.0)])
+        .p(px(14.0)).flex().flex_col().gap(px(10.0)).child(head).children(body);
+    Some(Dialog::held("wa", card, p, if dark { 0.34 } else { 0.12 }).on_leave(cx.listener(|room, _, _, cx| shut(room, cx))).into_any_element())
 }

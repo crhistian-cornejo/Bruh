@@ -14,7 +14,6 @@ mod history;
 mod home;
 mod karaoke;
 pub(crate) mod kit;
-pub(crate) use kit::tabs;
 mod letra;
 mod list;
 mod menu;
@@ -84,7 +83,6 @@ pub struct State {
     /// Him in the page: only while it is in sight.
     face: Option<Entity<crate::face::Face>>,
     /// The slider of the settings is held.
-    level: Option<Entity<bool>>,
     /// The days of the history that are looked at.
     span: u32,
     forgetting: bool,
@@ -101,7 +99,7 @@ pub struct State {
 }
 impl Default for State {
     fn default() -> State {
-        State { view: player::Shown { large: false, look: Default::default() }, link: None, ask: None, shelf: Shelf::default(), trail: vec![], turn: (0, 0.0), often: Default::default(), past: Default::default(), #[cfg(feature = "puppet")] pulled: None, lyrics: false, face: None, level: None, span: 7, forgetting: false, previewing: None, drawn: false, peeking: false, deck: Default::default(), chest: Line::default(), beat: Beat::default(), #[cfg(feature = "puppet")] demo: None }
+        State { view: player::Shown { large: false, look: Default::default() }, link: None, ask: None, shelf: Shelf::default(), trail: vec![], turn: (0, 0.0), often: Default::default(), past: Default::default(), #[cfg(feature = "puppet")] pulled: None, lyrics: false, face: None, span: 7, forgetting: false, previewing: None, drawn: false, peeking: false, deck: Default::default(), chest: Line::default(), beat: Beat::default(), #[cfg(feature = "puppet")] demo: None }
     }
 }
 

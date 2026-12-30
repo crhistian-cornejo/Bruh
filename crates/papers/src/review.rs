@@ -197,7 +197,9 @@ fn cells(tab: &Tab, place: &str) -> Option<(String, Vec<f64>)> {
     let inside: Vec<&String> = tab.rows[rows.clone()].iter().flat_map(|r| &r[columns.clone()]).filter(|c| !c.is_empty()).collect();
     if inside.is_empty() { return None; }
     let read = |c: &String| c.parse::<f64>().ok().filter(|n| n.is_finite());
-    let mut all: Vec<f64> = inside.iter().filter_map(|c| read(c)).collect();
+    // The words are the ones on the sheet, and the figures those behind them: «37.840» is not 37,84.
+    let plain = tab.numbers();
+    let mut all: Vec<f64> = plain[rows.clone()].iter().flat_map(|r| &r[columns.clone()]).filter_map(read).collect();
     if all.len() > 1 {
         let (sum, count) = (all.iter().sum::<f64>(), all.len() as f64);
         let mut sorted = all.clone();
@@ -207,7 +209,7 @@ fn cells(tab: &Tab, place: &str) -> Option<(String, Vec<f64>)> {
     }
     all.push(inside.len() as f64);
     // The sentence may also say the rest of the row.
-    all.extend(tab.rows[rows].iter().flatten().filter_map(read));
+    all.extend(plain[rows].iter().flatten().filter_map(read));
     let words = inside.iter().map(|c| c.as_str()).collect::<Vec<_>>().join(" ");
     Some((words, all))
 }

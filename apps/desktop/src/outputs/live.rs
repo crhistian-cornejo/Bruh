@@ -136,11 +136,11 @@ pub(super) fn sync(room: &mut Room, cx: &mut Context<Room>) {
 }
 
 /// Over the page: how it is seen, and to start it again. In a row of its own, since the header is full in a narrow panel.
-fn bar(way: Way, window: &mut Window, cx: &mut Context<Room>) -> Div {
+fn bar(way: Way, cx: &mut Context<Room>) -> Div {
     let me = cx.entity().downgrade();
     let ways = [Way::Page, Way::Both, Way::Code];
     div().flex_none().w_full().flex().items_center().justify_between().gap(px(8.0)).px(px(12.0)).pb(px(8.0))
-        .child(div().w(px(258.0)).min_w_0().child(crate::tunes::tabs("live-way", &[t!("Vista previa"), t!("Ambos"), t!("Código")], ways.iter().position(|w| *w == way).unwrap_or(0), window, cx, move |i, _, cx| {
+        .child(div().w(px(258.0)).min_w_0().child(bruh_ui::components::Tabs::new("live-way", [t!("Vista previa"), t!("Ambos"), t!("Código")], ways.iter().position(|w| *w == way).unwrap_or(0)).on_change(move |&i, _, cx| {
             let _ = me.update(cx, |room, cx| { room.parts.outputs.way = ways[i]; cx.notify(); });
         })))
         .when(way != Way::Code, |d| d.child(action("live-again", "rotate-cw", t!("Desde el principio"), false, cx).on_click(cx.listener(|room, _, _, cx| { if let Viewer::Live(page) = &mut room.parts.outputs.viewer { page.again(); } cx.notify(); }))))
@@ -166,7 +166,7 @@ pub(super) fn page(room: &mut Room, width: f32, window: &mut Window, cx: &mut Co
             .when(!ready, |d| d.child(div().absolute().inset_0().flex().items_center().justify_center().text_size(px(13.0)).text_color(l.soft).child(crate::speech::shimmer(t!("Abriendo…")))))
             .child(crate::web::hole(move |b, cx| { let _ = me.update(cx, |room, cx| if let Viewer::Live(page) = &mut room.parts.outputs.viewer { let new = page.at.is_none(); page.place(b); if new && page.at.is_some() { cx.notify(); } }); }))));
     let code = code.map(|reader| div().size_full().px(px(8.0)).child(reader));
-    let bar = (!broken).then(|| bar(way, window, cx));
+    let bar = (!broken).then(|| bar(way, cx));
     let whole = div().w_full().flex_1().min_h_0().flex().border_t_1().border_color(line);
     let abreast = width >= ABREAST;
     let whole = match (shown, code) {

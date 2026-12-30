@@ -219,19 +219,12 @@ pub fn body(room: &mut Room, item: &Item, time: f64, wide: f32, l: &Look, window
     } else {
         let ready = room.parts.inbox.mails.page.as_ref().is_some_and(|p| p.ready);
         div().relative().size_full().px(px(14.0)).pb(px(8.0))
-            .when(!ready, |d| d.child(bones(l)))
+            .when(!ready, |d| d.child(Skeleton::new([0.62, 0.94, 0.88, 0.97, 0.45]).ink(l.ink.opacity(0.055)).absolute().inset_0().px(px(16.0)).pt(px(6.0)).gap(px(11.0)).overflow_hidden()))
             .child(crate::web::hole(move |b, cx| { let _ = me.update(cx, |room, _| if let Some(p) = room.parts.inbox.mails.page.as_mut() { p.place(b) }); })).into_any_element()
     };
     Some(div().flex_1().min_h_0().w_full().max_w(px(wide)).mx_auto().flex().flex_col()
         .child(top).children(files(room, item, &letter, l, window, cx)).child(div().flex_1().min_h(px(60.0)).w_full().child(page)).into_any_element())
 }
-/// Lines where the words will be.
-fn bones(l: &Look) -> impl IntoElement + use<> {
-    let ink = l.ink.opacity(0.055);
-    div().absolute().inset_0().px(px(16.0)).pt(px(6.0)).flex().flex_col().gap(px(11.0)).overflow_hidden()
-        .children([0.62, 0.94, 0.88, 0.97, 0.45].map(|w| div().flex_none().h(px(9.0)).w(relative(w)).rounded_full().bg(ink)))
-}
-
 /// What is attached, each with the sheet of its kind, in one row that slides: the room is for the mail. The pictures of the page
 /// are seen in it.
 fn files(room: &mut Room, item: &Item, letter: &Letter, l: &Look, _: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {

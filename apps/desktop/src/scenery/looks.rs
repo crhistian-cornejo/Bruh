@@ -5,14 +5,15 @@ pub(super) mod desktop;
 mod preview;
 use gallery::{Gallery, card, grid};
 use super::{Kept, choose, dither, disintegrate::{self, Part, Scrap}, emblem, loops, photo::Photo, picture_file, place::{self, Backdrop, Choice, Landscape, PLACES, Scheme, hsla}, press::{self, Done, Job, Sight}};
-use crate::{body::Body, feel::{self, Moving}, landscape::{self as engraving, Landscape as Engraved}, look::Look, room::settings::kit};
+use bruh_ui::components::Tone;
+use crate::{body::Body, feel::{self, Moving}, landscape::{self as engraving, Landscape as Engraved}, look::{Button, Frame, Look, Slider, Switch}, room::settings::kit};
 use bruh_system::chime::Chime;
 use futures::{StreamExt, channel::mpsc::{UnboundedSender, unbounded}};
 use gpui::{prelude::*, *};
 use std::{path::PathBuf, sync::Arc, time::Instant};
 
 /// The colour of what is chosen, or the blue of the system, for switches, sliders and the ring of the chosen one.
-fn accent(cx: &App) -> Hsla {
+pub fn accent(cx: &App) -> Hsla {
     let k = cx.global::<Kept>();
     k.choice.backdrop.accent(k.dark).map_or_else(|| hsla(if k.dark { 0x0A84FF } else { 0x007AFF }), hsla)
 }
@@ -22,40 +23,7 @@ fn faded(colour: u32, alpha: f32) -> Hsla { hsla(colour).opacity(alpha) }
 // MARK: Pieces of the settings
 
 /// The buttons at the right of the rows: grey, in the ink of the text.
-fn setting_button(id: &'static str, words: &'static str, cx: &App) -> Stateful<Div> {
-    let l = Look::of(cx);
-    div().id(id).focusable().tab_stop(true).aria_label(words).cursor_pointer().focus_visible(move |s| s.bg(l.ink.opacity(0.18))).h(px(28.0)).min_w(px(28.0)).px(px(12.0)).flex().items_center().justify_center().rounded(px(7.0)).bg(l.ink.opacity(0.08)).text_size(px(12.5)).font_weight(FontWeight::MEDIUM)
-        .hover(move |s| s.bg(l.ink.opacity(0.12))).active(move |s| s.bg(l.ink.opacity(0.17))).child(words)
-}
-/// The switch of macOS in its small size: a long white knob that springs from side to side.
-fn switch(id: &'static str, at: Moving, cx: &App) -> Stateful<Div> {
-    let (l, t) = (Look::of(cx), at.value());
-    let track = feel::tint(l.ink.opacity(0.16), accent(cx), t.clamp(0.0, 1.0));
-    div().id(id).focusable().tab_stop(true).cursor_pointer().focus_visible(move |s| s.bg(l.hue)).w(px(44.0)).h(px(20.0)).flex_none().rounded_full().bg(track).relative()
-        .child(div().absolute().top(px(2.0)).left(px(2.0 + 16.0 * t)).w(px(24.0)).h(px(16.0)).rounded_full().bg(white()).shadow_sm())
-}
-/// A thin track with its part filled and a white knob. `to` hears every step, and `true` when the hand lets go.
-pub fn slider(value: f32, from: f32, to: f32, wide: f32, held: Entity<bool>, set: impl Fn(f32, bool, &mut Window, &mut App) + Clone + 'static, cx: &App) -> AnyElement {
-    let (l, fill_ink) = (Look::of(cx), accent(cx));
-    let part = ((value - from) / (to - from)).clamp(0.0, 1.0);
-    canvas(|b, window, _| window.insert_hitbox(b, HitboxBehavior::Normal), move |b, hitbox, window, _| {
-        let middle = b.origin.y + b.size.height / 2.0;
-        let bar = |wide: Pixels| Bounds::new(point(b.origin.x, middle - px(2.0)), size(wide, px(4.0)));
-        window.paint_quad(fill(bar(b.size.width), l.ink.opacity(0.12)).corner_radii(px(2.0)));
-        let x = b.origin.x + px(10.0) + (b.size.width - px(20.0)) * part;
-        window.paint_quad(fill(bar(x - b.origin.x), if window.is_window_active() { fill_ink } else { l.ink.opacity(0.19) }).corner_radii(px(2.0)));
-        let knob = Bounds::new(point(x - px(10.0), middle - px(8.0)), size(px(20.0), px(16.0)));
-        window.paint_quad(quad(knob, px(8.0), white(), px(0.5), black().opacity(0.15), BorderStyle::Solid));
-        let at = move |p: Point<Pixels>| from + (to - from) * (f32::from(p.x - b.origin.x - px(10.0)) / f32::from(b.size.width - px(20.0))).clamp(0.0, 1.0);
-        let (down, down_set) = (held.clone(), set.clone());
-        window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| if phase == DispatchPhase::Bubble && e.button == MouseButton::Left && hitbox.is_hovered(window) { down.write(cx, true); down_set(at(e.position), false, window, cx); });
-        // Down and up can arrive before the next paint. Read the live state so a quick click is saved too.
-        let moved = set.clone();
-        let (up, set) = (held.clone(), set.clone());
-        window.on_mouse_event(move |e: &MouseMoveEvent, phase, window, cx| if phase == DispatchPhase::Capture && *held.read(cx) { moved(at(e.position), false, window, cx); });
-        window.on_mouse_event(move |e: &MouseUpEvent, phase, window, cx| if phase == DispatchPhase::Capture && e.button == MouseButton::Left && *up.read(cx) { up.write(cx, false); set(at(e.position), true, window, cx); });
-    }).w(px(wide)).h(px(20.0)).into_any_element()
-}
+fn setting_button(id: &'static str, words: &'static str, cx: &App) -> Button { Button::new(id, words).frame(Frame::ROW).tone(Tone::Grey).reached(cx) }
 /// The ring of the chosen one, which closes around it; a faint one under the pointer. `scale` is how far it still is.
 pub(super) fn ringed(group: SharedString, on: bool, radius: f32, scale: f32, what: impl IntoElement, cx: &App) -> Div {
     let (l, ink) = (Look::of(cx), accent(cx));
@@ -110,10 +78,10 @@ pub struct Looks {
     vignette: Option<(ImageId, Arc<RenderImage>)>,
     card: Live,
     frames: [Size<Pixels>; 2],
-    switches: [Moving; 6],
+    /// How far the blur of the sample has come in.
+    mist_in: Moving,
     /// What is out of focus in the sample: of what, for what size, and it.
     mist: Option<((Backdrop, u64, bool, [i32; 2], u8), Arc<RenderImage>)>,
-    held: [Entity<bool>; 4],
     /// The small picture of each theme of the engraving, as last printed, and the one that lives under the pointer.
     prints: std::collections::HashMap<Engraved, ((bool, [u8; 3], usize), Arc<RenderImage>)>,
     theme_hot: Option<(Engraved, Instant)>,
@@ -132,10 +100,8 @@ impl Looks {
         cx.observe_global_in::<desktop::State>(window, |_, _, cx| cx.notify()).detach();
         cx.observe_window_visibility(window, |_, _, _, cx| cx.notify()).detach();
         let choice = cx.global::<Kept>().choice;
-        let on = |yes: bool| Moving::new(if yes { 1.0 } else { 0.0 });
-        let held = std::array::from_fn(|_| cx.new(|_| false));
         Looks { found: None, gallery: Gallery::current(choice.backdrop), scroll, body, reply, cards: Default::default(), asked: [false; 2], hovered: None, hovered_material: None, preview: Live { calm: true, ..Live::default() }, vignette: None, card: Live::default(),
-            frames: [Size::default(); 2], switches: [on(choice.motion), on(choice.depth), on(choice.letters), on(choice.feasts), on(choice.landscape_in_chat), on(choice.blur)], mist: None, held, prints: Default::default(), theme_hot: None, tickets: 0, _tasks: [reader] }
+            frames: [Size::default(); 2], mist_in: Moving::new(if choice.blur { 1.0 } else { 0.0 }), mist: None, prints: Default::default(), theme_hot: None, tickets: 0, _tasks: [reader] }
     }
     fn arrived(&mut self, done: Done, window: &mut Window, cx: &mut Context<Self>) {
         match done {
@@ -291,13 +257,13 @@ impl Looks {
             .child(symbol).child(if solid { t!("Sólido") } else { "Liquid Glass" })
     }
     /// A slider from 0 to 100 with its figure, which the keyboard moves too.
-    fn percent(&self, id: &'static str, label: &'static str, value: f32, held: usize, set: impl Fn(f32, bool, &mut Window, &mut App) + Clone + 'static, cx: &App) -> Div {
+    fn percent(&self, id: &'static str, label: &'static str, value: f32, set: impl Fn(f32, bool, &mut Window, &mut App) + Clone + 'static, cx: &App) -> Div {
         let l = Look::of(cx);
         let width = (f32::from(self.frames[0].width) - 150.0).clamp(84.0, 168.0);
         let track = div().id(id).focusable().tab_stop(true).role(Role::Slider).aria_label(label)
             .aria_min_numeric_value(0.0).aria_max_numeric_value(100.0).aria_numeric_value(value as f64).aria_value(format!("{value}%"))
             .rounded(px(6.0)).focus_visible(move |s| s.bg(l.ink.opacity(0.12)))
-            .child(slider(value, 0.0, 100.0, width, self.held[held].clone(), set.clone(), cx))
+            .child(Slider::new("track", value, 0.0..100.0).wide(width).colour(accent(cx)).on_change({ let set = set.clone(); move |to, window, cx| set(to.value, to.done, window, cx) }))
             .on_key_down(move |e, window, cx| {
                 let next = match e.keystroke.key.as_str() {
                     "left" | "down" => value - 5.0, "right" | "up" => value + 5.0,
@@ -312,19 +278,20 @@ impl Looks {
     fn blur_control(&mut self, choice: Choice, cx: &mut Context<Self>) -> AnyElement {
         let value = if choice.blur { choice.blur_amount as f32 } else { 0.0 };
         let set = |v: f32, done: bool, window: &mut Window, cx: &mut App| choose(done, window, cx, |c| c.set_blur(v));
-        self.percent("blur-amount", t!("Desenfoque"), value, 2, set, cx)
-            .child(self.toggle(5, cx).role(Role::Switch).aria_label(t!("Desenfoque")).aria_toggled(if choice.blur { Toggled::True } else { Toggled::False }))
+        self.percent("blur-amount", t!("Desenfoque"), value, set, cx)
+            .child(self.toggle(5, cx).aria_label(t!("Desenfoque")))
             .into_any_element()
     }
     fn grain_control(&self, choice: Choice, cx: &App) -> AnyElement {
         let set = |v: f32, done: bool, window: &mut Window, cx: &mut App| choose(done, window, cx, |c| c.grain = v.round().clamp(0.0, 100.0) as u8);
-        self.percent("grain-amount", t!("Grano"), choice.grain as f32, 3, set, cx).into_any_element()
+        self.percent("grain-amount", t!("Grano"), choice.grain as f32, set, cx).into_any_element()
     }
-    fn toggle(&mut self, at: usize, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn toggle(&self, at: usize, cx: &mut Context<Self>) -> Switch {
         let id = ["sw-motion", "sw-depth", "sw-letters", "sw-feasts", "sw-land-chat", "sw-blur"][at];
-        switch(id, self.switches[at], cx).on_click(cx.listener(move |me, _, window, cx| {
-            let now = cx.global::<Kept>().choice;
-            let on = ![now.motion, now.depth, now.letters, now.feasts, now.landscape_in_chat, now.blur][at];
+        let now = cx.global::<Kept>().choice;
+        let on = [now.motion, now.depth, now.letters, now.feasts, now.landscape_in_chat, now.blur][at];
+        Switch::new(id, on).colour(accent(cx)).reached(cx).on_change(cx.listener(move |me, on: &bool, window, cx| {
+            let on = *on;
             me.body.chimes.play(if on { Chime::On } else { Chime::Off });
             choose(true, window, cx, |c| {
                 *[&mut c.motion, &mut c.depth, &mut c.letters, &mut c.feasts, &mut c.landscape_in_chat, &mut c.blur][at] = on;
@@ -361,11 +328,9 @@ fn take(from: PathBuf, to: PathBuf) -> bool {
 impl Render for Looks {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let (choice, dark) = (cx.global::<Kept>().choice, cx.global::<Kept>().dark);
-        for (sw, on) in self.switches.iter_mut().zip([choice.motion, choice.depth, choice.letters, choice.feasts, choice.landscape_in_chat, choice.blur]) {
-            let goal = if on { 1.0 } else { 0.0 };
-            if cx.reduce_motion() { sw.jump(goal); } else { sw.ease(goal, 0.16, feel::ease_out); }
-        }
-        if self.switches.iter().any(Moving::moving) { window.request_animation_frame(); }
+        let goal = if choice.blur { 1.0 } else { 0.0 };
+        if cx.reduce_motion() { self.mist_in.jump(goal); } else { self.mist_in.ease(goal, 0.16, feel::ease_out); }
+        if self.mist_in.moving() { window.request_animation_frame(); }
         let scale = window.scale_factor().min(2.0);
         let gallery = self.gallery;
         let cells = match gallery {
@@ -413,12 +378,12 @@ impl Render for Looks {
             rows.push(row(mark!("Imagen propia"), t!("Se copia en Bruh, así que sigue ahí si mueves la original."), picture.into_any_element(), cx));
             if matches!(choice.backdrop, Backdrop::Picture(_)) {
                 let set = |value: f32, done: bool, window: &mut Window, cx: &mut App| choose(done, window, cx, |c| c.dim = value);
-                rows.push(row(mark!("Atenuar"), "", slider(choice.dim, 0.0, 0.85, 170.0, self.held[0].clone(), set, cx).into_any_element(), cx));
+                rows.push(row(mark!("Atenuar"), "", Slider::new("dim", choice.dim, 0.0..0.85).colour(accent(cx)).on_change(move |to, window, cx| set(to.value, to.done, window, cx)).into_any_element(), cx));
             }
         }
         if matches!(gallery, Gallery::Places | Gallery::Gradients) && choice.backdrop.place().is_some() {
             let set = |value: f32, done: bool, window: &mut Window, cx: &mut App| choose(done, window, cx, |c| c.presence = value);
-            adjustments.push(row(mark!("Presencia"), t!("Cuánto se ve el fondo detrás del chat."), slider(choice.presence, 0.2, 1.0, 168.0, self.held[1].clone(), set, cx), cx));
+            adjustments.push(row(mark!("Presencia"), t!("Cuánto se ve el fondo detrás del chat."), Slider::new("presence", choice.presence, 0.2..1.0).wide(168.0).colour(accent(cx)).on_change(move |to, window, cx| set(to.value, to.done, window, cx)).into_any_element(), cx));
             if choice.backdrop.place().is_some_and(|p| !p.gradient()) { rows.push(row(mark!("Movimiento"), t!("Se para con la ventana tapada, en bajo consumo y con «Reducir movimiento»."), self.toggle(0, cx).into_any_element(), cx)); }
         }
         if matches!((gallery, choice.backdrop), (Gallery::Places | Gallery::Gradients, Backdrop::Place(_)) | (Gallery::Themes, Backdrop::Palette(_) | Backdrop::Theme(_))) {
@@ -534,7 +499,7 @@ impl Render for Pieces {
         let dark = cx.global::<Kept>().dark;
         let tint = dither::ink(0, dark);
         div().size_full().bg(l.paper).text_color(l.ink).p(px(40.0)).flex().flex_col().gap(px(24.0))
-            .child(div().flex().items_center().gap(px(20.0)).child(emblem::emblem(64.0)).child(loops::reply_matrix("m", tint, 4.0)).child(loops::spinner("s", tint)).child(loops::shimmer("sh", "Pensando…")))
+            .child(div().flex().items_center().gap(px(20.0)).child(emblem::emblem(64.0)).child(loops::reply_matrix("m", tint, 4.0)).child(bruh_ui::components::Spinner::new(tint)).child(crate::speech::shimmer("Pensando…")))
             .child(dither::image_in_progress("dit", dither::colors(2), self.since, 1.5, "Generando imagen", cx))
             .child(disintegrate::disintegrate("dust", sample(cx)).trailing(10.0).held(self.held))
             .child(div().text_size(px(13.0)).child("Lo de debajo sube cuando la tarjeta se va."))

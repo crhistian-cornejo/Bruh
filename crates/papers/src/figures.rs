@@ -90,7 +90,7 @@ fn table(path: &Path, r: &Recipe) -> Done<Table> {
             let tab = Book::open(path)?.named(&r.sheet)?;
             // Half a sheet would give a wrong figure that looks right.
             if tab.cut && r.range.is_empty() { return Err(tf!("La hoja tiene {} filas y solo puedo calcular con {}: usa una parte con range.", tab.total, sheet::ROWS)); }
-            (tab.rows, true, false)
+            (tab.numbers(), true, false)
         }
         Some(Kind::Text) if path.extension().is_some_and(|e| ["csv", "tsv", "txt"].iter().any(|k| e.eq_ignore_ascii_case(k))) => {
             let (rows, mark) = separated(&text::words(path)?);

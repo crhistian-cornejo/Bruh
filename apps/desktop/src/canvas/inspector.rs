@@ -3,7 +3,6 @@
 use super::{menus, studio::Studio, view::{self, Panel, hover, menu_button, paint}, *};
 use crate::{look::*, room::Room, speech::Edge, typing::menu::Entry};
 use bruh_core::board::{Kind, Piece, arrange::{self, Align, Axis, Handle}, design};
-use gpui_component::{Sizable, input::Input};
 
 pub const WIDE: f32 = 232.0;
 
@@ -111,10 +110,9 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
             .child(button("canvas-unlock", t!("Desbloquear"), false, cx).on_click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.lock(&all, false); } cx.notify(); }))));
     }
     if let Some(fields) = room.parts.canvas.ui.fields.as_ref().map(|f| f.frame.clone()) {
-        let cell = |i: usize, name: &'static str, said: &'static str| div().id(("canvas-measure", i)).flex_1().min_w_0().h(px(28.0)).pl(px(8.0)).pr(px(4.0)).flex().items_center().gap(px(4.0)).rounded(corner::SMALL).bg(l.ink.opacity(0.055))
-            .aria_label(said).when(free.is_empty(), |d| d.opacity(0.5))
+        let cell = |i: usize, name: &'static str, said: &'static str| TextField::new(&fields[i], cx).words(12.0).disabled(free.is_empty()).label(said).flex_1().min_w_0().pr(px(4.0)).gap(px(4.0)).rounded(corner::SMALL).bg(l.ink.opacity(0.055))
+            .when(free.is_empty(), |d| d.opacity(0.5))
             .child(div().flex_none().text_size(text::SMALL).text_color(l.soft).child(name))
-            .child(div().flex_1().min_w_0().child(Input::new(&fields[i]).xsmall().appearance(false).bordered(false).px_0().disabled(free.is_empty()).text_size(text::NOTE)))
             .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" {
                 // Back to what it was, and the keys to the canvas.
                 cx.stop_propagation();

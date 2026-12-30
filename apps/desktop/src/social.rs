@@ -509,8 +509,8 @@ pub fn chat_card(key: &str, post: &Post, cx: &mut App) -> AnyElement {
                 .flex_col()
                 .gap(px(6.0))
                 .pt(px(2.0))
-                .child(div().h(px(10.0)).w(relative(0.88)).rounded_full().bg(l.ink.opacity(0.08)))
-                .child(div().h(px(10.0)).w(relative(0.62)).rounded_full().bg(l.ink.opacity(0.06)))
+                .child(bone(0.88, 10.0, l.ink.opacity(0.08)))
+                .child(bone(0.62, 10.0, l.ink.opacity(0.06)))
                 .child(
                     div()
                         .text_size(px(11.5))

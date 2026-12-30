@@ -360,7 +360,8 @@ impl Room {
                 .child(self.divider(across, Grip::Threads, fraction, cx));
         } else { frame = frame.child(active); }
         if cx.has_active_drag() {
-            if let Some(edge) = self.split.hover {
+            // Over the field it goes with the message, and nothing is divided.
+            if let Some(edge) = self.split.hover.filter(|_| !self.aimed(super::field::FIELD, cx)) {
                 let l = Look::of(cx);
                 let shade = div().absolute().when(edge.across(), |d| d.w(relative(0.5)).h_full())
                     .when(!edge.across(), |d| d.h(relative(0.5)).w_full())

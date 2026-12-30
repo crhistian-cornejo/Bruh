@@ -330,7 +330,7 @@ impl RenderOnce for Head {
                     .child(left(symbol_of(kind), name_of_kind(kind).into(), false)).child(figures(p.tokens, rolled, tick(ink_of(kind, &l), 8.0), arrow)));
             rows.push(comes(n, key(&format!("in {}", kind.key())), row));
             let room = self.room.clone();
-            if opens { rows.push(feel::drawer(key(&format!("in it {}", kind.key())), open, move |_, _| div().pl(px(27.0)).pr(px(4.0)).pb(px(5.0)).flex().flex_col().text_size(px(12.0)).text_color(l.soft)
+            if opens { rows.push(drawer(key(&format!("in it {}", kind.key())), open, move |_, _| div().pl(px(27.0)).pr(px(4.0)).pb(px(5.0)).flex().flex_col().text_size(px(12.0)).text_color(l.soft)
                 .children(of.into_iter().enumerate().map(|(n, (name, tokens, path))| {
                     let (room, copy) = (room.clone(), kept.clone());
                     div().id(("head-of", n)).h(px(20.0)).flex().items_center().child(div().flex_1().min_w_0().truncate().child(name))
@@ -380,7 +380,7 @@ impl RenderOnce for Head {
         div().id("place-context-card").rounded(px(12.0)).bg(l.card.opacity(if dark(&l) { 0.84 } else { 0.78 })).border_1().border_color(l.line).text_size(px(12.0)).line_height(px(16.0)).text_color(l.ink).flex().flex_col().overflow_hidden()
             // The border is inside of the eight points the other rows leave, so that everything starts and ends on the same lines.
             .child(div().px(px(7.0)).pt(px(3.0)).flex().flex_col().gap(px(5.0)).child(head).child(board)).pb(px(6.0))
-            .child(feel::drawer(key("rest"), !self.folded, move |_, _| div().mx(px(-1.0)).pt(px(4.0)).child(list).child(foot).into_any_element()))
+            .child(drawer(key("rest"), !self.folded, move |_, _| div().mx(px(-1.0)).pt(px(4.0)).child(list).child(foot).into_any_element()))
     }
 }
 

@@ -57,6 +57,24 @@ while (m := read()) is not None:
             if "SINLEER" not in added: out({"method": "item/completed", "params": {"threadId": "t1", "item": {"type": "userMessage", "id": "um", "clientId": more["params"]["clientUserMessageId"], "content": more["params"]["input"]}}})
             import time; time.sleep(0.4)
             done("failed", {"message": "You've hit your usage limit.", "codexErrorInfo": "usageLimitExceeded"}); break
+        if "cambia en vivo" in words:
+            # A patch as the real one tells it: whole each time, its files by name, and in another way once it runs.
+            cut = lambda *all: out({"method": "item/fileChange/patchUpdated", "params": {"threadId": "t1", "turnId": "u1", "itemId": "p1", "changes": list(all)}})
+            up = lambda path, diff: {"path": path, "kind": {"type": "update", "move_path": None}, "diff": diff}
+            cut(up("z.rs", "")); cut(up("z.rs", "@@\n-uno\n-dos\n+uno\n")); cut(up("z.rs", "@@\n-uno\n-dos\n+uno\n+DOS\n@@ fn x\n-tres\n"))
+            cut(up("z.rs", "@@\n-uno\n-dos\n+uno\n+DOS\n@@ fn x\n-tres\n+3\n"), up("a.css", "@@\n-x\n"))
+            last = [up("a.css", "@@\n-x\n+y\n"), up("z.rs", "@@\n-uno\n-dos\n+uno\n+DOS\n@@ fn x\n-tres\n+3\n")]
+            cut(*last)
+            whole = [dict(c, path=os.path.join(os.getcwd(), c["path"]), diff="@@ -1,9 +1,9 @@\n otra\n-forma\n+manera\n") for c in last]
+            for how, status in (("started", "inProgress"), ("completed", "completed")): out({"method": "item/" + how, "params": {"threadId": "t1", "item": {"type": "fileChange", "id": "p1", "changes": whole, "status": status}}})
+            # One that is cut half way, and a script told once it is over.
+            out({"method": "item/fileChange/patchUpdated", "params": {"threadId": "t1", "turnId": "u1", "itemId": "p2", "changes": [up("z.rs", "@@\n-u\n")]}})
+            out({"method": "item/started", "params": {"threadId": "t1", "item": {"type": "reasoning", "id": "r1", "summary": []}}})
+            run = lambda name, command: out({"method": "item/completed", "params": {"threadId": "t1", "item": {"type": "commandExecution", "id": name, "command": command, "status": "completed", "exitCode": 0, "aggregatedOutput": ""}}})
+            open("g.py", "w").write("a = 1\n"); run("c1", "/bin/zsh -lc 'cat g.py'")
+            import time; time.sleep(0.2)
+            open("g.py", "w").write("a = 2\n"); run("c2", "/bin/zsh -lc \"python3 - <<'PY'\nopen('g.py', 'w').write('a = 2')\nPY\"")
+            say("Hecho"); done(); break
         if "cuota" in words:
             out({"method": "account/rateLimits/updated", "params": {"rateLimits": {"primary": {"usedPercent": 100, "windowDurationMins": 300, "resetsAt": 100}}}})
             done("failed", {"message": "You've hit your usage limit.", "codexErrorInfo": "usageLimitExceeded"}); break
