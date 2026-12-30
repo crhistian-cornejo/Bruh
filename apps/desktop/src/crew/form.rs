@@ -49,7 +49,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let (existing, free, routines, projects) = room.desk.read(|s| (s.crew.member(&p.id).is_some(), s.crew.free_tone(), s.routines.iter().filter(|r| r.agent == p.id).count(), s.prefs.projects.clone()));
     let tone = p.tone.unwrap_or(free);
     let dressed = avatar::guise(&Profile { tone: Some(tone), ..p.clone() });
-    let picture = face(room, dressed, Mood::Warm, 34.0, Some(p.client), window, cx);
+    let picture = avatar::lively(room, dressed, Mood::Warm, 34.0, Some(p.client), window, cx);
     let looks = looks(room, dressed, window, cx);
     let me = cx.weak_entity();
     let soft = |words: &str| div().text_size(px(10.0)).line_height(px(13.0)).text_color(l.soft).child(words.to_owned());

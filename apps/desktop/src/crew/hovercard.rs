@@ -1,6 +1,6 @@
 //! Who an agent is, over whatever names it, a moment after the pointer or the keyboard rests there. `wrap` takes the id of the agent
 //! and the element that names it, so any list of agents can have it. It only tells: it takes neither clicks nor the pointer.
-use super::{about, access, avatar, face, rail::first_line};
+use super::{about, access, avatar, rail::first_line};
 use crate::{feel::{Moving, ease_out}, look::*, room::Room, sides::list::ago, speech::shimmer, typing::menu};
 use bruh_core::model::now;
 use bruh_figure::Mood;
@@ -105,7 +105,7 @@ fn card(room: &mut Room, agent: &str, window: &mut Window, cx: &mut Context<Room
     let l = Look::of(cx);
     let guise = avatar::guise(&p);
     let mood = if doing.is_some() { Mood::Thinking } else if last.as_ref().is_some_and(|l| l.1) { Mood::Unsure } else { Mood::Warm };
-    let picture = face(room, guise, mood, 40.0, None, window, cx);
+    let picture = super::avatar::lively(room, guise, mood, 40.0, None, window, cx);
     let small = || div().text_size(px(11.0)).line_height(px(14.0));
     let words = || div().text_size(px(12.0)).line_height(px(16.0));
     let line = || div().flex_none().h(px(1.0)).bg(l.ink.opacity(0.08));

@@ -117,7 +117,7 @@ fn drawings(g: Guise, eyes: Eyes, small: bool) -> [String; 2] {
     let both = sheet(format!(r#"<style>.l{{fill:none;stroke:{ink};stroke-width:6;stroke-linecap:round}}</style><g{lean}><g fill="{ink}" transform="translate({x} {y}) scale({grown}) translate(-{x} -{y})">{both}</g></g>"#, x = f.x, y = f.y));
     [body, both]
 }
-fn picture(svg: &str, side: u32) -> Option<Arc<RenderImage>> {
+pub(super) fn picture(svg: &str, side: u32) -> Option<Arc<RenderImage>> {
     use resvg::{tiny_skia, usvg};
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).ok()?;
     let mut pixels = tiny_skia::Pixmap::new(side, side)?;

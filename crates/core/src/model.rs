@@ -430,6 +430,21 @@ pub struct Chat {
     /// What the user did with the versions of what it made.
     #[serde(skip_serializing_if = "crate::versions::Notes::is_empty")]
     pub versions: crate::versions::Notes,
+    /// It is a group: what is said in it goes to these agents and not to the model of the conversation. `group` was already taken.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub band: Option<Band>,
+}
+/// The agents of a group, by their ids, and how it is seen in the lists.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Band {
+    pub members: Vec<String>,
+    /// The drawing of its cover, by its name. With none, the cover is their faces.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub emblem: String,
+    /// The one that answers what names nobody. With none, all of them do.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lead: Option<String>,
 }
 /// The canvas of a conversation, since when it is turned on in it and whether it is.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

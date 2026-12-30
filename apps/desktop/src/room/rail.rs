@@ -112,6 +112,8 @@ impl Room {
         let query = if searching { self.parts.sides.search.as_ref().map(|f| f.read(cx).value().to_string()).unwrap_or_default() } else { String::new() };
         let (entries_key, all, cut) = self.cached_entries(&query);
         let (crew, extra) = crate::crew::rail::section(self, window, cx);
+        let (bands, taken) = crate::crew::bands::section(self, window, cx);
+        let extra = extra + taken;
         let left = f32::from(window.viewport_size().height) - 300.0 - extra - crate::canvas::extra(self) - crate::archive::RAIL_ROW - if crate::clients::fresh::shows(self) { crate::clients::fresh::ROW } else { 0.0 };
         let least = match all.len() { 0 => 0.0, n => 4.0 + geometry::PART + (geometry::PAIR + 1.0) * n.min(2) as f32 };
         // Lower still nothing more can give way: all that is over the foot scrolls as one, and the foot stays in sight.
@@ -137,9 +139,10 @@ impl Room {
         let search = searching.then(|| self.search_field(cx));
         let chats = div().relative().flex().flex_col().pt(px(2.0)).child(body).when(cut > 0, |d| d.child(div().px(px(geometry::EDGE)).py(px(6.0)).text_size(text::SMALL).text_color(l.faint).child(tf!("Y {cut} más. Escribe algo más para afinar.", cut = cut)))).child(crate::sides::dust::layer(&ash));
         let middle = if low {
-            vec![scrolls("bar", 0.0, div().flex().flex_col().child(crew).children(boards).children(header).children(search).child(chats), window, cx)]
+            vec![scrolls("bar", 0.0, div().flex().flex_col().child(crew).children(bands).children(boards).children(header).children(search).child(chats), window, cx)]
         } else {
             let mut all = vec![crew];
+            all.extend(bands);
             all.extend(boards);
             all.extend(header);
             all.extend(search);
@@ -180,6 +183,8 @@ impl Room {
             }
         }
         let mut all = self.entries(query);
+        // The groups have their own place over the conversations. A search looks for them too.
+        if query.is_empty() { all.retain(|e| !e.band); }
         // Drawing hundreds of matches at each key is what makes a search slow, and nobody reads them: the newest are enough.
         let cut = if query.is_empty() { 0 } else { all.len().saturating_sub(MATCHES) };
         if cut > 0 { all.sort_by(|a, b| b.updated.total_cmp(&a.updated)); all.truncate(MATCHES); }
@@ -196,7 +201,7 @@ impl Room {
         let s = &self.parts.sides;
         let pins: HashSet<&str> = s.marks.pins.iter().map(String::as_str).collect();
         let mut found = self.found.borrow_mut();
-        let mut all: Vec<Entry> = self.desk.read(|state| state.talks().filter(|c| found.finds(query, c)).map(|c| {
+        let mut all: Vec<Entry> = self.desk.read(|state| state.talks().chain(state.bands().into_iter().filter(|c| c.items.is_empty())).filter(|c| found.finds(query, c)).map(|c| {
             let status = s.fake.get(&c.id).cloned().unwrap_or_else(|| state.status_of(c));
             let pinned = pins.contains(c.id.as_str());
             // Who answered last, with the model it gave; with no answer yet, the one chosen.
@@ -205,7 +210,7 @@ impl Room {
                 id: c.id.clone(), // «Conversación» is also what a chat with no words of its own is kept as.
                 title: if c.title.is_empty() || c.title == "Conversación" { t!("Conversación").into() } else { c.title.clone() }, project: c.project.clone(),
                 client: Some(client), model, updated: c.updated, apart: c.copy.is_some(), alone: c.automation.is_some(),
-                pinned, done: None, status, of: c.born.as_ref().and(c.parent.clone()), under: false, awaits: c.awaits.iter().find(|a| !a.skip && a.end.is_none()).map(|a| a.title.clone()),
+                pinned, done: None, status, of: c.born.as_ref().and(c.parent.clone()), under: false, band: c.band.is_some(), awaits: c.awaits.iter().find(|a| !a.skip && a.end.is_none()).map(|a| a.title.clone()),
             }
         }).collect());
         all.extend(s.gone.iter().map(|g| g.entry.clone()));
@@ -488,6 +493,10 @@ impl Room {
             self.parts.stage.browsing = browsing;
         } else if page { self.parts.sides.asking = Some(id.into()); }
         cx.notify();
+    }
+    /// A group has no row in the list to turn into dust: it goes at once.
+    pub(crate) fn erase_band(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.erase(id, false, window, cx) { self.body.chimes.play(Chime::Erase); }
     }
     /// Work that is nowhere else is not lost in one click: it asks once more.
     fn erase(&mut self, chat: &str, force: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {

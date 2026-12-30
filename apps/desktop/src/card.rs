@@ -167,8 +167,8 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
                     .child(if over { tool("card-shut", "x", t!("Plegar la conversación"), "", Edge::Trailing, cx, crate::canvas::hush) } else { tool("card-shut", "x", t!("Cerrar"), "esc", Edge::Trailing, cx, stage::away) })).into_any_element()
         }
         View::Chat => {
-            let name = chat.filter(|c| !c.items.is_empty()).map(|c| c.title.clone()).filter(|t| !t.is_empty()).unwrap_or(t!("Nueva conversación").into());
-            let known = chat.filter(|c| !c.items.is_empty()).map(|c| c.id.clone());
+            let name = chat.filter(|c| !c.items.is_empty() || c.band.is_some()).map(|c| c.title.clone()).filter(|t| !t.is_empty()).unwrap_or(t!("Nueva conversación").into());
+            let known = chat.filter(|c| !c.items.is_empty() || c.band.is_some()).map(|c| c.id.clone());
             let s = &room.parts.sides;
             let field = s.rename.clone().filter(|_| s.heading && s.renaming.is_some() && s.renaming == known);
             let name = match field {
@@ -178,6 +178,7 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
                     .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.stop_propagation(); cx.notify(); })).into_any_element(),
                 None => div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).min_w_0().truncate().child(crate::decode::name(known.as_deref().unwrap_or_default(), name)).into_any_element(),
             };
+            let cover = chat.and_then(|c| crate::crew::bands::cover_of(room, c, 26.0, window, cx));
             let more = div().flex_none().ml(px(-6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(room.title_menu(known.as_deref().unwrap_or_default(), cx));
             let heading = div().min_w_0().ml(px(if corner { -10.0 * (1.0 - away) } else { 0.0 })).flex().items_center();
             // With two on screen, the title of the one that has the keyboard stands on a plate of its own.
@@ -186,7 +187,7 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
                     .on_click(cx.listener(|room, _, window, cx| room.leave_side(window, cx))));
                 heading.child(floating(&l, 10.0, 0.1).min_w_0().h(px(30.0)).pl(px(10.0)).pr(px(2.0)).flex().items_center().gap(px(8.0)).child(name).child(more)
                     .child(div().flex_none().ml(px(-6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(shut)))
-            } else { heading.gap(px(10.0)).child(name).child(more) };
+            } else { heading.gap(px(10.0)).children(cover).child(name).child(more) };
             line.children(corner.then(|| sides::rail_button(room, cx))).child(heading).child(div().flex_1()).children(elsewhere(room, cx)).children(room.divided().then(|| sides::own_corner(room, window, cx))).into_any_element()
         }
         View::List => line.child(back(cx)).child(title(t!("Hilos"))).child(div().flex_1()).child(tool("list-new", "square-pen", t!("Nueva conversación"), &hotkeys::label(Act::New), Edge::Trailing, cx, new_chat)).into_any_element(),
@@ -366,14 +367,15 @@ fn middle(whole: f32, tall: f32, up: f32) -> (f32, f32) {
 fn welcome(room: &mut Room, chat: Option<&Chat>, roomy: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let project = chat.map(|c| c.project.clone()).unwrap_or_else(|| room.new.project.clone());
     let hello = crate::hello::Hello::now(room, window, cx);
+    let group = chat.and_then(|c| crate::crew::bands::welcome(room, c, roomy, window, cx));
     // In the small chat the cat of the landscape sits on the field: that much stays free under the greeting, so that nothing is written over it.
     const CAT: f32 = 62.0;
     div().flex_1().min_h_0().flex().flex_col().map(|d| if roomy { d.justify_end() } else { d.justify_center() }).items_center().px(px(PAD)).pb(px(if roomy { GAP } else { CAT }))
         .child(div().relative().child(crate::landscape::keep(true, window, cx)).w_full().max_w(px(if roomy { READABLE } else { 4000.0 })).px(px(7.0)).flex().flex_col().gap(px(14.0)).text_size(px(13.0)).line_height(px(16.0))
-            .map(|d| match crate::links::welcome_chosen(room, cx) {
+            .map(|d| if let Some(group) = group { d.child(group) } else { match crate::links::welcome_chosen(room, cx) {
                 Some(chosen) => d.child(chosen),
                 None => d.child(div().flex().flex_col().gap(px(4.0)).child(crate::owner::greeting(if roomy { 28.0 } else { 22.0 }, &hello, cx)).children(project.map(|p| crate::room::project_notice(&p, cx)))),
-            })).into_any_element()
+            } })).into_any_element()
 }
 /// `TitleStyle`: a pill of ink under the pointer, more of it while held.
 fn title_wash(l: &Look, p: crate::feel::Press) -> Hsla { l.ink.opacity(if p.held { 0.13 } else { 0.07 * p.light }) }

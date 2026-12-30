@@ -574,6 +574,7 @@ impl Desk {
         for (agent, _, folder) in &members {
             let others: Vec<String> = members.iter().filter(|m| m.0 != *agent).map(|m| format!("@{}", m.1)).collect();
             let hint = if others.is_empty() { String::new() } else { format!("El mensaje también va a {}. Haz solo tu parte.", others.join(", ")) };
+            let hint = self.read(|s| s.band_told(chat, agent, others.len())).unwrap_or(hint);
             let hint = brief.iter().cloned().chain(Some(hint).filter(|h| !h.is_empty())).collect::<Vec<_>>().join("\n\n");
             self.agent_send(agent, Task { text: text.into(), folder: folder.clone().or(workspace.clone()), files: files.clone(), hint, talk: Some(chat.into()), ..Task::default() });
         }

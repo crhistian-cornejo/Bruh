@@ -430,7 +430,9 @@ mod tests {
         let list = ask("doc_read", json!({}));
         assert!(list.starts_with("233 documentos (aquí van 200") && list.contains("- 000.txt (1 KB, 1 parte) → "), "{list}");
         assert!(run_in(&home, "doc_search", &docs, &json!({})).is_err());
-        std::fs::remove_dir_all(base).unwrap();
+        // The threads of the library may still be writing what they read: the folder goes when they are done.
+        let gone = (0..100).any(|_| std::fs::remove_dir_all(&base).is_ok() || { std::thread::sleep(std::time::Duration::from_millis(20)); !base.exists() });
+        assert!(gone);
     }
     #[test]
     fn iwork_is_read_by_its_preview_or_says_it_has_none() {

@@ -183,6 +183,8 @@ pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>)
     };
     let (typed, only) = (typed.to_owned(), said.is_some());
     let mut all: Vec<(String, String, String, usize, Client)> = room.desk.read(|s| s.crew.members.iter().map(|m| { let p = &m.profile; (p.id.clone(), p.name.clone(), p.model.clone(), avatar::guise(p), p.client) }).collect());
+    // In a group, those in it before the rest.
+    if let Some(band) = room.current().and_then(|c| c.band) { all.sort_by_key(|a| band.members.iter().position(|m| *m == a.0).unwrap_or(usize::MAX)); }
     // The agents, then the documents of the conversation, the tools, the connectors and then the apps of this computer (`Brain.entries`).
     let apps = if only { Default::default() } else { room.desk.connections.connectors() };
     let mut local: Vec<String> = room.body.hands.installed().into_iter().map(|a| a.name).filter(|n| !apps.iter().any(|c| c.name.eq_ignore_ascii_case(n))).collect();
@@ -321,7 +323,7 @@ pub fn key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Co
 
 /// A message that names agents goes to them, and «crea un agente…» fills in the form. True when the message was taken.
 pub fn send(room: &mut Room, words: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
-    let team: Vec<String> = room.desk.read(|s| s.crew.mentioned(words).iter().map(|m| m.profile.id.clone()).collect());
+    let team: Vec<String> = room.desk.read(|s| s.addressed(room.chat.as_deref(), words));
     if !team.is_empty() {
         let id = match &room.chat { Some(id) => id.clone(), None => { let id = room.desk.start(room.new.clone()); room.chat = Some(id.clone()); id } };
         room.notice = None;

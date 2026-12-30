@@ -17,6 +17,7 @@ mod rhythm;
 mod signs;
 #[cfg(target_os = "macos")]
 mod surface;
+pub mod rest;
 pub mod work;
 
 pub use mood::{Activity, BRUH, LOOKS, Mood, OUTLINE, Palette, Perch, Shape, light, rgb};

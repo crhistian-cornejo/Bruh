@@ -2,17 +2,22 @@
 //! of its own and kept at the size it is shown.
 use crate::{look::*, room::Room, typing::controls};
 use bruh_core::{crew::Profile, model::Client};
-use bruh_figure::{Figure, Mood, Palette, Pose, Renderer, Shape, work};
+use bruh_figure::{Figure, Mood, Palette, Pose, Renderer, Shape, rest, work};
 use futures::{StreamExt, channel::mpsc};
 use gpui::{prelude::*, *};
 use std::{cell::Cell, collections::{HashMap, HashSet, VecDeque}, rc::Rc, sync::Arc, time::{Duration, Instant}};
 
 /// The hues of the first ten; then each is moved a little, and after thirty they go by the golden angle.
 const HUES: [f32; 10] = [0.60, 0.07, 0.38, 0.91, 0.74, 0.145, 0.49, 0.0, 0.27, 0.82];
-/// Tone, mood and pixels of side.
+/// Tone, mood and pixels of side. A gesture has over its mood the mark of `RESTS` and which one it is.
 type Key = (usize, u8, u32);
+const RESTS: u8 = 0x80;
+fn resting(key: Key, kind: usize) -> Key { (key.0, RESTS | (kind as u8) << 5 | key.1, key.2) }
+fn gesture(key: Key) -> Option<usize> { (key.1 & RESTS != 0).then_some((key.1 >> 5 & 3) as usize) }
 /// The frames of a face at work, one for each beat of what is small (`scenery::beat`).
 const FRAMES: usize = 96;
+/// The ones of a gesture at rest, at that same pace.
+const SOME: usize = (rest::LONG * 24.0) as usize;
 /// How much the picture of a face goes out of its place at each side, so that no ear is cut.
 const ROOM: f32 = 0.1;
 /// The pixels of side of that picture, for a face of `side`.
@@ -25,6 +30,8 @@ pub struct Faces {
     made: HashMap<Key, Arc<RenderImage>>, asked: HashSet<Key>, ask: Option<std::sync::mpsc::Sender<(Key, Mood)>>,
     /// The ones at work, with when each was last drawn.
     loops: HashMap<Key, (Arc<RenderImage>, Rc<Cell<Instant>>)>,
+    /// When the pointer came over each one: it answers with a gesture.
+    poked: HashMap<usize, Instant>,
 }
 
 /// How an agent looks, in one number, so that it goes wherever its tone went: the tone, a thousand for each place of its silhouette
@@ -141,6 +148,7 @@ pub(super) fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>
             if renderer.is_none() { renderer = Renderer::new().ok(); }
             let Some(renderer) = &mut renderer else { still.clear(); moving.clear(); continue };
             if let Some((key, mood)) = still.pop_front() {
+                if let Some(kind) = gesture(key) { moving.push_back(Labour::rest(key, mood, kind)); continue; }
                 if let Some(picture) = draw(renderer, key, mood) && done.unbounded_send((key, vec![picture])).is_err() { return; }
                 if mood == Mood::Thinking { moving.push_back(Labour::new(key)); }
             } else if let Some(mut one) = moving.pop_front() {
@@ -176,13 +184,14 @@ fn draw(renderer: &mut Renderer, (tone, _, side): Key, mood: Mood) -> Option<Vec
     portrait(renderer, figure.uniforms(), side, None)
 }
 /// The whole turn of a face at work, drawn one frame after another.
-struct Labour { key: Key, poses: Vec<bruh_figure::Uniforms>, drawn: Vec<Vec<u8>> }
+struct Labour { key: Key, poses: Vec<bruh_figure::Uniforms>, drawn: Vec<Vec<u8>>, shines: bool }
 impl Labour {
-    fn new(key: Key) -> Labour { Labour { key, poses: work::frames(&pose(key.0, Mood::Thinking), FRAMES), drawn: vec![] } }
+    fn new(key: Key) -> Labour { Labour { key, poses: work::frames(&pose(key.0, Mood::Thinking), FRAMES), drawn: vec![], shines: true } }
+    fn rest(key: Key, mood: Mood, kind: usize) -> Labour { Labour { key, poses: rest::frames(&pose(key.0, mood), kind, SOME), drawn: vec![], shines: false } }
     /// Draws one more and says whether it was the last. Nothing when it cannot be drawn.
     fn step(&mut self, renderer: &mut Renderer) -> Option<bool> {
         let n = self.drawn.len();
-        self.drawn.push(portrait(renderer, &self.poses[n], self.key.2, Some(work::shine(n as f32 / FRAMES as f32)))?);
+        self.drawn.push(portrait(renderer, &self.poses[n], self.key.2, self.shines.then(|| work::shine(n as f32 / FRAMES as f32)))?);
         Some(self.drawn.len() == self.poses.len())
     }
 }
@@ -219,6 +228,40 @@ fn working(frames: Arc<RenderImage>, seen: Rc<Cell<Instant>>) -> impl IntoElemen
         let _ = window.paint_image(b, b, Corners::default(), frames.clone(), at, false);
         crate::speech::beat(24, window, cx);
     }).size_full()
+}
+
+/// A face with nothing to do: its still picture, and now and then one of its gestures. While it is still nothing is drawn: it only
+/// asks to be looked at again when the next one begins.
+fn alive(tone: usize, still: Arc<RenderImage>, loops: [(usize, Arc<RenderImage>); 2], poked: Option<Instant>) -> impl IntoElement {
+    canvas(|_, _, _| {}, move |b, _, window, cx| {
+        let answers = poked.map(|at| at.elapsed().as_secs_f32() / rest::LONG).filter(|t| *t < 1.0).map(|t| (rest::own(tone)[1], t));
+        // Behind other windows it is still. Coming back to the front draws the window, and from there it goes on.
+        let now = match answers { Some(now) => Ok(now), None if in_front(window) && !bruh_ui::beat::sparing() => rest::at(tone, bruh_ui::beat::clock()), None => Err(rest::ROUND) };
+        match now {
+            Ok((kind, t)) => {
+                let g = rest::gesture(kind, t, [0.0; 2]);
+                let (w, h) = (b.size.width * (1.0 + g.squash), b.size.height * (1.0 - g.squash));
+                // It is squashed against its foot, which is where the head ends and not where the picture does.
+                let foot = b.bottom() - b.size.height * (ROOM / (1.0 + 2.0 * ROOM)) * g.squash - b.size.height * g.up;
+                let at = Bounds::new(point(b.center().x - w / 2.0, foot - h), size(w, h));
+                let frames = &loops[usize::from(loops[0].0 != kind)].1;
+                let _ = window.paint_image(at, at, Corners::default(), frames.clone(), (t * SOME as f32) as usize % SOME, false);
+                crate::speech::beat(24, window, cx);
+            }
+            Err(wait) => {
+                let _ = window.paint_image(b, b, Corners::default(), still.clone(), 0, false);
+                if in_front(window) { bruh_ui::beat::later(wait, window, cx); }
+            }
+        }
+    }).size_full()
+}
+/// The window of the scripts is never in front, and there it is as if it were.
+fn in_front(window: &Window) -> bool { cfg!(feature = "puppet") || window.is_window_active() }
+/// The pointer is over an agent, or it has just ended something: it hops, once.
+pub fn poke(room: &mut Room, tone: usize) {
+    let poked = &mut room.parts.crew.faces.poked;
+    poked.retain(|_, at| at.elapsed().as_secs_f32() < rest::LONG);
+    poked.entry(tone).or_insert_with(Instant::now);
 }
 
 /// The picture of a face, asked for if there is none yet. While a new mood is drawn the one it had stays, so it does not blink into a dot.
@@ -259,12 +302,25 @@ impl Named {
 }
 
 /// The face of an agent at `size` points, with the mark of its client when it is given.
-pub fn face(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Client>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+pub fn face(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Client>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement { shown(room, tone, mood, size, client, false, window, cx) }
+/// The same where the agent is somebody and not the mark of what it said: at rest it moves now and then.
+pub fn lively(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Client>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement { shown(room, tone, mood, size, client, true, window, cx) }
+#[allow(clippy::too_many_arguments)]
+fn shown(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Client>, lives: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let (key, picture) = still(room, tone, mood, size, window);
     let faces = &mut room.parts.crew.faces;
     // At work it moves, unless who looks asked for less of that.
     let busy = (mood == Mood::Thinking && !cx.reduce_motion()).then(|| faces.loops.get(&key).cloned()).flatten();
     if let Some((_, seen)) = &busy { seen.set(Instant::now()); }
+    let idle = if lives && matches!(mood, Mood::Calm | Mood::Warm) && faces.made.contains_key(&key) && !cx.reduce_motion() {
+        let both = rest::own(tone).map(|kind| {
+            let key = resting(key, kind);
+            let one = faces.loops.get(&key).cloned();
+            match &one { Some((_, seen)) => seen.set(Instant::now()), None => if faces.asked.insert(key) { if let Some(ask) = &faces.ask { let _ = ask.send((key, mood)); } } }
+            one.map(|(frames, _)| (kind, frames))
+        });
+        match both { [Some(a), Some(b)] => Some(([a, b], faces.poked.get(&tone).copied())), _ => None }
+    } else { None };
     let old: Vec<Key> = faces.loops.iter().filter(|(_, l)| l.1.get().elapsed() > KEPT).map(|(k, _)| *k).collect();
     for k in old { faces.asked.remove(&k); if let Some((frames, _)) = faces.loops.remove(&k) { cx.drop_image(frames, Some(window)); } }
     let ground = crate::look::ground(&Look::of(cx));
@@ -275,7 +331,8 @@ pub fn face(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<
     let out = px(-size * ROOM);
     let around = div().absolute().top(out).bottom(out).left(out).right(out);
     div().relative().size(px(size)).flex_none()
-        .map(|d| match (busy, picture) { (Some((frames, seen)), _) => d.child(around.child(working(frames, seen))), (None, Some(p)) => d.child(around.child(img(ImageSource::Render(p)).size_full())), (None, None) => d.child(div().size_full().rounded_full().bg(plain(tone))) })
+        .map(|d| match (busy, picture) { (Some((frames, seen)), _) => d.child(around.child(working(frames, seen))),
+            (None, Some(p)) if idle.is_some() => { let (loops, poked) = idle.unwrap(); d.child(around.child(alive(tone, p, loops, poked))) } (None, Some(p)) => d.child(around.child(img(ImageSource::Render(p)).size_full())), (None, None) => d.child(div().size_full().rounded_full().bg(plain(tone))) })
         .children(badge).into_any_element()
 }
 
@@ -291,6 +348,31 @@ mod tests {
         while !one.step(&mut renderer).unwrap() {}
         eprintln!("{} frames in {:?}", one.drawn.len(), from.elapsed());
         assert!(one.drawn.len() == super::FRAMES && one.drawn[0] != one.drawn[48]);
+    }
+    /// A gesture begins and ends in the still picture, or the face would jump each time.
+    #[test]
+    #[ignore = "needs the graphics card"]
+    fn a_gesture_begins_as_the_still_picture() {
+        let mut renderer = bruh_figure::Renderer::new().unwrap();
+        for tone in 0..6 { for kind in 0..bruh_figure::rest::KINDS {
+            let key = (tone, bruh_figure::Mood::Calm as u8, 86);
+            let still = super::draw(&mut renderer, key, bruh_figure::Mood::Calm).unwrap();
+            let mut one = super::Labour::rest(super::resting(key, kind), bruh_figure::Mood::Calm, kind);
+            while !one.step(&mut renderer).unwrap() {}
+            let away = |a: &[u8]| a.iter().zip(&still).map(|(a, b)| a.abs_diff(*b) as u64).sum::<u64>() as f64 / still.len() as f64;
+            assert!(away(&one.drawn[0]) < 0.6 && away(one.drawn.last().unwrap()) < 2.5, "{tone} {kind}: {} {}", away(&one.drawn[0]), away(one.drawn.last().unwrap()));
+            assert!(one.drawn.len() == super::SOME && one.drawn.iter().any(|d| away(d) > 2.0), "{tone} {kind}");
+        } }
+    }
+    #[test]
+    fn a_gesture_has_a_place_of_its_own() {
+        for kind in 0..bruh_figure::rest::KINDS {
+            for mood in [bruh_figure::Mood::Calm, bruh_figure::Mood::Warm] {
+                let key = (7, mood as u8, 64);
+                assert!(super::gesture(key).is_none() && super::gesture(super::resting(key, kind)) == Some(kind));
+            }
+        }
+        assert!((bruh_figure::Mood::Thinking as u8) < 32);
     }
     /// Leaning and looking around, no silhouette gets out of its picture: an ear cut straight is seen at once.
     #[test]

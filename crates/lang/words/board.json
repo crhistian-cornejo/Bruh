@@ -278,5 +278,149 @@
   "Metódico y sobrio. Va a la causa raíz, demuestra cada arreglo con pruebas y solo cuenta hechos.": [
     "Methodical and concise. Goes to the root cause, proves each fix with tests and reports only facts.",
     "严谨克制。直击根因，用测试证明每处修复，只汇报事实。"
+  ],
+  "Brújula": [
+    "Compass",
+    "指南针"
+  ],
+  "Cohete": [
+    "Rocket",
+    "火箭"
+  ],
+  "Lupa": [
+    "Magnifying glass",
+    "放大镜"
+  ],
+  "Libro": [
+    "Book",
+    "书"
+  ],
+  "Megáfono": [
+    "Megaphone",
+    "扩音器"
+  ],
+  "Escudo": [
+    "Shield",
+    "盾牌"
+  ],
+  "Matraz": [
+    "Flask",
+    "烧瓶"
+  ],
+  "Cámara": [
+    "Camera",
+    "相机"
+  ],
+  "Brote": [
+    "Sprout",
+    "嫩芽"
+  ],
+  "Trofeo": [
+    "Trophy",
+    "奖杯"
+  ],
+  "Sus caras": [
+    "Their faces",
+    "成员头像"
+  ],
+  "{names} y {last}": [
+    "{names} and {last}",
+    "{names}和{last}"
+  ],
+  "{name} está trabajando": [
+    "{name} is working",
+    "{name} 正在工作"
+  ],
+  "{n} están trabajando": [
+    "{n} are working",
+    "{n} 个正在工作"
+  ],
+  "Nuevo grupo": [
+    "New group",
+    "新建群组"
+  ],
+  "Nuevo grupo…": [
+    "New group…",
+    "新建群组…"
+  ],
+  "Editar grupo…": [
+    "Edit group…",
+    "编辑群组…"
+  ],
+  "Borrar grupo": [
+    "Delete group",
+    "删除群组"
+  ],
+  "Borrar grupo…": [
+    "Delete group…",
+    "删除群组…"
+  ],
+  "Ya no queda nadie en el grupo. Edítalo para añadir agentes.": [
+    "Nobody is left in the group. Edit it to add agents.",
+    "群组里已没有成员。编辑群组以添加智能体。"
+  ],
+  "Contesta {name}, y pide ayuda a los demás si hace falta. Con @ hablas con uno solo.": [
+    "{name} answers, and asks the others for help if needed. Use @ to talk to just one.",
+    "由 {name} 回答，需要时会请其他成员帮忙。用 @ 可以只和一个成员说话。"
+  ],
+  "Contestan todos. Para hablar con uno solo, escribe @{name}.": [
+    "Everyone answers. To talk to just one, type @{name}.",
+    "所有成员都会回答。只想和一个说话时，输入 @{name}。"
+  ],
+  "Nombre del grupo": [
+    "Group name",
+    "群组名称"
+  ],
+  "Elige quién está en él": [
+    "Choose who is in it",
+    "选择群组成员"
+  ],
+  "Miembros": [
+    "Members",
+    "成员"
+  ],
+  "Para un grupo hacen falta al menos dos agentes.": [
+    "A group needs at least two agents.",
+    "群组至少需要两个智能体。"
+  ],
+  "Portada": [
+    "Cover",
+    "封面"
+  ],
+  "{name} contesta y pide ayuda a los demás si hace falta": [
+    "{name} answers and asks the others for help if needed",
+    "由 {name} 回答，需要时请其他成员帮忙"
+  ],
+  "Cada mensaje lo contestan {n} agentes, y cada uno gasta sus tokens": [
+    "{n} agents answer each message, and each one uses its own tokens",
+    "每条消息由 {n} 个智能体回答，各自消耗自己的 token"
+  ],
+  "Cada agente gasta sus tokens al contestar": [
+    "Each agent uses its own tokens to answer",
+    "每个智能体回答时消耗自己的 token"
+  ],
+  "Si nombras a uno con @, contesta solo ese.": [
+    "If you name one with @, only that one answers.",
+    "用 @ 指定一个成员时，只有它会回答。"
+  ],
+  "¿Borrar el grupo y su chat?": [
+    "Delete the group and its chat?",
+    "要删除群组及其聊天吗？"
+  ],
+  "Crear grupo": [
+    "Create group",
+    "创建群组"
+  ],
+  "Escribe al grupo": [
+    "Write to the group",
+    "给群组发消息"
+  ],
+  "Ponle un nombre al grupo.": [
+    "Give the group a name.",
+    "请给群组起个名字。"
+  ],
+  "Elige al menos dos agentes.": [
+    "Choose at least two agents.",
+    "请至少选择两个智能体。"
   ]
 }

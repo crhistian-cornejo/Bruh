@@ -13,6 +13,8 @@ pub struct Entry {
     pub of: Option<String>, pub under: bool,
     /// The conversation it waits for.
     pub awaits: Option<String>,
+    /// It is a group of agents, which has its own place in the bar.
+    pub band: bool,
 }
 /// Each thread right under its conversation, when that one is in the same list. One that waits for an answer keeps its place, which
 /// is before everything else.

@@ -3,7 +3,7 @@ use super::{dust, geometry::*, list::*, logo, marks::Marks};
 use bruh_core::desk::Status;
 
 fn entry(id: &str, project: &str, updated: f64) -> Entry {
-    Entry { id: id.into(), title: id.into(), project: (!project.is_empty()).then(|| project.into()), status: Status::Idle, client: None, model: String::new(), updated, apart: false, of: None, under: false, alone: false, pinned: false, done: None, awaits: None }
+    Entry { id: id.into(), title: id.into(), project: (!project.is_empty()).then(|| project.into()), status: Status::Idle, client: None, model: String::new(), updated, apart: false, of: None, under: false, alone: false, pinned: false, done: None, awaits: None, band: false }
 }
 #[test]
 fn the_trip_leaves_slowly_and_never_passes_the_end() {

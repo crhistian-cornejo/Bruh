@@ -4,6 +4,8 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- Agents can be in groups. A group has its name, its cover (the faces of its members, or one of twelve emblems with them at its foot) and its chat, and is kept in the bar and in the page of the agents. Everyone answers, or only the one you choose, who asks the others for help. With @ you speak to one alone. Its message field is a single line: attach, write, dictate and send.
+- Your agents are alive when they rest: now and then they look around, tilt their head, blink or hop, and they hop when the pointer comes over them and when they finish something. They stay still with Reduce motion, in Low Power Mode, behind other windows and when nobody is at the computer.
 - The canvas draws better things. The model starts from the pictures you give it, sees them beside its own design and corrects what does not match. It has gradients, nineteen materials (meshes, auroras, contour lines, halftones, dunes, patterns…) that are vectors, and can draw its own.
 - A design in the canvas is sharp at any zoom: near, the part in sight is drawn again at the size of the screen.
 - The inspector of the canvas goes by sections that fold: layout, type, fill with colour, gradient, material or image, border and shadow, with the variables of the page grouped by what they are. The buttons of the canvas are in one place and the side panel leaves it the room.

@@ -324,7 +324,7 @@ fn head_of(room: &mut Room, who: &str, now: &Now, roomy: bool, window: &mut Wind
         (Some(run), _) => bruh_lang::tr(super::doing_word(run.activity())).to_owned(),
         (None, None) => [if p.model.is_empty() { tf!("{client} · Automático", client = p.client.name()) } else { crate::typing::catalog::short(&p.model, p.client, &Default::default()) }, crate::typing::catalog::label(&p.effort).to_owned()].join(" · "),
     };
-    let picture = face(room, tone, if working { Mood::Thinking } else { Mood::Warm }, 40.0, Some(p.client), window, cx);
+    let picture = avatar::lively(room, tone, if working { Mood::Thinking } else { Mood::Warm }, 40.0, Some(p.client), window, cx);
     let back = tip("tip agent-back", t!("Volver a Agentes")).edge(Edge::Leading).below().child(crate::sides::back("agent-back", t!("Volver a Agentes"), cx).on_click(cx.listener(|room, _, window, cx| go(room, At::List, window, cx))));
     let mut trailing: Vec<AnyElement> = vec![];
     if room.parts.crew.clearing {

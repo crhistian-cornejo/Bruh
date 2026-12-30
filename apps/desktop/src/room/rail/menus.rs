@@ -78,7 +78,7 @@ impl Room {
     }
     pub(crate) fn crew_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
-        more("crew-more", move |_, _| vec![does(t!("Ver todos"), &me, |room, window, cx| room.show_agents(window, cx)).sf("person.2", "users"), does(t!("Nuevo agente…"), &me, |room, window, cx| room.create_agent(window, cx)).sf("plus", "plus")], cx)
+        more("crew-more", move |_, _| vec![does(t!("Ver todos"), &me, |room, window, cx| room.show_agents(window, cx)).sf("person.2", "users"), does(t!("Nuevo agente…"), &me, |room, window, cx| room.create_agent(window, cx)).sf("plus", "plus"), does(t!("Nuevo grupo…"), &me, crate::crew::bands::create).sf("person.2", "users")], cx)
     }
     pub(crate) fn boards_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
@@ -150,6 +150,7 @@ impl Room {
         let id = e.id.clone();
         let with = |words: &'static str, act: fn(&mut Room, &str, &mut Window, &mut Context<Room>)| { let id = id.clone(); does(words, &me, move |room, window, cx| act(room, &id, window, cx)) };
         if !all.is_empty() { all.push(Item::line()); }
+        if e.band { all.push(with(t!("Editar grupo…"), crate::crew::bands::edit).sf("slider.horizontal.3", "sliders-horizontal")); }
         if title {
             if let Some(folder) = self.current().and_then(|c| c.copy.map(|c| c.root).or(c.project)).map(std::path::PathBuf::from) {
                 all.push(Item::more(t!("Abrir en"), vec![

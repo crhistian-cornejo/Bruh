@@ -15,8 +15,8 @@ fn does(room: &WeakEntity<Room>, one: impl Fn(&mut Room, &mut Window, &mut Conte
 pub fn set_project(room: &mut Room, path: Option<String>, window: &mut Window, cx: &mut Context<Room>) {
     room.desk.prefer(|p| p.project = path.clone());
     match room.front() {
-        Some(c) if !c.items.is_empty() => room.show(None, window, cx),
-        // One that is open and still empty takes it too.
+        Some(c) if !c.items.is_empty() && c.band.is_none() => room.show(None, window, cx),
+        // One that is open and still empty takes it too, and a group, which is one place whatever it works on.
         Some(c) => { let (id, path) = (c.id.clone(), path.clone()); room.desk.edit(&id, |c| c.project = path.clone()); }
         None => {}
     }
@@ -31,8 +31,18 @@ pub fn compare(room: &mut Room) {
 }
 
 /// What is made or looked into, and what is attached. Whatever is called by its name is in the list of «@» (`crew::mention`), and only there.
-fn entries(room: &Entity<Room>) -> Vec<Entry> {
+fn entries(room: &Entity<Room>, cx: &App) -> Vec<Entry> {
     let weak = room.downgrade();
+    // The field of a group has nothing around it: its project is chosen here.
+    if crate::crew::bands::speaking(room.read(cx)) {
+        let now = room.read(cx).front().and_then(|c| c.project.clone());
+        return vec![
+            Entry::row(t!("Archivos…"), does(&weak, |room, window, cx| room.choose_files(window, cx))).icon("paperclip"),
+            Entry::row(t!("La ventana de delante"), does(&weak, crate::life::attach_window)).sf("macwindow", "app-window"),
+            Entry::line(),
+            Entry::more(t!("Proyecto"), super::pill::projects(room, now.as_deref(), cx)).art("folder"),
+        ];
+    }
     vec![
         super::create::menu(&weak),
         Entry::row(t!("Investigar a fondo"), does(&weak, |room, window, cx| if !room.dig { super::dig::toggle(room, window, cx) })).icon("binoculars"),
@@ -50,7 +60,7 @@ pub fn add(cx: &mut Context<Room>) -> Stateful<Div> {
         controls::sym("plus", 18.0 * p.scale, l.ink)
     }, cx);
     let open = menu::is_open(cx);
-    menu::trigger("add", false, move |_, _| room.upgrade().map(|room| entries(&room)).unwrap_or_default(), face)
+    menu::trigger("add", false, move |_, cx| room.upgrade().map(|room| entries(&room, cx)).unwrap_or_default(), face)
         .when(!open, |d| d.says(t!("Adjuntar"), "")).aria_label(t!("Añadir"))
 }
 

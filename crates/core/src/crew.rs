@@ -1,6 +1,7 @@
 //! The user's agents (`Sources/Agents`): who each one is, what was said with it and what it has in hand. Each does one task at
 //! a time; different agents work at once. Their turns are in `run`, and the helpers a model launches by itself in `helpers`.
 pub mod ask;
+pub mod bands;
 pub mod deep;
 pub mod gifs;
 pub mod helpers;
@@ -322,6 +323,7 @@ impl Desk {
         self.leave_routines(agent);
         for who in self.read(|s| s.crew.live.keys().chain(s.crew.waiting.keys()).filter(|w| owner(w) == agent).cloned().collect::<std::collections::HashSet<_>>()) { self.cancel_agent(&who); }
         self.change(|s| { s.crew.members.retain(|m| m.profile.id != agent); s.crew.dirty = true; });
+        self.leave_bands(agent);
         let folder = self.home.join("trabajo").join(agent);
         if folder.is_dir() {
             let aside = self.home.join("papelera");

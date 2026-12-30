@@ -2,6 +2,7 @@
 //! rows in the bar, the helpers a task launches and the @ of the composer. What they do is in `core/src/crew`.
 pub(crate) mod avatar;
 pub mod badge;
+pub mod bands;
 mod board;
 mod board_view;
 pub(crate) mod bits;
@@ -44,7 +45,8 @@ const AWAY: f32 = 38.0;
 const WIDE: f32 = 560.0;
 
 #[derive(Clone, Default, PartialEq, Debug)]
-pub enum At { #[default] List, Chat(String), Helper(String), Form }
+pub enum At { #[default] List, Chat(String), Helper(String), Form, /// The form of a group.
+    Band }
 
 pub struct Fields {
     search: Entity<InputState>,
@@ -52,6 +54,8 @@ pub struct Fields {
     pub message: Entity<TextareaState>, pub name: Entity<InputState>, pub role: Entity<TextareaState>, pub limits: Entity<TextareaState>, pub soul: Entity<TextareaState>, pub word: Entity<TextareaState>,
     /// The word to one of the ones at work, in its row.
     tell: Entity<InputState>,
+    /// The name of a group.
+    band: Entity<InputState>,
 }
 
 /// Where a page that grows is. Each page has its own: the chat of an agent and its helper are seen side by side, and with one
@@ -103,6 +107,7 @@ pub struct State {
     faces: avatar::Faces,
     /// The agent of the form: what the menus chose. The words are in the fields.
     pub draft: Profile,
+    band: bands::Draft,
     problem: String, removing: bool,
     /// Whose full access is being explained before it is given.
     daring: Option<access::Whose>,
@@ -147,6 +152,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         soul: area((3, 10), "", false, window, cx),
         word: area((1, 4), t!("Decirle algo"), true, window, cx),
         tell: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Decirle algo"))),
+        band: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Nombre del grupo"))),
     };
     let subs = vec![
         cx.subscribe_in(&fields.template_search, window, |_, _, event: &InputEvent, _, cx| if matches!(event, InputEvent::Change) { cx.notify(); }),
@@ -161,6 +167,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
             _ => {}
         }),
         cx.subscribe_in(&fields.name, window, |room, _, event: &InputEvent, window, cx| if matches!(event, InputEvent::PressEnter { .. }) { form::save(room, window, cx) }),
+        cx.subscribe_in(&fields.band, window, |room, _, event: &InputEvent, window, cx| if matches!(event, InputEvent::PressEnter { .. }) { bands::save(room, window, cx) }),
         cx.subscribe_in(&fields.tell, window, |room, _, event: &InputEvent, window, cx| match event {
             InputEvent::PressEnter { .. } => board_view::tell(room, window, cx),
             InputEvent::Change => cx.notify(),
@@ -210,6 +217,7 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let ended: Vec<String> = room.parts.crew.working.difference(&now).cloned().collect();
     room.parts.crew.working = now;
     for id in ended {
+        if let Some(tone) = room.desk.read(|s| s.crew.member(bruh_core::crew::owner(&id)).map(|m| avatar::guise(&m.profile))) { avatar::poke(room, tone); }
         // How it ended: the last thing it said.
         let last = room.desk.read(|s| s.crew.member(&id).and_then(|m| m.log(&id).last().filter(|i| !i.mine).map(|i| (i.failed, i.text.clone(), m.profile.sound.clone(), m.profile.tone.unwrap_or(0)))));
         let Some((failed, _, sound, tone)) = last.filter(|(_, text, ..)| text != "Tarea cancelada.") else { continue };
@@ -226,6 +234,7 @@ fn follow(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let Some(fields) = &room.parts.crew.fields else { return };
     fields.template_search.update(cx, |f, cx| f.set_placeholder(t!("Buscar plantillas"), window, cx));
     fields.search.update(cx, |f, cx| f.set_placeholder(t!("Buscar GIF"), window, cx));
+    fields.band.update(cx, |f, cx| f.set_placeholder(t!("Nombre del grupo"), window, cx));
     let (message, name, word) = (fields.message.clone(), fields.name.clone(), fields.word.clone());
     let hint: String = match &room.parts.crew.at {
         At::Chat(id) => { let who = room.desk.read(|s| s.crew.member(id).map(|m| m.profile.name.clone())).unwrap_or_default(); tf!("Mensaje para {name}", name = who) }
@@ -365,7 +374,7 @@ fn sheet(room: &mut Room, at: &At, roomy: bool, window: &mut Window, cx: &mut Co
     if let At::Chat(id) = at { return chat::page(room, id, roomy, window, cx); }
     if let At::Helper(id) = at { return panel::page(room, id, window, cx); }
     let head = header(room, at, roomy, cx);
-    let content = if *at == At::List { list::page(room, window, cx) } else { form::page(room, window, cx) };
+    let content = match at { At::List => list::page(room, window, cx), At::Band => bands::form(room, window, cx), _ => form::page(room, window, cx) };
     div().size_full().flex().flex_col().p(px(14.0)).pt(px(if roomy { crate::sides::geometry::ROUND } else { 14.0 })).child(head)
         .child(div().flex_1().min_h_0().pt(px(10.0)).flex().flex_col().items_center().child(div().w_full().max_w(px(if roomy && *at == At::List && room.parts.crew.templates { 780.0 } else if roomy { WIDE } else { 4000.0 })).flex_1().min_h_0().flex().flex_col().child(content)))
         .into_any_element()

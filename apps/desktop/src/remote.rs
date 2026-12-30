@@ -558,7 +558,7 @@ impl Remote {
     fn heard(&self, talk: &str, words: &str) {
         let mut said = self.said.lock().unwrap();
         said.insert(talk.into(), words.into());
-        for m in self.desk.read(|s| s.crew.mentioned(words).iter().map(|m| m.profile.id.clone()).collect::<Vec<_>>()) { said.insert(format!("{ASKS}{}", if talk.starts_with(ASKS) { m } else { crew::seat(&m, talk) }), words.into()); }
+        for m in self.desk.read(|s| s.addressed(Some(talk), words)) { said.insert(format!("{ASKS}{}", if talk.starts_with(ASKS) { m } else { crew::seat(&m, talk) }), words.into()); }
     }
     /// Whether the last thing the user said in a conversation came from a phone: what is written here afterwards is of who is here.
     fn afar(&self, talk: &str) -> bool {
@@ -585,7 +585,7 @@ impl Remote {
     }
     /// A message of a conversation, as the window sends it: the agents it names get it, and a connector it names goes along.
     fn say(&self, chat: &str, words: &str) {
-        let team: Vec<String> = self.desk.read(|s| s.crew.mentioned(words).iter().map(|m| m.profile.id.clone()).collect());
+        let team: Vec<String> = self.desk.read(|s| s.addressed(Some(chat), words));
         if team.is_empty() {
             let source = crate::crew::mention::named(words, &self.desk.connections.connectors());
             return self.desk.send_to(chat, words, vec![], source);

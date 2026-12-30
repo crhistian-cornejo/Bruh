@@ -245,7 +245,7 @@ impl State {
     /// Whether this conversation is safe to auto-archive for inactivity.
     pub fn can_auto_archive(&self, chat: &str) -> bool {
         let Some(c) = self.chat(chat) else { return false };
-        c.aside.is_none() && !c.items.is_empty() && !self.has_pending_activity(chat)
+        c.aside.is_none() && c.band.is_none() && !c.items.is_empty() && !self.has_pending_activity(chat)
     }
     pub fn status(&self, id: &str) -> Status { self.at_work(id).unwrap_or_else(|| self.chat(id).map_or(Status::Idle, rested)) }
     /// The same with the conversation in hand: who goes through all of them must not look for each one again.
@@ -534,7 +534,7 @@ impl Desk {
             let mut s = self.state.lock().unwrap();
             let dirty = std::mem::take(&mut s.dirty);
             let chats: Vec<(Chat, u64)> = s.chats.iter()
-                .filter(|c| dirty.contains(&c.id) && !c.items.is_empty() && !s.archived.iter().any(|a| a.id == c.id))
+                .filter(|c| dirty.contains(&c.id) && (!c.items.is_empty() || c.band.is_some()) && !s.archived.iter().any(|a| a.id == c.id))
                 .map(|c| (c.clone(), s.rev_of(&c.id)))
                 .collect();
             let settings = std::mem::take(&mut s.settings).then(|| (s.prefs.clone(), s.routines.clone()));

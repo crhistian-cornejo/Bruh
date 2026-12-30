@@ -1,0 +1,371 @@
+//! The groups of agents: their cover, their rows in the bar and in the page of the agents, and their form. What a group does with a
+//! message is in `core/src/crew/bands.rs`; its chat is that of any conversation.
+use super::{At, avatar, bits::{self, hairline, inset}, go, rail::first_line};
+use crate::{feel::{row, rows as lit}, look::*, room::Room, sides::{self, action, geometry::{EDGE, OUT, PAIR, PART}}, speech::{shimmer, tip::tip}, typing::menu::{self, Entry}};
+use bruh_core::{crew::{Profile, bands::LEAST}, desk::{State as Desk, Status}, model::{Band, Chat, now}};
+use bruh_figure::Mood;
+use bruh_system::chime::Chime;
+use gpui::{prelude::*, *};
+use std::{cell::RefCell, collections::HashMap, sync::Arc};
+
+/// How many rows the bar has before the way to the rest.
+const FEW: usize = 3;
+const LINE: f32 = PAIR + 1.0;
+/// The drawings of the covers, all our own, by the name they are kept with. A group made with one that is no more shows its faces.
+pub const EMBLEMS: [(&str, &[u8]); 12] = [
+    ("compass", include_bytes!("../../assets/emblems/compass.svg")), ("tools", include_bytes!("../../assets/emblems/tools.svg")),
+    ("rocket", include_bytes!("../../assets/emblems/rocket.svg")), ("lens", include_bytes!("../../assets/emblems/lens.svg")),
+    ("book", include_bytes!("../../assets/emblems/book.svg")), ("palette", include_bytes!("../../assets/emblems/palette.svg")),
+    ("megaphone", include_bytes!("../../assets/emblems/megaphone.svg")), ("shield", include_bytes!("../../assets/emblems/shield.svg")),
+    ("flask", include_bytes!("../../assets/emblems/flask.svg")), ("camera", include_bytes!("../../assets/emblems/camera.svg")),
+    ("sprout", include_bytes!("../../assets/emblems/sprout.svg")), ("trophy", include_bytes!("../../assets/emblems/trophy.svg")),
+];
+fn title(emblem: &str) -> &'static str {
+    match emblem {
+        "compass" => t!("Brújula"), "tools" => t!("Herramientas"), "rocket" => t!("Cohete"), "lens" => t!("Lupa"), "book" => t!("Libro"), "palette" => t!("Paleta"),
+        "megaphone" => t!("Megáfono"), "shield" => t!("Escudo"), "flask" => t!("Matraz"), "camera" => t!("Cámara"), "sprout" => t!("Brote"), "trophy" => t!("Trofeo"),
+        _ => t!("Sus caras"),
+    }
+}
+
+/// What the form is changing: a group that exists, or a new one.
+#[derive(Clone, Default)]
+pub struct Draft { chat: Option<String>, band: Band }
+
+/// One in a cover.
+#[derive(Clone)]
+struct Member { id: String, name: String, tone: usize, busy: bool }
+fn members(s: &Desk, chat: Option<&str>, band: &Band) -> Vec<Member> {
+    band.members.iter().filter_map(|id| s.crew.member(id)).map(|m| Member {
+        id: m.profile.id.clone(), name: m.profile.name.clone(), tone: avatar::guise(&m.profile),
+        busy: chat.is_some_and(|chat| s.crew.runs(&m.profile.id).any(|(who, _)| bruh_core::crew::talk_of(who) == Some(chat))),
+    }).collect()
+}
+
+fn drawing(name: &str, side: f32, window: &Window) -> Option<Arc<RenderImage>> {
+    thread_local!(static MADE: RefCell<HashMap<(&'static str, u32), Arc<RenderImage>>> = RefCell::default());
+    let (name, svg) = EMBLEMS.into_iter().find(|e| e.0 == name)?;
+    let key = (name, (side * window.scale_factor()).ceil() as u32);
+    if let Some(made) = MADE.with_borrow(|m| m.get(&key).cloned()) { return Some(made); }
+    let made = super::forms::picture(std::str::from_utf8(svg).ok()?, key.1)?;
+    MADE.with_borrow_mut(|m| m.insert(key, made.clone()));
+    Some(made)
+}
+
+/// Where each face goes in a cover of one point of side, and how big it is: across, down and side.
+fn places(count: usize, emblem: bool) -> Vec<[f32; 3]> {
+    match (emblem, count) {
+        (_, 0) => vec![],
+        // At the foot of the emblem, over its edge, and the one in the middle a little lower.
+        (true, 1) => vec![[0.31, 0.62, 0.38]],
+        (true, 2) => vec![[0.13, 0.61, 0.38], [0.49, 0.61, 0.38]],
+        (true, _) => vec![[0.0, 0.57, 0.36], [0.64, 0.57, 0.36], [0.32, 0.65, 0.36]],
+        (false, 1) => vec![[0.12, 0.12, 0.76]],
+        (false, 2) => vec![[0.0, 0.03, 0.58], [0.42, 0.39, 0.58]],
+        (false, _) => vec![[0.24, 0.0, 0.52], [0.0, 0.47, 0.52], [0.48, 0.47, 0.52]],
+    }
+}
+/// The cover of a group: the faces of its first three or, with an emblem, the emblem on a ground of their colour and they at its foot.
+/// They move now and then, as everywhere, and who is at work in the group is seen working.
+fn cover(room: &mut Room, all: &[Member], emblem: &str, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
+    let mut out = div().relative().size(px(side)).flex_none();
+    let art = drawing(emblem, side * 0.54, window);
+    if let Some(art) = &art {
+        let own = all.first().map_or(Look::of(cx).ink, |m| avatar::plain(m.tone));
+        let (top, foot) = if avatar::dark(cx) { (0.30, 0.17) } else { (0.24, 0.13) };
+        let round = side * 0.94;
+        out = out.child(div().absolute().left(px((side - round) / 2.0)).top_0().size(px(round)).rounded_full().bg(linear_gradient(180.0, linear_color_stop(own.opacity(top), 0.0), linear_color_stop(own.opacity(foot), 1.0))))
+            .child(div().absolute().left(px(side * 0.23)).top(px(side * 0.09)).child(img(art.clone()).size(px(side * 0.54))));
+    }
+    for (m, [x, y, k]) in all.iter().zip(places(all.len(), art.is_some())) {
+        let face = avatar::lively(room, m.tone, if m.busy { Mood::Thinking } else { Mood::Calm }, side * k, None, window, cx);
+        out = out.child(div().absolute().left(px(side * x)).top(px(side * y)).child(face));
+    }
+    out
+}
+/// Whether what is written now goes to a group.
+pub fn speaking(room: &Room) -> bool { room.chat.as_ref().is_some_and(|id| room.desk.read(|s| !s.band(id).is_empty())) }
+/// The cover of the group of a conversation, if it is one.
+pub fn cover_of(room: &mut Room, chat: &Chat, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
+    let band = chat.band.clone()?;
+    let all = room.desk.read(|s| members(s, Some(&chat.id), &band));
+    Some(cover(room, &all, &band.emblem, side, window, cx))
+}
+
+/// «ana, leo y mia».
+fn listed(names: &[String]) -> String {
+    match names { [] => String::new(), [one] => one.clone(), [first @ .., last] => tf!("{names} y {last}", names = first.join(", "), last = last) }
+}
+
+struct Row { id: String, name: String, band: Band, all: Vec<Member>, at: f64, last: Option<(String, String)>, asks: bool, news: bool }
+impl Row {
+    fn new(s: &Desk, c: &Chat) -> Option<Row> {
+        let band = c.band.clone()?;
+        let who = |i: &bruh_core::model::Item| if i.mine { t!("Tú").to_owned() } else if i.agent.is_empty() { "Bruh".to_owned() } else { i.agent.clone() };
+        Some(Row {
+            all: members(s, Some(&c.id), &band), band, id: c.id.clone(), name: c.title.clone(), at: c.updated, news: c.news,
+            last: c.items.last().map(|i| (who(i), first_line(&i.text))),
+            asks: s.status_of(c) == Status::Waiting || s.approvals.iter().any(|a| super::asked_in(s, a, &c.id)),
+        })
+    }
+    /// What goes under the name: what is happening, what was said last or, with nothing said yet, who is in it.
+    fn says(&self, l: &Look) -> AnyElement {
+        let busy: Vec<&Member> = self.all.iter().filter(|m| m.busy).collect();
+        if self.asks { return div().text_color(l.ink).child(t!("Te necesita")).into_any_element(); }
+        match busy[..] { [] => {} [one] => return shimmer(tf!("{name} está trabajando", name = one.name)).into_any_element(), _ => return shimmer(tf!("{n} están trabajando", n = busy.len())).into_any_element() }
+        match &self.last {
+            Some((who, words)) => div().child(format!("{who}: {words}")).into_any_element(),
+            None => div().child(listed(&self.all.iter().map(|m| m.name.clone()).collect::<Vec<_>>())).into_any_element(),
+        }
+    }
+    fn end(&self, l: &Look, cx: &App) -> Div {
+        let end = div().flex_none().h(px(17.0)).flex().items_center();
+        if self.asks { end.child(glyph("hand", 14.0, l.ink)) }
+        else if self.all.iter().any(|m| m.busy) { end.child(crate::speech::matrix::dots(SharedString::from(format!("band work {}", self.id)), l.ink, crate::speech::matrix::Shape::Thinking)) }
+        else if self.news { end.child(div().size(px(7.0)).rounded_full().bg(crate::scenery::accent(cx))) }
+        else { end.text_size(text::SMALL).text_color(l.soft).child(sides::list::ago(self.at, now())) }
+    }
+}
+/// All of them: the pinned ones, then those that need the user and then by when they moved.
+fn all(room: &Room) -> Vec<Row> {
+    let mut all: Vec<Row> = room.desk.read(|s| s.bands().into_iter().filter_map(|c| Row::new(s, c)).collect());
+    let pins = &room.parts.sides.marks.pins;
+    all.sort_by_key(|r| (!pins.contains(&r.id), !r.asks));
+    all
+}
+
+/// «Grupos» in the bar, with as much as it takes. With none there is no section: making the first is in the menu of the agents.
+pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> (Option<AnyElement>, f32) {
+    let rows = all(room);
+    if rows.is_empty() { return (None, 0.0); }
+    let l = Look::of(cx);
+    let light = room.parts.sides.light("bands", cx);
+    let add = action("band-add", "plus", t!("Nuevo grupo"), false, cx).on_click(cx.listener(|room, _, window, cx| create(room, window, cx)));
+    let head = div().h(px(28.0)).mr(px(-OUT)).flex_none().flex().items_center().pl(px(EDGE))
+        .child(div().flex_1().text_size(text::NOTE).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(t!("Grupos"))).child(add);
+    let front = room.parts.stage.view() == crate::stage::View::Chat;
+    let on = |room: &Room, r: &Row| front && room.chat.as_ref() == Some(&r.id);
+    // The one that is open and those that need the user are never behind the way to the rest.
+    let shown = rows.iter().rposition(|r| r.asks || on(room, r)).map_or(FEW, |i| FEW.max(i + 1)).min(rows.len());
+    let mut out = lit(&light, l.ink.opacity(0.055)).flex().flex_col().gap(px(1.0));
+    for r in &rows[..shown] {
+        let on = on(room, r);
+        let cover = cover(room, &r.all, &r.band.emblem, 34.0, window, cx);
+        let open = r.id.clone();
+        let line = row(&light, SharedString::from(format!("band-{}", r.id))).aria_label(r.name.clone()).w_full().flex().flex_none().items_center().gap(px(9.0)).px(px(EDGE - 1.0)).h(px(PAIR)).rounded(corner::ROW).cursor_pointer()
+            .when(on, |d| d.bg(l.ink.opacity(0.09)).child(crate::finish::raised(9.0, 1.0, &l)))
+            .child(cover)
+            .child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0))
+                .child(div().w_full().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().truncate().text_size(text::BODY).line_height(px(17.0)).font_weight(if on || r.news || r.asks { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM }).child(r.name.clone())).child(r.end(&l, cx)))
+                .child(div().w_full().truncate().text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(r.says(&l))))
+            .on_click(cx.listener(move |room, _, window, cx| room.show(Some(open.clone()), window, cx)))
+            .on_mouse_down(MouseButton::Right, options(r, cx));
+        // Apart from the row: that one listens to the pointer for its own light.
+        out = out.child(div().id(SharedString::from(format!("over-band-{}", r.id))).flex_none().on_hover(hover(&r.all, cx)).child(line));
+    }
+    let mut height = 8.0 + 30.0 + shown as f32 * LINE;
+    if rows.len() > shown {
+        height += PART;
+        out = out.child(crate::feel::stir("band-all", row(&light, "band-all").h(px(PART)).flex().flex_none().items_center().px(px(EDGE)).rounded(corner::ROW).cursor_pointer()
+            .text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(crate::scenery::quiet_ink(&l, cx)).child(tf!("Ver todos ({})", rows.len()))
+            .on_click(cx.listener(|room, _, window, cx| room.show_agents(window, cx)))));
+    }
+    (Some(div().flex_none().pt(px(8.0)).flex().flex_col().gap(px(2.0)).child(head).child(out).into_any_element()), height)
+}
+/// The pointer comes over a group: its faces answer.
+fn hover(all: &[Member], cx: &mut Context<Room>) -> impl Fn(&bool, &mut Window, &mut App) + 'static {
+    let tones: Vec<usize> = all.iter().take(3).map(|m| m.tone).collect();
+    cx.listener(move |room, on: &bool, _, cx| if *on { for tone in &tones { avatar::poke(room, *tone); } cx.notify(); })
+}
+fn options(r: &Row, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+    let (me, id, busy, begun) = (cx.weak_entity(), r.id.clone(), r.all.iter().any(|m| m.busy), r.last.is_some());
+    move |e, window, cx| {
+        let pinned = me.read_with(cx, |room, _| room.parts.sides.marks.pins.contains(&id)).unwrap_or(false);
+        let does = |words: &'static str, act: fn(&mut Room, &str, &mut Window, &mut Context<Room>)| { let (me, id) = (me.clone(), id.clone()); Entry::row(words, move |window, cx| { let _ = me.update(cx, |room, cx| act(room, &id, window, cx)); }) };
+        let mut all = vec![does(t!("Abrir"), |room, id, window, cx| room.show(Some(id.into()), window, cx)).sf("bubble.left", "message-circle"),
+            does(t!("Editar grupo…"), edit).sf("pencil", "pencil"),
+            if pinned { does(t!("Desanclar"), |room, id, _, cx| room.pin(id, cx)).sf("pin.slash", "pin-off") } else { does(t!("Anclar arriba"), |room, id, _, cx| room.pin(id, cx)).sf("pin", "pin") }];
+        if !busy {
+            all.push(Entry::line());
+            if begun { all.push(does(t!("Archivar"), |room, id, window, cx| { room.archive_chat(id, false, window, cx); }).sf("archivebox", "archive")); }
+            all.push(Entry::more(t!("Borrar"), vec![Entry::header(t!("No se puede deshacer")), does(t!("Borrar grupo"), |room, id, window, cx| room.erase_band(id, window, cx)).sf("trash", "trash")]).sf("trash", "trash"));
+        }
+        menu::open(all, Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
+    }
+}
+
+/// «Grupos» in the page of the agents: the cover in large, the name with when it moved, and two lines of what was said last.
+pub fn list(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let rows = all(room);
+    if rows.is_empty() { return None; }
+    let l = Look::of(cx);
+    let count = rows.len();
+    let mut out = div().flex_none().p(px(4.0)).rounded(corner::PANEL).bg(l.ink.opacity(0.055)).flex().flex_col();
+    for (n, r) in rows.iter().enumerate() {
+        let cover = cover(room, &r.all, &r.band.emblem, 54.0, window, cx);
+        let open = r.id.clone();
+        let over = hover(&r.all, cx);
+        out = out.child(div().id(SharedString::from(format!("over-band-card-{}", r.id))).flex_none().on_hover(over).child(crate::feel::stir(SharedString::from(format!("band-card-{}", r.id)), press(div().id(SharedString::from(format!("band-card-{}", r.id)))).aria_label(r.name.clone()).focusable().tab_stop(true).w_full().flex_none().px(px(9.0)).py(px(9.0)).flex().items_center().gap(px(13.0)).rounded(corner::TILE).cursor_pointer()
+            .hover(move |s| s.bg(l.ink.opacity(0.05))).focus_visible(move |s| s.bg(l.ink.opacity(0.09)))
+            .child(cover)
+            .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.0))
+                .child(div().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().truncate().text_size(px(14.0)).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).child(r.name.clone())).child(r.end(&l, cx)).child(glyph("chevron-right", 12.0, l.faint)))
+                .child(div().text_size(text::BODY).line_height(px(17.0)).max_h(px(34.0)).overflow_hidden().line_clamp(2).text_color(l.soft).child(r.says(&l))))
+            .on_click(cx.listener(move |room, _, window, cx| room.show(Some(open.clone()), window, cx)))
+            .on_mouse_down(MouseButton::Right, options(r, cx)))));
+        // From the words on, as in a list of messages: under the cover it would cut it from the next one.
+        if n + 1 < count { out = out.child(div().h(px(1.0)).ml(px(76.0)).mr(px(9.0)).bg(l.ink.opacity(0.07))); }
+    }
+    Some(div().flex_none().pt(px(8.0)).flex().flex_col().gap(px(8.0))
+        .child(div().pl(px(4.0)).text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Grupos"))).child(out).into_any_element())
+}
+
+/// A group with nothing said in it yet: who is in it and how to speak to one alone.
+pub fn welcome(room: &mut Room, chat: &Chat, roomy: bool, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let l = Look::of(cx);
+    let band = chat.band.clone()?;
+    let all = room.desk.read(|s| members(s, Some(&chat.id), &band));
+    let cover = cover(room, &all, &band.emblem, if roomy { 104.0 } else { 76.0 }, window, cx);
+    let names: Vec<String> = all.iter().map(|m| m.name.clone()).collect();
+    let lead = band.lead.as_ref().and_then(|id| all.iter().find(|m| m.id == *id));
+    let how = match (lead, names.first()) {
+        (_, None) => t!("Ya no queda nadie en el grupo. Edítalo para añadir agentes.").to_owned(),
+        (Some(lead), _) => tf!("Contesta {name}, y pide ayuda a los demás si hace falta. Con @ hablas con uno solo.", name = lead.name),
+        (None, Some(one)) => tf!("Contestan todos. Para hablar con uno solo, escribe @{name}.", name = one),
+    };
+    Some(div().w_full().flex().flex_col().items_center().text_center().gap(px(5.0)).child(cover.mb(px(9.0)))
+        .child(div().max_w_full().truncate().text_size(px(if roomy { 24.0 } else { 19.0 })).line_height(px(if roomy { 30.0 } else { 24.0 })).font_weight(FontWeight::SEMIBOLD).child(chat.title.clone()))
+        .child(div().text_size(text::BODY).line_height(px(17.0)).text_color(l.ink.opacity(0.82)).child(listed(&names)))
+        .child(div().max_w(px(380.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).child(how)).into_any_element())
+}
+
+pub fn create(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { form_of(room, Draft::default(), String::new(), window, cx) }
+pub fn edit(room: &mut Room, chat: &str, window: &mut Window, cx: &mut Context<Room>) {
+    let Some((name, band)) = room.desk.read(|s| s.chat(chat).and_then(|c| Some((c.title.clone(), c.band.clone()?)))) else { return };
+    form_of(room, Draft { chat: Some(chat.into()), band }, name, window, cx);
+}
+fn form_of(room: &mut Room, draft: Draft, name: String, window: &mut Window, cx: &mut Context<Room>) {
+    let Some(f) = &room.parts.crew.fields else { return };
+    let new = draft.chat.is_none();
+    f.band.clone().update(cx, |f, cx| { f.set_value(name, window, cx); if new { f.focus(window, cx); } });
+    room.parts.crew.band = draft;
+    if room.parts.crew.at == At::Band { room.parts.crew.at = At::List; }
+    go(room, At::Band, window, cx);
+    crate::stage::open(room, crate::stage::Page::Agents, window, cx);
+}
+/// Keeps the group and opens it, or says why it cannot.
+pub fn save(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    if room.parts.crew.at != At::Band { return; }
+    let Some(f) = room.parts.crew.fields() else { return };
+    let (name, draft) = (f.band.read(cx).value().to_string(), room.parts.crew.band.clone());
+    match room.desk.put_band(draft.chat.as_deref(), &name, draft.band) {
+        Ok(id) => { go(room, At::List, window, cx); room.show(Some(id), window, cx) }
+        Err(why) => { room.parts.crew.problem = why; cx.notify(); }
+    }
+}
+
+/// The form: the cover as it will be with its name, who is in it, its emblem and who answers.
+pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let l = Look::of(cx);
+    let Some(name) = room.parts.crew.fields().map(|f| f.band.clone()) else { return div().into_any_element() };
+    let Draft { chat, band } = room.parts.crew.band.clone();
+    let everyone: Vec<Profile> = room.desk.read(|s| s.crew.members.iter().map(|m| m.profile.clone()).collect());
+    let inside = room.desk.read(|s| members(s, None, &band));
+    let ring = move |on: bool| l.ink.opacity(if on { 0.85 } else { 0.0 });
+    let small = |words: &'static str| div().text_size(px(12.0)).line_height(px(15.0)).font_weight(FontWeight::SEMIBOLD).child(words);
+    let soft = |words: String| div().text_size(px(10.0)).line_height(px(13.0)).text_color(l.soft).child(words);
+
+    let cover = if inside.is_empty() && band.emblem.is_empty() { div().size(px(64.0)).flex_none().flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.06)).child(glyph("users", 26.0, l.soft)) }
+        else { cover(room, &inside, &band.emblem, 64.0, window, cx) };
+    let who = inset(&l).flex().items_center().gap(px(14.0)).child(cover)
+        .child(div().flex_1().min_w_0().flex().flex_col().gap(px(3.0))
+            .child(plain_input(&name).text_size(px(17.0)).px(px(0.0)).font_weight(FontWeight::SEMIBOLD).aria_label(t!("Nombre del grupo")))
+            .child(soft(if inside.is_empty() { t!("Elige quién está en él").to_owned() } else { listed(&inside.iter().map(|m| m.name.clone()).collect::<Vec<_>>()) })));
+
+    let people: Vec<AnyElement> = everyone.iter().map(|p| {
+        let on = band.members.contains(&p.id);
+        let picture = avatar::lively(room, avatar::guise(p), if on { Mood::Warm } else { Mood::Calm }, 40.0, None, window, cx);
+        let id = p.id.clone();
+        press(div().id(SharedString::from(format!("band-member-{id}"))).focusable().tab_stop(true).w(px(74.0)).py(px(7.0)).flex().flex_col().items_center().gap(px(4.0)).rounded(px(12.0)).border_2().border_color(ring(on)).hover(move |d| d.bg(l.ink.opacity(0.06))))
+            .aria_label(p.name.clone()).aria_selected(on).child(div().opacity(if on { 1.0 } else { 0.62 }).child(picture))
+            .child(div().max_w_full().px(px(4.0)).truncate().text_size(text::NOTE).line_height(px(15.0)).text_color(if on { l.ink } else { l.soft }).child(p.name.clone()))
+            .on_click(cx.listener(move |room, _, _, cx| {
+                let band = &mut room.parts.crew.band.band;
+                if let Some(at) = band.members.iter().position(|m| *m == id) { band.members.remove(at); if band.lead.as_ref() == Some(&id) { band.lead = None; } } else { band.members.push(id.clone()); }
+                room.parts.crew.problem.clear();
+                room.body.chimes.play(Chime::Pick);
+                cx.notify();
+            })).into_any_element()
+    }).collect();
+    let few = everyone.len() < LEAST;
+    let team = inset(&l).flex().flex_col().gap(px(9.0)).child(small(t!("Miembros")))
+        .child(if few { div().flex().items_center().gap(px(8.0)).child(soft(t!("Para un grupo hacen falta al menos dos agentes.").to_owned()).flex_1())
+                .child(bits::button("band-agent", t!("Nuevo agente"), l.ink, cx).on_click(cx.listener(|room, _, window, cx| room.create_agent(window, cx)))) }
+            else { div().flex().flex_wrap().gap(px(4.0)).mx(px(-4.0)).children(people) });
+
+    let emblems: Vec<AnyElement> = std::iter::once("").chain(EMBLEMS.map(|e| e.0)).map(|key| {
+        let on = band.emblem == key;
+        let art = drawing(key, 28.0, window).map_or_else(|| glyph("users", 20.0, l.ink).into_any_element(), |art| img(art).size(px(28.0)).into_any_element());
+        tip(SharedString::from(format!("tip band emblem {key}")), title(key)).child(press(div().id(SharedString::from(format!("band-emblem-{key}"))).focusable().tab_stop(true).size(px(42.0)).flex().items_center().justify_center().rounded(px(11.0)).border_2().border_color(ring(on)).hover(move |d| d.bg(l.ink.opacity(0.06))))
+            .aria_label(title(key)).aria_selected(on).child(art)
+            .on_click(cx.listener(move |room, _, _, cx| { room.parts.crew.band.band.emblem = key.into(); room.body.chimes.play(Chime::Pick); cx.notify(); }))).into_any_element()
+    }).collect();
+    let art = inset(&l).flex().flex_col().gap(px(9.0)).child(small(t!("Portada"))).child(div().flex().flex_wrap().gap(px(4.0)).mx(px(-4.0)).children(emblems));
+
+    let lead = band.lead.as_ref().and_then(|id| inside.iter().find(|m| m.id == *id));
+    let (me, now, choices) = (cx.weak_entity(), band.lead.clone(), inside.clone());
+    let leads = move |_: &mut Window, _: &mut App| {
+        let set = |to: Option<String>| { let me = me.clone(); move |_: &mut Window, cx: &mut App| { let _ = me.update(cx, |room, cx| { room.parts.crew.band.band.lead = to.clone(); cx.notify(); }); } };
+        let mut all = vec![Entry::row(t!("Todos"), set(None)).sf("person.2", "users").on(now.is_none()), Entry::line()];
+        all.extend(choices.iter().map(|m| Entry::row(m.name.clone(), set(Some(m.id.clone()))).on(now.as_ref() == Some(&m.id))));
+        all
+    };
+    // Each answer is paid by the account of who gives it: that is said here, where it is decided.
+    let cost = match lead { Some(m) => tf!("{name} contesta y pide ayuda a los demás si hace falta", name = m.name), None if inside.len() >= LEAST => tf!("Cada mensaje lo contestan {n} agentes, y cada uno gasta sus tokens", n = inside.len()), None => t!("Cada agente gasta sus tokens al contestar").to_owned() };
+    let how = inset(&l).flex().flex_col().gap(px(9.0)).text_size(px(11.0)).line_height(px(13.0))
+        .child(div().w_full().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0)).child(t!("Quién contesta")).child(soft(cost)))
+            .child(bits::menu_field("band-lead", lead.map_or_else(|| t!("Todos").to_owned(), |m| m.name.clone()), None, leads, cx)))
+        .child(hairline(&l)).child(soft(t!("Si nombras a uno con @, contesta solo ese.").to_owned()));
+
+    let problem = room.parts.crew.problem.clone();
+    let mut foot = div().flex_none().w_full().flex().items_center().gap(px(8.0));
+    if let Some(id) = chat.clone().filter(|_| room.parts.crew.removing) {
+        foot = foot.child(div().text_size(px(12.0)).line_height(px(15.0)).child(t!("¿Borrar el grupo y su chat?"))).child(div().flex_1())
+            .child(bits::button("band-no", t!("No"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = false; cx.notify(); })))
+            .child(super::form::destructive("band-gone", t!("Borrar")).on_click(cx.listener(move |room, _, window, cx| { go(room, At::List, window, cx); room.erase_band(&id, window, cx); })));
+    } else {
+        if chat.is_some() { foot = foot.child(bits::button("band-remove", t!("Borrar grupo…"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = true; cx.notify(); }))); }
+        let back = chat.clone();
+        foot = foot.child(div().flex_1())
+            .child(bits::button("band-cancel", t!("Cancelar"), l.ink, cx).on_click(cx.listener(move |room, _, window, cx| { go(room, At::List, window, cx); if back.is_some() { room.show(back.clone(), window, cx); } })))
+            .child(bits::prominent("band-save", if chat.is_some() { t!("Guardar") } else { t!("Crear grupo") }, window, cx).on_click(cx.listener(|room, _, window, cx| save(room, window, cx))));
+    }
+    let panels = div().id("band-form").flex().flex_col().gap(px(10.0)).children([who, team, art, how].map(|d| div().flex_none().child(d)));
+    div().flex_1().min_h_0().flex().flex_col().gap(px(10.0))
+        .child(bits::faded("band-form-scroll", panels, window, cx))
+        .children((!problem.is_empty()).then(|| div().flex_none().w_full().text_center().text_size(px(10.0)).line_height(px(13.0)).text_color(rgb(0xff9f0a)).child(problem)))
+        .child(foot).into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EMBLEMS, places, title};
+    #[test]
+    fn every_emblem_is_drawn_and_has_a_name() {
+        let mut seen = std::collections::HashSet::new();
+        for (name, svg) in EMBLEMS {
+            assert!(super::super::forms::picture(std::str::from_utf8(svg).unwrap(), 56).is_some(), "{name}");
+            assert!(title(name) != title("") && seen.insert(title(name)), "{name}");
+        }
+    }
+    #[test]
+    fn the_faces_stay_in_the_cover() {
+        for emblem in [false, true] { for count in 0..6 {
+            let all = places(count, emblem);
+            assert_eq!(all.len(), count.min(3));
+            for [x, y, k] in &all { assert!(*x >= 0.0 && *y >= 0.0 && x + k <= 1.001 && y + k <= 1.02, "{count} {emblem}"); }
+            // None is hidden behind another.
+            for (i, a) in all.iter().enumerate() { for b in &all[i + 1..] { assert!(((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt() > a[2] * 0.8, "{count} {emblem}"); } }
+        } }
+    }
+}

@@ -1,5 +1,5 @@
 //! The page of the agents (`AgentsPanel.swift`): one card for each, with what it is doing or how it ended.
-use super::{At, bits, face, go};
+use super::{At, bits, go};
 use crate::{feel::tap, look::*, room::Room, speech::{self, shimmer}, typing::menu::{self, Entry}};
 use bruh_core::crew::Profile;
 use bruh_figure::Mood;
@@ -37,11 +37,14 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         .text_size(text::BODY).line_height(px(16.0)).text_color(color).child(glyph("plus", 14.0, color)).child(t!("Nuevo agente"))).h(px(24.0))
         .on_click(cx.listener(|room, _, window, cx| super::edit(room, Profile::default(), window, cx)));
     let busy = room.live();
+    let groups = super::bands::list(room, window, cx);
+    // With one agent there is no group to make.
+    let group = room.desk.read(|s| s.crew.members.len() >= bruh_core::crew::bands::LEAST).then(|| bits::button("band-new", t!("Nuevo grupo"), l.ink, cx).on_click(cx.listener(|room, _, window, cx| super::bands::create(room, window, cx))));
     div().flex_1().min_h_0().flex().flex_col().gap(px(10.0))
         .child(tabs)
-        .child(bits::faded("agents-list-scroll", div().id("agents-list").flex().flex_col().gap(px(8.0)).children(board).children(nothing).children(rows), window, cx))
-        .child(div().flex_none().flex().items_center()
-            .child(speech::tip::tip("tip agent-new", t!("Nuevo agente")).child(new))
+        .child(bits::faded("agents-list-scroll", div().id("agents-list").flex().flex_col().gap(px(8.0)).children(board).children(nothing).children(rows).children(groups), window, cx))
+        .child(div().flex_none().flex().items_center().gap(px(8.0))
+            .child(speech::tip::tip("tip agent-new", t!("Nuevo agente")).child(new)).children(group)
             .child(div().flex_1())
             .when(busy, |d| d.child(speech::tip::tip("tip agent-halt", t!("Parar solo a Bruh"))
                 .child(bits::button("agent-halt", t!("Detener a Bruh"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.stop(cx); room.body.chimes.play(bruh_system::chime::Chime::Stop); }))))))
@@ -53,7 +56,7 @@ fn card(room: &mut Room, c: Card, window: &mut Window, cx: &mut Context<Room>) -
     let p = &c.profile;
     let tone = super::avatar::guise(p);
     let id = p.id.clone();
-    let head = div().relative().flex_none().child(face(room, tone, c.mood, 38.0, Some(p.client), window, cx)).children(super::badge::over(&format!("card-{id}"), c.count, window, cx));
+    let head = div().relative().flex_none().child(super::avatar::lively(room, tone, c.mood, 38.0, Some(p.client), window, cx)).children(super::badge::over(&format!("card-{id}"), c.count, window, cx));
     let model = super::model_name(p.client, &p.model);
     let details = super::summary(p);
     let name = p.name.clone();

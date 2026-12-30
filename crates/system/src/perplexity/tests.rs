@@ -39,7 +39,7 @@ impl Net for Service {
         let name = said["params"]["name"].as_str().unwrap().to_owned();
         self.note(&name, said["params"]["arguments"].clone());
         if name == "cancel_task" { return ok(json!({"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "{}"}]}}).to_string()); }
-        if self.slow.load(SeqCst) { std::thread::sleep(Duration::from_millis(500)); }
+        if self.slow.load(SeqCst) { std::thread::sleep(Duration::from_secs(3)); }
         let mut tools = self.tools.lock().unwrap();
         // What is left is read aside when an errand ends: it takes nobody's turn.
         let Some(at) = tools.iter().position(|t| t.0 == name) else { return ok(json!({"jsonrpc": "2.0", "id": 2, "result": {"isError": true, "content": [{"type": "text", "text": "nada"}]}}).to_string()) };
@@ -155,7 +155,8 @@ fn stopping_calls_it_off_over_there() {
     let stopper = hand.clone();
     std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(150)); stopper.stop() });
     let start = Instant::now();
-    assert!(account.run(&errand("x"), &hand, &|_| false).is_err() && start.elapsed() < Duration::from_millis(450));
+    // Long before the three seconds of the answer, with room for a machine that is busy.
+    assert!(account.run(&errand("x"), &hand, &|_| false).is_err() && start.elapsed() < Duration::from_secs(2));
     until(|| net.asked("cancel_task") == [json!({"thread_id": "t1"})]);
 }
 #[test]

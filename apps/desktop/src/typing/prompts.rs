@@ -52,7 +52,7 @@ pub fn restore_placeholder(room: &mut Room, window: &mut Window, cx: &mut Contex
 /// Keeps `fields.text`'s native placeholder hidden while the inline ghost prompt is visible,
 /// and restores «Escribe a Bruh» as soon as it disappears.
 fn sync_placeholder(room: &mut Room, hide: bool, window: &mut Window, cx: &mut Context<Room>) {
-    let next = if hide { "" } else { crate::canvas::asking(room).unwrap_or(t!("Escribe a Bruh")) };
+    let next = if hide { "" } else { crate::canvas::asking(room).unwrap_or_else(|| if crate::crew::bands::speaking(room) { t!("Escribe al grupo") } else { t!("Escribe a Bruh") }) };
     let state = &mut room.parts.typing.prompts;
     if state.hiding_placeholder == hide && state.said == next {
         return;

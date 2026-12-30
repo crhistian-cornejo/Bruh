@@ -140,7 +140,7 @@ fn chooser(now: Option<&str>, said: String, l: &Look, cx: &mut Context<Room>) ->
     menu::trigger("pill-project", false, move |_, cx| me.upgrade().map(|room| projects(&room, now.as_deref(), cx)).unwrap_or_default(), face).min_w(px(40.0)).flex_shrink(1.0).mx(px(-5.0))
         .when(!open, |d| d.says(label.clone(), "")).aria_label(label)
 }
-fn projects(room: &Entity<Room>, now: Option<&str>, cx: &App) -> Vec<Entry> {
+pub(super) fn projects(room: &Entity<Room>, now: Option<&str>, cx: &App) -> Vec<Entry> {
     let weak = room.downgrade();
     let to = |title: String, path: Option<String>| { let weak = weak.clone(); Entry::row(title, move |window, cx| { let _ = weak.update(cx, |room, cx| { crate::typing::additions::set_project(room, path.clone(), window, cx); cx.notify(); }); }) };
     let mut rows = vec![to(t!("Sin proyecto").into(), None).icon("folder-dashed").on(now.is_none()), Entry::line()];

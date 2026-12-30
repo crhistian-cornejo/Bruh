@@ -1,6 +1,6 @@
 //! The agents in the bar: up to three pinned ones in large, side by side, and under them the rest with what each is at. Pins keep
 //! their order, and a question never hides behind the disclosure.
-use super::{At, avatar, badge, face};
+use super::{At, avatar, badge};
 use crate::{feel::{row, rows as lit}, look::*, room::Room, sides::{self, action}, speech::{shimmer, tip::{Edge, tip}}, stage::View, typing::menu::{self, Entry}};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
@@ -144,7 +144,9 @@ fn hover(id: &str, cx: &mut Context<Room>) -> impl Fn(&bool, &mut Window, &mut A
         if *on && super::about::gone(room, window) { return; }
         if !on && !super::about::gone(room, window) { super::about::back(room); }
         let hot = &mut room.parts.crew.rail.hot;
+        let came = *on && hot.as_ref() != Some(&id);
         if *on { *hot = Some(id.clone()) } else if hot.as_ref() == Some(&id) { *hot = None }
+        if came && let Some(tone) = room.desk.read(|s| s.crew.member(&id).map(|m| avatar::guise(&m.profile))) { avatar::poke(room, tone); }
         super::about::over(room, &id, *on, cx);
         cx.notify();
     })
@@ -175,7 +177,7 @@ fn pin_button(room: &Room, id: &str, says: String, cx: &mut Context<Room>) -> Op
 fn portrait(room: &mut Room, r: &Row, size: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
     let dark = avatar::dark(cx);
     let own = avatar::plain(r.tone);
-    let picture = face(room, r.tone, if r.doing.is_some() { Mood::Thinking } else { Mood::Calm }, size * 0.76, None, window, cx);
+    let picture = avatar::lively(room, r.tone, if r.doing.is_some() { Mood::Thinking } else { Mood::Calm }, size * 0.76, None, window, cx);
     let (top, foot) = if dark { (0.34, 0.16) } else { (0.36, 0.17) };
     div().size(px(size)).flex_none().flex().items_center().justify_center().rounded(px(size * 0.23))
         .bg(linear_gradient(180.0, linear_color_stop(own.opacity(top), 0.0), linear_color_stop(own.opacity(foot), 1.0))).child(div().flex_none().child(picture))

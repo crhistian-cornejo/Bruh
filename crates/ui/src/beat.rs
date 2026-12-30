@@ -100,6 +100,30 @@ pub fn pace(rate: u64, window: &mut Window, cx: &mut App) {
     }).detach();
 }
 
+/// Whether what moves only for company should be quiet: the computer spends little, or nobody is at it.
+pub fn sparing() -> bool { saving() || resting() }
+/// One drawing of the view some seconds from now, for what moves now and then: until that moment nothing is drawn. Of all that is asked
+/// for in a view only the first to come is kept; the rest ask again when they are painted in it.
+pub fn later(seconds: f64, window: &mut Window, cx: &mut App) {
+    thread_local!(static ASKED: RefCell<HashMap<EntityId, Instant>> = RefCell::default());
+    if cx.reduce_motion() { return; }
+    let (view, now, wait) = (window.current_view(), Instant::now(), Duration::from_secs_f64(seconds.max(STEP)));
+    let due = now + wait;
+    let new = ASKED.with_borrow_mut(|asked| {
+        if asked.get(&view).is_some_and(|d| *d <= due + Duration::from_millis(4)) { return false; }
+        asked.insert(view, due);
+        true
+    });
+    if !new { return; }
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(wait).await;
+        while sparing() { cx.background_executor().timer(Duration::from_secs(2)).await; }
+        // One that came before took its place, and it is that one that draws.
+        let mine = ASKED.with_borrow_mut(|asked| { let mine = asked.get(&view) == Some(&due); if mine { asked.remove(&view); } mine });
+        if mine { cx.update(|cx| cx.notify(view)); }
+    }).detach();
+}
+
 /// The next step of words that come in: at every frame in the window in use, and at the pace of what blinks in one that is only in
 /// sight while something else is being done.
 pub fn step(window: &mut Window, cx: &mut App) { if window.is_window_active() { window.request_animation_frame() } else { pace(24, window, cx) } }
