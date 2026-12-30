@@ -1,7 +1,7 @@
 //! The menus of the canvas, with the rows of `Atelier+Menus.swift`, in Bruh's own menu.
 use super::{studio::Pick, view::{menu_button, paint}, *};
 use crate::{room::Room, speech::Edge, typing::{catalog, menu::Entry}};
-use bruh_core::{board::{Area, Kind, When, How, arrange::Step, design::Format}, model::{Engine, now}};
+use bruh_core::{board::{Kind, When, How, arrange::Step, design::Format}, model::{Engine, now}};
 
 /// A row that does something with the window.
 fn row(me: &WeakEntity<Room>, title: impl Into<SharedString>, run: impl Fn(&mut Room, &mut Window, &mut Context<Room>) + 'static) -> Entry {
@@ -21,15 +21,12 @@ pub fn offers(room: &mut Room, from: Option<&str>, at: Option<(f64, f64)>, cx: &
         let from = from.map(str::to_owned);
         change(&me, title.to_owned(), move |s| s.add(kind, format, at, from.as_deref())).sf(icon.0, icon.1)
     };
-    // On empty ground each workshop offers its own; growing out of a piece, all it can become.
-    let area = room.parts.canvas.studio.as_ref().map_or(Area::Design, |s| s.board.area());
-    let (design, media) = (from.is_some() || area == Area::Design, from.is_some() || area == Area::Media);
     // Only what could be joined to the piece it grows from is offered.
     let may = |kind: Kind| source.is_none_or(|s| bruh_core::board::feeds(s, kind));
     let pages = |all: &mut Vec<Entry>| {
-        if !may(Kind::Page) || !design { return; }
+        if !may(Kind::Page) { return; }
         all.push(Entry::header(t!("Diseñar")));
-        for f in Format::ALL { all.push(add(f.name(), match f { Format::Page => ("macwindow", "app-window"), Format::Phone => ("iphone", "smartphone"), Format::Component => ("square.on.square.dashed", "square-dashed") }, Kind::Page, f)); }
+        for f in Format::ALL { all.push(add(f.name(), match f { Format::Page => ("macwindow", "app-window"), Format::Tablet => ("ipad", "tablet"), Format::Phone => ("iphone", "smartphone"), Format::Component => ("square.on.square.dashed", "square-dashed") }, Kind::Page, f)); }
     };
     let mut all = vec![];
     match source {
@@ -40,13 +37,13 @@ pub fn offers(room: &mut Room, from: Option<&str>, at: Option<(f64, f64)>, cx: &
         }
         _ => {
             pages(&mut all);
-            let made: Vec<_> = [(t!("Imagen"), ("photo", "image"), Kind::Image), (t!("Personaje"), ("person.crop.square", "square-user"), Kind::Character), (t!("Vídeo"), ("film", "film"), Kind::Video)].into_iter().filter(|m| media && may(m.2)).collect();
+            let made: Vec<_> = [(t!("Imagen"), ("photo", "image"), Kind::Image), (t!("Personaje"), ("person.crop.square", "square-user"), Kind::Character), (t!("Vídeo"), ("film", "film"), Kind::Video)].into_iter().filter(|m| may(m.2)).collect();
             if !made.is_empty() { all.push(Entry::header(t!("Generar"))); }
             for (title, icon, kind) in made { all.push(add(title, icon, kind, Format::Page)); }
         }
     }
     if from.is_none() {
-        if media { all.push(add(t!("Montaje de vídeo"), ("film.stack", "layers"), Kind::Film, Format::Page)); }
+        all.push(add(t!("Montaje de vídeo"), ("film.stack", "layers"), Kind::Film, Format::Page));
         all.push(Entry::line());
         all.push(add(t!("Nota"), ("text.alignleft", "text-align-start"), Kind::Text, Format::Page));
         all.push(row(&me, t!("Traer un archivo…"), |room, _, cx| super::refs::pick_files(room, cx)).sf("doc.badge.plus", "file-plus"));
@@ -170,9 +167,8 @@ pub fn actions(room: &mut Room, id: &str, cx: &mut Context<Room>) -> Vec<Entry> 
             all.push(row(&me, t!("Abrir"), of(|room, id, _, _| if let Some(s) = &mut room.parts.canvas.studio { s.enter(id) })));
         }
         if piece.kind == Kind::Page {
-            all.push(row(&me, t!("Exportar HTML…"), of(|room, id, _, cx| super::open::export_html(room, id, cx))));
-            all.push(row(&me, t!("Exportar TypeScript…"), of(|room, id, _, cx| super::open::export_typescript(room, id, cx))));
-            all.push(row(&me, t!("Exportar Swift…"), of(|room, id, _, cx| super::making::turn_swift(room, id, cx))));
+            if Format::of(piece.w) != Format::Component { all.push(row(&me, t!("Ver en móvil, tableta y ordenador"), of(|room, id, _, cx| super::machines::beside(room, id, cx)))); }
+            all.push(Entry::more(t!("Exportar"), exports(&me, &piece.id)));
             all.push(row(&me, t!("Abrir en el navegador"), of(|room, id, window, cx| super::open::in_browser(room, id, window, cx))));
         } else if piece.file.is_some() {
             all.push(row(&me, if cfg!(target_os = "macos") { t!("Mostrar en Finder") } else { t!("Mostrar en el Explorador") }, of(|room, id, _, cx| super::open::reveal(room, id, cx))));
@@ -198,49 +194,15 @@ pub fn actions(room: &mut Room, id: &str, cx: &mut Context<Room>) -> Vec<Entry> 
     all
 }
 
-/// The canvases there are.
-pub fn boards(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
-    let me = cx.entity().downgrade();
-    let Some(s) = &room.parts.canvas.studio else { return vec![] };
-    let (mine, used, area) = (s.board.id.clone(), !s.board.pieces.is_empty(), s.board.area());
-    let project = super::project(room);
-    let folder = |p: &str| p.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or(p).to_owned();
-    let mut all = vec![row(&me, t!("Lienzo libre"), |room, _, _| if let Some(s) = &mut room.parts.canvas.studio { s.fresh(None) }).sf("plus", "plus").enabled(used)];
-    if let Some(place) = project.clone() {
-        all.push(row(&me, tf!("Lienzo de {name}", name = folder(&place)), move |room, _, _| if let Some(s) = &mut room.parts.canvas.studio { s.fresh(Some(place.clone())) }).sf("folder.badge.plus", "folder-plus").enabled(used));
-    }
-    let others: Vec<_> = room.parts.canvas.cards.iter().filter(|c| c.id != mine && c.area == area).take(8).cloned().collect();
-    if !others.is_empty() {
-        all.push(Entry::header(t!("Recientes")));
-        for card in others {
-            let note = format!("{} · {}", card.project.as_deref().map_or(t!("Sin proyecto").into(), folder), crate::sides::list::ago(card.updated, now()));
-            let id = card.id.clone();
-            all.push(row(&me, card.title.clone(), move |room, _, cx| super::switch(room, &id, cx)).sf("square.on.circle", "shapes").note(note));
-        }
-    }
-    all.push(Entry::line());
-    all.push(row(&me, t!("Cambiar nombre"), super::name_here).sf("pencil", "pencil").enabled(used));
-    all.push(row(&me, t!("Mover este a la papelera"), move |room, _, cx| super::throw_away(room, &mine, cx)).sf("trash", "trash").enabled(used));
-    all
-}
-
-/// Which project the canvas belongs to.
-pub fn places(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
-    let me = cx.entity().downgrade();
-    let Some(s) = &room.parts.canvas.studio else { return vec![] };
-    let now = s.board.project.clone();
-    let folder = |p: &str| p.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().unwrap_or(p).to_owned();
-    let put = |title: String, to: Option<String>, what: String| change(&me, title, move |s| { let to = to.clone(); s.freed = to.is_none(); s.edit(&what, |b| b.project = to) });
-    let mut all = vec![put(now.as_deref().map_or(t!("Libre, sin proyecto").into(), |p| tf!("Desvincular de {name}", name = folder(p))), None, t!("Dejarlo libre").into()).sf("circle.dashed", "circle-dashed").on(now.is_none())];
-    let projects: Vec<String> = room.desk.read(|s| s.prefs.projects.iter().take(14).cloned().collect());
-    if !projects.is_empty() {
-        all.push(Entry::header(t!("Del proyecto")));
-        for path in projects {
-            let name = folder(&path);
-            let on = now.as_ref() == Some(&path);
-            all.push(put(name.clone(), Some(path), tf!("Asociar a {name}", name = name)).sf("folder", "folder").on(on));
-        }
-    }
+/// Everything a design can be taken away as.
+pub fn exports(me: &WeakEntity<Room>, id: &str) -> Vec<Entry> {
+    use super::{carry, making, open, shot::Take};
+    let of = |title: &str, run: fn(&mut Room, &str, &mut Context<Room>)| { let id = id.to_owned(); row(me, title.to_owned(), move |room, _, cx| run(room, &id, cx)) };
+    let mut all = vec![Entry::header(t!("Código")),
+        of(t!("Proyecto de React con Tailwind…"), carry::react).note(t!("Listo para npm install")),
+        of("HTML…", open::export_html), of("TypeScript…", open::export_typescript), of("Swift…", making::turn_swift),
+        Entry::header(t!("Imagen y documento")), of("PNG…", |room, id, cx| carry::still(room, id, Take::Png, cx))];
+    if cfg!(target_os = "macos") { all.push(of("PDF…", |room, id, cx| carry::still(room, id, Take::Pdf, cx))); }
     all
 }
 
@@ -252,7 +214,7 @@ pub fn versions(room: &mut Room, id: &str, cx: &mut Context<Room>) -> Vec<Entry>
     let clock = now();
     let mut all = vec![Entry::header(t!("Volver a"))];
     for v in piece.versions.iter().rev() {
-        let said = if v.said.is_empty() { t!("Cambio").to_owned() } else if v.said == "El modelo del chat" { t!("El modelo del chat").to_owned() } else if v.said.chars().count() > 40 { v.said.chars().take(40).collect::<String>() + "…" } else { v.said.clone() };
+        let said = if v.said.is_empty() { t!("Cambio").to_owned() } else if v.said == "El modelo del chat" { t!("El modelo del chat").to_owned() } else if v.said == super::studio::BY_HAND { t!("A mano").to_owned() } else if v.said.chars().count() > 40 { v.said.chars().take(40).collect::<String>() + "…" } else { v.said.clone() };
         let (id, n) = (piece.id.clone(), v.n);
         all.push(change(&me, format!("v{}  ·  {said}", v.n), move |s| s.show(&id, n)).on(v.n == current).note(crate::sides::list::ago(v.date, clock)));
     }
@@ -329,49 +291,12 @@ pub fn history(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
     all
 }
 
-/// The models that can draw: choosing one leaves it alone; the others are added from «Comparar».
-pub fn models(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
-    let me = cx.entity().downgrade();
-    super::making::settle(room);
-    let Some(s) = &room.parts.canvas.studio else { return vec![] };
-    let chosen = s.engines.clone();
-    let lists = room.parts.clients.lists().clone();
-    let offered = catalog::offered(&lists, &room.parts.clients.missing);
-    let effort = chosen.first().cloned().unwrap_or_default();
-    let same = |e: &Engine, client, model: &str| e.client == client && e.model == model;
-    let mut all = vec![];
-    let mut family = None;
-    let mut compare = vec![];
-    for (client, model) in offered {
-        if family != Some(client) { family = Some(client); all.push(Entry::header(catalog::title(client))); compare.push(Entry::header(catalog::title(client))); }
-        let engine = catalog::choose(client, &model, &effort);
-        let on = chosen.iter().any(|e| same(e, client, &model.id));
-        let one = engine.clone();
-        all.push(change(&me, catalog::short(&model.id, client, &lists), move |s| s.engines = vec![one.clone()]).on(on).note(catalog::detail(client, &model.id)));
-        compare.push(change(&me, catalog::short(&model.id, client, &lists), move |s| {
-            if let Some(i) = s.engines.iter().position(|e| e.client == engine.client && e.model == engine.model) { if s.engines.len() > 1 { s.engines.remove(i); } } else { s.engines.push(engine.clone()); }
-        }).on(on));
-    }
-    all.push(Entry::line());
-    all.push(Entry::more(t!("Comparar varios"), compare).icon("scales"));
-    let levels: Vec<String> = chosen.first().map(|e| catalog::levels(e, &lists)).unwrap_or_default();
-    if !levels.is_empty() {
-        let now = chosen[0].effort.clone();
-        let rows = levels.into_iter().map(|level| {
-            let (on, lists, said) = (level == now, lists.clone(), catalog::label(&level).to_owned());
-            change(&me, said, move |s| for e in &mut s.engines { if catalog::levels(e, &lists).contains(&level) { e.effort = level.clone(); } }).on(on)
-        }).collect();
-        all.push(Entry::more(tf!("Esfuerzo: {level}", level = catalog::label(&chosen[0].effort)), rows).icon("gauge"));
-    }
-    all
-}
-
 #[cfg(feature = "puppet")]
 pub fn named(room: &mut Room, which: &str, cx: &mut Context<Room>) -> Vec<Entry> {
     let picked = room.parts.canvas.studio.as_ref().and_then(|s| s.pick.as_ref().map(|p| p.piece.clone())).unwrap_or_default();
     match which {
-        "boards" => boards(room, cx), "places" => places(room, cx), "add" => offers(room, None, None, cx), "actions" => actions(room, &picked, cx),
-        "versions" => versions(room, &picked, cx), "leads" => leads(room, &picked, cx), "history" => history(room, cx), "models" => models(room, cx), "writers" => writers(room, cx), "painters" => makers(room, Kind::Image, cx), "filmers" => makers(room, Kind::Video, cx), "feeders" => feeders(room, &picked, cx), "group" => group(room, None, cx),
+        "marks" => super::marks::named(room, cx), "add" => offers(room, None, None, cx), "actions" => actions(room, &picked, cx),
+        "versions" => versions(room, &picked, cx), "leads" => leads(room, &picked, cx), "history" => history(room, cx), "writers" => writers(room, cx), "painters" => makers(room, Kind::Image, cx), "filmers" => makers(room, Kind::Video, cx), "feeders" => feeders(room, &picked, cx), "group" => group(room, None, cx),
         "part" => { let from = room.parts.canvas.studio.as_ref().and_then(|s| s.board.sources(&picked).first().map(|p| p.id.clone())).unwrap_or_default(); part(room, &picked, &from, cx) }
         _ => vec![],
     }

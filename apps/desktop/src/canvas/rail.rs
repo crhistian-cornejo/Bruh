@@ -11,21 +11,21 @@ fn open(room: &Room) -> Option<&str> {
     (room.side == Some(Side::Canvas)).then_some(s.board.id.as_str())
 }
 fn pieces(n: usize) -> String { if n == 1 { t!("1 pieza").into() } else { tf!("{n} piezas", n = n) } }
-/// The ones of the workshop in front: each shows only its own.
-fn mine(room: &Room) -> impl Iterator<Item = &Card> {
-    let area = super::workshop(room);
-    room.parts.canvas.cards.iter().filter(move |c| c.area == area)
-}
-/// The ones a search or a list of a project has to show. A search looks in both workshops.
+/// The ones a search or a list of a project has to show.
 pub fn found(room: &Room, query: &str) -> Vec<Card> {
     let q = fold(query.trim());
-    if q.is_empty() { return mine(room).cloned().collect(); }
+    if q.is_empty() { return loose(room); }
     room.parts.canvas.cards.iter().filter(|c| fold(&c.title).contains(&q) || c.project.is_some() && fold(&place(c.project.as_deref())).contains(&q)).cloned().collect()
+}
+/// Those of no conversation. The one of a conversation is in its row, not in one of its own.
+fn loose(room: &Room) -> Vec<Card> {
+    let taken: std::collections::HashSet<String> = room.desk.read(|s| s.chats.iter().filter_map(|c| c.canvas.as_ref().map(|k| k.board.clone())).collect());
+    room.parts.canvas.cards.iter().filter(|c| !taken.contains(&c.id)).cloned().collect()
 }
 /// What is done with one from its own menu.
 fn choices(me: WeakEntity<Room>, id: String) -> Vec<Entry> {
     let (a, b, c, one, two) = (me.clone(), me.clone(), me, id.clone(), id.clone());
-    vec![Entry::row(t!("Abrir"), move |_, cx| { let _ = a.update(cx, |room, cx| super::open_board(room, &id, cx)); }).sf("square.on.circle", "shapes"),
+    vec![Entry::row(t!("Abrir"), move |window, cx| { let _ = a.update(cx, |room, cx| super::open_board(room, &id, window, cx)); }).sf("square.on.circle", "shapes"),
         Entry::row(t!("Cambiar nombre"), move |window, cx| { let _ = c.update(cx, |room, cx| super::name_start(room, &two, window, cx)); }).sf("pencil", "pencil"),
         Entry::row(t!("Mover a la papelera"), move |_, cx| { let _ = b.update(cx, |room, cx| super::throw_away(room, &one, cx)); }).sf("trash", "trash")]
 }
@@ -59,7 +59,7 @@ pub fn line(room: &mut Room, card: &Card, light: &Entity<crate::feel::RowLight>,
         .when(hot, |d| d.child(div().text_size(text::SMALL).text_color(l.faint).child(card.count.to_string())))
         .child(glyph("square.on.circle", 14.0, l.faint).bold(false))
         .on_mouse_down(MouseButton::Right, asked(cx, &card.id))
-        .on_click(cx.listener(move |room, _, _, cx| super::open_board(room, &id, cx))));
+        .on_click(cx.listener(move |room, _, window, cx| super::open_board(room, &id, window, cx))));
     tip(spot, help).edge(Edge::Center).child(row).into_any_element()
 }
 
@@ -83,7 +83,7 @@ pub fn board_row(room: &mut Room, card: &Card, among: bool, light: &Entity<crate
         .child(div().h(px(15.0)).flex().items_center().gap(px(5.0)).child(chip).child(div().flex_1().min_w_0().truncate().text_size(text::SMALL).text_color(l.soft).child(under))
             .when(among && card.project.is_some(), |d| d.child(glyph("square.on.circle", 14.0, l.faint).bold(false))))
         .on_mouse_down(MouseButton::Right, asked(cx, &card.id))
-        .on_click(cx.listener(move |room, _, _, cx| super::open_board(room, &id, cx)))).into_any_element()
+        .on_click(cx.listener(move |room, _, window, cx| super::open_board(room, &id, window, cx)))).into_any_element()
 }
 
 fn head(room: &mut Room, count: usize, cx: &mut Context<Room>) -> Div {
@@ -98,7 +98,7 @@ fn head(room: &mut Room, count: usize, cx: &mut Context<Room>) -> Div {
             .on_hover(cx.listener(|room, on: &bool, _, cx| { room.parts.canvas.hot = on.then(|| "board-head".into()); cx.notify(); }))
             .on_click(cx.listener(|room, _, _, cx| super::fold(room, cx)))));
     } else { name = name.child(words); }
-    let add = action("boards-add", "plus", t!("Lienzo nuevo"), false, cx).on_click(cx.listener(|room, _, _, cx| room.new_canvas(cx)));
+    let add = action("boards-add", "plus", t!("Lienzo nuevo"), false, cx).on_click(cx.listener(|room, _, window, cx| room.new_canvas(window, cx)));
     div().h(px(28.0)).mr(px(-crate::sides::geometry::OUT)).flex_none().flex().items_center().pl(px(EDGE)).child(name).child(add).child(div().w(px(30.0)).flex().justify_center().child(room.boards_menu(cx)))
 }
 
@@ -106,7 +106,7 @@ fn head(room: &mut Room, count: usize, cx: &mut Context<Room>) -> Div {
 pub fn extra(room: &Room) -> f32 {
     let s = &room.parts.canvas;
     if s.folded || !room.parts.sides.marks.flat { return 0.0; }
-    let all = mine(room).count();
+    let all = loose(room).len();
     let more = all.saturating_sub(FEW);
     all.min(FEW) as f32 * (PAIR + 1.0) + if more == 0 { 0.0 } else { PART + if s.wide { (more as f32 * (PAIR + 1.0)).min(214.0) } else { 0.0 } }
 }
@@ -114,7 +114,7 @@ pub fn extra(room: &Room) -> f32 {
 /// The canvases, apart from the conversations: the newest first.
 pub fn section(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    let mut cards: Vec<Card> = mine(room).cloned().collect();
+    let mut cards = loose(room);
     cards.sort_by(|a, b| b.updated.total_cmp(&a.updated));
     let light = room.parts.sides.light("boards", cx);
     let mut out = div().flex_none().pt(px(APART)).flex().flex_col().gap(px(1.0)).child(head(room, cards.len(), cx).mb(px(3.0)));

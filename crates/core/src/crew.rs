@@ -1,6 +1,7 @@
 //! The user's agents (`Sources/Agents`): who each one is, what was said with it and what it has in hand. Each does one task at
 //! a time; different agents work at once. Their turns are in `run`, and the helpers a model launches by itself in `helpers`.
 pub mod ask;
+pub mod deep;
 pub mod gifs;
 pub mod helpers;
 mod pursuit;

@@ -21,7 +21,8 @@ impl Code {
 struct Shown { of: (String, Code, u64), text: SharedString,
     /// Made when it is first drawn, and again when the look changes.
     reader: Option<(bool, Entity<gpui_component::input::EditorState>)> }
-struct Stage { view: WebView, _reader: Task<()>, ready: bool, sent: u64, placed: Option<((i32, i32, i32, i32), f32)>, shown: bool, inner: Option<[f64; 5]>, mood: String,
+struct Stage { view: WebView, _reader: Task<()>, ready: bool, sent: u64, placed: Option<((i32, i32, i32, i32), f32)>, shown: bool, inner: Option<[f64; 5]>, mood: String, /// The machines it is being seen in.
+    seen: String,
     /// The screen it is showing, which its own buttons change.
     at: String }
 
@@ -77,7 +78,7 @@ pub fn try_here(room: &mut Room, id: &str, cx: &mut Context<Room>) {
         s.mood.clear();
     } else {
         s.select(Some(super::studio::Pick::of(id)));
-        (s.open, s.plan) = (None, None);
+        s.open = None;
         s.set_live(Some(id.into()));
         s.aim = Some(Aim::Piece(id.into()));
     }
@@ -114,6 +115,7 @@ pub fn sync(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         return;
     }
     if room.parts.canvas.ui.open.stage.is_none() { make(room, window, cx); }
+    let machines = super::machines::now(room);
     let state = &mut room.parts.canvas;
     let Some(s) = &state.studio else { return };
     let view = state.ui.camera.view();
@@ -149,11 +151,13 @@ pub fn sync(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let key = hashed(&(pages.iter().map(|p| (&p.id, &p.html, p.w as i64, p.h as i64)).collect::<Vec<_>>(), format!("{:?}", s.board.hops)));
     if stage.sent != key || stage.at != first {
         let all: Vec<Value> = pages.iter().map(|p| json!({"id": p.id, "name": p.name, "w": p.w, "h": p.h, "html": local(&p.html),
-            "form": match design::Format::of(p.w) { design::Format::Page => "page", design::Format::Phone => "phone", design::Format::Component => "component" }})).collect();
+            "form": match design::Format::of(p.w) { design::Format::Page => "page", design::Format::Tablet => "tablet", design::Format::Phone => "phone", design::Format::Component => "component" }})).collect();
         let ways: Vec<Value> = s.board.hops.iter().map(|h| serde_json::to_value(h).unwrap_or_default()).collect();
         let _ = stage.view.evaluate_script(&format!("load({},{},{})", json!(all), json!(ways), json!(first)));
         (stage.sent, stage.at) = (key, first);
     }
+    let seen = open.as_ref().map_or_else(|| "[]".to_owned(), |(p, _)| machines.told(p).to_string());
+    if stage.seen != seen { let _ = stage.view.evaluate_script(&format!("show({seen})")); stage.seen = seen; }
     if stage.mood != s.mood { let _ = stage.view.evaluate_script(&format!("mood({},null)", json!(s.mood))); stage.mood = s.mood.clone(); }
 }
 
@@ -181,7 +185,7 @@ fn make(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let reader = cx.spawn(async move |this, cx| while let Some(v) = told.next().await {
         if this.update(cx, |room, cx| hear(room, v, cx)).is_err() { return; }
     });
-    room.parts.canvas.ui.open.stage = Some(Stage { view, _reader: reader, ready: false, sent: 0, placed: None, shown: false, inner: None, mood: String::new(), at: String::new() });
+    room.parts.canvas.ui.open.stage = Some(Stage { view, _reader: reader, ready: false, sent: 0, placed: None, shown: false, inner: None, mood: String::new(), seen: "[]".into(), at: String::new() });
 }
 fn hear(room: &mut Room, v: Value, cx: &mut Context<Room>) {
     match v["k"].as_str() {
@@ -263,7 +267,6 @@ pub fn to_chat(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<
     loose(room, id, cx, |room, path, _, cx| {
         room.attach(&[path], cx);
         if let Some(s) = &mut room.parts.canvas.studio { s.open = None; }
-        room.parts.canvas.lone = false;
         cx.notify();
     }, window);
 }
@@ -373,6 +376,7 @@ fn bar(room: &mut Room, piece: &Piece, code_tab: bool, cx: &mut Context<Room>) -
             })));
         }
     }
+    if page && !code_tab { row = row.children(super::machines::buttons(room, piece, cx)); }
     row = row.child(div().flex_1());
     if page && !code_tab {
         if room.parts.canvas.ui.open.deep {
@@ -401,9 +405,16 @@ fn bar(room: &mut Room, piece: &Piece, code_tab: bool, cx: &mut Context<Room>) -
         let id = piece.id.clone();
         row = row.child(tool("open-chat", "text.bubble", t!("Usar en el chat"), cx, cx.listener(move |room, _, window, cx| to_chat(room, &id, window, cx))));
     }
-    if page {
+    if page && !code_tab {
+        // Everything it can be taken away as. In the code, the button is for the code in sight.
+        let (id, accent) = (piece.id.clone(), p.accent);
+        row = row.child(super::view::menu_button("open-export-menu", t!("Guardar el archivo donde quieras"), Edge::Trailing, true, cx, move |_, _| super::menus::exports(&me, &id),
+            div().h(px(28.0)).pl(px(12.0)).pr(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(accent).text_color(white()).text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
+                .child(t!("Exportar")).child(glyph("chevron.down", 10.0, white()).bold(true))));
+    }
+    if page && code_tab {
         let id = piece.id.clone();
-        let what = if code_tab { lang } else { Code::Html };
+        let what = lang;
         let words = tf!("Exportar {what}…", what = what.title());
         let accent = p.accent;
         row = row.child(hover("open-export", t!("Guardar el archivo donde quieras"), "", Edge::Trailing, cx, move |s| {

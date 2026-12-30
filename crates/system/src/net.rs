@@ -40,14 +40,19 @@ impl Reply {
 }
 
 /// Who takes the requests. It waits for the answer, so it is called away from the thread that draws.
-pub trait Net: Send + Sync { fn ask(&self, ask: Ask) -> Done<Reply>; }
+pub trait Net: Send + Sync {
+    fn ask(&self, ask: Ask) -> Done<Reply>;
+    /// The same, with one of the headers of the answer. Hardly anyone reads them, so the rest of the lines need not say them.
+    fn ask_head(&self, ask: Ask, _name: &str) -> Done<(Reply, Option<String>)> { self.ask(ask).map(|reply| (reply, None)) }
+}
 
 /// The real one. It keeps neither cookies nor anything on disk.
 #[derive(Default)]
 pub struct Internet;
 
 impl Net for Internet {
-    fn ask(&self, ask: Ask) -> Done<Reply> {
+    fn ask(&self, ask: Ask) -> Done<Reply> { self.ask_head(ask, "").map(|(reply, _)| reply) }
+    fn ask_head(&self, ask: Ask, name: &str) -> Done<(Reply, Option<String>)> {
         if !ask.url.starts_with("https://") { return Err(t!("Solo direcciones https.").into()) }
         let tls = ureq::tls::TlsConfig::builder().provider(ureq::tls::TlsProvider::NativeTls).root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
         let agent = ureq::Agent::config_builder();
@@ -65,7 +70,8 @@ impl Net for Internet {
             None => ask.heads.iter().fold(agent.get(&ask.url), |r, (n, v)| r.header(n, v)).call(),
         }.map_err(lost)?;
         let status = answer.status().as_u16();
-        if ask.stay { return Ok(Reply { status, body: answer.headers().get("location").map(|l| l.as_bytes().to_vec()).unwrap_or_default() }) }
+        let head = (!name.is_empty()).then(|| answer.headers().get(name)?.to_str().ok().map(String::from)).flatten();
+        if ask.stay { return Ok((Reply { status, body: answer.headers().get("location").map(|l| l.as_bytes().to_vec()).unwrap_or_default() }, head)) }
         let body = if ask.cut {
             let mut body = vec![];
             // What came before the line was lost serves too.
@@ -73,7 +79,7 @@ impl Net for Internet {
             if read.is_err() && body.is_empty() { return Err(t!("No hay conexión.").into()) }
             body
         } else { answer.body_mut().with_config().limit(ask.most as u64).read_to_vec().map_err(lost)? };
-        Ok(Reply { status, body })
+        Ok((Reply { status, body }, head))
     }
 }
 

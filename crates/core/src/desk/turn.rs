@@ -185,16 +185,26 @@ impl Desk {
             let asked = &asked_full;
             let files: Vec<String> = files.iter().cloned().chain(added.into_iter().flat_map(|i| i.files)).collect();
             let rules = if crate::charter::takes(engine.client) { crate::charter::talk(engine.client, pass.is_some() && tooled) } else { String::new() };
-            let ask = Ask {
+            let mut ask = Ask {
                 engine: engine.clone(), rules: rules.clone(), prompt: if let Some(words) = &follow { words.clone() } else { let text = told(&chat, asked, session.as_ref().map(|s| s.last.as_str()), pass.is_some() && tooled, writable, &skills.iter().filter(|s| s.scope == "external" || engine.client != Client::Codex).collect::<Vec<_>>(), way.as_deref(), team, felt.as_deref(), skills_hint.as_deref(), connectors_hint.as_deref(), !rules.is_empty()); if let Some(known) = &voice { format!("{SPOKEN}\n\n{known}\n\n{text}") } else { text } }, skills: skills.clone(), folder: folder.clone(), access, writable, apps: Some(apps),
                 kept: self.kept.lock().unwrap().clone(), home: self.home.clone(),
                 resume: session.as_ref().map(|s| s.id.clone()), fork: session.as_ref().is_some_and(|s| s.fork), compact: false, peek: false, fast: false, alone: false, draws: false, door: pass.as_ref().map(|p| p.path.clone()), files: if follow.is_some() { vec![] } else { files.clone() }, raw: None, program: self.programs.get(&engine.client).cloned(), keep: source.is_none() && chat.automation.is_none(), sums: self.read(|s| s.prefs.sums()),
                 window: self.holds(&chat, session.is_some(), &engine),
             };
+            // It is another company's cloud: only the words of this conversation go there, with none of the orders of the house.
+            let cloud = self.connections.perplexity_line().filter(|_| engine.client == Client::Perplexity);
+            if engine.client == Client::Perplexity {
+                (ask.prompt, ask.rules) = (brief::plain(&chat, asked, session.as_ref().map(|s| s.last.as_str())), String::new());
+                ask.program = cloud.as_ref().and_then(|l| l.program());
+                ask.engine = crate::catalog::sent(&Engine { effort: self.offered(&engine), ..engine.clone() });
+                // Its session keeps the model it began with.
+                ask.fork |= session.is_some() && chat.items.iter().rev().find(|i| i.client == Some(Client::Perplexity)).is_some_and(|i| i.model != ask.engine.model);
+                self.during(id, turn, |l| l.phase = t!("Perplexity trabaja en su nube…").into());
+            }
             let account = self.account_now(engine.client);
             self.during(id, turn, |l| l.flown.account = account);
             let mut draft = Draft::default();
-            let end = clients::chat(&ask, &hand, &mut |heard| self.hear(id, turn, engine.client, heard), &mut |text, from| {
+            let end = if engine.client == Client::Perplexity && ask.program.is_none() { self.researched(id, turn, &ask.engine, &ask.prompt, &files, session.as_ref().map(|s| s.id.as_str()), access, &hand) } else { clients::chat(&ask, &hand, &mut |heard| self.hear(id, turn, engine.client, heard), &mut |text, from| {
                 draft.scan(text, from);
                 if draft.tasks {
                     let list = crate::todo::parse(text);
@@ -206,7 +216,9 @@ impl Desk {
                 } else {
                     self.during(id, turn, |l| Draft::append(&mut l.draft, text, from));
                 }
-            });
+            }) };
+            if !end.files.is_empty() { self.hand_over(id, end.files.clone()); }
+            if let Some(line) = &cloud { line.spent(); }
             // The session it remembered is gone: it starts another, with what was said as text.
             if end.lost && session.is_some() && !hand.stopped() { (session, follow) = (None, None); hand.again(end.missed); continue; }
             if let Some(back) = end.quota { self.accounts.lock().unwrap().out.insert(engine.client, back.unwrap_or_else(|| now() + 3_600.0)); }
@@ -215,7 +227,7 @@ impl Desk {
             if let Some(back) = end.quota { if !hand.stopped() && self.next_account(engine.client, back.unwrap_or_else(|| now() + 3_600.0)) { switched = true; break end; } }
             // ChatGPT ran out half way through a turn nobody chose it for: Claude takes it over.
             if named.is_none() && chat.engine.automatic() && engine.client == Client::Codex && !end.ok && end.quota.is_some() && self.usable(Client::Claude) && !hand.stopped() {
-                if let Some(c) = source.as_ref().filter(|c| !claude.is_empty() && !c.is_flow() && c.in_claude(&claude).is_none()) {
+                if let Some(c) = source.as_ref().filter(|c| !claude.is_empty() && !c.is_own() && c.in_claude(&claude).is_none()) {
                     let mut end = end;
                     end.text += &tf!(" Claude tampoco tiene conectado {}. Puedes conectarlo en claude.ai → Ajustes → Conectores.", c.name);
                     break end;
@@ -323,6 +335,7 @@ impl Desk {
                 });
             }
             Heard::Plan(plan) => self.change(|s| { s.plans.insert(client, plan); }),
+            Heard::Sketch(sketch, over) => { self.during(id, turn, |l| l.sketched(sketch, over)); }
             Heard::Opened(session) => { self.during(id, turn, |l| l.flown.session = Some(session)); }
             Heard::Took(added) => {
                 let mut stop_quick = vec![];
@@ -456,6 +469,9 @@ impl Desk {
         self.count(by, &end, ran);
         let since = self.read(|s| s.live.get(id).map_or(f64::MAX, |l| l.started));
         let linked = self.linked(&end.text, since);
+        // As it was left now: the next answer may write over it.
+        let left = self.read(|s| s.live.get(id).is_some_and(|l| l.turn == turn).then(|| s.handed.get(id).cloned().unwrap_or_default()));
+        let copies = left.map(|handed| self.keep_versions(id, &Item { files: files::joined(handed, linked.clone()), changes: answer.changes.clone(), steps: answer.steps.clone(), text: answer.text.clone(), ..Item::default() })).unwrap_or_default();
         let (mut stop_quick, mut lost) = (vec![], vec![]);
         let kept = self.change(|s| {
             let Some(live) = s.live.get(id).filter(|l| l.turn == turn).cloned() else { return None };
@@ -475,6 +491,7 @@ impl Desk {
             let c = s.chat_mut(id)?;
             let mut answer = answer;
             answer.files = files::joined(handed, linked);
+            answer.kept = copies;
             answer.helpers = put;
             answer.offers = offers;
             answer.quick = quick_notes;
@@ -484,6 +501,9 @@ impl Desk {
             if answer.model.is_empty() && live.engine.client == by { answer.model = live.engine.model.clone(); }
             answer.source = c.items.iter().rev().find(|i| i.mine && !i.steered).and_then(|i| i.source.clone());
             let private = answer.source.is_some();
+            // The ones already kept with a part of this answer are not told twice.
+            let found = live.found.iter().filter(|f| !c.items.iter().rev().take(60).any(|i| i.steps.iter().any(|s| s.id == f.id))).cloned().collect();
+            crate::crew::deep::with_found(&mut answer.steps, found);
             if c.goal.is_some() { answer.text = goal::clean(&answer.text); if answer.text.is_empty() { answer.text = "Hecho.".into(); } }
             answer.reply = reply::settle(&mut c.items, &marks, by.name());
             // What it did not get to read was for this same task: it is kept with it, owed like the rest, and not given to a

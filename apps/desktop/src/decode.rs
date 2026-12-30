@@ -37,6 +37,22 @@ impl RenderOnce for Name {
     }
 }
 
+/// A word inside a line that changes for another now and then, the same way. Its place goes from the width of one to the width of
+/// the other, so that the words at its sides slide instead of shaking with every letter.
+#[derive(IntoElement)]
+pub struct Word { pub id: &'static str, pub new: SharedString, pub size: f32, pub weight: FontWeight }
+impl RenderOnce for Word {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let turn = TURNING.lock().unwrap().get(self.id).cloned().map(|(old, at)| (old, at.elapsed().as_secs_f32() / LASTS.as_secs_f32()));
+        let Some((old, t)) = turn.filter(|(_, t)| *t < 1.0 && !cx.reduce_motion()) else { return self.new.into_any_element() };
+        // The button that measures the names of the models does it at 12.
+        let long = |text: &str| crate::typing::picker::wide(text, self.weight, window, cx) * self.size / 12.0;
+        // Never less than what it says at this moment, or it would touch the words at its sides.
+        let wide = mix(long(&old), long(&self.new), ease_in_out(t)).max(long(&turning(&old, &self.new, t).0));
+        div().w(px(wide)).flex_none().flex().justify_center().whitespace_nowrap().child(name(self.id, self.new)).into_any_element()
+    }
+}
+
 /// Any number from two, always the same one.
 fn chance(a: usize, b: usize) -> usize {
     let mut n = (a as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (b as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);

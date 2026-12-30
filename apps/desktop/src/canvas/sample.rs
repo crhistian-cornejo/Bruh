@@ -1,15 +1,15 @@
 //! The orders of the script of the photos, with made up designs: nothing is sent to any model.
-use super::{studio::{Aim, Pick, Plan}, menus, open};
+use super::{studio::{Aim, Pick}, menus, open};
 use crate::room::Room;
 use bruh_core::{board::{Board, Kind, Piece, Wire, design::Format}, model::Client};
 use gpui::{Bounds, Context, Window, point, px, size};
 
 const PAGE: &str = r##"<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Café Luna</title><style>
-body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f7f2ea;color:#2a2118}header{display:flex;justify-content:space-between;align-items:center;padding:24px 56px}
-header b{font-size:20px}nav a{margin-left:28px;color:#6b5a48;text-decoration:none}section{padding:64px 56px}h1{font-size:64px;line-height:1.05;margin:0 0 18px;max-width:620px;letter-spacing:-1.5px}
-p{font-size:19px;color:#6b5a48;max-width:520px}button{margin-top:22px;border:0;border-radius:999px;background:#c2571f;color:#fff;font-size:17px;font-weight:600;padding:14px 26px}button:hover{background:#a8461a}
+:root{--marca:#c2571f;--suave:#6b5a48;--radio:12px}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#f7f2ea;color:#2a2118}header{display:flex;justify-content:space-between;align-items:center;padding:24px 56px}
+header b{font-size:20px}nav a{margin-left:28px;color:var(--suave);text-decoration:none}section{padding:64px 56px}h1{font-size:64px;line-height:1.05;margin:0 0 18px;max-width:620px;letter-spacing:-1.5px}
+p{font-size:19px;color:var(--suave);max-width:520px}button{margin-top:22px;border:0;border-radius:999px;background:var(--marca);color:#fff;font-size:17px;font-weight:600;padding:14px 26px}button:hover{background:#a8461a}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:0 56px 56px}.cards article{background:#fff;border-radius:18px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.06)}
-.cards h3{margin:0 0 6px}.cards i{display:block;height:110px;border-radius:12px;margin-bottom:14px;background:linear-gradient(135deg,#f0b27a,#c2571f)}</style></head>
+.cards h3{margin:0 0 6px}.cards i{display:block;height:110px;border-radius:var(--radio);margin-bottom:14px;background:linear-gradient(135deg,#f0b27a,#c2571f)}</style></head>
 <body><header><b>Café Luna</b><nav><a href="#">Carta</a><a href="#">Tostado</a><a href="#">Visítanos</a></nav></header>
 <section><h1>Café de especialidad, tostado cada semana</h1><p>Granos de origen único, preparados sin prisa en el centro de la ciudad.</p><button id="pedir">Pedir ahora</button></section>
 <div class="cards"><article><i></i><h3>Etiopía</h3><p>Floral y cítrico.</p></article><article><i></i><h3>Colombia</h3><p>Dulce, con cuerpo.</p></article><article><i></i><h3>Perú</h3><p>Suave, a cacao.</p></article></div></body></html>"##;
@@ -49,21 +49,44 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
             let s = super::studio(room, cx);
             s.ready = true;
             let next = board(project);
-            s.switch(next);
+            s.pose(next);
             s.dirty = true;
             s.aim = Some(Aim::Fit(true));
         }
-        // The workshop in front, and the panels at its sides: `canvas area media`, `canvas panels off`.
-        "area" => super::turn_to_workshop(room, if first == "media" { bruh_core::board::Area::Media } else { bruh_core::board::Area::Design }, cx),
+        // The panels at its sides: `canvas panels off`.
         "panels" => { let on = Some(first != "off"); (room.parts.canvas.ui.layers, room.parts.canvas.ui.inspect) = (on, on); }
-        "fresh" => { let s = super::studio(room, cx); s.ready = true; s.fresh(None); }
+        // Pointers on the pieces: `canvas mate design 1 4`, the craft, the piece and the element.
+        "mate" => {
+            let mut parts = rest.split_whitespace();
+            let (Some(craft), Some(id)) = (super::team::Craft::of(first), parts.next().and_then(|n| nth(room, n))) else { return };
+            super::studio(room, cx).point(craft, &id, parts.next().and_then(|n| n.parse().ok()));
+        }
+        // A conversation that draws: `canvas talk`, then `canvas write 60`, how much of the page is written, and `canvas rest` when it ends.
+        "talk" => {
+            let id = room.desk.start(bruh_core::desk::New { title: "Web de Café Luna".into(), ..Default::default() });
+            room.desk.edit(&id, |c| {
+                c.items.push(bruh_core::model::Item::mine("Hazme la web de una cafetería de barrio que tuesta su propio café"));
+                c.items.push(bruh_core::model::Item { client: Some(Client::Claude), model: "claude-opus-5-6".into(), ..bruh_core::model::Item::note("Miré cómo se presentan otras cafeterías con tostado propio. Voy con una portada cálida, los tres orígenes y un botón para pedir.", false) });
+            });
+            room.show(Some(id), window, cx);
+        }
+        "write" => if let Some(id) = room.chat.clone() {
+            let html: String = PAGE.chars().take(PAGE.chars().count() * first.parse().unwrap_or(50) / 100).collect();
+            let raw = serde_json::json!({ "name": "Café Luna", "format": "page", "by": "design", "html": html }).to_string();
+            room.desk.stand(|s| {
+                let live = s.live.entry(id).or_insert_with(|| bruh_core::desk::Live::pretend("Dibujo la portada.", vec![]));
+                live.sketches = vec![bruh_core::sketch::Sketch { id: "t1".into(), tool: "add_design".into(), raw: raw[..raw.len() - 2].to_owned() }];
+            });
+        }
+        "rest" => if let Some(id) = room.chat.clone() { room.desk.stand(|s| { s.live.remove(&id); }) }
+        "cut" => super::marks::cut(room, more.into(), cx),
         "pick" => { let id = nth(room, first); let s = super::studio(room, cx); s.select(id.map(|id| Pick::of(&id))); }
         // Two made up characters and a place, to join them. Their pictures come after it.
         "cast" => {
             room.open_canvas(cx);
             let s = super::studio(room, cx);
             s.ready = true;
-            s.switch(Board::default());
+            s.pose(Board::default());
             let folder = bruh_core::board::store::folder(&s.home, &s.board.id);
             let _ = std::fs::create_dir_all(&folder);
             for (i, path) in more.split_whitespace().enumerate() {
@@ -82,7 +105,7 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
             room.open_canvas(cx);
             let s = super::studio(room, cx);
             s.ready = true;
-            s.switch(Board::default());
+            s.pose(Board::default());
             let folder = bruh_core::board::store::folder(&s.home, &s.board.id);
             let _ = std::fs::create_dir_all(&folder);
             let _ = std::fs::copy(first, folder.join("clip.mp4"));
@@ -114,8 +137,7 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
             let s = super::studio(room, cx);
             s.select(Some(Pick { piece: id, n: Some(n), tag: named.0, name: named.1 }));
         }
-        "plan" => { let s = super::studio(room, cx); s.select(None); s.plan = Some(Plan { kind: Kind::Page, frame: (420.0, 960.0, 1280.0, 800.0), from: None }); s.format = Format::Page; s.aim = Some(Aim::Fit(true)); }
-        "format" => { let s = super::studio(room, cx); s.shape(match first { "phone" => Format::Phone, "component" => Format::Component, _ => Format::Page }); }
+        "plan" => super::studio(room, cx).frame(420.0, 960.0, 1280.0, 800.0),
         "menu" => {
             let entries = menus::named(room, first, cx);
             crate::typing::menu::open(entries, Bounds::new(point(px(rest.parse().unwrap_or(700.0)), px(140.0)), size(px(1.0), px(1.0))), true, window, cx);
@@ -128,10 +150,21 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
             let Some(id) = room.parts.canvas.studio.as_ref().and_then(|s| s.open.as_ref().map(|o| o.piece.clone())) else { return };
             open::show_code(room, &id, if first == "tsx" { open::Code::Tsx } else { open::Code::Html }, cx);
         }
+        // «screens all|0|1|2|off», what is typed in a field of the inspector, and taking it away to a path without asking.
+        "screens" => super::machines::see(room, |m| m.seen = match first { "all" => super::machines::Seen::All, "off" => super::machines::Seen::Own, n => super::machines::Seen::One(n.parse().unwrap_or(0)) }, cx),
+        "hand" => super::hand::type_in(room, first.parse().unwrap_or(0), rest, window, cx),
+        "component" => super::shot::component(room, cx),
+        "variant" => if let Some(id) = nth(room, first) { super::parts::variant(room, &id, cx); }
+        "export" => {
+            let (n, to) = rest.split_once(' ').unwrap_or(("0", rest));
+            let Some(id) = nth(room, n) else { return };
+            match first { "react" => super::carry::react_to(room, &id, to.into(), cx), what => super::carry::still_to(room, &id, if what == "pdf" { super::shot::Take::Pdf } else { super::shot::Take::Png }, to.into(), cx) }
+        }
         "swift" => { if let Some(id) = nth(room, first) { super::making::turn_swift(room, &id, cx); } }
         "find" => open::find(room, window, cx),
         "live" => { if let Some(id) = nth(room, first) { open::try_here(room, &id, cx); } }
-        "lone" => room.parts.canvas.lone = first != "off",
+        "lone" => super::turn_lone(room, first != "off", cx),
+        "hush" => room.parts.canvas.hushed = first != "off",
         "work" => { if let Some(id) = nth(room, first) { super::making::pretend(room, &id, rest, false); } }
         "bad" => { if let Some(id) = nth(room, first) { super::making::pretend(room, &id, rest, true); } }
         "notice" => { let s = super::studio(room, cx); s.notice = more.into(); }
@@ -140,6 +173,10 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
         "hover" => room.parts.canvas.ui.hover = nth(room, first),
         "aimed" => room.parts.canvas.ui.aimed = first.parse().ok(),
         "linking" => room.parts.canvas.ui.linking = true,
+        // The card of models over the box, what is written in it, and what is dictated from now on for it.
+        "picker" => crate::typing::picker::toggle_for(room, true, window, cx),
+        "ask" => if let Some(ask) = room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone()) { ask.update(cx, |f, cx| f.set_value(more.to_owned(), window, cx)); }
+        "dictates" => room.parts.canvas.ui.dictates = true,
         // A connection being pulled from one piece and held over the middle of another.
         "pulling" => {
             let (Some(from), Some(to)) = (nth(room, first), nth(room, rest)) else { return };

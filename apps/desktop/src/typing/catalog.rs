@@ -1,7 +1,7 @@
 //! What the picker offers, from the lists each client gives (`bruh_core::catalog`), and how its rows are named and found.
 use bruh_core::{catalog as models, model::{Client, Engine}};
 use std::collections::HashSet;
-pub use models::{LEVELS, Lists, ModelOption, about, keep, label, levels, short};
+pub use models::{LEVELS, Lists, ModelOption, about, effort, keep, label, levels, short};
 
 /// The name of the family, as section headers and search know it.
 pub fn title(client: Client) -> &'static str { match client { Client::Codex => "GPT", Client::Opencode => t!("Gratis"), other => other.brand() } }
@@ -15,7 +15,11 @@ pub fn offered(lists: &Lists, missing: &HashSet<Client>) -> Vec<(Client, ModelOp
     Client::PICKER.into_iter().filter(|c| !missing.contains(c)).flat_map(|c| models::offered(c, lists).into_iter().map(move |m| (c, m))).collect()
 }
 /// The engine for a row, keeping the effort when it can.
-pub fn choose(client: Client, model: &ModelOption, now: &Engine) -> Engine { Engine::new(client, &model.id, &keep(&model.levels, &model.preferred, &now.effort)) }
+pub fn choose(client: Client, model: &ModelOption, now: &Engine) -> Engine {
+    // Each step of Perplexity costs more credits: coming from another client it begins at its own, not at the effort of that one.
+    if client == Client::Perplexity && now.client != client && !model.preferred.is_empty() { return Engine::new(client, &model.id, &model.preferred); }
+    Engine::new(client, &model.id, &keep(&model.levels, &model.preferred, &models::effort(now)))
+}
 /// Whether that row is what the engine already says.
 pub fn chosen(engine: &Engine, client: Client, model: &ModelOption, lists: &Lists) -> bool {
     engine.client == client && (models::same(&engine.model, &model.id, client) || models::option(engine, lists).is_some_and(|m| m.id == model.id))
@@ -23,6 +27,7 @@ pub fn chosen(engine: &Engine, client: Client, model: &ModelOption, lists: &List
 /// What a row says beside the name (`detail`).
 pub fn detail(client: Client, id: &str) -> &'static str {
     if client == Client::Opencode { return if id.contains("mimo") { t!("Ve imágenes") } else { t!("Rápido") }; }
+    if client == Client::Perplexity { return if models::same(id, "standard", client) { t!("Elige el modelo por ti") } else { "" }; }
     let family = models::split(id).0;
     match about(family) { "" => about(id), words => words }
 }

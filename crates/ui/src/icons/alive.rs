@@ -10,7 +10,7 @@ pub const FRAMES: u32 = 48;
 /// The ones with a drawing of their own; the rest are in `ways`.
 const ALL: &[&str] = &[
     "audio-lines", "mic", "mic-off", "phone", "brain", "git-branch", "git-fork", "inbox", "music", "volume-1", "volume-2", "bell-dot", "users", "shapes",
-    "clock", "eye", "search", "message-circle-more", "activity", "terminal", "sliders-horizontal",
+    "clock", "eye", "search", "message-circle-more", "activity", "terminal", "sliders-horizontal", "binoculars",
 ];
 
 /// A part of the drawing, cut by a shape of the grid, moved on its own.
@@ -100,6 +100,8 @@ pub fn at(key: &str, weight: Weight, svg: &str, p: f32) -> Option<String> {
         "eye" => format!("<g {}>{body}</g>", tall(1.0 - 0.88 * hill(p, 0.05, 0.5), 128.0)),
         // It looks around.
         "search" => { let a = p * TAU; whole(format!("translate({:.2} {:.2})", 18.0 * a.sin(), 18.0 * (a.cos() - 1.0) * 0.6)) }
+        // They look to one side and to the other.
+        "binoculars" => { let a = swing(p, 1.0); whole(format!("translate({:.2} 0) rotate({:.2} 128 56)", 12.0 * a, 7.0 * a)) }
         // Somebody is writing.
         "message-circle-more" => {
             let rest = "M0,0H256V108H0ZM0,148H256V256H0ZM0,108H68V148H0ZM196,108H256V148H196Z";

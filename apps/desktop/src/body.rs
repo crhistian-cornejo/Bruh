@@ -2,7 +2,7 @@
 //! own and tells the window through one channel.
 use bruh_core::{crew::ASKS, desk::{Desk, Status}, hand::Hand, model::*};
 use bruh_hands::{Content, Cue, Hands, Keep, Links, Pass, Request};
-use bruh_system::{awake::Awake, capture, chime::{Chime, Chimes, Speakers}, courier::{Courier, Way}, daily::{self, Daily, Question}, music::{Dj, Music, NoMinds, Parts, SpotifyAccount, players}, net::Internet, prefs::Prefs, secrets::{Secrets, vault}};
+use bruh_system::{awake::Awake, capture, chime::{Chime, Chimes, Speakers}, courier::{Courier, Way}, daily::{self, Daily, Question}, music::{Dj, Music, NoMinds, Parts, SpotifyAccount, players}, net::Internet, perplexity::Account, prefs::Prefs, secrets::{Secrets, vault}};
 use bruh_voice::{Answers, Call, Choice, Credit, DELEGATE, Event, HINT, Heard, Keys, NAMES, Reach, Setup, VOICES, Voice};
 use futures::channel::mpsc::UnboundedSender;
 use serde_json::Value;
@@ -18,7 +18,7 @@ pub fn tools() -> Value { Value::Array(bruh_hands::tools().as_array().cloned().u
 const CALL: &str = "llamada:";
 
 pub struct Body {
-    pub desk: Arc<Desk>, pub hands: Hands, pub vault: Arc<dyn Secrets>, pub prefs: Prefs, pub chimes: Chimes, pub awake: Awake,
+    pub desk: Arc<Desk>, pub hands: Hands, pub vault: Arc<dyn Secrets>, /** The user's own Perplexity, signed in from here. */ pub perplexity: Account, pub prefs: Prefs, pub chimes: Chimes, pub awake: Awake,
     /// What takes the words of an automation to the phone.
     pub courier: Courier,
     /// One for the whole app: the timers that run live in it.
@@ -65,7 +65,15 @@ impl Body {
         desk.delivers(move |text, way| send.send(text, match way { bruh_core::routine::Way::Notice => Way::Notice, bruh_core::routine::Way::Messages => Way::Messages }));
         let rings = news.clone();
         let daily = Daily::new(daily::desk(), players(), prefs.clone(), move |label| { let _ = rings.unbounded_send(News::Rang(label.into())); });
-        let body = Arc::new(Body { daily, desk, courier, hands, vault: vault(), awake: Awake::system(prefs.clone()), prefs, chimes, voice: OnceLock::new(), call: Mutex::default(), calling: AtomicBool::new(false), working: AtomicBool::new(false), reachable: AtomicBool::new(false), news, open: Mutex::default(), given: Mutex::default(), errands: Mutex::default(), turns: AtomicU64::new(0), pending: AtomicBool::new(false), front: Mutex::default(), talks: Mutex::default(), door: OnceLock::new() });
+        // A script never looks at the account of whoever runs it.
+        let scripted = cfg!(feature = "puppet") && std::env::var_os("BRUH_SCRIPT").is_some();
+        let keys: Arc<dyn Secrets> = if scripted { Arc::new(bruh_system::secrets::Pretend::default()) } else { vault() };
+        let rings = Arc::downgrade(&desk);
+        let perplexity = Account::new(Arc::new(Internet), keys, prefs.clone(), bruh_core::connectors::open, move || if let Some(desk) = rings.upgrade() { desk.connections.ring() })
+            // A script takes photos with made up data: it never looks at the account of who runs it.
+            .with(bruh_core::clients::perplexity::program().filter(|_| std::env::var_os("BRUH_SCRIPT").is_none()));
+        desk.connections.perplexity_with(Arc::new(perplexity.clone()));
+        let body = Arc::new(Body { daily, desk, courier, hands, perplexity, vault: vault(), awake: Awake::system(prefs.clone()), prefs, chimes, voice: OnceLock::new(), call: Mutex::default(), calling: AtomicBool::new(false), working: AtomicBool::new(false), reachable: AtomicBool::new(false), news, open: Mutex::default(), given: Mutex::default(), errands: Mutex::default(), turns: AtomicU64::new(0), pending: AtomicBool::new(false), front: Mutex::default(), talks: Mutex::default(), door: OnceLock::new() });
         let _ = me.set(Arc::downgrade(&body));
         // The clients ask the same memory of yeses as the hands.
         body.desk.keeper(Arc::new(Remembered(body.hands.clone())));

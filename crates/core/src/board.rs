@@ -5,6 +5,7 @@ pub mod film;
 pub mod history;
 pub mod layers;
 pub mod make;
+pub mod marks;
 pub mod say;
 pub mod store;
 
@@ -51,16 +52,23 @@ pub struct Piece {
     pub locked: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub hidden: bool,
+    /// It is a component, or one of its variants: designs take it from here.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub part: Option<Part>,
     /// The height of a design was set by hand. Without it, it is as tall as what is in it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub sized: bool,
 }
 impl Default for Piece {
     fn default() -> Piece {
-        Piece { id: id(), kind: Kind::Page, name: String::new(), x: 0.0, y: 0.0, w: 1280.0, h: 800.0, prompt: String::new(), detail: String::new(), wrote: String::new(), html: String::new(), file: None, poster: None, client: None, model: None,
-            ratio: "1:1".into(), seconds: 6, limit: 25, swift: None, quality: None, versions: vec![], now: None, shots: vec![], music: None, song: None, loud: None, locked: false, hidden: false, sized: false }
+        Piece { id: id(), kind: Kind::Page, name: String::new(), x: 0.0, y: 0.0, w: 1280.0, h: 832.0, prompt: String::new(), detail: String::new(), wrote: String::new(), html: String::new(), file: None, poster: None, client: None, model: None,
+            ratio: "1:1".into(), seconds: 6, limit: 25, swift: None, quality: None, versions: vec![], now: None, shots: vec![], music: None, song: None, loud: None, locked: false, hidden: false, part: None, sized: false }
     }
 }
+/// Which component a design is, and which of its looks: «Botón» · «Oscuro».
+#[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug, Default)]
+#[serde(default)]
+pub struct Part { pub name: String, pub variant: String }
 /// One state of a piece, to go back to it or to see it beside the others.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 #[serde(default)]
@@ -108,8 +116,13 @@ pub struct Board { pub id: String, pub name: String, pub pieces: Vec<Piece>, pub
     pub project: Option<String>,
     /// What it is for. The canvases from before say nothing, and what they hold says it for them (`Board::area`).
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub area: Option<Area> }
-impl Default for Board { fn default() -> Board { Board { id: id(), name: String::new(), pieces: vec![], links: vec![], hops: vec![], updated: now(), project: None, area: None } } }
+    pub area: Option<Area>,
+    /// The versions of the whole canvas, and the one it was last on.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub marks: Vec<marks::Mark>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark: Option<u32> }
+impl Default for Board { fn default() -> Board { Board { id: id(), name: String::new(), pieces: vec![], links: vec![], hops: vec![], updated: now(), project: None, area: None, marks: vec![], mark: None } } }
 
 /// The two workshops of the canvas: interfaces, or pictures and videos. One surface and one format serve both, so a picture made in
 /// one can be used in the other; what changes is what each offers.
@@ -198,6 +211,14 @@ impl Board {
     pub fn title(&self) -> String {
         if !self.name.is_empty() { return self.name.clone(); }
         self.pieces.iter().find(|p| p.kind != Kind::Text).map_or(t!("Lienzo").into(), |p| p.name.clone())
+    }
+    /// The looks of a component, in the order they were made.
+    pub fn variants(&self, name: &str) -> Vec<&Piece> { self.pieces.iter().filter(|p| !p.empty() && p.part.as_ref().is_some_and(|x| x.name == name)).collect() }
+    /// The components there are, each once.
+    pub fn parts(&self) -> Vec<String> {
+        let mut all: Vec<String> = vec![];
+        for p in self.pieces.iter().filter(|p| !p.empty()).filter_map(|p| p.part.as_ref()) { if !all.contains(&p.name) { all.push(p.name.clone()); } }
+        all
     }
     /// What can feed what. A chain that came back to its start would never end.
     pub fn allows(&self, from: &str, to: &str) -> bool {

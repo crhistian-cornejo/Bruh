@@ -10,16 +10,17 @@ use std::path::{Path, PathBuf};
 
 pub fn is_image(path: &str) -> bool { Path::new(path).extension().and_then(|e| e.to_str()).is_some_and(|e| ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"].contains(&e.to_ascii_lowercase().as_str())) }
 /// The pictures and the recordings only: the documents stand behind the field (`sheets`).
-pub fn view(files: &[String], cx: &mut Context<Room>) -> Stateful<Div> { laid(files, true, |room, n| if n < room.files.len() { room.files.remove(n); }, cx) }
+/// `apart` is one that has its own place there.
+pub fn view(files: &[String], apart: Option<&str>, cx: &mut Context<Room>) -> Stateful<Div> { laid(files, true, apart, |room, n| if n < room.files.len() { room.files.remove(n); }, cx) }
 /// The same, for files that are kept elsewhere: `drop` takes one out.
-pub fn shelf(files: &[String], drop: impl Fn(&mut Room, usize) + Clone + 'static, cx: &mut Context<Room>) -> Stateful<Div> { laid(files, false, drop, cx) }
-fn laid(files: &[String], pictures: bool, drop: impl Fn(&mut Room, usize) + Clone + 'static, cx: &mut Context<Room>) -> Stateful<Div> {
+pub fn shelf(files: &[String], drop: impl Fn(&mut Room, usize) + Clone + 'static, cx: &mut Context<Room>) -> Stateful<Div> { laid(files, false, None, drop, cx) }
+fn laid(files: &[String], pictures: bool, apart: Option<&str>, drop: impl Fn(&mut Room, usize) + Clone + 'static, cx: &mut Context<Room>) -> Stateful<Div> {
     let l = Look::of(cx);
     let images: Vec<(usize, PathBuf, SharedString)> = files.iter().enumerate()
-        .filter(|(_, f)| is_image(f))
+        .filter(|(_, f)| is_image(f) && Some(f.as_str()) != apart)
         .map(|(i, f)| (i, PathBuf::from(f), SharedString::from(format!("tray·{i}·{f}"))))
         .collect();
-    let all = files.iter().enumerate().filter(|(_, f)| !pictures || is_image(f) || crate::sound::is_audio(f)).map(|(n, file)| {
+    let all = files.iter().enumerate().filter(|(_, f)| Some(f.as_str()) != apart).filter(|(_, f)| !pictures || is_image(f) || crate::sound::is_audio(f)).map(|(n, file)| {
         let name = Path::new(file).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
         let (path, drop) = (PathBuf::from(file), drop.clone());
         let item: AnyElement = if is_image(file) {

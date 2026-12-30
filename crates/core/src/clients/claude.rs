@@ -83,7 +83,7 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
                 if hour || short { hear(Heard::Cached(hour)); }
             }
             match text(chunk, "type") {
-                "message_start" => { r.written(false, hear); if std::mem::take(&mut r.unsure) { usage(r); } }
+                "message_start" => { r.written(false, hear); r.sketched(hear); if std::mem::take(&mut r.unsure) { usage(r); } }
                 "content_block_start" => match text(&chunk["content_block"], "type") {
                     "text" => r.block = true,
                     "thinking" | "redacted_thinking" => r.thinks(hear),
@@ -123,6 +123,7 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
                     "tool_use" => {
                         let name = text(block, "name");
                         if r.coming.as_ref().is_some_and(|c| c.id == text(block, "id")) { r.written(true, hear); }
+                        if r.sketch.as_ref().is_some_and(|c| c.sketch.id == text(block, "id")) { r.sketched(hear); }
                         if r.ask.raw.is_some() { r.asked.insert(text(block, "id").into(), block["input"].clone()); }
                         r.notice(name);
                         if let Some(list) = todo::tool(name, &block["input"]) { r.listed(list, hear); }

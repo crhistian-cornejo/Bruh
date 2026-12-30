@@ -19,9 +19,8 @@ fn tab_limit(wide: f32, side: Side, browser: bool) -> usize {
         Side::Web if browser => 106.0,
         Side::Home | Side::Web => 0.0,
         Side::Threads | Side::Library => 0.0,
-        Side::Tasks | Side::Helper | Side::Terminal => 76.0,
+        Side::Tasks | Side::Terminal => 76.0,
         Side::Pulls | Side::Pull => 40.0,
-        Side::Canvas => 140.0,
         _ => 132.0,
     };
     (((wide - geometry::CORNER - 25.0 - tools) / 31.0) as usize).max(2)
@@ -30,8 +29,8 @@ fn tab_limit(wide: f32, side: Side, browser: bool) -> usize {
 impl Room {
     pub(crate) fn side_width(&self, side: Side, window: &Window) -> f32 {
         let marks = &self.parts.sides.marks;
-        // The canvas takes what the chat leaves, or all of it.
-        if side == Side::Canvas { return crate::canvas::width(marks.widths.get(sides::kind(side)).copied().unwrap_or_else(|| sides::usual(side)), f32::from(window.viewport_size().width), marks.rail, self.parts.canvas.lone); }
+        // The canvas takes what the chat leaves, or all of the window, where the bar is not either.
+        if side == Side::Canvas { return crate::canvas::width(marks.widths.get(sides::kind(side)).copied().unwrap_or_else(|| sides::usual(side)), f32::from(window.viewport_size().width), marks.rail && !crate::canvas::lone(self), crate::canvas::lone(self)); }
         // A page that is going needs what the browser does, until the user says another width.
         let usual = if side == Side::File && crate::outputs::going(self) { Side::Web } else { side };
         let wanted = marks.widths.get(sides::kind(side)).copied().unwrap_or_else(|| sides::usual(usual));
@@ -87,7 +86,7 @@ impl Room {
         if side == Side::Canvas { return crate::canvas::panel(self, wide, window, cx); }
         let body = match side {
             Side::Home => self.home(wide, cx), Side::Tasks => self.tasks(window, cx), Side::Threads => self.threads(cx), Side::Pulls | Side::Pull => crate::pulls::beside(self, side == Side::Pull, wide, window, cx), Side::Changes if self.parts.review.shipping => self.changes(chat, window, cx), Side::Changes => crate::review::page(self, window, cx), Side::Web => crate::web::bar::page(self, wide, window, cx),
-            Side::Terminal => crate::terminal::stage(self, window, cx), Side::Simulator => crate::simulator::page(self, window, cx), Side::Computer => crate::computer::page(self, window, cx), Side::File => crate::outputs::page(self, window, cx), Side::Library => crate::library::page(self, window, cx), Side::Aside => crate::aside::panel(self, window, cx), Side::Helper => crate::crew::panel(self, window, cx),
+            Side::Terminal => crate::terminal::stage(self, window, cx), Side::Simulator => crate::simulator::page(self, window, cx), Side::Computer => crate::computer::page(self, window, cx), Side::File => crate::outputs::page(self, window, cx), Side::Library => crate::library::page(self, window, cx), Side::Aside => crate::aside::panel(self, window, cx),
             // Automations and settings take the whole window: they are never drawn here.
             Side::Routines | Side::Settings | Side::Canvas => div().into_any_element(),
         };
@@ -97,7 +96,7 @@ impl Room {
             // Its light goes behind its tabs too, as the one of the chat behind its header.
             .when(side == Side::Aside, |d| d.relative().child(crate::scenery::beam(crate::scenery::Spot::Aside, cx)))
             .child(self.tabs(side, wide, cx))
-            .children(crate::outputs::strip(self, cx))
+            .children(crate::outputs::strip(self, wide, cx))
             .child(div().flex_1().min_h_0().flex().flex_col().child(body)).into_any_element()
     }
     /// What the panel can show, in a capsule at its top. The settings have their own name instead.
@@ -113,18 +112,16 @@ impl Room {
         let browser = side == Side::Web && self.web.opened();
         // With an agent in front, what belongs to the conversation behind it is not offered.
         let agent = self.parts.sides.agent.is_some();
-        let made = !agent && !self.parts.outputs.all.is_empty();
-        let results = matches!(side, Side::Changes | Side::File);
+        // What it made and what it changed in the code are two things, each with its own tab.
+        let made = side == Side::File || !agent && self.parts.outputs.made();
+        let changed = side == Side::Changes || !agent && self.parts.outputs.changed();
         let mut all: Vec<(Side, &'static str, &'static str)> = vec![
             (Side::Web, "globe", t!("Navegador")),
             (Side::Terminal, "square-terminal", t!("Terminal")),
-            (Side::Canvas, "shapes", t!("Lienzo")),
         ];
-        if made || results { all.insert(1, (Side::Changes, "doc.richtext", t!("Resultados"))); }
+        if changed { all.insert(1, (Side::Changes, "diff", t!("Cambios"))); }
+        if made { all.insert(1, (Side::File, "doc.richtext", t!("Resultados"))); }
         let term_busy = crate::terminal::working(self);
-        let thread_helpers = crate::crew::helpers::latest_of_chat(self);
-        let helpers_busy = crate::crew::helpers::has_working(self);
-        if side == Side::Helper || !agent && !thread_helpers.is_empty() { all.push((Side::Helper, "users", t!("Agentes"))); }
         // Of the conversation that turned it on: the others of the same copy of the project do not have it.
         if side == Side::Simulator || !agent && crate::simulator::allowed(self) { all.push((Side::Simulator, "smartphone", t!("Simulador"))); }
         // With nothing of it seen before it is in the home of the panel, and not one more tab for everybody.
@@ -145,9 +142,9 @@ impl Room {
         all.splice(0..0, about.iter().copied());
         // And at the end, whatever else can be opened.
         all.push((Side::Home, "plus", t!("Inicio del panel")));
-        let selected = if results { Side::Changes } else { side };
+        let selected = side;
         // With no folder, only what it made, and what is open.
-        if sides::loose(self) { all.retain(|t| t.0 == selected || t.0 == Side::Changes); }
+        if sides::loose(self) { all.retain(|t| t.0 == selected || t.0 == Side::File); }
         let words_of = |to: Side| -> Option<SharedString> { match to { Side::Threads => Some(t!("Hilos").into()), Side::Pulls => Some(t!("Pull requests").into()), Side::Pull => pull.map(|n| format!("#{n}").into()), _ => None } };
         // What is in front goes by its name. When there is no room for all of them, only the one being looked at.
         let wider = |words: &SharedString| words.chars().count() as f32 * 6.6 + 38.0 - 30.0;
@@ -170,7 +167,6 @@ impl Room {
         let tab = 30.0;
         let title = match side {
             Side::Tasks => Some(t!("Tareas")),
-            Side::Helper => Some(t!("Agentes")),
             Side::Library => Some(t!("Documentos")),
             Side::Terminal if space >= 90.0 => Some(t!("Terminal")),
             Side::Web if space >= 90.0 && (!browser || space >= 196.0) => Some(t!("Navegador")),
@@ -178,14 +174,13 @@ impl Room {
         };
         let plus_open = self.parts.sides.plus.open && side != Side::Home;
         let plus_anchor = self.parts.sides.plus.anchor.clone();
-        let capsule = div().flex().map(|d| if matches!(side, Side::File | Side::Changes | Side::Terminal | Side::Simulator | Side::Computer | Side::Tasks | Side::Helper | Side::Web | Side::Threads | Side::Library | Side::Pulls | Side::Pull) { d.flex_1().min_w_0() } else { d.flex_none() }).items_center().gap(px(10.0)).child(div().flex().flex_none().gap(px(1.0))
+        let capsule = div().flex().map(|d| if matches!(side, Side::File | Side::Changes | Side::Terminal | Side::Simulator | Side::Computer | Side::Tasks | Side::Web | Side::Threads | Side::Library | Side::Pulls | Side::Pull) { d.flex_1().min_w_0() } else { d.flex_none() }).items_center().gap(px(10.0)).child(div().flex().flex_none().gap(px(1.0))
             .children(all.into_iter().map(|(to, name, title)| {
                 let is_plus = to == Side::Home;
                 let on = to == selected;
                 let live_dot = match to {
                     _ if on => None,
                     Side::Terminal if term_busy => Some(l.good),
-                    Side::Helper if helpers_busy => Some(l.good),
                     Side::Tasks => task_dot,
                     _ => None,
                 };
@@ -207,10 +202,11 @@ impl Room {
                         .on_click(cx.listener(move |room, _, window, cx| match to {
                             Side::Home => if side != Side::Home { crate::sides::plus_click(room, cx) },
                             Side::Web => room.open_web(window, cx),
-                            Side::Canvas => room.open_canvas(cx),
                             Side::Terminal => room.open_terminal(cx),
                             Side::Simulator => room.open_simulator(cx),
-                            Side::Changes => if !on && !crate::outputs::first(room, cx) { crate::review::open(room, None, None, cx) },
+                            Side::Changes => crate::outputs::back_to_changes(room, cx),
+                            // Pressed again from a document or from one of them, all of them.
+                            Side::File => crate::outputs::list_or_file(room, cx),
                             to => if !on { room.turn_to(to, cx) },
                         }));
                     if is_plus {
@@ -308,11 +304,6 @@ impl Room {
             Some(side) => { self.parts.sides.panels.insert(key.clone(), side); }
             None => { self.parts.sides.panels.remove(&key); }
         }
-        if let Some(helper) = self.parts.crew.helper.take() {
-            if crate::crew::helpers::crew_with(self, &helper).iter().any(|h| h.id == helper) {
-                self.parts.crew.helpers_by_chat.insert(key, helper);
-            }
-        }
         prev
     }
 
@@ -345,25 +336,20 @@ impl Room {
     /// another thread never bleed across. Runs after `self.changed(...)` so outputs/asides for the new thread are up to date.
     pub(crate) fn switch_panel(&mut self, prev: Option<Side>, cx: &mut Context<Self>) {
         self.parts.sides.jobs = Default::default();
-        if self.chat.is_none() { self.parts.crew.helper = None; return self.shut_panel(cx); }
+        if self.chat.is_none() { return self.shut_panel(cx); }
         if matches!(prev, Some(Side::Settings | Side::Routines)) { return; }
+        // Its canvas comes back with it, and the one of another does not come along.
+        if crate::canvas::wanted(self).is_some() { self.side = Some(Side::Canvas); return cx.notify(); }
+        let prev = prev.filter(|p| *p != Side::Canvas);
         let key = self.chat.clone().unwrap_or_default();
-
-        // Restore this thread's remembered helper only if it actually belongs to this thread.
-        let remembered_helper = self.parts.crew.helpers_by_chat.get(&key).cloned()
-            .filter(|id| crate::crew::helpers::crew_with(self, id).iter().any(|h| h.id == *id));
-        let live_helpers = crate::crew::helpers::of_chat(self);
-        let any_helpers = if !live_helpers.is_empty() { live_helpers.clone() } else { crate::crew::helpers::latest_of_chat(self) };
-        self.parts.crew.helper = remembered_helper.or_else(|| any_helpers.first().map(|h| h.id.clone()));
 
         let has_changes = self.of(|c| c.project.as_deref().is_some_and(|p| bruh_core::snapshot::Album::suits(std::path::Path::new(p)))).unwrap_or(false);
         let ctx = ThreadPanelContext {
             loose: sides::loose(self),
-            has_any_helpers: !any_helpers.is_empty(),
             has_jobs: jobs::any(self),
-            has_outputs: !self.parts.outputs.all.is_empty(),
+            has_outputs: self.parts.outputs.made(),
             has_file: crate::outputs::has_file(self),
-            has_changes,
+            has_changes: has_changes || self.parts.outputs.changed(),
             has_asides: crate::aside::many(self) > 0,
             can_aside: crate::aside::can(self),
             simulator_allowed: crate::simulator::allowed(self),
@@ -380,12 +366,6 @@ impl Room {
                     self.side = Some(Side::Home);
                 }
             }
-            Some(Side::Helper) => {
-                if self.parts.crew.helper.is_none() {
-                    self.parts.crew.helper = any_helpers.first().map(|h| h.id.clone());
-                }
-                self.side = if self.parts.crew.helper.is_some() { Some(Side::Helper) } else { Some(Side::Home) };
-            }
             other => { self.side = other; }
         }
         cx.notify();
@@ -396,7 +376,6 @@ impl Room {
 pub(crate) struct ThreadPanelContext {
     /// It has no folder: beside it goes what it made, and nothing else comes along from the one before.
     pub loose: bool,
-    pub has_any_helpers: bool,
     pub has_jobs: bool,
     pub has_outputs: bool,
     pub has_file: bool,
@@ -411,13 +390,14 @@ pub(crate) struct ThreadPanelContext {
 
 fn panel_valid_for_thread(side: Side, ctx: ThreadPanelContext) -> bool {
     match side {
-        Side::Helper => ctx.has_any_helpers,
         Side::Tasks => ctx.has_jobs,
         Side::File => ctx.has_file || ctx.has_outputs,
-        Side::Changes => ctx.has_changes || ctx.has_outputs,
+        Side::Changes => ctx.has_changes,
         Side::Aside => ctx.has_asides || ctx.can_aside,
         Side::Simulator => ctx.simulator_allowed,
-        Side::Home | Side::Terminal | Side::Web | Side::Canvas => true,
+        Side::Home | Side::Terminal | Side::Web => true,
+        // It is of the conversation that has it on.
+        Side::Canvas => false,
         Side::Computer => crate::computer::possible(),
         Side::Threads => ctx.has_threads,
         Side::Pulls | Side::Library => ctx.has_project,
@@ -445,7 +425,7 @@ pub(crate) fn choose_panel(prev: Option<Side>, saved: Option<Side>, ctx: ThreadP
 /// The same with an agent in front: what it had, a tool that is of nobody, or its conversations.
 fn choose_for_agent(prev: Option<Side>, saved: Option<Side>) -> Option<Side> {
     let prev = prev?;
-    let own = |s: &Side| matches!(s, Side::Threads | Side::Pulls | Side::Web | Side::Terminal | Side::Canvas | Side::Computer);
+    let own = |s: &Side| matches!(s, Side::Threads | Side::Pulls | Side::Web | Side::Terminal | Side::Computer);
     Some(saved.filter(own).unwrap_or(match prev { Side::Pull => Side::Pulls, prev if own(&prev) => prev, _ => Side::Threads }))
 }
 
@@ -471,17 +451,8 @@ mod panel_switch_tests {
         assert_eq!(choose_panel(None, None, made), None);
     }
     #[test]
-    fn switching_from_helper_to_empty_thread_opens_home_not_other_agent() {
-        let empty = ThreadPanelContext::default();
-        assert_eq!(choose_panel(Some(Side::Helper), None, empty), Some(Side::Home));
-    }
-
-    #[test]
     fn an_open_panel_keeps_its_kind_or_goes_home_and_never_jumps_to_other_content() {
-        let with_agent = ThreadPanelContext { has_any_helpers: true, ..Default::default() };
-        assert_eq!(choose_panel(Some(Side::Helper), None, with_agent), Some(Side::Helper));
-
-        let with_outputs = ThreadPanelContext { has_outputs: true, has_changes: true, has_any_helpers: true, ..Default::default() };
+        let with_outputs = ThreadPanelContext { has_outputs: true, has_changes: true, ..Default::default() };
         assert_eq!(choose_panel(Some(Side::Home), None, with_outputs), Some(Side::Home));
         assert_eq!(choose_panel(Some(Side::Tasks), None, with_outputs), Some(Side::Home));
         assert_eq!(choose_panel(Some(Side::Changes), None, with_outputs), Some(Side::Changes));
@@ -489,17 +460,16 @@ mod panel_switch_tests {
 
     #[test]
     fn switching_with_panel_closed_keeps_it_closed() {
-        let all = ThreadPanelContext { has_any_helpers: true, has_outputs: true, has_changes: true, ..Default::default() };
+        let all = ThreadPanelContext { has_outputs: true, has_changes: true, ..Default::default() };
         assert_eq!(choose_panel(None, None, all), None);
         assert_eq!(choose_panel(None, Some(Side::Changes), all), None);
-        assert_eq!(choose_panel(None, Some(Side::Helper), all), None);
     }
 
     #[test]
     fn with_an_agent_in_front_the_panel_shows_its_conversations_and_nothing_of_the_one_behind() {
         use super::choose_for_agent;
         assert_eq!(choose_for_agent(None, Some(Side::Threads)), None);
-        for of_chat in [Side::Home, Side::Changes, Side::File, Side::Tasks, Side::Helper, Side::Aside] { assert_eq!(choose_for_agent(Some(of_chat), None), Some(Side::Threads)); }
+        for of_chat in [Side::Home, Side::Changes, Side::File, Side::Tasks, Side::Aside] { assert_eq!(choose_for_agent(Some(of_chat), None), Some(Side::Threads)); }
         assert_eq!(choose_for_agent(Some(Side::Web), None), Some(Side::Web));
         assert_eq!(choose_for_agent(Some(Side::Pull), None), Some(Side::Pulls));
         assert_eq!(choose_for_agent(Some(Side::Changes), Some(Side::Pulls)), Some(Side::Pulls));

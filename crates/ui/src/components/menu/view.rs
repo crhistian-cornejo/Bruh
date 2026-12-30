@@ -1,6 +1,6 @@
 //! An open menu, with the ones that came out of its rows. It grows out of its button and goes back to it, and like the one of
 //! Swift it never takes the keyboard from the field: it listens to the keys while it is open.
-use super::{CORNER, EDGE, Entry, GENIE_IN, GENIE_OUT, Kind, Lamp, OUT, Plan, Rect, UNFOLD, arrival, beside, entrance, exit, place, tall};
+use super::{CORNER, EDGE, Entry, GENIE_IN, GENIE_OUT, Heard, Kind, Lamp, OUT, Panel, Plan, Rect, UNFOLD, arrival, beside, entrance, exit, place, room_beside, tall};
 use crate::{beat::since, components::fading, controls::glyph, finish, icons::icon, motion::{Moving, ease_out, glide, stir}, theme::{Look, ground, shadow}};
 use gpui::{prelude::*, *};
 use gpui_component::ActiveTheme as _;
@@ -68,8 +68,13 @@ struct Level {
     scroll: f32,
     /// The button it comes out of as a genie, when it does.
     neck: Option<Rect>,
+    /// The card that has no rows of its own, who had the keyboard before it, and its height on its way to another.
+    panel: Option<(Panel, Option<FocusHandle>)>,
+    height: Moving,
+    /// The tallest it has been: its place is the one of that, so that its top does not move while it shrinks and grows.
+    most: f32,
 }
-pub struct Menu { levels: Vec<Level>, gone: Vec<Level>, /** The one the arrows move. */ active: usize, screen: Rect, scope: Option<(Scope, Rect)>, pressed: Option<(usize, usize)>, typed: String, typed_at: Instant, wait: Option<Task<()>>, _subs: Vec<Subscription> }
+pub struct Menu { levels: Vec<Level>, gone: Vec<Level>, /** The one the arrows move. */ active: usize, screen: Rect, /** What it came out of, and whether it goes under it. */ button: (Rect, bool), window: AnyWindowHandle, scope: Option<(Scope, Rect)>, pressed: Option<(usize, usize)>, typed: String, typed_at: Instant, wait: Option<Task<()>>, _subs: Vec<Subscription> }
 #[derive(Default)]
 struct Current(Option<Entity<Menu>>);
 impl Global for Current {}
@@ -102,12 +107,24 @@ fn show(entries: Vec<Entry>, button: Bounds<Pixels>, down: bool, scope: Option<S
     if scope.is_some() && !up && !cx.reduce_motion() { first.neck = Some(by); }
     let menu = cx.new(|cx: &mut Context<Menu>| {
         let weak = cx.weak_entity();
-        let keys = cx.intercept_keystrokes(move |event, window, cx| { let _ = weak.update(cx, |m, cx| if m.key(&event.keystroke, window, cx) { cx.stop_propagation(); }); });
-        let active = cx.observe_window_activation(window, |m, window, cx| if !window.is_window_active() { m.close(cx) });
+        let keys = cx.intercept_keystrokes(move |event, window, cx| {
+            // A card of its own is asked with the menu let go: what it does may close it.
+            let panel = weak.upgrade().and_then(|m| { let m = m.read(cx); m.levels.get(m.active)?.panel.as_ref().map(|(panel, _)| panel.key.clone()) });
+            if let Some(key) = panel {
+                match key(&event.keystroke, window, cx) {
+                    Heard::Kept => cx.stop_propagation(),
+                    Heard::Pass => {}
+                    Heard::Back => { cx.stop_propagation(); let _ = weak.update(cx, |m, cx| { m.fold(m.active, cx); cx.notify(); }); }
+                }
+                return;
+            }
+            let _ = weak.update(cx, |m, cx| if m.key(&event.keystroke, window, cx) { cx.stop_propagation(); });
+        });
+        let active = cx.observe_window_activation(window, |m, window, cx| if !window.is_window_active() && !m.held(cx) { m.close(cx) });
         let bounds = cx.observe_window_bounds(window, move |m, window, cx| if window.viewport_size() != view {
             if m.scope.is_none() { m.close(cx); } else { cx.notify(); }
         });
-        Menu { levels: vec![first], gone, active: 0, screen, scope: scope.map(|scope| (scope, by)), pressed: None, typed: String::new(), typed_at: Instant::now() - Duration::from_secs(9), wait: None, _subs: vec![keys, active, bounds] }
+        Menu { levels: vec![first], gone, active: 0, screen, button: (by, down), window: window.window_handle(), scope: scope.map(|scope| (scope, by)), pressed: None, typed: String::new(), typed_at: Instant::now() - Duration::from_secs(9), wait: None, _subs: vec![keys, active, bounds] }
     });
     cx.set_global(Current(Some(menu)));
     window.refresh();
@@ -136,8 +153,9 @@ impl Level {
     fn new(entries: Vec<Entry>, plan: Plan, card: Rect, from: (f32, f32), row: Option<usize>) -> Level {
         let on = entries.iter().position(|e| e.on);
         let scroll = on.map_or(0.0, |i| plan.show(&entries, i, 0.0, card.h));
-        Level { entries, plan, card, from, row, opened: Instant::now(), leaving: None, hot: None, spot: 0, top: Moving::new(0.0), high: Moving::new(0.0), shine: Moving::new(0.0), scroll, neck: None }
+        Level { entries, plan, card, from, row, opened: Instant::now(), leaving: None, hot: None, spot: 0, top: Moving::new(0.0), high: Moving::new(0.0), shine: Moving::new(0.0), scroll, neck: None, panel: None, height: Moving::new(card.h), most: card.h }
     }
+    fn has(&self, i: usize) -> bool { self.entries.get(i).is_some_and(Entry::unfolds) }
     fn light(&mut self, i: Option<usize>, still: bool) {
         if i == self.hot { return; }
         let was = self.hot;
@@ -155,7 +173,7 @@ impl Level {
         }
         match self.leaving { Some((at, size, seen)) => exit(since(at), size, seen, reduced), None => entrance(since(self.opened), reduced) }
     }
-    fn moving(&self) -> bool { self.leaving.is_some() || since(self.opened) < 0.75 || self.top.moving() || self.high.moving() || self.shine.moving() }
+    fn moving(&self) -> bool { self.leaving.is_some() || since(self.opened) < 0.75 || self.top.moving() || self.height.moving() || self.high.moving() || self.shine.moving() }
 }
 
 impl Menu {
@@ -172,7 +190,7 @@ impl Menu {
         let by = Rect { x: button.x.min(screen.x + screen.w - button.w).max(screen.x), ..*button };
         for depth in 0..self.levels.len() {
             let level = &self.levels[depth];
-            let plan = measure(&level.entries, window, cx).beside_chat(screen);
+            let plan = match &level.panel { Some((panel, _)) => Plan::bare(panel.wide, level.plan.tall).within(screen), None => measure(&level.entries, window, cx).beside_chat(screen) };
             let (card, from, neck) = if let Some(i) = level.row {
                 let parent = &self.levels[depth - 1];
                 let row_top = parent.card.y + parent.plan.tops[i] - parent.scroll;
@@ -193,16 +211,25 @@ impl Menu {
             let mut level = self.levels.pop().expect("there is one");
             let (size, seen) = level.look(reduced);
             level.leaving = Some((Instant::now(), size, seen));
+            // The keyboard goes back to who had it, unless someone else has taken it by then.
+            if let Some((panel, Some(before))) = level.panel.as_mut().map(|(panel, before)| (panel.focus.clone(), before.take())) {
+                let window = self.window;
+                cx.defer(move |cx| { let _ = window.update(cx, |_, window, cx| if panel.contains_focused(window, cx) { before.focus(window, cx) }); });
+            }
             self.gone.push(level);
         }
         self.active = self.active.min(self.levels.len().saturating_sub(1));
     }
-    /// Opens what a row has inside, instead of what another one had.
-    fn unfold(&mut self, depth: usize, i: usize, window: &mut Window, cx: &mut Context<Self>) {
-        if depth >= self.levels.len() { return; }
+    /// The card of its own that is open, if any: it is always the last.
+    fn panel(&self) -> Option<&Panel> { self.levels.last()?.panel.as_ref().map(|(panel, _)| panel) }
+    fn held(&self, cx: &App) -> bool { self.panel().is_some_and(|p| (p.held)(cx)) }
+    /// Opens what a row has inside, instead of what another one had. `asked`: with a click or a key, and not because the pointer rests.
+    fn unfold(&mut self, depth: usize, i: usize, asked: bool, window: &mut Window, cx: &mut Context<Self>) {
+        if depth >= self.levels.len() || (!asked && self.held(cx)) { return; }
         if let Some(next) = self.levels.get(depth + 1) { if next.row == Some(i) { return; } self.fold(depth + 1, cx); }
         let level = &self.levels[depth];
         let entry = &level.entries[i];
+        if let Some(opens) = entry.opens.clone() { self.unfold_panel(depth, i, asked, opens, window, cx); return; }
         if entry.children.is_empty() { return; }
         let entries = entry.children.clone();
         let (row_top, row_high) = (level.card.y + level.plan.tops[i] - level.scroll, tall(entry));
@@ -211,6 +238,60 @@ impl Menu {
         let from = (if right { 0.0 } else { 1.0 }, ((row_top + row_high / 2.0 - card.y) / card.h).clamp(0.0, 1.0));
         self.levels.push(Level::new(entries, plan, card, from, Some(i)));
         cx.notify();
+    }
+    fn unfold_panel(&mut self, depth: usize, i: usize, asked: bool, opens: super::Opens, window: &mut Window, cx: &mut Context<Self>) {
+        let before = window.focused(cx);
+        let panel = opens(window, cx);
+        let plan = Plan::bare(panel.wide, (panel.tall)(cx)).within(self.screen);
+        let parent = &self.levels[depth];
+        let row = if room_beside(plan.wide, parent.card, self.screen) { Some(i) } else {
+            // With no room at its side it takes the place of the menu, which is too much for a pointer that only rests.
+            if !asked { return; }
+            self.fold(0, cx);
+            None
+        };
+        let mut level = Level::new(vec![], plan, Rect::default(), (0.0, 0.0), row);
+        level.height.jump(level.plan.tall);
+        level.most = level.plan.tall;
+        (level.card, level.from) = self.seat(&level, self.levels.last());
+        panel.focus.focus(window, cx);
+        level.panel = Some((panel, before));
+        self.levels.push(level);
+        // It has the keyboard from the start, also when it is the pointer that opened it.
+        self.active = self.levels.len() - 1;
+        cx.notify();
+    }
+    /// Where a card of its own goes with the height it has now, and the corner it grows from.
+    fn seat(&self, level: &Level, parent: Option<&Level>) -> (Rect, (f32, f32)) {
+        let (wide, high, most) = (level.plan.wide, level.height.value(), level.most);
+        let cut = |card: Rect| Rect { h: card.h.min(high), ..card };
+        match (level.row, parent) {
+            (Some(i), Some(parent)) => {
+                let (top, middle) = (parent.card.y + parent.plan.tops[i] - parent.scroll, tall(&parent.entries[i]) / 2.0);
+                // Out of a menu that went up it does not go down over what that one left in sight.
+                let from = if parent.from.1 >= 1.0 { parent.card.y + parent.card.h - most + super::PAD } else { top };
+                let (card, right) = beside(wide, most, from, parent.card, self.screen);
+                let card = cut(card);
+                (card, (if right { 0.0 } else { 1.0 }, ((top + middle - card.y) / card.h.max(1.0)).clamp(0.0, 1.0)))
+            }
+            _ => {
+                let (by, down) = self.button;
+                let (card, up) = place(wide, most, by, self.screen, down);
+                let card = cut(card);
+                (card, (((by.mid_x() - card.x) / card.w.max(1.0)).clamp(0.0, 1.0), if up { 1.0 } else { 0.0 }))
+            }
+        }
+    }
+    /// What is inside may ask for another height while it is open.
+    fn fit_panel(&mut self, cx: &App) {
+        let Some(last) = self.levels.len().checked_sub(1) else { return };
+        let Some(goal) = self.panel().map(|p| (p.tall)(cx)) else { return };
+        let level = &mut self.levels[last];
+        if cx.reduce_motion() { level.height.jump(goal) } else { level.height.to(goal, glide()) }
+        level.plan.tall = goal;
+        level.most = level.most.max(goal);
+        let seat = self.seat(&self.levels[last], last.checked_sub(1).map(|p| &self.levels[p]));
+        (self.levels[last].card, self.levels[last].from) = seat;
     }
     fn under(&self, x: f32, y: f32) -> Option<usize> {
         if !self.screen.has(x, y) || self.scope.as_ref().is_some_and(|(scope, _)| !rect(scope.0.get()).has(x, y)) { return None; }
@@ -228,17 +309,18 @@ impl Menu {
         let level = &self.levels[d];
         let Some(i) = level.plan.row(&level.entries, y - level.card.y + level.scroll) else { self.levels[d].light(child, still); cx.notify(); return };
         self.wait = None;
-        self.active = d;
+        // While a card of its own is open it keeps the keys, wherever the pointer goes.
+        self.active = if self.panel().is_some() { self.levels.len() - 1 } else { d };
         for up in 0..d { let row = self.levels[up + 1].row; self.levels[up].light(row, still); }
         self.levels[d].light(Some(i), still);
         cx.notify();
-        if Some(i) == child || (child.is_none() && self.levels[d].entries[i].children.is_empty()) { return; }
+        if Some(i) == child || (child.is_none() && !self.levels[d].has(i)) { return; }
         // A moment first: the pointer may only be crossing this row on its way to the menu at the side.
         self.wait = Some(cx.spawn_in(window, async move |this, cx| {
             cx.background_executor().timer(Duration::from_secs_f32(UNFOLD)).await;
             let _ = this.update_in(cx, |m, window, cx| {
                 // A row with nothing inside only puts away the menu of another one.
-                if m.levels.get(d).is_some_and(|l| l.entries[i].children.is_empty()) { m.fold(d + 1, cx); cx.notify(); } else { m.unfold(d, i, window, cx) }
+                if m.levels.get(d).is_some_and(|l| !l.has(i)) { if !m.held(cx) { m.fold(d + 1, cx); cx.notify(); } } else { m.unfold(d, i, false, window, cx) }
             });
         }));
     }
@@ -262,7 +344,7 @@ impl Menu {
         let still = cx.reduce_motion();
         self.levels[d].light(Some(i), still);
         let entry = &self.levels[d].entries[i];
-        if !entry.children.is_empty() { self.wait = None; self.unfold(d, i, window, cx); return; }
+        if entry.unfolds() { self.wait = None; self.unfold(d, i, true, window, cx); return; }
         let run = entry.run.clone();
         self.close(cx);
         // In the next turn, so that what it opens does not find the menu in the way.
@@ -280,8 +362,9 @@ impl Menu {
     }
     fn enter(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.wait = None;
-        self.unfold(self.active, i, window, cx);
-        if self.levels.len() <= self.active + 1 { return; }
+        self.unfold(self.active, i, true, window, cx);
+        // A card of its own already has the keyboard.
+        if self.panel().is_some() || self.levels.len() <= self.active + 1 { return; }
         self.active += 1;
         let still = cx.reduce_motion();
         let level = &mut self.levels[self.active];
@@ -300,7 +383,7 @@ impl Menu {
             return false;
         }
         let (hot, recent) = (level.hot, self.typed_at.elapsed() < Duration::from_millis(800));
-        let has_more = hot.is_some_and(|i| !level.entries[i].children.is_empty());
+        let has_more = hot.is_some_and(|i| level.has(i));
         match stroke.key.as_str() {
             "escape" => if self.active > 0 { self.fold(self.active, cx) } else { self.close(cx) },
             "down" => { let i = Plan::next(&level.entries, hot, 1); self.go(i, cx) }
@@ -333,6 +416,8 @@ impl Menu {
     fn roll(&mut self, event: &ScrollEvent, window: &mut Window, cx: &mut Context<Self>) {
         let (x, y) = (f32::from(event.position.x), f32::from(event.position.y));
         let Some(d) = self.under(x, y) else { self.close(cx); return };
+        // It rolls its own list.
+        if self.levels[d].panel.is_some() { return; }
         let by = f32::from(event.delta.pixel_delta(px(12.0)).y);
         let level = &mut self.levels[d];
         level.scroll = (level.scroll - by).clamp(0.0, level.plan.most(level.card.h));
@@ -426,6 +511,9 @@ fn card(level: &Level, l: Look, reduced: bool, window: &mut Window, cx: &mut App
     let (x, y) = (r.x + from.0 * r.w * (1.0 - s), r.y + from.1 * r.h * (1.0 - s));
     let count = level.entries.len();
     let t = if level.leaving.is_some() { 9.0 } else { since(level.opened) };
+    // It keeps its size while its card grows round it: what is written in it cannot be drawn at another scale.
+    let panel = level.panel.as_ref().map(|(panel, _)| div().absolute().left(px(-from.0 * r.w * (1.0 - s))).top(px(-from.1 * r.h * (1.0 - s))).w(px(r.w)).h(px(r.h)).child(panel.view.clone()));
+    let rolls = panel.is_none();
     let light = (level.shine.value() > 0.001).then(|| div().absolute().left(z(5.0)).w(z(r.w - 10.0)).top(z(level.top.value() - level.scroll)).h(z(level.high.value())).rounded(z(9.0)).bg(l.ink.opacity(0.10 * level.shine.value())));
     let rows = level.entries.iter().enumerate().map(|(i, e)| {
         let (dy, k) = arrival(i, count, from.1 > 0.5, t, reduced);
@@ -435,9 +523,9 @@ fn card(level: &Level, l: Look, reduced: bool, window: &mut Window, cx: &mut App
     let fade = |top: bool| { let (a, b) = (ground(&l), ground(&l).opacity(0.0)); div().absolute().left_0().w_full().h(z(18.0)).map(|d| if top { d.top_0().rounded_t(z(CORNER)) } else { d.bottom_0().rounded_b(z(CORNER)) }).bg(linear_gradient(180.0, linear_color_stop(if top { a } else { b }, 0.0), linear_color_stop(if top { b } else { a }, 1.0))) };
     div().absolute().left(px(x)).top(px(y)).w(z(r.w)).h(z(r.h)).opacity(seen).rounded(z(CORNER)).bg(ground(&l))
         .shadow(finish::seated(shadow(0.22, 12.0, 4.0))).overflow_hidden().text_color(l.ink)
-        .children(light).children(rows)
-        .when(level.scroll > 1.0, |d| d.child(fade(true)))
-        .when(level.scroll < level.plan.most(r.h) - 1.0, |d| d.child(fade(false)))
+        .children(light).children(rows).children(panel)
+        .when(rolls && level.scroll > 1.0, |d| d.child(fade(true)))
+        .when(rolls && level.scroll < level.plan.most(r.h) - 1.0, |d| d.child(fade(false)))
         // The edge is drawn over the rows, as Swift does: it takes no width from them.
         .child(div().absolute().inset_0().rounded(z(CORNER)).border_1().border_color(l.ink.opacity(0.11)))
         .child(finish::lip(CORNER * s, 0.0, finish::edge_light(&l)))
@@ -454,7 +542,7 @@ fn face(e: &Entry, pictures: bool, tight: bool, l: Look, s: f32, window: &mut Wi
             .when(!e.note.is_empty(), |d| d.child(div().truncate().text_size(z(11.0)).line_height(z(14.0)).text_color(l.soft).child(e.note.clone()))))
         .child(div().flex_1().min_w(z(6.0)))
         .map(|d| if let Some(tail) = e.tail.as_ref().filter(|_| !tight) { d.child(div().flex_none().text_size(z(11.0)).text_color(l.soft).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))).child(tail(window, cx))) }
-            else if !e.children.is_empty() { d.child(icon("chevron-right").size(z(12.0)).text_color(l.soft)) }
+            else if !e.children.is_empty() || e.opens.is_some() && e.letter.is_empty() { d.child(icon("chevron-right").size(z(12.0)).text_color(l.soft)) }
             else if e.on { d.child(icon("check").size(z(16.0)).text_color(l.ink)) }
             else if !e.key.is_empty() { d.child(div().flex_none().text_size(z(11.5)).text_color(l.soft).child(format!("{}{}", if cfg!(target_os = "macos") { "⌘" } else { "Ctrl " }, e.key.to_uppercase()))) }
             else if !e.letter.is_empty() { d.child(div().flex_none().size(z(18.0)).flex().items_center().justify_center().rounded(z(5.0)).bg(l.ink.opacity(0.06)).text_size(z(10.5)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(e.letter)) }
@@ -464,6 +552,7 @@ fn face(e: &Entry, pictures: bool, tight: bool, l: Look, s: f32, window: &mut Wi
 impl Render for Menu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.fit_scope(window, cx);
+        self.fit_panel(cx);
         let (l, reduced) = (Look::of(cx), cx.reduce_motion());
         self.gone.retain(|g| g.leaving.is_some_and(|(at, _, _)| since(at) < if g.neck.is_some() { GENIE_OUT } else { OUT } + 0.02));
         if self.levels.is_empty() && self.gone.is_empty() {

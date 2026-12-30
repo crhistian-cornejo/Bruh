@@ -161,13 +161,16 @@ fn inside(room: &Room, piece: &Piece, board: &Board, (wide, high): (f32, f32), v
                 .text_color(if piece.prompt.is_empty() { p.soft } else { p.ink }).into_any_element()]
         }
         Kind::Page => {
-            if let Some(path) = room.parts.canvas.ui.shots.picture(&piece.id) {
+            let shots = &room.parts.canvas.ui.shots;
+            let quick = shots.quick(&piece.id);
+            if quick.is_some() || shots.picture(&piece.id).is_some() {
                 // While it is resized it is not stretched: it is cut or left short, as it will be laid out again.
                 let was = board.piece(&piece.id).filter(|x| x.w != piece.w || x.h != piece.h);
-                return vec![img(crate::shown::at(path, wide, high)).absolute().top_0().left_0().w_full().map(|d| match was { Some(x) => d.h(px((x.h / x.w.max(1.0)) as f32 * wide)), None => d.h_full() }).rounded(px(radius)).object_fit(ObjectFit::Fill).into_any_element()];
+                let lay = |d: gpui::Img| d.absolute().top_0().left_0().w_full().map(|d| match was { Some(x) => d.h(px((x.h / x.w.max(1.0)) as f32 * wide)), None => d.h_full() }).rounded(px(radius)).object_fit(ObjectFit::Fill).into_any_element();
+                return quick.map(|q| lay(img(q))).into_iter().chain(shots.picture(&piece.id).map(|path| lay(img(crate::shown::at(path, wide, high))))).collect();
             }
             if !piece.html.is_empty() { return vec![]; }
-            let busy = s.busy(&piece.id);
+            let busy = s.busy(&piece.id) || s.coming.iter().any(|c| c.1 == piece.id);
             vec![blank(if busy { t!("Preparando el diseño") } else { t!("Diseño vacío") }.into(), if busy { piece.prompt.chars().take(90).collect() } else { String::new() }, wide, p).into_any_element()]
         }
         Kind::Film => {
@@ -364,7 +367,7 @@ pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Con
         }
     }
     // The place being drawn, and the one that waits to be told what it is.
-    let frame = match &ui.drag { Some(Drag::Draw { from, to, moved: true, .. }) => Some(bruh_core::board::arrange::between(*from, *to)), _ => s.plan.as_ref().filter(|x| x.kind == Kind::Page).map(|x| x.frame) };
+    let frame = match &ui.drag { Some(Drag::Draw { from, to, moved: true, .. }) => Some(bruh_core::board::arrange::between(*from, *to)), _ => None };
     if let Some((x, y, w, h)) = frame {
         let (sx, sy) = view.screen(x, y);
         all = all.child(div().absolute().left(px(sx)).top(px(sy)).w(px(w as f32 * view.z)).h(px(h as f32 * view.z)).rounded(px(2.0)).border_1().border_color(p.ink).bg(p.ink.opacity(0.05)));
@@ -389,5 +392,5 @@ pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Con
         }
     }
     let _ = me;
-    all.into_any_element()
+    all.children(team::draw(room, view, size, window, cx)).into_any_element()
 }

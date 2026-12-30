@@ -205,6 +205,13 @@ impl Doc<'_> {
         }
         at
     }
+    /// The elements of the body, in the order the page counts them (`dress` in `frame.js`).
+    fn counted(&self) -> Vec<usize> {
+        let inside = |mut at: usize| loop { match self.all[at].parent { Some(p) if self.all[p].tag == "body" => return true, Some(p) => at = p, None => return false } };
+        // A piece with no body of its own gets one: all of it is in there.
+        let bare = !self.all.iter().any(|e| e.tag == "body");
+        (0..self.all.len()).filter(|&i| bare || inside(i)).collect()
+    }
     /// Its words and those of what it holds, up to about `most` bytes.
     fn text(&self, i: usize, most: usize, out: &mut String) {
         let el = &self.all[i];
@@ -293,6 +300,73 @@ pub fn find(html: &str, text: &str) -> Vec<String> {
 pub fn source<'a>(html: &'a str, layer: &str) -> Option<&'a str> {
     let doc = parse(html);
     doc.resolve(layer).map(|i| &html[doc.all[i].start..doc.all[i].end])
+}
+/// Which element of the body it is, counted as the page that takes the picture counts them (`dress` in `frame.js`), and its name.
+pub fn number(html: &str, layer: &str) -> Option<(usize, String)> {
+    let doc = parse(html);
+    let i = doc.resolve(layer)?;
+    let n = doc.counted().iter().position(|&x| x == i)?;
+    let el = &doc.all[i];
+    let name = el.attr("id").map(|a| a.value.clone()).filter(|v| !v.is_empty()).unwrap_or_else(|| el.tag.clone());
+    Some((n, name))
+}
+
+/// The same the other way: the layer that the page counts with that number.
+pub fn layer_at(html: &str, n: usize) -> Option<String> {
+    let doc = parse(html);
+    let all = doc.counted();
+    all.get(n).map(|&i| doc.ids[i].clone())
+}
+/// The words `set_text` would change in it, with its line breaks. Nothing when it holds other layers.
+pub fn words(html: &str, layer: &str) -> Option<String> {
+    let doc = parse(html);
+    let el = &doc.all[doc.resolve(layer)?];
+    if el.void || matches!(el.tag.as_str(), "script" | "style" | "svg" | "html" | "head" | "body") { return None; }
+    let kids: Vec<&El> = el.children.iter().map(|&c| &doc.all[c]).collect();
+    let tidy = |r: &Range<usize>| decode(&html[r.clone()]).split_whitespace().collect::<Vec<_>>().join(" ");
+    if kids.iter().all(|k| k.tag == "br") {
+        let mut out = String::new();
+        let mut from = el.inner.start;
+        for k in &kids { out += &tidy(&(from..k.start)); out.push('\n'); from = k.end; }
+        out += &tidy(&(from..el.inner.end));
+        // A box that is only drawn has no words to offer.
+        return (!out.trim().is_empty()).then_some(out);
+    }
+    let runs: Vec<&Range<usize>> = el.words.iter().filter(|w| !html[(*w).clone()].trim().is_empty()).collect();
+    (runs.len() == 1 && kids.iter().all(|k| matches!(k.tag.as_str(), "svg" | "img" | "br"))).then(|| tidy(runs[0]))
+}
+
+/// What is written in the element itself about how it looks.
+pub fn styles(html: &str, layer: &str) -> Vec<(String, String)> {
+    let doc = parse(html);
+    let Some(text) = doc.resolve(layer).and_then(|i| doc.all[i].attr("style").map(|a| a.value.clone())) else { return vec![] };
+    split(&text).0.into_iter().filter_map(|r| { let part = &text[r]; declaration(part).map(|(name, at)| (property(name), part[at].trim().to_owned())) }).collect()
+}
+
+/// The marks of an element that comes from a component.
+pub const COMPONENT: &str = "data-component";
+pub const VARIANT: &str = "data-variant";
+/// An element that comes from a component: which one it is, and of what.
+#[derive(Clone, PartialEq, Debug)]
+pub struct Use { pub n: usize, pub name: String, pub variant: String }
+pub fn uses(html: &str) -> Vec<Use> {
+    if !html.contains(COMPONENT) { return vec![]; }
+    let doc = parse(html);
+    let value = |i: usize, name: &str| doc.all[i].attr(name).map(|a| a.value.clone()).unwrap_or_default();
+    doc.counted().into_iter().enumerate().filter(|(_, i)| doc.all[*i].attr(COMPONENT).is_some()).map(|(n, i)| Use { n, name: value(i, COMPONENT), variant: value(i, VARIANT) }).collect()
+}
+/// The element and those beside it that are made the same way, as the cards of a row: same tag, same classes and the same tags inside.
+pub fn alike(html: &str, n: usize) -> Vec<String> {
+    let doc = parse(html);
+    let all = doc.counted();
+    let Some(&own) = all.get(n) else { return vec![] };
+    fn bones(doc: &Doc, i: usize, out: &mut String) { out.push_str(&doc.all[i].tag); out.push('('); for &c in &doc.all[i].children { bones(doc, c, out); } out.push(')'); }
+    let form = |i: usize| { let mut out = String::new(); bones(&doc, i, &mut out); out };
+    let class = |i: usize| doc.all[i].attr("class").map(|a| a.value.clone()).unwrap_or_default();
+    // Without a class there is nothing that says they are the same thing.
+    if class(own).is_empty() && doc.all[own].children.is_empty() { return vec![doc.ids[own].clone()]; }
+    let (shape, named, tag) = (form(own), class(own), doc.all[own].tag.clone());
+    all.into_iter().filter(|&i| i == own || doc.all[i].parent == doc.all[own].parent && doc.all[i].tag == tag && class(i) == named && form(i) == shape).map(|i| doc.ids[i].clone()).collect()
 }
 
 fn decode(text: &str) -> String {
@@ -512,6 +586,12 @@ fn spot(el: &El, position: Place) -> Result<usize, String> {
         Place::End => Ok(el.inner.end),
     }
 }
+/// A piece of HTML that is still being written, with what it has open closed: it can already be put in.
+pub fn closed(html: &str) -> String {
+    let doc = parse(html);
+    let open: String = doc.all.iter().rev().filter(|e| !e.void && e.inner.end == html.len()).map(|e| format!("</{}>", e.tag)).collect();
+    format!("{html}{open}")
+}
 /// A piece of HTML that is put in: whole, so it does not swallow what comes after.
 fn piece(html: &str) -> Result<Doc<'_>, String> {
     let doc = parse(html);
@@ -693,6 +773,33 @@ pub fn edit(html: &str, ops: &[Op]) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_number_and_its_layer_go_both_ways() {
+        let html = "<!doctype html><html><head><title>x</title></head><body><main><h1>Uno<br>dos &amp; tres</h1><a class=\"b\"><svg><path/></svg> Ir </a><i></i></main></body></html>";
+        for n in 0..7 { assert_eq!(number(html, &layer_at(html, n).unwrap()).unwrap().0, n); }
+        assert_eq!(layer_at(html, 7), None);
+        let words = |n| words(html, &layer_at(html, n).unwrap());
+        assert_eq!((words(0), words(1).as_deref(), words(3).as_deref(), words(6)), (None, Some("Uno\ndos & tres"), Some("Ir"), None));
+    }
+    #[test]
+    fn what_comes_from_a_component_is_found_with_its_twins() {
+        let html = r#"<body><div><article class="c"><h3>a</h3></article><article class="c"><h3>b</h3></article><article class="c"><p>c</p></article></div><article class="c"><h3>d</h3></article></body>"#;
+        let twins = alike(html, 1);
+        assert_eq!(twins.len(), 2);
+        let marks = |v: &str| serde_json::json!({ COMPONENT: "Tarjeta", VARIANT: v }).as_object().unwrap().clone();
+        let next = edit(html, &twins.iter().map(|l| Op::SetAttributes { layer: l.clone(), attributes: marks("Base") }).collect::<Vec<_>>()).unwrap();
+        assert_eq!(uses(&next), [1, 3].map(|n| Use { n, name: "Tarjeta".into(), variant: "Base".into() }));
+        assert!(uses(html).is_empty());
+    }
+    #[test]
+    fn a_layer_is_counted_as_the_page_counts_it() {
+        let html = "<!doctype html><html><head><style>a{}</style></head><body><main id=\"m\"><h1>Hola</h1><img src=\"x\"><p id=\"p\">a</p></main></body></html>";
+        assert_eq!(number(html, "m"), Some((0, "m".into())));
+        assert_eq!(number(html, "p"), Some((3, "p".into())));
+        assert_eq!(number("<main id=\"m\"><p id=\"p\">a</p></main>", "p"), Some((1, "p".into())));
+        assert_eq!(number(html, "head>style"), None);
+        assert_eq!(number(html, "nada"), None);
+    }
     use serde_json::json;
 
     const PAGE: &str = "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\">\n<title>Café</title>\n<style>\n/* :root{--no:1} */\n:root { --acento: #c60; --aire: 24px }\n@media (prefers-color-scheme: dark) { :root { --acento: #fa3 } }\nbody{margin:0}\n</style>\n</head>\n<body>\n<header id=\"cabecera\"><h1 class=\"titulo grande\">Café «Luna» ☕️</h1><a href=\"#carta\" class='boton' data-x=\"a>b\">Ver la carta</a></header>\n<main>\n  <section><h2>Uno</h2><p>Primero</p></section>\n  <section><h2>Dos</h2><p>Segundo <em>muy</em> bueno</p><img src=\"a.png\" alt=\"Taza\"><br></section>\n</main>\n<script>const s = \"</div><p>no soy una capa\"; if (1 < 2) {}</script>\n</body>\n</html>\n";
@@ -708,6 +815,15 @@ mod tests {
         assert!(all.contains("main>section[2]>p <p> «Segundo muy bueno»") && all.contains("main>section[2]>p>em <em> «muy»") && all.contains("main>section[2]>img <img> «Taza»"), "{all}");
         assert!(!all.contains("script") && !all.contains("no soy"), "{all}");
         for line in all.lines() { let id = line.trim_start().split(" <").next().unwrap(); assert!(source(PAGE, id).is_some(), "{id}"); }
+    }
+    #[test]
+    fn what_is_half_written_can_be_put_in() {
+        assert_eq!(closed("<div><p>a <b>b"), "<div><p>a <b>b</b></p></div>");
+        assert_eq!(closed("<ul><li>a</li><li>b"), "<ul><li>a</li><li>b</li></ul>");
+        assert_eq!((closed("<p>a</p>"), closed("<br>"), closed("a{b:c")), ("<p>a</p>".into(), "<br>".into(), "a{b:c".into()));
+        // Cut after any tag, a whole block goes in.
+        let block = "<div id=\"t\"><p>Pan</p><svg viewBox=\"0 0 9 9\"><g fill=\"red\"><path d=\"M0 0\"/><circle r=\"1\"/></g></svg><img src=\"x\"><script>let a=1</script></div>";
+        for (at, _) in block.match_indices('>') { assert!(piece(&closed(&block[..=at])).is_ok(), "{}", closed(&block[..=at])); }
     }
     #[test]
     fn an_outline_can_stop_early_or_begin_inside() {

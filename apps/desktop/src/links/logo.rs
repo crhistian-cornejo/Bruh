@@ -50,6 +50,7 @@ const FILES: &[(&str, &[u8])] = bring!(
     "Notion.png",
     "OpenAI Platform.png",
     "OpenAI.svg",
+    "Perplexity.png",
     "Pets.svg",
     "Phonic.svg",
     "Plugin Management.svg",
@@ -83,7 +84,7 @@ const FILES: &[(&str, &[u8])] = bring!(
 /// The ones only this app brings (see NOTICE).
 const OWN: &[(&str, &[u8])] = &[("WhatsApp.svg", include_bytes!("../../assets/brands/WhatsApp.svg")), ("Messages.svg", include_bytes!("../../assets/brands/Messages.svg"))];
 /// These fill their square: no air around them.
-const FILLED: [&str; 20] = ["google flow", "raylight", "recraft", "resend", "plugin management", "video understanding", "amplitude", "box", "buffer", "datadog", "dropbox", "granola", "hex", "hubspot", "linear", "metricool", "miro", "stripe", "todoist", "zoom"];
+const FILLED: [&str; 21] = ["google flow", "perplexity", "raylight", "recraft", "resend", "plugin management", "video understanding", "amplitude", "box", "buffer", "datadog", "dropbox", "granola", "hex", "hubspot", "linear", "metricool", "miro", "stripe", "todoist", "zoom"];
 
 /// Whether the logo of this app comes with Bruh; the phone has the same files.
 pub fn brought(key: &str) -> bool { FILES.iter().any(|(file, _)| file.rsplit_once('.').is_some_and(|(name, _)| name.to_lowercase() == key)) }

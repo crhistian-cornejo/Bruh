@@ -1,7 +1,7 @@
 //! What a design looks at to follow its style (`Reference.swift`, `Atelier+References.swift`): a picture, a capture of the
 //! screen or a page on the web, and what is brought to the canvas from outside.
-use super::{studio::{Aim, Pick, Studio}, view::{menu_button, paint}, *};
-use crate::{look::{Look, glyph}, room::Room, speech::{Edge, tip}, typing::menu::Entry};
+use super::{studio::{Aim, Pick, Studio}, view::paint, *};
+use crate::{look::{Look, glyph}, room::Room, speech::{Edge, tip, tip::Named as _}, typing::{controls, menu::{self, Entry}}};
 use bruh_core::board::{Kind, Piece, design, store as boards};
 use gpui_component::{Sizable, spinner::Spinner};
 use futures::{StreamExt, channel::mpsc};
@@ -42,9 +42,8 @@ fn host(link: &str) -> String { link.split("://").nth(1).unwrap_or(link).split([
 pub fn accepts(room: &Room) -> bool {
     let Some(s) = &room.parts.canvas.studio else { return false };
     if s.open.is_some() || s.live.is_some() { return false; }
-    if s.asked().is_some() { return true; }
     let Some(piece) = s.pick.as_ref().and_then(|p| s.board.piece(&p.piece)) else { return false };
-    s.works.get(&piece.id).is_none_or(|w| w.bad) && matches!(piece.kind, Kind::Page | Kind::Image | Kind::Character)
+    s.works.get(&piece.id).is_none_or(|w| w.bad) && matches!(piece.kind, Kind::Image | Kind::Character)
 }
 
 /// Pictures to follow, from the disk, a drop or a capture.
@@ -61,7 +60,7 @@ fn refer_as(room: &mut Room, paths: Vec<PathBuf>, named: String, spent: bool, cx
                 out
             }).collect::<Vec<_>>()
         } }).await;
-        let _ = this.update(cx, |room, cx| {
+        super::desks::within(&this, cx, &board, |room, cx| {
             let Some(s) = &mut room.parts.canvas.studio else { return };
             if s.board.id != board { return; }
             for (stem, full, file) in kept {
@@ -81,7 +80,7 @@ fn refer_bytes(room: &mut Room, bytes: Vec<u8>, ending: &'static str, cx: &mut C
     cx.spawn(async move |this, cx| {
         let file = folder.join(format!("{}.{ending}", &bruh_core::model::id()[..8]));
         let done = cx.background_executor().spawn({ let file = file.clone(); async move { std::fs::create_dir_all(&folder).and_then(|_| std::fs::write(&file, bytes)) } }).await;
-        let _ = this.update(cx, |room, cx| {
+        super::desks::within(&this, cx, &board, |room, cx| {
             let Some(s) = &mut room.parts.canvas.studio else { return };
             if done.is_err() { s.notice = t!("No se pudo guardar la imagen pegada").into(); }
             else if s.board.id == board { s.notice.clear(); s.refs.push(Reference { id: bruh_core::model::id(), file: Some(file), label: t!("Imagen pegada").into(), ..Reference::default() }); }
@@ -261,13 +260,13 @@ pub fn bring(room: &mut Room, paths: Vec<PathBuf>, cx: &mut Context<Room>) {
                 (name, stem, got, poster, size)
             }).collect::<Vec<_>>()
         } }).await;
-        let _ = this.update(cx, |room, cx| {
+        super::desks::within(&this, cx, &board, |room, cx| {
             let Some(s) = &mut room.parts.canvas.studio else { return };
             if s.board.id != board { return; }
             for (name, stem, got, poster, size) in read {
                 match got {
                     Err(why) => s.notice = why,
-                    Ok(Brought::Page(html)) => { let title = design::title(&html).unwrap_or(stem); s.insert(html, &title, design::Format::Page, None, false); }
+                    Ok(Brought::Page(html)) => { let title = design::title(&html).unwrap_or(stem); s.insert(html, &title, design::Format::Page, None, false, None); }
                     Ok(Brought::Media(kind, file)) => {
                         let mut piece = Piece::new(kind, &stem, 0.0, 0.0, 0.0, 0.0);
                         (piece.file, piece.poster) = (Some(file), poster);
@@ -331,14 +330,15 @@ pub fn menu(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
     }).sf("link", "link"));
     all
 }
-/// What adds a reference: the same sign as in the chat.
+/// What adds a reference: the button of the chat.
 pub fn attach(room: &mut Room, cx: &mut Context<Room>) -> impl IntoElement + use<> {
-    let p = paint(cx);
+    let ink = paint(cx).primary;
     let lit = room.parts.canvas.studio.as_ref().is_some_and(|s| !s.refs.is_empty());
     let me = cx.entity().downgrade();
-    menu_button("box-attach", t!("Añadir referencia"), Edge::Leading, false, cx,
-        move |_, cx| me.update(cx, |room, cx| menu(room, cx)).unwrap_or_default(),
-        div().size(px(26.0)).rounded_full().bg(p.primary.opacity(if lit { 0.11 } else { 0.06 })).flex().items_center().justify_center().child(glyph("plus", 16.0, p.primary)))
+    let face = controls::hover("box-attach-face", 28.0, ink.opacity(if lit { 0.11 } else { 0.0 }), move |p| controls::sym("plus", 18.0 * p.scale, ink), cx);
+    let open = menu::is_open(cx);
+    menu::trigger("box-attach", false, move |_, cx| me.update(cx, |room, cx| self::menu(room, cx)).unwrap_or_default(), face)
+        .when(!open, |d| d.says(t!("Añadir referencia"), "")).aria_label(t!("Añadir referencia"))
 }
 /// What will be followed, and the field for a link.
 pub fn shelf(room: &mut Room, cx: &mut Context<Room>) -> Div {

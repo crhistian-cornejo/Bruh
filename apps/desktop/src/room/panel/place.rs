@@ -29,13 +29,13 @@ impl Room {
         Some(div().w(px(PLACE * shown)).h_full().flex_none().relative().overflow_hidden()
             .child(div().absolute().top_0().bottom_0().left_0().w(px(PLACE)).opacity(shown).border_l_1().border_color(l.ink.opacity(0.09)).child(what)).into_any_element())
     }
-    pub(crate) fn surroundings(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let all = self.surrounding_rows(cx);
+    pub(crate) fn surroundings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let all = self.surrounding_rows(window, cx);
         let head = div().h(px(HEAD)).flex_none().pl(px(18.0)).flex().items_center().window_control_area(WindowControlArea::Drag).text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Entorno"));
         div().size_full().flex().flex_col().child(head)
             .child(div().id("place").flex_1().min_h_0().overflow_y_scroll().px(px(10.0)).pt(px(4.0)).pb(px(14.0)).flex().flex_col().children(all)).into_any_element()
     }
-    pub(super) fn surrounding_rows(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn surrounding_rows(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let l = Look::of(cx);
         let chat = self.front();
         let folder = chat.as_ref().map(|c| c.copy.as_ref().map(|c| c.root.clone()).or_else(|| c.project.clone())).unwrap_or_else(|| self.new.folder());
@@ -92,6 +92,7 @@ impl Room {
         }
         let behind = self.behind(cx);
         if !behind.is_empty() { all.push(rule()); all.extend(behind); }
+        if let Some(team) = crate::crew::team::place(self, window, cx) { all.push(rule()); all.push(team); }
         all
     }
 }

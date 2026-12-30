@@ -1,7 +1,7 @@
 //! Script words for the screenshots: sample agents, tasks and helpers, the same as the ones the Swift pictures were taken with.
 //! Nothing is sent to any model.
 use super::{At, edit, go, helpers as seen};
-use crate::{room::{Room, Side}, stage};
+use crate::{room::Room, stage};
 use bruh_core::{crew::{Member, Profile, Seat, Task, Run, seat, helpers::{Helper, State as Work}}, desk::Live, model::*};
 use gpui::{prelude::*, *};
 
@@ -263,10 +263,29 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             let whose = match &room.parts.crew.at { At::Chat(id) => super::access::Whose::Agent(bruh_core::crew::owner(id).to_owned()), _ => super::access::Whose::Draft };
             super::access::choose(room, whose, level, cx);
         }
+        // The environment beside it, or away.
+        "place" => { if let Some(id) = room.chat.clone() { let dir = folder(); room.desk.edit(&id, move |c| c.project = Some(dir)); } crate::sides::toggle_place(room, cx); }
+        // A key as the keyboard gives it: `agents key escape`.
+        "key" => {
+            let keystroke = Keystroke { key: more.to_owned(), ..Keystroke::default() };
+            window.defer(cx, move |window, cx| { window.dispatch_event(PlatformInput::KeyDown(KeyDownEvent { keystroke, is_held: false, prefer_character_input: false }), cx); });
+        }
+        // One that has given no sign for many minutes.
+        "stuck" => { let name = more.to_owned(); room.desk.stand(move |s| for h in s.crew.helpers.working.values_mut().flatten().filter(|h| h.name == name) { (h.started, h.heard) = (now() - 1500.0, now() - 480.0); for step in &mut h.steps { step.running = false; } }); }
         "helpers" => {
             if room.chat.is_none() { talk(room, window, cx); }
             let Some(chat) = room.chat.clone() else { return true };
-            let all = helpers();
+            let mut all = helpers();
+            if more == "muchos" {
+                let one = |name: &str, client, model: &str, title: &str| {
+                    let mut h = Helper::pretend(name, "Revisa su parte.", Engine { client, model: model.into(), effort: String::new() });
+                    h.started = now() - 84.0;
+                    h.steps = vec![Step { running: true, title: title.into(), ..steps()[0].clone() }];
+                    h
+                };
+                all.extend([one("Textos", Client::Antigravity, "gemini-4-neon", "Lee la guía de estilo"), one("Datos", Client::Opencode, "glm-5.3", "Lee los productos"), one("Iconos", Client::Claude, "claude-sonnet-5-5", "Dibuja el carrito"), one("Rendimiento", Client::Codex, "gpt-5.6", "Mide la portada")]);
+                all.extend(["Pagos", "Traducción"].map(|n| { let mut h = one(n, Client::Claude, "claude-haiku-5-5", "Listo"); (h.state, h.ended) = (Work::Done, Some(now())); h }));
+            }
             room.desk.stand(move |s| { s.live.insert(chat.clone(), Live::pretend("", vec![])); s.crew.helpers.working.insert(chat, all); });
         }
         // The turn ends and the answer keeps who took part.
@@ -297,9 +316,9 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         // As written in the composer.
         "type" => { let text = more.to_owned(); room.fields.text.update(cx, |f, cx| { f.set_value(text, window, cx); f.focus(window, cx); }); }
         "helper" => {
-            if let Some(h) = seen::of_chat(room).iter().find(|h| h.name.starts_with(more)) { seen::open(room, h.id.clone(), window, cx); }
+            if let Some(h) = seen::latest_of_chat(room).iter().find(|h| h.name.starts_with(more)) { seen::open(room, h.id.clone(), window, cx); }
         }
-        "panel" => { room.side = Some(Side::Helper); }
+        "panel" => { room.side = None; }
         // Moves the chat in sight as the wheel does, and says where each page is: `agents wheel -300`, or with nothing only says it.
         "wheel" => {
             let by = more.parse::<f32>().unwrap_or(0.0);

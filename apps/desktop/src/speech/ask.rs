@@ -117,10 +117,22 @@ impl Room {
         let back = quiz::arrow(SharedString::from(format!("back {}", a.id)), false, page > 0, l).on_click(go(page.saturating_sub(1), a.id.clone()));
         let on = quiz::arrow(SharedString::from(format!("on {}", a.id)), true, !last, l).on_click(go((page + 1).min(count - 1), a.id.clone()));
         let (no, send, keys, grab) = (a.id.clone(), a.id.clone(), a.clone(), focus.clone());
-        let over = (!a.reason.is_empty()).then_some(a.reason.as_str());
+        // With what it is about on top, the reason goes with it.
+        let over = (!a.reason.is_empty() && a.detail.is_empty()).then_some(a.reason.as_str());
+        // One that shows first what the answer is about says what its buttons do with it.
+        let whole_card = !a.detail.is_empty();
+        let done = if whole_card && !a.yes.is_empty() { a.yes.clone() } else { t!("Responder").to_owned() };
+        let about = whole_card.then(|| div().w_full().flex().flex_col().gap(px(6.0)).px(px(8.0)).pt(px(4.0)).pb(px(12.0))
+            .child(div().text_size(px(14.0)).line_height(px(20.0)).font_weight(FontWeight::SEMIBOLD).child(a.title.clone()))
+            .child(div().id(SharedString::from(format!("about {}", a.id))).max_h(px(200.0)).overflow_y_scroll().flex().flex_col().gap(px(5.0)).text_size(px(13.0)).line_height(px(18.0))
+                .children(a.detail.lines().map(|line| match line.split_once(". ").filter(|(n, _)| n.parse::<u32>().is_ok()) {
+                    Some((n, words)) => div().flex().items_start().gap(px(8.0)).child(div().flex_none().w(px(14.0)).text_color(l.soft).font_features(crate::cards::tabular()).child(n.to_owned())).child(div().flex_1().min_w_0().child(words.to_owned())),
+                    None => div().child(line.to_owned()),
+                })))
+            .when(!a.reason.is_empty(), |d| d.child(div().text_size(px(12.0)).line_height(px(17.0)).text_color(l.soft).child(a.reason.clone()))));
         let buttons = div().w_full().flex().items_center().gap(px(7.0)).justify_end().px(px(4.0))
-            .child(small(SharedString::from(format!("no {}", a.id)), t!("Omitir"), false, true, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&no, Answer::Deny, cx))))
-            .child(small(SharedString::from(format!("yes {}", a.id)), if last { t!("Responder") } else { t!("Siguiente") }, true, ready, cx).on_click(cx.listener(move |room, _, _, cx| room.onward(&send, page, count, cx))));
+            .child(small(SharedString::from(format!("no {}", a.id)), if whole_card { t!("Cancelar") } else { t!("Omitir") }, false, true, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&no, Answer::Deny, cx))))
+            .child(small(SharedString::from(format!("yes {}", a.id)), if last { done } else { t!("Siguiente").to_owned() }, true, ready, cx).on_click(cx.listener(move |room, _, _, cx| room.onward(&send, page, count, cx))));
         div().id(SharedString::from(format!("quiz {}", a.id))).w_full().track_focus(&focus)
             .on_key_down(cx.listener(move |room, e: &KeyDownEvent, window, cx| {
                 let Some(t) = room.parts.speech.turns.get_mut(&keys.id) else { return };
@@ -140,7 +152,7 @@ impl Room {
                 cx.notify();
             }))
             .on_mouse_up(MouseButton::Left, move |_, window, cx| if !grab.contains_focused(window, cx) { grab.focus(window, cx) })
-            .child(asking(&l, true).p(px(8.0)).gap(px(6.0)).overflow_hidden().child(quiz::head(over, &q.text, page, count, Some(back), Some(on), l))
+            .child(asking(&l, true).p(px(8.0)).gap(px(6.0)).overflow_hidden().children(about).child(quiz::head(over, &q.text, page, count, Some(back), Some(on), l))
                 .child(div().w_full().relative().left(px(away)).opacity(light).flex().flex_col().gap(px(2.0)).children(rows)
                     .children(field.map(|f| quiz::other(q.options.len(), &f, written || under == Some(q.options.len()), q.many, l))))
                 .child(buttons)).into_any_element()

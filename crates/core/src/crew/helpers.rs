@@ -60,6 +60,12 @@ fn verdict(text: &str) -> Verdict {
 /// Action to take after releasing the lock in `settle_helper`.
 enum FollowUp { Launch(String, bool), Ready }
 
+/// The seconds without a sign after which one is said to be stuck, and after which it is far too long; and how many times more they are
+/// while something of its own runs.
+const STUCK: f64 = 6.0 * 60.0;
+const TOO_LONG: f64 = 11.0 * 60.0;
+const SLACK: f64 = 2.5;
+
 #[derive(Clone, Default)]
 pub struct Helper {
     pub id: String, pub name: String, pub task: String, pub engine: Engine, pub writes: bool,
@@ -69,6 +75,8 @@ pub struct Helper {
     /// What it is really told, when the task in sight is only the line that says its part.
     brief: String,
     pub started: f64, pub ended: Option<f64>,
+    /// The last time its program said anything. None yet: it has not begun.
+    pub heard: f64,
     /// It goes up with each new start, so that what an old one says is not heard.
     run: u64, hand: Arc<Hand>, tried: Vec<Client>, delivered: bool,
     /// What it says is missing, when it ended without doing all of its part.
@@ -105,9 +113,17 @@ impl Helper {
     }
     pub fn working(&self) -> bool { self.state == State::Working }
     pub fn hears(&self) -> bool { self.working() && self.hand.can_steer() }
-    /// Whether it began and was left without ending, so that it can go on.
-    pub fn resumes(&self) -> bool { matches!(self.state, State::Stopped | State::Failed) && !self.tried.is_empty() }
+    /// Whether it began and was left without ending, so that it can go on. One of Perplexity does not: it would spend past what was allowed.
+    pub fn resumes(&self) -> bool { matches!(self.state, State::Stopped | State::Failed) && !self.tried.is_empty() && self.engine.client != Client::Perplexity }
     pub fn seconds(&self) -> f64 { self.ended.unwrap_or_else(now) - self.started }
+    /// The seconds it has been without a sign, once they are many, and whether they are far too many. Who waits for another, or is being
+    /// checked, is not stuck; and a command that runs says nothing for a long while.
+    pub fn stalled(&self) -> Option<(f64, bool)> {
+        if !self.working() || self.heard == 0.0 || !self.waits.is_empty() || !self.phase.is_empty() { return None; }
+        let slack = if self.steps.iter().any(|s| s.running) { SLACK } else { 1.0 };
+        let quiet = now() - self.heard;
+        (quiet >= STUCK * slack).then_some((quiet, quiet >= TOO_LONG * slack))
+    }
     /// The one line of what it is doing, or how it ended.
     pub fn doing(&self) -> String {
         match self.state {
@@ -141,6 +157,8 @@ pub struct Helpers {
     models: Vec<(Client, String)>,
     /// Tokens that the ones of each conversation may spend among them, when there is a limit.
     caps: HashMap<String, u64>,
+    /// What each conversation looks into with Perplexity in this turn.
+    pub(super) deep: super::deep::Kept,
 }
 impl Helpers {
     pub fn of(&self, chat: &str) -> &[Helper] { self.working.get(chat).map_or(&[], Vec::as_slice) }
@@ -151,9 +169,26 @@ impl Helpers {
     fn over(&self, chat: &str) -> bool { let (spent, cap) = self.spending(chat); cap.is_some_and(|c| spent >= c) }
     /// Where the ones that worked apart did it.
     pub(crate) fn copies(&self, chat: &str) -> Vec<PathBuf> { self.of(chat).iter().filter(|h| !h.working()).filter_map(|h| h.copy.as_ref()?["root"].as_str().map(PathBuf::from)).collect() }
+    /// Bruh stops those, and says why. What they had said is kept.
+    pub(super) fn halt(&mut self, chat: &str, crew: &[String], why: &str) {
+        for h in self.working.get_mut(chat).into_iter().flatten().filter(|h| h.working() && crew.contains(&h.id)) {
+            h.hand.stop();
+            h.run += 1;
+            let said = format!("{why}\n\n{}", h.draft);
+            h.short = why.into();
+            h.end(State::Stopped, said.trim().to_owned(), vec![]);
+        }
+    }
+    /// What those found, each told once.
+    pub(super) fn told(&mut self, chat: &str, crew: &[String]) -> String {
+        let all = self.working.get_mut(chat).map_or(&mut [][..], Vec::as_mut_slice);
+        let new: Vec<String> = all.iter().filter(|h| !h.delivered && crew.contains(&h.id)).map(|h| h.id.clone()).collect();
+        if new.is_empty() { "No hay nada nuevo.".into() } else { report(all, &new) }
+    }
     /// The turn ended: nobody waits for the ones that go on. Gives what is left of all of them.
     pub(crate) fn dismiss(&mut self, chat: &str) -> Vec<Record> {
         self.caps.remove(chat);
+        self.deep.remove(chat);
         let mut all = self.working.remove(chat).unwrap_or_default();
         for h in &mut all { if h.working() { h.hand.stop(); h.end(State::Stopped, h.draft.clone(), vec![]); } }
         all.iter().map(Helper::record).collect()
@@ -254,7 +289,7 @@ impl Desk {
     /// may not have come yet, and then its own choice serves.
     fn recruits(&self) -> Vec<(Client, String)> {
         let offered = self.read(|s| s.crew.helpers.models.clone());
-        let mut there: Vec<Client> = Client::PICKER.into_iter().filter(|c| self.installed(*c)).collect();
+        let mut there: Vec<Client> = Client::PICKER.into_iter().filter(|c| *c != Client::Perplexity && self.installed(*c)).collect();
         there.sort_by_key(|c| self.spent(*c));
         there.into_iter().flat_map(|c| {
             let mut all: Vec<(Client, String)> = offered.iter().filter(|m| m.0 == c).cloned().collect();
@@ -443,6 +478,7 @@ impl Desk {
             let h = s.crew.helpers.working.get_mut(chat)?.iter_mut().find(|h| h.id == helper && h.working())?;
             h.run += 1;
             h.hand = hand.clone();
+            h.heard = now();
             h.draft.clear();
             h.tried.push(h.engine.client);
             // Another that takes it over does not begin with all the time again.
@@ -468,6 +504,7 @@ impl Desk {
         // It was stopped, or given to another, while the one before left. And that one may have taken its copy away.
         let Some(copy) = self.change(|s| s.crew.helpers.get(chat, &h.id, run).map(|h| { h.copy = h.copy.take().filter(|c| c["path"].as_str().is_some_and(|p| std::path::Path::new(p).is_dir())); h.copy.clone() })) else { return };
         h.copy = copy;
+        if client == Client::Perplexity { return self.work_question(chat, &h.id, run, &h.engine, if h.brief.is_empty() { h.task } else { h.brief }, hand); }
         let writable = h.writes && !access.looks();
         // Who only reads keeps the reach the user chose: with full access it looks in any folder and runs commands, and all it goes
         // without is what edits. With less than that nobody would approve its commands, so it only has what looks.
@@ -529,7 +566,7 @@ impl Desk {
         let (mut steps, mut used): (Vec<Step>, Bill) = Default::default();
         // Stopped by the user, or given to another model: nothing of what follows is its own.
         let mine = || !self.closed() && self.read(|s| s.crew.helpers.of(chat).iter().any(|o| o.id == h.id && o.run == run && o.working()));
-        let phase = |words: String| self.change(|s| s.crew.helpers.get(chat, &h.id, run).map(|h| h.phase = words).is_some());
+        let phase = |words: String| self.change(|s| s.crew.helpers.get(chat, &h.id, run).map(|h| (h.phase, h.heard) = (words, now())).is_some());
         loop {
             // The steps of each round are told apart: some clients begin to count again in each.
             let round = chase.rounds;
@@ -577,29 +614,37 @@ impl Desk {
         let all: Vec<(Client, String)> = self.recruits().into_iter().filter(|m| !tried.contains(&m.0)).collect();
         all.first().map(|m| m.0).and_then(|c| pick(c.name(), &effort, &all))
     }
-    fn helper_hear(self: &Arc<Self>, chat: &str, helper: &str, run: u64, client: Client, hand: &Arc<Hand>, heard: Heard) {
+    pub(super) fn helper_hear(self: &Arc<Self>, chat: &str, helper: &str, run: u64, client: Client, hand: &Arc<Hand>, heard: Heard) {
         match heard {
-            Heard::Draft(text) => self.change(|s| if let Some(h) = s.crew.helpers.get(chat, helper, run) { h.phase.clear(); h.draft = text; }),
-            Heard::Step(step) => self.change(|s| if let Some(h) = s.crew.helpers.get(chat, helper, run) { h.phase.clear(); step.join(&mut h.steps); }),
+            Heard::Draft(text) => self.change(|s| if let Some(h) = s.crew.helpers.get(chat, helper, run) { h.phase.clear(); h.heard = now(); h.draft = text; }),
+            Heard::Step(step) => self.change(|s| if let Some(h) = s.crew.helpers.get(chat, helper, run) { h.phase.clear(); h.heard = now(); step.join(&mut h.steps); }),
             Heard::Asks(mut item) => {
                 let original = item.id.clone();
                 if self.read(|s| caller(s, chat).is_some_and(|c| c.alone)) { return hand.answer(&original, &Answer::Deny); }
                 item.chat = chat.into();
                 item.id = format!("{PASS}{helper}/{original}");
                 let (desk, hand) = (self.clone(), hand.clone());
-                std::thread::spawn(move || { let answer = desk.ask(item); if !hand.stopped() { hand.answer(&original, &answer); } });
+                let (chat, helper) = (chat.to_owned(), helper.to_owned());
+                std::thread::spawn(move || {
+                    let answer = desk.ask(item);
+                    // While the user thought about it, it was not the one that said nothing.
+                    desk.change(|s| if let Some(h) = s.crew.helpers.get(&chat, &helper, run) { h.heard = now(); });
+                    if !hand.stopped() { hand.answer(&original, &answer); }
+                });
             }
             Heard::Withdrawn(ask) => self.withdraw(&format!("{PASS}{helper}/{ask}")),
             Heard::Plan(plan) => self.change(|s| { s.plans.insert(client, plan); }),
             Heard::Context(c) => {
                 if c.window > 0 && let Some(engine) = self.quietly(|s| s.crew.helpers.get(chat, helper, run).map(|h| h.engine.clone())).filter(|e| e.client == client) { self.measured(&engine, c.window); }
-                self.change(|s| if let Some(h) = s.crew.helpers.get(chat, helper, run) { h.spent = h.spent.max(c.used); });
+                self.change(|s| if let Some(h) = s.crew.helpers.get(chat, helper, run) { h.heard = now(); h.spent = h.spent.max(c.used); });
                 self.hold_spending(chat);
             }
+            // It draws on the canvas of the one it works for.
+            Heard::Sketch(sketch, over) => self.change(|s| if let Some(l) = s.live.get_mut(chat) { l.sketched(sketch, over); }),
             Heard::Makeup(_) | Heard::Again(_) | Heard::Cached(_) | Heard::Compacting(_) | Heard::Summed(..) | Heard::Todos(_) | Heard::Took(_) | Heard::Opened(_) => {}
         }
     }
-    fn settle_helper(self: &Arc<Self>, chat: &str, helper: &str, run: u64, end: End, writable: bool) {
+    pub(super) fn settle_helper(self: &Arc<Self>, chat: &str, helper: &str, run: u64, end: End, writable: bool) {
         // Without quota another house takes its part. Any other failure is told: repeating it could make the same changes twice.
         let relief = (!end.ok && end.quota.is_some()).then(|| self.relief(chat, helper)).flatten();
         // Six long answers at once would fill the head of the one that coordinates: it gets the start, and reads the rest if it needs it.
@@ -814,7 +859,7 @@ fn report(all: &mut [Helper], crew: &[String]) -> String {
     for h in all.iter_mut().filter(|h| crew.contains(&h.id)) {
         if h.working() { busy.push(h.name.clone()); continue; }
         h.delivered = true;
-        let how = match h.state { State::Done if !h.short.is_empty() => "a medias", State::Done => "listo", State::Stopped => "lo detuvo el usuario", _ => "no pudo" };
+        let how = match h.state { State::Done if !h.short.is_empty() => "a medias", State::Done => "listo", State::Stopped if !h.short.is_empty() => "lo detuvo Bruh", State::Stopped => "lo detuvo el usuario", _ => "no pudo" };
         let answer: String = if h.answer.is_empty() { "Sin respuesta.".into() } else { {
             // Without a file for the rest, more of it is told.
             let most = if h.whole.is_some() { TOLD } else { 24_000 };
@@ -836,6 +881,18 @@ fn report(all: &mut [Helper], crew: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_who_says_nothing_for_long_is_stuck() {
+        let quiet = |minutes: f64| Helper { heard: now() - minutes * 60.0, ..Helper::pretend("Pruebas", "x", Engine::default()) };
+        assert!(Helper::pretend("Pruebas", "x", Engine::default()).stalled().is_none() && quiet(5.0).stalled().is_none());
+        assert!(!quiet(7.0).stalled().unwrap().1 && quiet(12.0).stalled().unwrap().1);
+        // A command that runs is given longer, and who waits, is checked or has ended is not stuck.
+        let step = Step { running: true, ..Step::default() };
+        assert!(Helper { steps: vec![step.clone()], ..quiet(12.0) }.stalled().is_none() && Helper { steps: vec![step], ..quiet(16.0) }.stalled().is_some());
+        assert!(Helper { waits: vec!["Interfaz".into()], ..quiet(30.0) }.stalled().is_none());
+        assert!(Helper { phase: "Comprobando".into(), ..quiet(30.0) }.stalled().is_none());
+        assert!(Helper { state: State::Done, ..quiet(30.0) }.stalled().is_none());
+    }
     fn all() -> Vec<(Client, String)> { MODELS.map(|(c, m)| (c, m.to_owned())).to_vec() }
     #[test]
     fn the_last_line_says_how_it_ended() {

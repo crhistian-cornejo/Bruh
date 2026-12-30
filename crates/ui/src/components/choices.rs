@@ -25,13 +25,15 @@ pub enum Manner {
 }
 
 #[derive(IntoElement)]
-pub struct Choices { base: Div, all: Vec<Option3>, manner: Manner, air: Option<f32>, counts: Vec<usize>, then: Option<Heard>, after: Vec<AnyElement> }
+pub struct Choices { base: Div, all: Vec<Option3>, manner: Manner, air: Option<f32>, small: bool, counts: Vec<usize>, then: Option<Heard>, after: Vec<AnyElement> }
 impl Choices {
-    pub fn new(all: Vec<Option3>) -> Choices { Choices { base: div().flex().flex_none().items_center(), all, manner: Manner::Bare, air: None, counts: vec![], then: None, after: vec![] } }
+    pub fn new(all: Vec<Option3>) -> Choices { Choices { base: div().flex().flex_none().items_center(), all, manner: Manner::Bare, air: None, small: false, counts: vec![], then: None, after: vec![] } }
     pub fn framed(self, on: bool) -> Choices { self.manner(if on { Manner::Framed } else { Manner::Bare }) }
     pub fn manner(mut self, manner: Manner) -> Choices { self.manner = manner; self }
     /// How much there is at each side of the words, when it is not the usual.
     pub fn air(mut self, points: f32) -> Choices { self.air = Some(points); self }
+    /// For the foot of a small card: as tall as its line of notes.
+    pub fn small(mut self) -> Choices { self.small = true; self }
     /// How many there are in each, after its words.
     pub fn counts(mut self, all: impl IntoIterator<Item = usize>) -> Choices { self.counts = all.into_iter().collect(); self }
     pub fn on_change(mut self, then: impl Fn(&usize, &mut Window, &mut App) + 'static) -> Choices { self.then = Some(Rc::new(then)); self }
@@ -76,7 +78,7 @@ fn dress(one: Stateful<Div>, manner: Manner, air: Option<f32>, on: bool, l: &Loo
 }
 impl RenderOnce for Choices {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let (l, Choices { mut base, all, manner, air, counts, then, after }) = (Look::of(cx), self);
+        let (l, Choices { mut base, all, manner, air, small, counts, then, after }) = (Look::of(cx), self);
         // The one asked for by the screen wins over the usual.
         let gap = px(match manner { Manner::Framed | Manner::Filled => 6.0, Manner::Bare => 2.0, Manner::Lined => 20.0, Manner::Patched | Manner::Round => 4.0 });
         let given = &mut base.style().gap;
@@ -84,7 +86,7 @@ impl RenderOnce for Choices {
         given.height.get_or_insert(gap.into());
         base.children(all.into_iter().enumerate().map(|(i, (id, words, on))| {
             let then = then.clone();
-            dress(press(div().id(ElementId::Name(id))).focusable().tab_stop(true).aria_label(words.clone()).aria_selected(on), manner, air, on, &l).child(words)
+            dress(press(div().id(ElementId::Name(id))).focusable().tab_stop(true).aria_label(words.clone()).aria_selected(on), manner, air, on, &l).when(small, |d| d.h(px(20.0)).text_size(px(11.0))).child(words)
                 .children(counts.get(i).map(|n| div().text_size(px(11.5)).font_weight(FontWeight::NORMAL).text_color(l.faint).child(n.to_string())))
                 .on_click(move |_, window, cx| if let Some(then) = &then { then(&i, window, cx) })
         })).children(after)

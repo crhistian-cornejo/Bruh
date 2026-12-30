@@ -25,6 +25,8 @@ pub struct Lists {
     /// `models_cache.json` of Codex.
     pub codex: String,
     pub grok: String, pub opencode: String, pub antigravity: String, pub devin: String,
+    /// The modes and models of the plan of Perplexity, as `perplexity::listed` writes them. Empty while nobody is signed in.
+    pub perplexity: String,
     /// What Claude calls the latest model of each short name.
     pub claude: BTreeMap<String, String>,
 }
@@ -86,6 +88,36 @@ fn opencode(text: &str) -> Vec<ModelOption> {
         .map(|id| ModelOption::new(id, display(id, Client::Opencode, &Lists::default()), if id.contains("deepseek") { &["low", "high", "max"] } else { &[] })).collect();
     all.sort_by_key(|m| if m.id.contains("deepseek") { 0 } else if m.id.contains("mimo") { 1 } else { 2 });
     all
+}
+/// The modes, which choose the model by themselves, and then the models by name.
+fn perplexity(json: &str) -> Vec<ModelOption> {
+    let all: Value = serde_json::from_str(json).unwrap_or_default();
+    // Its modes choose the model by themselves and only say how hard to try: they are one row, and its efforts.
+    let variants: BTreeMap<String, String> = MODES.into_iter().filter(|(_, mode)| all["modes"].as_array().is_some_and(|a| a.iter().any(|m| m == mode))).map(|(l, m)| (l.into(), m.into())).collect();
+    let own = variants.get("medium").or_else(|| variants.values().next()).cloned();
+    let modes = own.map(|id| ModelOption {
+        id, name: t!("Automático").into(), levels: LEVELS.into_iter().filter(|l| variants.contains_key(*l)).map(str::to_owned).collect(),
+        preferred: if variants.contains_key("medium") { "medium".into() } else { String::new() }, variants,
+    });
+    let models = all["models"].as_array().into_iter().flatten().filter_map(|m| {
+        let has = |l: &str| m["efforts"].as_array().is_some_and(|e| e.iter().any(|e| e == l));
+        Some(ModelOption::new(m["id"].as_str()?, m["label"].as_str().or(m["id"].as_str())?.into(), &LEVELS.into_iter().filter(|l| has(l)).collect::<Vec<_>>()))
+    });
+    modes.into_iter().chain(models).collect()
+}
+/// The modes of Perplexity under the effort each one is.
+const MODES: [(&str, &str); 4] = [("low", "light"), ("medium", "standard"), ("high", "high"), ("ultra", "ultra")];
+fn effort_of_mode(model: &str) -> Option<&'static str> { MODES.iter().find(|m| m.1 == model).map(|m| m.0) }
+/// The effort of an engine; a mode chosen when each was a row of its own says it by its name.
+pub fn effort(engine: &Engine) -> String {
+    if engine.client == Client::Perplexity && engine.effort.is_empty() { if let Some(level) = effort_of_mode(&engine.model) { return level.into(); } }
+    engine.effort.clone()
+}
+/// What the program of Perplexity is asked for: a mode goes by its own name and takes no effort beside it.
+pub fn sent(engine: &Engine) -> Engine {
+    if engine.client != Client::Perplexity || effort_of_mode(&engine.model).is_none() { return engine.clone(); }
+    let mode = MODES.iter().find(|m| m.0 == engine.effort).map_or(engine.model.as_str(), |m| m.1);
+    Engine::new(engine.client, mode, "")
 }
 fn grok(text: &str) -> Vec<ModelOption> {
     let mut seen = HashSet::new();
@@ -166,7 +198,7 @@ fn devin_version(name: &str) -> (String, Vec<u64>) {
 pub fn models(client: Client, lists: &Lists) -> Vec<ModelOption> {
     match client {
         Client::Claude => claude(lists), Client::Codex => read_once(&CODEX, &lists.codex, codex), Client::Devin => read_once(&DEVIN, &lists.devin, devin), Client::Cursor => vec![],
-        Client::Grok => grok(&lists.grok), Client::Antigravity => antigravity(&lists.antigravity), Client::Opencode => opencode(&lists.opencode),
+        Client::Grok => grok(&lists.grok), Client::Antigravity => antigravity(&lists.antigravity), Client::Opencode => opencode(&lists.opencode), Client::Perplexity => perplexity(&lists.perplexity),
     }
 }
 /// Numbers inside a name compare as numbers: «v10» is after «v4.1».
@@ -202,8 +234,8 @@ pub fn offered(client: Client, lists: &Lists) -> Vec<ModelOption> {
         _ => all,
     }
 }
-/// Antigravity and Devin name one model by any of its efforts.
-pub fn same(a: &str, b: &str, client: Client) -> bool { a == b || matches!(client, Client::Antigravity | Client::Devin) && split(a).0 == split(b).0 }
+/// Antigravity and Devin name one model by any of its efforts, and Perplexity its modes.
+pub fn same(a: &str, b: &str, client: Client) -> bool { a == b || client == Client::Perplexity && effort_of_mode(a).is_some() && effort_of_mode(b).is_some() || matches!(client, Client::Antigravity | Client::Devin) && split(a).0 == split(b).0 }
 /// The row of an engine's model, by any of its names.
 pub fn option(engine: &Engine, lists: &Lists) -> Option<ModelOption> {
     if engine.model.is_empty() { return Some(ModelOption::automatic()); }
@@ -254,7 +286,7 @@ pub fn display(key: &str, client: Client, lists: &Lists) -> String {
         // «gpt-6.3-astra» is «GPT-6.3 Astra».
         Client::Codex => { let parts: Vec<&str> = key.split('-').collect(); if parts.len() > 1 && parts[0].eq_ignore_ascii_case("gpt") { std::iter::once(format!("GPT-{}", parts[1])).chain(parts[2..].iter().map(|w| capital(w))).collect::<Vec<_>>().join(" ") } else { key.into() } }
         Client::Devin => models(client, lists).into_iter().find(|m| m.id == key || m.variants.values().any(|v| v == key)).map_or_else(|| crate::model::nice(split(key).0), |m| m.name),
-        Client::Cursor => models(client, lists).into_iter().find(|m| m.id == key).map_or_else(|| key.into(), |m| m.name),
+        Client::Cursor | Client::Perplexity => models(client, lists).into_iter().find(|m| same(&m.id, key, client)).map_or_else(|| key.into(), |m| m.name),
     }
 }
 /// The name without the family it is already under.
@@ -292,6 +324,7 @@ mod tests {
             antigravity: "gemini-4-neon-low\tGemini 4 Neon (Low)\ngemini-4-neon-high\tGemini 4 Neon (High)\nclaude-x\tClaude X\nFetching models...".into(),
             devin: r#"{"families":[{"family_label":"SWE 2","variants":[{"model_uid":"swe-2-m","label":"SWE 2 Medium"},{"model_uid":"swe-2-h","label":"SWE 2 High"},{"model_uid":"swe-2-f","label":"SWE 2 High Fast"}]}]}"#.into(),
             claude: BTreeMap::new(),
+            perplexity: crate::connectors::perplexity::listed(&["light".into(), "standard".into(), "ultra".into()], &[("m1".into(), "Modelo Uno".into(), vec!["none".into(), "high".into(), "low".into()])]),
         }
     }
     fn ids(all: &[ModelOption]) -> Vec<&str> { all.iter().map(|m| m.id.as_str()).collect() }
@@ -304,6 +337,14 @@ mod tests {
         assert_eq!(ids(&offered(Client::Opencode, &l)), ["opencode/deepseek-v4.1-flash-free", "opencode/mimo-v2-flash-free"]);
         let gemini = offered(Client::Antigravity, &l);
         assert_eq!((ids(&gemini), gemini[0].name.as_str(), gemini[0].levels.clone()), (vec!["gemini-4-neon-low"], "Gemini 4 Neon", vec!["low".to_string(), "high".into()]));
+        let own = models(Client::Perplexity, &l);
+        assert_eq!((ids(&own), own[1].levels.join(" ").as_str(), display("m1", Client::Perplexity, &l).as_str()), (vec!["standard", "m1"], "low high", "Modelo Uno"));
+        // The modes are the efforts of one row, and those chosen by their name before are still it.
+        assert_eq!((own[0].levels.join(" ").as_str(), own[0].preferred.as_str()), ("low medium ultra", "medium"));
+        let old = Engine::new(Client::Perplexity, "ultra", "");
+        assert_eq!((option(&old, &l).unwrap().id.as_str(), effort(&old).as_str(), sent(&old)), ("standard", "ultra", old.clone()));
+        assert_eq!(sent(&Engine::new(Client::Perplexity, "standard", "low")), Engine::new(Client::Perplexity, "light", ""));
+        assert_eq!(sent(&Engine::new(Client::Perplexity, "m1", "low")), Engine::new(Client::Perplexity, "m1", "low"));
         let swe = models(Client::Devin, &l);
         assert_eq!((swe[0].levels.clone(), swe[0].preferred.as_str(), swe[0].variants["high"].as_str()), (vec!["medium".to_string(), "high".into()], "medium", "swe-2-h"));
         assert!(offered(Client::Cursor, &l).is_empty() && offered(Client::Codex, &Lists::default()).is_empty());

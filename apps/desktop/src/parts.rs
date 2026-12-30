@@ -9,13 +9,13 @@ use crate::room::Room;
 use crate::links;
 use crate::inbox;
 use crate::canvas;
-use crate::{archive, aside, newproject, recent, science};
+use crate::{archive, aside, recent, science};
 use gpui::*;
 
 /// Something of Bruh goes over the window. Non-composited system views that sit above GPUI (like `WKWebView` pages)
 /// hide while these are open; the iOS Simulator composites beneath GPUI via `NativeView` so overlays draw directly over it.
 pub fn covered(room: &Room, cx: &App) -> bool {
-    typing::menu::is_open(cx) || cards::zoomed(cx) || room.parts.palette.shown() || room.parts.recent.shown() || room.parts.newproject.shown() || room.parts.science.shown() || room.parts.sides.plus.open || room.parts.scenery.onboarding.is_some()
+    typing::menu::is_open(cx) || cards::zoomed(cx) || room.parts.palette.shown() || room.parts.recent.shown() || room.parts.science.shown() || outputs::asking_to_erase(room) || room.parts.sides.plus.open || room.parts.scenery.onboarding.is_some()
 }
 
 #[derive(Default)]
@@ -51,7 +51,6 @@ pub struct Parts {
     pub aside: aside::State,
     pub recent: recent::State,
     pub palette: palette::State,
-    pub newproject: newproject::State,
     pub science: science::State,
     pub spaces: crate::spaces::State,
     pub social: crate::social::State,
@@ -134,7 +133,6 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Vec
         crew::over(room, window, cx),
         archive::over(room, window, cx),
         recent::over(room, window, cx),
-        newproject::over(room, cx),
         science::over(room, window, cx),
         palette::over(room, window, cx),
     ].into_iter().flatten().collect()
@@ -177,7 +175,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         || crate::waits::order(room, what, rest, cx)
         || crate::library::order(room, what, rest, window, cx)
         || palette::order(room, what, rest, window, cx)
-        || newproject::order(room, what, rest, window, cx)
+        || crate::newproject::order(room, what, rest, window, cx)
         || science::order(room, what, rest, window, cx)
         || crate::spaces::order(room, what, rest, cx)
         || crate::social::order(room, what, rest, window, cx)

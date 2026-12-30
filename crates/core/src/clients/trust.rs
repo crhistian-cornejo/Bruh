@@ -51,7 +51,7 @@ pub(super) fn real(path: &Path) -> std::path::PathBuf {
 fn visible(path: &Path, home: &Path, own: &Path) -> bool {
     if path.components().any(|c| c == Component::ParentDir) { return false; }
     let path = real(path);
-    if !own.as_os_str().is_empty() && ["adjuntos", "charla", "trabajo"].iter().any(|f| path.starts_with(real(own).join(f))) { return true; }
+    if !own.as_os_str().is_empty() && ["adjuntos", "charla", "trabajo", "versiones"].iter().any(|f| path.starts_with(real(own).join(f))) { return true; }
     let home = real(home);
     let inside = if cfg!(windows) {
         match path.strip_prefix(&home) { Ok(rest) if !rest.starts_with("AppData") && !rest.as_os_str().is_empty() => Some(rest.to_path_buf()), _ => None }

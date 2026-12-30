@@ -10,7 +10,8 @@ pub fn stay_clear_of(frame: fn(&App) -> f32) { let _ = FRAME.set(frame); }
 fn frame(cx: &App) -> f32 { FRAME.get().map_or(0.0, |f| f(cx)) }
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
-pub enum Edge { Leading, #[default] Center, Trailing }
+pub enum Edge { Leading, #[default] Center, Trailing, /// At its left, level with it: for the ones in a column at the right of a window.
+    Aside }
 
 #[derive(Clone)]
 struct Shown { key: SharedString, text: SharedString, keys: SharedString, rect: Bounds<Pixels>, edge: Edge, below: bool, from: Instant }
@@ -113,9 +114,9 @@ pub fn label(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
     if t < 1.0 { window.request_animation_frame(); }
     let l = Look::of(cx);
     let below = shown.below || f32::from(shown.rect.top()) < 33.0;
-    let x = match shown.edge { Edge::Leading => shown.rect.left(), Edge::Center => shown.rect.center().x, Edge::Trailing => shown.rect.right() };
-    let y = if below { shown.rect.bottom() + px(6.0) } else { shown.rect.top() - px(6.0) };
-    let corner = match (below, shown.edge) { (false, Edge::Leading) => Anchor::BottomLeft, (false, Edge::Center) => Anchor::BottomCenter, (false, Edge::Trailing) => Anchor::BottomRight, (true, Edge::Leading) => Anchor::TopLeft, (true, Edge::Center) => Anchor::TopCenter, (true, Edge::Trailing) => Anchor::TopRight };
+    let x = match shown.edge { Edge::Leading => shown.rect.left(), Edge::Center => shown.rect.center().x, Edge::Trailing => shown.rect.right(), Edge::Aside => shown.rect.left() - px(8.0) };
+    let y = if shown.edge == Edge::Aside { shown.rect.center().y } else if below { shown.rect.bottom() + px(6.0) } else { shown.rect.top() - px(6.0) };
+    let corner = match (below, shown.edge) { (_, Edge::Aside) => Anchor::RightCenter, (false, Edge::Leading) => Anchor::BottomLeft, (false, Edge::Center) => Anchor::BottomCenter, (false, Edge::Trailing) => Anchor::BottomRight, (true, Edge::Leading) => Anchor::TopLeft, (true, Edge::Center) => Anchor::TopCenter, (true, Edge::Trailing) => Anchor::TopRight };
     // Painted after everything else, so it knows whether its control still is.
     let key = shown.key.clone();
     let watch = canvas(|_, _, _| (), move |_, _, _, cx| {

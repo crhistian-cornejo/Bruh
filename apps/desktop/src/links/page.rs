@@ -3,7 +3,7 @@
 use crate::speech::tip::Named as _;
 use super::{choose, logo};
 use crate::{look::*, room::Room, speech::brand};
-use bruh_core::connectors::{Connector, Offer, Said, grouped, search};
+use bruh_core::connectors::{Connector, Offer, Said, Way, grouped, search};
 use gpui::{prelude::*, *};
 
 const FEW: usize = 6;
@@ -95,12 +95,17 @@ fn offer_row(offer: &Offer, said: &Said, cx: &mut Context<Room>) -> AnyElement {
             d.child(Spinner::new(l.soft))
                 .child(cancel(cx))
         } else {
-            let says = tf!("{verb} en {client} (navegador)", verb = bruh_lang::tr(offer.verb()), client = offer.client().name());
-            d.child(brand::logo(Some(offer.client()), 12.0).opacity(0.6).group_hover(group.clone(), |s| s.opacity(1.0)))
+            let says = in_browser(offer);
+            d.children((offer.way != Way::Own).then(|| brand::logo(Some(offer.client()), 12.0).opacity(0.6).group_hover(group.clone(), |s| s.opacity(1.0))))
                 .child(div().flex_none().text_size(px(11.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).group_hover(group.clone(), |s| s.text_color(l.ink)).child(bruh_lang::tr(offer.verb())))
                 .says(says, "")
                 .on_click(cx.listener(move |room, _, _, cx| { room.desk.connections.connect(chosen.clone()); cx.notify(); }))
         }).into_any_element()
+}
+/// Where the sign-in happens. One of Bruh's own is with the service itself, and no client is named.
+fn in_browser(offer: &Offer) -> String {
+    let who = if offer.way == Way::Own { offer.name.as_str() } else { offer.client().name() };
+    tf!("{verb} en {client} (navegador)", verb = bruh_lang::tr(offer.verb()), client = who)
 }
 fn cancel(cx: &mut Context<Room>) -> Stateful<Div> {
     let l = Look::of(cx);
@@ -188,9 +193,9 @@ fn offer_card(offer: &Offer, said: &Said, cx: &mut Context<Room>) -> AnyElement 
         .map(|d| if busy {
             d.child(Spinner::new(l.soft)).child(cancel(cx).text_size(px(11.5)))
         } else {
-            let says = tf!("{verb} en {client} (navegador)", verb = bruh_lang::tr(offer.verb()), client = offer.client().name());
+            let says = in_browser(offer);
             d.child(div().flex_none().h(px(28.0)).px(px(11.0)).rounded_full().bg(l.ink.opacity(0.07)).group_hover(group.clone(), |s| s.bg(l.ink.opacity(0.12))).flex().items_center().gap(px(5.0))
-                    .child(brand::logo(Some(offer.client()), 12.0)).child(div().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).child(bruh_lang::tr(offer.verb()))))
+                    .children((offer.way != Way::Own).then(|| brand::logo(Some(offer.client()), 12.0))).child(div().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).child(bruh_lang::tr(offer.verb()))))
                 .says(says, "")
                 .on_click(cx.listener(move |room, _, _, cx| { room.desk.connections.connect(chosen.clone()); cx.notify(); }))
         }).into_any_element()

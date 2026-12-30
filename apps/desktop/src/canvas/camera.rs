@@ -28,6 +28,12 @@ pub fn fit(boxes: &[(f64, f64, f64, f64)], room: (f32, f32)) -> View {
     View { x: w / 2.0 - (x0 + x1) / 2.0 * z, y: if bh * z > inner_h { 54.0 - y0 * z } else { 54.0 + (inner_h - bh * z) / 2.0 - y0 * z }, z }
 }
 
+/// The same beside what covers the left of the room.
+pub fn beside(boxes: &[(f64, f64, f64, f64)], room: (f32, f32), aside: f32) -> View {
+    let v = fit(boxes, (room.0 - aside, room.1));
+    View { x: v.x + aside, ..v }
+}
+
 /// The view, which goes to where it is sent in 200 ms, leaving fast and settling.
 pub struct Camera { to: View, from: View, since: Option<(Instant, f32)> }
 impl Default for Camera { fn default() -> Camera { let v = View { x: 60.0, y: 60.0, z: 0.6 }; Camera { to: v, from: v, since: None } } }

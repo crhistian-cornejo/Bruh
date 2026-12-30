@@ -114,7 +114,7 @@ pub fn way(key: &str) -> Option<Way> {
         "folder" => Shine(R(40.0, 88.0, 176.0, 112.0)),
         "folder-open" => Shine(P("M76,116H228L202,200H46Z")),
         "folder-search" => Parts(&[(R(82.0, 106.0, 92.0, 92.0), 12.0, -8.0)]),
-        "link" | "paperclip" | "puzzle" | "ear" | "at-sign" | "circle-dot" => Swing(128.0, 128.0, 16.0),
+        "link" | "paperclip" | "plug" | "puzzle" | "ear" | "at-sign" | "circle-dot" => Swing(128.0, 128.0, 16.0),
         "network" => Swing(128.0, 112.0, 24.0),
         // Held by its neck and stirred.
         "flask" => Swing(128.0, 32.0, 14.0),

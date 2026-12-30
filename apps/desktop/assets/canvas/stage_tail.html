@@ -1,8 +1,19 @@
 const deck=document.getElementById('deck'),calm=matchMedia('(prefers-reduced-motion:reduce)');
 const say=m=>{try{window.ipc.postMessage(JSON.stringify(m))}catch(e){}};
 let pages={},hops=[],trail=[],now=null,top_=null,later=0,busy=false,state=['',null];
-function size(){const p=pages[now];if(!p)return;const W=innerWidth,H=innerHeight,full=p.form==='page',s=deck.style;s.width=(full?W:Math.min(p.w,W-40))+'px';s.height=(full?H:Math.min(p.form==='phone'?844:p.h,H-36))+'px';s.borderRadius=full?'0':p.form==='phone'?'34px':'12px';deck.classList.toggle('loose',!full)}
-addEventListener('resize',size);
+function size(){const p=pages[now];if(!p)return;const W=innerWidth,H=innerHeight,full=p.form==='page',s=deck.style;s.width=(full?W:Math.min(p.w,W-40))+'px';s.height=(full?H:Math.min(p.form==='phone'?844:p.form==='tablet'?1180:p.h,H-36))+'px';s.borderRadius=full?'0':p.form==='phone'?'34px':p.form==='tablet'?'20px':'12px';deck.classList.toggle('loose',!full)}
+// The page as it is in other machines: one of them, whole and to scale, or several beside each other. Every one of them is the page running.
+let screens=[],frames=[];
+const plainSize=size;size=function(){plainSize();const s=deck.style,one=screens.length===1&&screens[0];deck.classList.toggle('off',screens.length>1);s.transform='';if(!one)return;
+ const k=Math.min(1,(innerWidth-48)/one.w,(innerHeight-44)/one.h);s.width=one.w+'px';s.height=one.h+'px';s.transform='translate(-50%,-50%) scale('+k+')';s.borderRadius=one.r+'px';deck.classList.add('loose')};
+function wall(){const w=document.getElementById('wall'),many=screens.length>1,p=pages[now];w.classList.toggle('on',many);if(!many||!p){w.replaceChildren();frames=[];return}
+ const gap=26,W=innerWidth-56-gap*(screens.length-1),H=innerHeight-84,k=Math.min(1,W/screens.reduce((a,s)=>a+s.w,0),H/Math.max(...screens.map(s=>s.h)));
+ const wide=screens.reduce((a,s)=>a+s.w*k,0)+gap*(screens.length-1),tall=Math.max(...screens.map(s=>s.h))*k;let x=(innerWidth-wide)/2;const top=Math.max(34,(innerHeight-tall)/2+8);
+ if(frames.length!==screens.length){frames=screens.map(()=>{const f=document.createElement('figure'),c=document.createElement('figcaption'),b=document.createElement('div'),i=document.createElement('iframe');i.setAttribute('sandbox','allow-scripts');b.append(i);f.append(c,b);return{f,c,b,i,of:''}});w.replaceChildren(...frames.map(f=>f.f))}
+ screens.forEach((s,n)=>{const{f,c,b,i}=frames[n];f.style.left=x+'px';f.style.top=top+'px';f.style.width=b.style.width=s.w*k+'px';b.style.height=s.h*k+'px';b.style.borderRadius=s.r*k+'px';c.textContent=s.name+'  '+s.w+' × '+s.h;i.style.width=s.w+'px';i.style.height=s.h+'px';i.style.transform='scale('+k+')';x+=s.w*k+gap;
+  if(frames[n].of!==p.html){frames[n].of=p.html;i.onload=()=>{i.contentWindow.postMessage({bruh:1,live:2},'*');if(state[0])i.contentWindow.postMessage({bruh:1,mood:state[0],n:state[1]},'*')};i.srcdoc=dress(p.html,0,true)}})}
+function show(list){screens=list;size();wall()}
+addEventListener('resize',()=>{size();wall()});
 // The new screen waits behind until it is drawn, and then comes in as the link says. Going back plays it the other way round.
 async function open(id,how,back){const p=pages[id];if(!p||busy)return;busy=true;clearTimeout(later);const old=top_,f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');f.srcdoc=dress(p.html,0,true);
  const ready=new Promise(r=>{f.onload=r;setTimeout(r,1500)});back?deck.prepend(f):deck.append(f);await ready;now=id;top_=f;size();f.classList.add('up');f.contentWindow.postMessage({bruh:1,live:2},'*');
@@ -10,15 +21,15 @@ async function open(id,how,back){const p=pages[id];if(!p||busy)return;busy=true;
  if(ms){const side=how==='rise'?'translateY':'translateX',out=[{transform:side+'(0)'},{transform:side+'(100%)'}],dim=[{transform:'translateX(0)',filter:'brightness(1)'},{transform:how==='rise'?'scale(.97)':'translateX(-26%)',filter:'brightness(.86)'}],rev=a=>[...a].reverse();
   const run=how==='fade'?[[back?old:f,back?[{opacity:1},{opacity:0}]:[{opacity:0},{opacity:1}]]]:back?[[old,out],[f,rev(dim)]]:[[f,rev(out)],[old,dim]];
   const all=run.map(([e,k])=>e.animate(k,ease));await Promise.race([Promise.all(all.map(a=>a.finished)),new Promise(r=>setTimeout(r,ms+120))]);all.forEach(a=>a.cancel())}
- if(old)old.remove();busy=false;state=['',null];f.focus();say({k:'at',id,deep:trail.length>0});
+ if(old)old.remove();busy=false;state=['',null];wall();f.focus();say({k:'at',id,deep:trail.length>0});
  const h=hops.find(h=>h.from===id&&h.when==='wait');if(h)later=setTimeout(()=>leave(h),h.after*1000)}
 function leave(h){if(busy||!pages[h.to]||now===h.to)return;trail.push([now,h.how]);open(h.to,h.how,false)}
 function back(){const last=trail.pop();if(last)open(last[0],last[1],true)}
-function again(first){trail=first?[]:trail;open(first||now,'fade',false)}
-function mood(k,n){state=[k,n];if(top_)top_.contentWindow.postMessage({bruh:1,mood:k,n},'*')}
+function again(first){frames.forEach(f=>f.of='');trail=first?[]:trail;open(first||now,'fade',false)}
+function mood(k,n){state=[k,n];for(const f of[top_,...frames.map(f=>f.i)])if(f)f.contentWindow.postMessage({bruh:1,mood:k,n},'*')}
 function load(all,ways,first){const same=now&&pages[now]&&all.find(p=>p.id===now),changed=same&&same.html!==pages[now].html;pages=Object.fromEntries(all.map(p=>[p.id,p]));hops=ways;trail=trail.filter(t=>pages[t[0]]);
  if(first!==now||!pages[now]){trail=[];open(first,'cut',false)}else if(changed)open(now,'fade',false)}
-addEventListener('message',e=>{const d=e.data;if(!d||d.bruh!==1||!top_||e.source!==top_.contentWindow)return;if(d.esc)return say({k:'esc'});
+addEventListener('message',e=>{const d=e.data;if(!d||d.bruh!==1||!top_||e.source!==top_.contentWindow&&!frames.some(f=>f.i.contentWindow===e.source))return;if(d.esc)return say({k:'esc'});
  if(Array.isArray(d.tap)||Array.isArray(d.over)){const h=wayOut(hops,now,pages[now].html,d,Object.fromEntries(Object.values(pages).map(p=>[p.id,p.name])));if(h)leave(h)}});
 addEventListener('keydown',e=>{if(e.key==='Escape')say({k:'esc'})});
 say({k:'ready'});

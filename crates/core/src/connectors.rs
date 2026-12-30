@@ -4,10 +4,12 @@ mod offers;
 mod live;
 mod errand;
 mod film;
-pub use live::{Connections, Link, Said};
+pub mod perplexity;
+pub use live::{Connections, Link, Said, open};
 pub use offers::{CATALOGUE, Offer, Way, offers};
 pub use errand::{hint, tool};
 pub use film::FLOW;
+pub use perplexity::{Errand, Found, PERPLEXITY, Perplexity};
 use crate::model::Client;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -23,7 +25,7 @@ pub const SERVER_MARK: &str = "mcp:";
 pub fn key(name: &str) -> String {
     let name = name.to_lowercase();
     let brand = match name.as_str() {
-        "elevenlabs mcp" => "elevenlabs", "claude docs" => "claude", "metricool social media management" => "metricool", "monday" => "monday.com", "teams" => "microsoft teams",
+        "elevenlabs mcp" => "elevenlabs", "perplexity-computer" | "perplexity computer" => "perplexity", "claude docs" => "claude", "metricool social media management" => "metricool", "monday" => "monday.com", "teams" => "microsoft teams",
         "huggingface" => "hugging face", "outlook calendar" => "microsoft outlook calendar", _ => return name,
     };
     brand.into()
@@ -52,14 +54,14 @@ impl Connector {
     pub fn claude_key(&self) -> &str { if self.claude_only() { &self.id["claude.".len()..] } else { &self.name } }
     /// The same app in the user's Claude account, when it is there too.
     pub fn in_claude(&self, available: &[String]) -> Option<Connector> {
-        if self.is_flow() { return None; }
+        if self.is_own() { return None; }
         if self.claude_only() { return Some(self.clone()); }
         let wanted = key(&self.name);
         available.iter().find(|a| key(&title(a)) == wanted).map(|a| Connector::new(format!("claude.{a}"), &self.name))
     }
     /// The one that client has in its own account, or none when it has to ask for it.
     pub fn own(&self, client: Client, claude: &[String]) -> Option<Connector> {
-        match client { Client::Codex => (!self.claude_only() && !self.is_flow()).then(|| self.clone()), Client::Claude => self.in_claude(claude), _ => None }
+        match client { Client::Codex => (!self.claude_only() && !self.is_own()).then(|| self.clone()), Client::Claude => self.in_claude(claude), _ => None }
     }
     pub fn group(&self) -> Group {
         let name = self.name.to_lowercase();
@@ -70,6 +72,7 @@ impl Connector {
             "gmail" => t!("Lee, busca y redacta correos"), "google drive" => t!("Busca y lee tus archivos"), "google calendar" => t!("Consulta y crea eventos"), "google contacts" => t!("Encuentra a tus contactos"),
             "google docs" => t!("Lee y edita documentos"), "google sheets" => t!("Lee y edita hojas de cálculo"), "google slides" => t!("Lee y edita presentaciones"), "google flow" => t!("Genera vídeo con tu cuenta de Google"),
             "notion" => t!("Páginas, notas y bases de datos"), "claude docs" => t!("Documentos que se editan en vivo"), "excalidraw" => t!("Dibuja diagramas a mano alzada"), "scispace" => t!("Busca y resume artículos científicos"),
+            "perplexity" => t!("Investiga y crea con tu plan"),
             "linear" => t!("Incidencias y proyectos"), "asana" => t!("Tareas y proyectos"), "slack" => t!("Lee y envía mensajes"), "figma" => t!("Diseños y prototipos"), "canva" => t!("Crea y edita diseños"),
             "apple music" | "spotify" => t!("Controla tu música"), "elevenlabs" | "elevenlabs mcp" => t!("Voces, música y efectos"),
             "recraft" => t!("Imágenes y vectores"), "raylight" => t!("Vídeos con movimiento"), "vidiq" => t!("Ideas y datos para YouTube"), "github" => t!("Código, incidencias y PR"),

@@ -70,6 +70,8 @@ fn look_at(all: &[Slide], at: usize, answer: &str, window: &mut Window, cx: &mut
 fn lasts(length: f64) -> Option<Div> {
     (length > 0.0).then(|| div().absolute().right_0().bottom_0().p(px(11.0)).child(div().px(px(8.0)).py(px(3.0)).rounded_full().bg(black().opacity(0.5)).text_color(white()).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD).font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)]))).child(clock(length))))
 }
+/// Which version it is, when there are several: at the other corner. It leaves its place to the buttons.
+fn version(spot: &str, path: &Path, cx: &App) -> Option<Div> { let answer = spot.rsplit_once('·')?.0; crate::outputs::number(answer, path, cx).map(|n| div().absolute().left_0().bottom_0().p(px(11.0)).child(crate::outputs::over_pill(format!("v{n}")))) }
 /// `all`: the pictures and videos of the answer, and which of them this is.
 pub fn video(n: usize, f: &Fact, all: Rc<Vec<Slide>>, at: usize, cx: &mut Context<Answer>) -> AnyElement {
     let path = f.path.clone();
@@ -92,11 +94,12 @@ pub fn video(n: usize, f: &Fact, all: Rc<Vec<Slide>>, at: usize, cx: &mut Contex
         .child(glass(("video-open", n), "external-link", t!("Abrir"), 28.0, move |_, cx| open(&a, cx)))
         .child(glass(("video-folder", n), "folder-open", folder_tip(), 28.0, move |_, cx| cx.reveal_path(&b)));
     let long = lasts(f.length);
+    let which = version(&spot, &path, cx).map(|d| d.group_hover(group.clone(), |s| s.opacity(0.0)));
     // As wide as there is, in the shape of the video.
     let title = f.name();
     let card = menu(div().id(("video-card", n)).says(title.clone(), "").group(group).relative().w_full().aspect_ratio(ratio).flex().rounded(px(15.0))
         .when(!away, |d| d.shadow(vec![shadow(0.2, 4.0, 2.0)])).when(away, |d| d.bg(Look::of(cx).ink.opacity(0.06)))
-        .child(face).when(!away, |d| d.child(buttons).children(long)).child(placed(spot, 15.0)), path).into_any_element();
+        .child(face).when(!away, |d| d.children(which).child(buttons).children(long)).child(placed(spot, 15.0)), path).into_any_element();
     // Held by a box of that width: the shape counts its height from the width it is given, before any limit of its own.
     div().w_full().max_w(px((330.0 * ratio).min(444.0))).child(card).into_any_element()
 }
@@ -111,10 +114,11 @@ pub fn picture(n: usize, f: &Fact, all: Rc<Vec<Slide>>, at: usize, cx: &mut Cont
     let at_path = path.clone();
     let spot = all[at].spot.clone();
     let away = super::out(&spot, cx);
+    let which = version(&spot, &path, cx);
     menu(div().id(("picture", n)).group(group.clone()).relative().w(px(wide)).h(px(wide / f.ratio)).max_w_full().rounded(px(15.0)).bg(l.ink.opacity(0.06)).when(!away, |d| d.shadow(vec![shadow(0.2, 4.0, 2.0)])).cursor_pointer()
         .aria_label(tf!("Imagen: {}", f.name()))
         .when(!away, |d| d.child(img(crate::shown::at(path.clone(), wide, wide / ratio)).size_full().object_fit(ObjectFit::Cover).rounded(px(15.0)).id("moving"))
-            .child(div().absolute().top_0().right_0().p(px(10.0)).opacity(0.0).group_hover(group, |s| s.opacity(1.0)).child(glass(("picture-folder", n), "folder-open", folder_tip(), 28.0, move |_, cx| cx.reveal_path(&at_path)))))
+            .child(div().absolute().top_0().right_0().p(px(10.0)).opacity(0.0).group_hover(group, |s| s.opacity(1.0)).child(glass(("picture-folder", n), "folder-open", folder_tip(), 28.0, move |_, cx| cx.reveal_path(&at_path)))).children(which))
         .child(placed(spot, 15.0)).on_click(cx.listener(move |a, _, window, cx| look_at(&all, at, &a.id, window, cx))), path).into_any_element()
 }
 

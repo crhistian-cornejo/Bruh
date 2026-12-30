@@ -3,47 +3,69 @@
 //! change the source. The page is there only while there is something to do.
 use super::{studio::Pick, *};
 use crate::room::Room;
-use bruh_core::board::{Kind, design, store as boards};
+use bruh_core::board::{layers, Kind, design, store as boards};
 use futures::{StreamExt, channel::{mpsc, oneshot}};
 use serde_json::{Value, json};
-use std::{collections::{HashMap, VecDeque}, hash::{DefaultHasher, Hash, Hasher}, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::{HashMap, VecDeque}, hash::{DefaultHasher, Hash, Hasher}, path::{Path, PathBuf}, sync::Arc, time::{Duration, Instant}};
 use wry::{Rect, WebView, WebViewBuilder, dpi::{LogicalPosition, LogicalSize}};
 
-/// Said by the page that does the work: it loads a design in a sandboxed frame, as tall as it turns out to be.
+/// Said by the page that does the work: it loads a design in a sandboxed frame, as tall as it turns out to be, over the ones that
+/// are being written (`live`), which stay there and would hide it from the picture. What comes in moving is put where it ends
+/// (`rest`): with the window covered by another the system stops every movement, and what had not come in yet would be missing.
 const GLUE: &str = r#"
 const say=m=>window.ipc.postMessage(JSON.stringify(m));
-const probe=`(()=>{const brief=t=>{t=t.trim().replace(/\\s+/g,' ');return t.length>34?t.slice(0,34).replace(/\\s+\\S*$/,'')+'…':t};
-const all=()=>[...document.body.querySelectorAll('[data-b]')].slice(0,900).map(e=>{const r=e.getBoundingClientRect(),h=e.matches('section,article,header,footer,main,nav,aside,form,div')&&e.querySelector('h1,h2,h3,h4');return{n:+e.dataset.b,tag:e.tagName.toLowerCase(),name:brief(e.getAttribute('aria-label')||(h?h.innerText:'')||e.innerText||e.getAttribute('alt')||''),x:r.x,y:r.y,w:r.width,h:r.height}}).filter(e=>e.w>1&&e.h>1);
-addEventListener('message',m=>{if(m.data&&m.data.bruh&&m.data.all)setTimeout(()=>parent.postMessage({bruh:1,found:all()},'*'),30)})})()`;
+const rest=`const rest=()=>{for(const a of document.getAnimations())try{a.finish()}catch(x){}};`;
+const probe=`(()=>{${rest}const brief=t=>{t=t.trim().replace(/\\s+/g,' ');return t.length>34?t.slice(0,34).replace(/\\s+\\S*$/,'')+'…':t};
+const all=()=>[...document.body.querySelectorAll('[data-b]')].slice(0,900).map(e=>{const r=e.getBoundingClientRect(),h=e.matches('section,article,header,footer,main,nav,aside,form,div')&&e.querySelector('h1,h2,h3,h4');return{n:+e.dataset.b,tag:e.tagName.toLowerCase(),name:brief(e.getAttribute('aria-label')||(h?h.innerText:'')||e.innerText||e.getAttribute('alt')||''),x:r.x,y:r.y,w:r.width,h:r.height,s:bruhLook.style(e)}}).filter(e=>e.w>1&&e.h>1);
+addEventListener('message',m=>{if(!m.data||!m.data.bruh||!m.data.all)return;rest();setTimeout(()=>parent.postMessage({bruh:1,found:all(),review:bruhLook.review()},'*'),30)})})()`;
 let frame=null,job=0;
 function load(id,text,w,tall){job=id;if(frame)frame.remove();const f=frame=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');
- f.style.cssText='position:absolute;left:0;top:0;border:0;background:#fff;width:'+w+'px;height:'+tall+'px';
- const s=dress(text,tall,false);const at=s.lastIndexOf('</body>');f.srcdoc=s.slice(0,at)+'<script>'+probe+'<\/script>'+s.slice(at);
+ f.style.cssText='position:absolute;left:0;top:0;border:0;background:#fff;width:'+w+'px;height:'+tall+'px;z-index:'+(++above);
+ const s=dress(text,tall,false);const at=s.lastIndexOf('</body>');f.srcdoc=s.slice(0,at)+'<script>'+looks+'<\/script><script>'+probe+'<\/script>'+s.slice(at);
  let height=tall,done=false;const finish=()=>{if(done||frame!==f)return;done=true;f.contentWindow.postMessage({bruh:1,all:1},'*')};
  addEventListener('message',function hear(m){if(frame!==f)return removeEventListener('message',hear);const d=m.data;if(!d||d.bruh!==1||m.source!==f.contentWindow)return;
-  if(d.size>0){height=d.size}else if(d.found){removeEventListener('message',hear);say({k:'measured',job:id,h:height,found:d.found})}});
+  if(d.size>0){height=d.size}else if(d.found){removeEventListener('message',hear);say({k:'measured',job:id,h:height,found:d.found,review:d.review})}});
  f.onload=()=>setTimeout(finish,520);setTimeout(finish,2500);document.body.append(f)}
 function fit(h){if(frame){frame.style.height=h+'px';setTimeout(()=>say({k:'fitted',job}),260)}}
 "#;
 
 fn page() -> String {
     let head = "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src bruh-canvas: http://bruh-canvas.localhost data: blob:; media-src data: blob:; font-src data:; frame-src about: data:\"><style>html,body{margin:0;overflow:hidden}</style></head><body><script>";
-    [head, include_str!("../../assets/canvas/frame.js"), include_str!("../../assets/canvas/tools.js"), GLUE, "say({k:'ready'})</script></body></html>"].concat()
+    [head, include_str!("../../assets/canvas/frame.js"), include_str!("../../assets/canvas/tools.js"), include_str!("../../assets/canvas/project.js"), "const looks=", &json!(include_str!("../../assets/canvas/look.js")).to_string(), ";", GLUE, super::live::GLUE, "say({k:'ready'})</script></body></html>"].concat()
 }
 
 #[derive(Clone, Debug, serde::Deserialize, serde::Serialize, PartialEq)]
-pub struct Element { pub n: usize, pub tag: String, pub name: String, pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
-impl Element { pub fn label(&self) -> String { if self.name.is_empty() { format!("<{}>", self.tag) } else { self.name.clone() } } }
+pub struct Element { pub n: usize, pub tag: String, pub name: String, pub x: f64, pub y: f64, pub w: f64, pub h: f64,
+    /// How it looks, in the order of `LOOKS`. Empty while it is being drawn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub s: Vec<String> }
+/// What is known of the look of an element, in the order `look.js` tells it.
+const LOOKS: [&str; 20] = ["color", "background-color", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-align", "padding-top", "padding-right", "padding-bottom", "padding-left", "margin-top", "margin-right", "margin-bottom", "margin-left", "row-gap", "border-top-left-radius", "opacity", "display"];
+/// Something in a design that would keep somebody from using it (`review` in `look.js`).
+#[derive(Clone, Debug, Default, serde::Deserialize, serde::Serialize, PartialEq)]
+#[serde(default)]
+pub struct Issue { pub n: Option<usize>, pub kind: String, pub is: f64, pub need: f64, /// A colour that would solve it.
+    pub fix: String }
+impl Element {
+    pub fn look(&self, what: &str) -> &str { LOOKS.iter().position(|l| *l == what).and_then(|i| self.s.get(i)).map_or("", String::as_str) }
+    pub fn label(&self) -> String { if self.name.is_empty() { format!("<{}>", self.tag) } else { self.name.clone() } }
+}
 
-struct Thumb { key: u64, path: Option<PathBuf>, elements: Vec<Element> }
+struct Thumb { key: u64, path: Option<PathBuf>, elements: Vec<Element>, review: Vec<Issue>, /// As it was drawn, while the turn goes on and until the careful one is on screen.
+    quick: Option<Arc<RenderImage>>, careful: bool, at: Instant }
+impl Thumb { fn new(key: u64, path: Option<PathBuf>, (elements, review): (Vec<Element>, Vec<Issue>)) -> Thumb { Thumb { key, path, elements, review, quick: None, careful: true, at: Instant::now() } } }
 #[derive(serde::Deserialize, serde::Serialize)]
-struct Kept { h: f64, elements: Vec<Element> }
-struct Job { number: u64, piece: String, key: u64, html: String, width: f64, low: f64, height: f64, elements: Vec<Element>, started: Instant, /// A look asked by a model: the picture goes there and nothing is kept.
-    tell: Option<Seen> }
+struct Kept { h: f64, elements: Vec<Element>, #[serde(default)] review: Vec<Issue> }
+/// What is wanted of a design laid out apart: a picture for a model, one to keep, or its page as a document.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Take { Look, Png, Pdf }
+struct Job { number: u64, piece: String, key: u64, html: String, width: f64, low: f64, height: f64, elements: Vec<Element>, review: Vec<Issue>, started: Instant, /// A look asked by a model: the picture goes there and nothing is kept.
+    tell: Option<(Take, Seen)>, /// Drawn as it is written.
+    quick: bool }
 type Seen = oneshot::Sender<Option<Vec<u8>>>;
-enum Msg { Said(Value), Picture(u64, Option<Vec<u8>>), Answer(u64, String) }
+enum Msg { Said(Value), Quick(u64, Option<Arc<RenderImage>>), Picture(u64, Option<Vec<u8>>), Answer(u64, String) }
 type Then = Box<dyn FnOnce(&mut Room, String, &mut Context<Room>)>;
-struct Bench { view: WebView, tell: mpsc::UnboundedSender<Msg>, _reader: Task<()>, ready: bool }
+struct Bench { view: WebView, tell: mpsc::UnboundedSender<Msg>, _reader: Task<()>, ready: bool, room: (f64, f64) }
 
 pub struct Shots {
     bench: Option<Bench>,
@@ -52,19 +74,49 @@ pub struct Shots {
     looking: bool,
     /// The design being written, seen before it is finished.
     pub drafts: HashMap<String, String>,
-    looks: VecDeque<(String, f64, Seen)>,
+    /// The ones that came whole and are shown growing.
+    pub playing: HashMap<String, Task<()>>,
+    looks: VecDeque<(String, f64, Take, Seen)>,
+    /// What the review said of the last one that was looked at apart.
+    pub reviewed: Option<Vec<Issue>>,
     calls: VecDeque<(String, Then)>,
     waiting: HashMap<u64, Then>,
     next: u64,
+    /// The elements of the last one drawn that were not there before.
+    fresh: Option<(String, Vec<usize>)>,
     /// Why there are no pictures, once.
     broken: bool,
 }
-impl Default for Shots { fn default() -> Shots { Shots { bench: None, thumbs: HashMap::new(), job: None, looking: false, drafts: HashMap::new(), looks: VecDeque::new(), calls: VecDeque::new(), waiting: HashMap::new(), next: 0, broken: false } } }
+impl Default for Shots { fn default() -> Shots { Shots { bench: None, thumbs: HashMap::new(), job: None, looking: false, reviewed: None, drafts: HashMap::new(), playing: HashMap::new(), looks: VecDeque::new(), calls: VecDeque::new(), waiting: HashMap::new(), next: 0, fresh: None, broken: false } } }
 impl Shots {
     pub fn picture(&self, piece: &str) -> Option<&Path> { self.thumbs.get(piece).and_then(|t| t.path.as_deref()) }
+    /// As it was drawn a moment ago.
+    pub fn quick(&self, piece: &str) -> Option<Arc<RenderImage>> { self.thumbs.get(piece)?.quick.clone() }
+    pub fn elements(&self, piece: &str) -> &[Element] { self.thumbs.get(piece).map_or(&[], |t| t.elements.as_slice()) }
     pub fn element(&self, piece: &str, n: usize) -> Option<&Element> { self.thumbs.get(piece)?.elements.iter().find(|e| e.n == n) }
+    /// What would keep somebody from using it. Nothing is known while it is being drawn.
+    pub fn review(&self, piece: &str) -> Option<&[Issue]> { self.thumbs.get(piece).filter(|t| t.careful).map(|t| t.review.as_slice()) }
+    /// The lowest thing there is in it so far.
+    pub fn last(&self, piece: &str) -> Option<&Element> { self.thumbs.get(piece)?.elements.iter().max_by(|a, b| (a.y + a.h).total_cmp(&(b.y + b.h)).then(b.h.total_cmp(&a.h))) }
     /// The smallest element that covers the point, which is the one on top of it.
     pub fn at(&self, piece: &str, x: f64, y: f64) -> Option<usize> { smallest(&self.thumbs.get(piece)?.elements, x, y) }
+    /// Puts the last look of a piece. What was drawn stays under the careful one until that is read from the disk.
+    fn seen(&mut self, piece: String, mut new: Thumb, cx: &mut Context<Room>) {
+        let old = self.thumbs.remove(&piece).and_then(|t| t.quick);
+        if new.quick.is_some() { if let Some(old) = old { cx.defer(move |cx| cx.drop_image(old, None)); } }
+        else if let Some(old) = old {
+            new.quick = Some(old.clone());
+            let id = piece.clone();
+            cx.spawn(async move |this, cx| {
+                cx.background_executor().timer(Duration::from_millis(1200)).await;
+                let _ = this.update(cx, |room, cx| {
+                    let held = &mut room.parts.canvas.ui.shots.thumbs;
+                    if let Some(t) = held.get_mut(&id).filter(|t| t.careful && t.quick.as_ref().is_some_and(|q| Arc::ptr_eq(q, &old))) { t.quick = None; cx.drop_image(old, None); cx.notify(); }
+                });
+            }).detach();
+        }
+        self.thumbs.insert(piece, new);
+    }
     #[cfg(feature = "puppet")]
     pub fn busy(&self) -> bool { self.job.is_some() || self.looking }
 }
@@ -74,14 +126,16 @@ pub fn smallest(all: &[Element], x: f64, y: f64) -> Option<usize> {
 fn sized(s: Option<&super::Studio>, piece: &str) -> bool { s.and_then(|s| s.board.piece(piece)).is_some_and(|p| p.sized) }
 fn key(html: &str, width: f64, set: Option<f64>) -> u64 {
     let mut h = DefaultHasher::new();
+    // The third way of taking them: some of the first had a design half written over them, and the second did not say how each element looks.
+    3u8.hash(&mut h);
     html.hash(&mut h);
     (width as u64).hash(&mut h);
-    // Without a height of its own the key is the one it always had: the pictures kept from before still serve.
+    // Without a height of its own, it does not count.
     if let Some(set) = set { (set as u64).hash(&mut h); }
     h.finish()
 }
 /// The height a design starts with, for what it asks of its window (`tallOf`).
-fn tall(width: f64) -> f64 { if width < 600.0 { 844.0 } else { 800.0 } }
+fn tall(width: f64) -> f64 { if design::Format::of(width) == design::Format::Component { 844.0 } else { design::fold(width) } }
 /// The pictures of the canvas, in the address each system gives its own schemes.
 fn local(html: &str) -> std::borrow::Cow<'_, str> {
     if cfg!(windows) { html.replace("bruh-canvas://", "http://bruh-canvas.localhost/").into() } else { html.into() }
@@ -90,29 +144,42 @@ fn local(html: &str) -> std::borrow::Cow<'_, str> {
 /// What the design needs, if anything, and what is waiting to be done in the page.
 pub fn work(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let state = &mut room.parts.canvas;
-    let Some(s) = &state.studio else { return };
-    if !s.ready { return; }
     let shots = &mut state.ui.shots;
     if shots.broken { return; }
     if shots.job.as_ref().is_some_and(|j| j.started.elapsed() > Duration::from_secs(12)) { shots.job = None; shots.bench = None; }
     // A look goes before the pictures of the canvas: someone is waiting for it.
-    if shots.job.is_none() && !shots.looking && let Some((html, width, tell)) = shots.looks.pop_front() {
-        let format = design::Format::of(width);
-        let low = if format == design::Format::Component { 40.0 } else { format.size().1 };
+    if shots.job.is_none() && !shots.looking && let Some((html, width, take, tell)) = shots.looks.pop_front() {
+        let low = design::fold(width);
         shots.next += 1;
-        shots.job = Some(Job { number: shots.next, piece: String::new(), key: 0, html, width, low, height: low, elements: vec![], started: Instant::now(), tell: Some(tell) });
+        shots.job = Some(Job { number: shots.next, piece: String::new(), key: 0, html, width, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: Some((take, tell)), quick: false });
     }
-    if shots.job.is_none() && !shots.looking {
+    // The canvas in front, if there is one: a look may be asked of one that waits aside.
+    let front = state.studio.as_deref().filter(|s| s.ready);
+    // While the turn goes on they are drawn as they are written, the one that has waited longest first.
+    if shots.job.is_none() && !shots.looking && let Some(s) = front.filter(|s| s.drawing) {
+        let next = s.board.pieces.iter().filter(|p| p.kind == Kind::Page && !p.hidden).filter_map(|p| {
+            let html = shots.drafts.get(&p.id).unwrap_or(&p.html);
+            let k = key(html, p.w, p.sized.then_some(p.h));
+            let was = shots.thumbs.get(&p.id);
+            (!html.is_empty() && was.is_none_or(|t| t.key != k)).then(|| (was.map(|t| t.at), p, k, html))
+        }).min_by_key(|x| x.0);
+        if let Some((_, p, key, html)) = next {
+            shots.next += 1;
+            let low = if p.sized { p.h } else { design::fold(p.w) };
+            shots.job = Some(Job { number: shots.next, piece: p.id.clone(), key, html: html.clone(), width: p.w, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick: true });
+        }
+    }
+    if shots.job.is_none() && !shots.looking && let Some(s) = front.filter(|s| !s.drawing) {
         let next = s.board.pieces.iter().filter(|p| p.kind == Kind::Page).find_map(|p| {
             let html = shots.drafts.get(&p.id).unwrap_or(&p.html);
             if html.is_empty() { return None; }
             let set = p.sized.then_some(p.h);
             let k = key(html, p.w, set);
-            (shots.thumbs.get(&p.id).is_none_or(|t| t.key != k)).then(|| (p.id.clone(), k, html.clone(), p.w, design::Format::of(p.w), set))
+            (shots.thumbs.get(&p.id).is_none_or(|t| t.key != k || !t.careful)).then(|| (p.id.clone(), k, html.clone(), p.w, set))
         });
-        if let Some((piece, k, html, width, format, set)) = next {
+        if let Some((piece, k, html, width, set)) = next {
             // A height set by hand is the height it is looked at with.
-            let low = set.unwrap_or(if format == design::Format::Component { 40.0 } else { format.size().1 });
+            let low = set.unwrap_or_else(|| design::fold(width));
             let folder = boards::folder(&s.home, &s.board.id);
             shots.next += 1;
             let number = shots.next;
@@ -126,17 +193,17 @@ pub fn work(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
                     shots.looking = false;
                     match kept {
                         Some(kept) => {
-                            shots.thumbs.insert(piece.clone(), Thumb { key: k, path: Some(image), elements: kept.elements });
+                            shots.seen(piece.clone(), Thumb::new(k, Some(image), (kept.elements, kept.review)), cx);
                             if let Some(s) = &mut room.parts.canvas.studio { let h = kept.h; s.adjust(|b| if let Some(p) = b.piece_mut(&piece).filter(|p| !p.sized) { p.h = h }); }
                         }
-                        None => shots.job = Some(Job { number, piece, key: k, html, width, low, height: low, elements: vec![], started: Instant::now(), tell: None }),
+                        None => shots.job = Some(Job { number, piece, key: k, html, width, low, height: low, elements: vec![], review: vec![], started: Instant::now(), tell: None, quick: false }),
                     }
                     cx.notify();
                 });
             }).detach();
         }
     }
-    let wanted = shots.job.is_some() || !shots.calls.is_empty();
+    let wanted = front.is_some_and(|s| s.drawing) && shots.bench.is_some() || shots.job.is_some() || !shots.calls.is_empty();
     if wanted && shots.bench.is_none() { open(room, window, cx); }
     let shots = &mut room.parts.canvas.ui.shots;
     // Nothing left to do: the page goes away.
@@ -145,10 +212,10 @@ pub fn work(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 }
 
 /// A picture of a design laid out at that width, as PNG. It never comes when this computer cannot take them.
-pub fn look(room: &mut Room, html: String, width: f64) -> oneshot::Receiver<Option<Vec<u8>>> {
+pub fn look(room: &mut Room, html: String, width: f64, take: Take) -> oneshot::Receiver<Option<Vec<u8>>> {
     let (tell, told) = oneshot::channel();
     let shots = &mut room.parts.canvas.ui.shots;
-    if !shots.broken { shots.looks.push_back((html, width, tell)); }
+    if !shots.broken { shots.looks.push_back((html, width, take, tell)); }
     told
 }
 /// Lets the page go when nothing else wants it: the canvas may not be on screen to do it.
@@ -161,7 +228,7 @@ pub fn rest(room: &mut Room) {
 fn pump(room: &mut Room) {
     let state = &mut room.parts.canvas;
     let shots = &mut state.ui.shots;
-    let Some(bench) = &shots.bench else { return };
+    let Some(bench) = &mut shots.bench else { return };
     if !bench.ready { return; }
     while let Some((script, then)) = shots.calls.pop_front() {
         shots.next += 1;
@@ -173,6 +240,11 @@ fn pump(room: &mut Room) {
         if !job.html.is_empty() {
             let html = std::mem::take(&mut job.html);
             let high = if sized(state.studio.as_deref(), &job.piece) { job.low } else { tall(job.width) };
+            if job.quick {
+                let _ = bench.view.evaluate_script(&format!("live({},{},{},{},{})", job.number, json!(job.piece), json!(local(&html)), job.width, high));
+                return;
+            }
+            bench.room = (job.width, high);
             let _ = bench.view.set_bounds(bounds(job.width, high));
             let _ = bench.view.evaluate_script(&format!("load({},{},{},{})", job.number, json!(local(&html)), job.width, high));
         }
@@ -199,18 +271,28 @@ fn open(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let reader = cx.spawn(async move |this, cx| while let Some(msg) = told.next().await {
         if this.update(cx, |room, cx| hear(room, msg, cx)).is_err() { return; }
     });
-    room.parts.canvas.ui.shots.bench = Some(Bench { view, tell, _reader: reader, ready: false });
+    room.parts.canvas.ui.shots.bench = Some(Bench { view, tell, _reader: reader, ready: false, room: (1280.0, 800.0) });
 }
 /// A picture of the canvas, asked by a design.
 pub fn serve(home: &Path, url: String) -> wry::http::Response<std::borrow::Cow<'static, [u8]>> {
     let url = url.replace("http://bruh-canvas.localhost/", "bruh-canvas://");
     let file = boards::find(home, &url);
+    // What is still being made has a quiet ground in its place.
+    if boards::awaited(home, &url) {
+        const WAIT: &[u8] = br##"<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" preserveAspectRatio="none"><defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#d9d6d0"/><stop offset="1" stop-color="#bdb8b0"/></linearGradient></defs><rect width="1200" height="800" fill="url(#a)"/></svg>"##;
+        return wry::http::Response::builder().header("Content-Type", "image/svg+xml").header("Cache-Control", "no-store").header("Access-Control-Allow-Origin", "*").body(WAIT.into()).unwrap_or_default();
+    }
     let kind = match file.as_ref().and_then(|f| f.extension()).and_then(|e| e.to_str()) { Some("png") => "image/png", Some("jpg" | "jpeg") => "image/jpeg", Some("gif") => "image/gif", Some("webp") => "image/webp", Some("svg") => "image/svg+xml", Some("mp4") => "video/mp4", Some("mov") => "video/quicktime", _ => "application/octet-stream" };
     let bytes = file.and_then(|f| std::fs::read(f).ok());
     let status = if bytes.is_some() { 200 } else { 404 };
     wry::http::Response::builder().status(status).header("Content-Type", kind).header("Access-Control-Allow-Origin", "*").body(bytes.unwrap_or_default().into()).unwrap_or_default()
 }
 
+fn elements(found: &Value) -> Vec<Element> {
+    let mut all = serde_json::from_value::<Vec<Element>>(found.clone()).unwrap_or_default();
+    for e in &mut all { e.name = e.name.chars().take(60).collect(); e.tag = e.tag.chars().filter(char::is_ascii_alphanumeric).take(20).collect(); }
+    all
+}
 fn hear(room: &mut Room, msg: Msg, cx: &mut Context<Room>) {
     match msg {
         Msg::Answer(id, raw) => {
@@ -224,10 +306,11 @@ fn hear(room: &mut Room, msg: Msg, cx: &mut Context<Room>) {
             let Some(job) = shots.job.as_mut().filter(|j| v["job"] == j.number) else { return };
             // What a design says is taken with care: numbers in range and short words.
             job.height = if sized(room.parts.canvas.studio.as_deref(), &job.piece) { job.low.max(40.0) } else { v["h"].as_f64().unwrap_or(job.low).clamp(job.low.max(40.0), 6400.0).ceil() };
-            job.elements = serde_json::from_value::<Vec<Element>>(v["found"].clone()).unwrap_or_default();
-            for e in &mut job.elements { e.name = e.name.chars().take(60).collect(); e.tag = e.tag.chars().filter(char::is_ascii_alphanumeric).take(20).collect(); }
+            job.elements = elements(&v["found"]);
+            job.review = serde_json::from_value(v["review"].clone()).unwrap_or_default();
             let (piece, height, width) = (job.piece.clone(), job.height, job.width);
-            if let Some(bench) = &shots.bench {
+            if let Some(bench) = &mut shots.bench {
+                bench.room = (width, height);
                 let _ = bench.view.set_bounds(bounds(width, height));
                 let _ = bench.view.evaluate_script(&format!("fit({height})"));
             }
@@ -236,35 +319,75 @@ fn hear(room: &mut Room, msg: Msg, cx: &mut Context<Room>) {
         Msg::Said(v) if v["k"] == "fitted" => {
             let shots = &room.parts.canvas.ui.shots;
             let Some((job, bench)) = shots.job.as_ref().filter(|j| v["job"] == j.number).zip(shots.bench.as_ref()) else { return };
-            // No bigger than it is ever seen.
-            let most = if job.tell.is_some() { 1280.0 } else { 720.0 };
+            // No bigger than it is ever seen, unless it is to be kept.
+            let take = job.tell.as_ref().map(|t| t.0);
+            let most = match take { None => 720.0, Some(Take::Look) => 1280.0, Some(_) => f64::MAX };
             let (number, tell) = (job.number, bench.tell.clone());
+            if take == Some(Take::Pdf) { pdf(&bench.view, (job.width, job.height), move |file| { let _ = tell.unbounded_send(Msg::Picture(number, file)); }); return; }
             picture(&bench.view, job.width.min(most), move |png| { let _ = tell.unbounded_send(Msg::Picture(number, png)); });
         }
+        Msg::Said(v) if v["k"] == "grown" => {
+            let sized = |s: &Option<Box<super::Studio>>, id: &str| sized(s.as_deref(), id);
+            let state = &mut room.parts.canvas;
+            let shots = &mut state.ui.shots;
+            let Some((job, bench)) = shots.job.as_mut().filter(|j| v["job"] == j.number).zip(shots.bench.as_mut()) else { return };
+            job.height = if sized(&state.studio, &job.piece) { job.low.max(40.0) } else { v["h"].as_f64().unwrap_or(job.low).clamp(job.low.max(40.0), 6400.0).ceil() };
+            job.elements = elements(&v["found"]);
+            // Room to spare under it, so that growing does not lay the page out each time.
+            if bench.room.0 != job.width || bench.room.1 < job.height {
+                bench.room = (job.width, (job.height / 1200.0).ceil() * 1200.0);
+                let _ = bench.view.set_bounds(bounds(bench.room.0, bench.room.1));
+            }
+            let (number, tell) = (job.number, bench.tell.clone());
+            super::live::snap(&bench.view, (job.width, job.height), job.width.min(if job.height > 3000.0 { 480.0 } else { 640.0 }), move |image| { let _ = tell.unbounded_send(Msg::Quick(number, image)); });
+            // A design that was already there is not drawn again from nothing.
+            let known = v["born"] == true && shots.thumbs.contains_key(&job.piece);
+            let (piece, fresh) = (job.piece.clone(), if known { vec![] } else { serde_json::from_value::<Vec<usize>>(v["fresh"].clone()).unwrap_or_default() });
+            shots.fresh = Some((piece, fresh));
+        }
+        // A picture of the design arrived: it is seen again.
+        Msg::Said(v) if v["k"] == "again" => if let Some(t) = v["piece"].as_str().and_then(|id| room.parts.canvas.ui.shots.thumbs.get_mut(id)).filter(|t| !t.careful) { t.key = 0; },
         Msg::Said(_) => {}
+        Msg::Quick(number, image) => {
+            let state = &mut room.parts.canvas;
+            let shots = &mut state.ui.shots;
+            let Some(job) = shots.job.take_if(|j| j.number == number) else { return };
+            let (piece, height) = (job.piece, job.height);
+            let path = shots.thumbs.get(&piece).and_then(|t| t.path.clone()).filter(|_| image.is_none());
+            shots.seen(piece.clone(), Thumb { key: job.key, path, elements: job.elements, review: vec![], quick: image, careful: false, at: Instant::now() }, cx);
+            let fresh = shots.fresh.take().filter(|f| f.0 == piece).map(|f| f.1).unwrap_or_default();
+            if let Some(s) = &mut state.studio {
+                if s.board.piece(&piece).is_some_and(|p| !p.sized && (p.h - height).abs() > 1.0) {
+                    s.adjust(|b| if let Some(p) = b.piece_mut(&piece) { p.h = height });
+                    // Seen whole, it goes on being seen whole as it grows, unless the user moved the view.
+                    if s.aim.is_none() && state.ui.framed.is_some_and(|f| f.0 == state.ui.camera.goal()) { s.aim = Some(super::studio::Aim::Fit(false)); }
+                }
+                s.drew(&piece, &fresh);
+            }
+        }
         Msg::Picture(number, bytes) => {
             let shots = &mut room.parts.canvas.ui.shots;
             let Some(job) = shots.job.take_if(|j| j.number == number) else { return };
-            if let Some(tell) = job.tell { let _ = tell.send(bytes); return cx.notify(); }
+            if let Some((_, tell)) = job.tell { shots.reviewed = Some(job.review); let _ = tell.send(bytes); return cx.notify(); }
             let Some(bytes) = bytes else {
-                shots.thumbs.insert(job.piece, Thumb { key: job.key, path: None, elements: job.elements });
+                shots.seen(job.piece, Thumb::new(job.key, None, (job.elements, job.review)), cx);
                 return cx.notify();
             };
             let Some(s) = &room.parts.canvas.studio else { return };
             let folder = boards::folder(&s.home, &s.board.id).join(".vistas");
-            let (piece, k, elements, height) = (job.piece, job.key, job.elements, job.height);
+            let (piece, k, elements, review, height) = (job.piece, job.key, job.elements, job.review, job.height);
             cx.spawn(async move |this, cx| {
-                let done = cx.background_executor().spawn({ let (piece, elements) = (piece.clone(), elements.clone()); async move {
+                let done = cx.background_executor().spawn({ let (piece, elements, review) = (piece.clone(), elements.clone(), review.clone()); async move {
                     std::fs::create_dir_all(&folder).ok()?;
                     // The ones of before go.
                     for old in std::fs::read_dir(&folder).ok()?.flatten() { if old.file_name().to_string_lossy().starts_with(&piece) { let _ = std::fs::remove_file(old.path()); } }
                     let image = folder.join(format!("{piece}-{k:016x}.png"));
                     std::fs::write(&image, bytes).ok()?;
-                    std::fs::write(folder.join(format!("{piece}-{k:016x}.json")), serde_json::to_vec(&Kept { h: height, elements }).ok()?).ok()?;
+                    std::fs::write(folder.join(format!("{piece}-{k:016x}.json")), serde_json::to_vec(&Kept { h: height, elements, review }).ok()?).ok()?;
                     Some(image)
                 } }).await;
                 let _ = this.update(cx, |room, cx| {
-                    room.parts.canvas.ui.shots.thumbs.insert(piece, Thumb { key: k, path: done, elements });
+                    room.parts.canvas.ui.shots.seen(piece, Thumb::new(k, done, (elements, review)), cx);
                     cx.notify();
                 });
             }).detach();
@@ -330,6 +453,28 @@ pub fn picture(view: &WebView, _: f64, done: impl Fn(Option<Vec<u8>>) + 'static)
 #[cfg(not(any(target_os = "macos", windows)))]
 pub fn picture(_: &WebView, _: f64, done: impl Fn(Option<Vec<u8>>) + 'static) { done(None); }
 
+/// The design as a document of one page, with its words still words.
+#[cfg(target_os = "macos")]
+fn pdf(view: &WebView, (w, h): (f64, f64), done: impl Fn(Option<Vec<u8>>) + 'static) {
+    use block2::RcBlock;
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_foundation::{NSData, NSPoint, NSRect, NSSize};
+    use wry::WebViewExtMacOS;
+    let web = view.webview();
+    let block = RcBlock::new(move |data: *mut NSData, _: *mut AnyObject| {
+        // SAFETY: WebKit hands over the data while this runs, or nothing.
+        done(unsafe { data.as_ref() }.map(|d| d.to_vec()));
+    });
+    // SAFETY: a configuration made here, and the selectors of WKPDFConfiguration and WKWebView with their own types.
+    unsafe {
+        let config: Retained<AnyObject> = msg_send![class!(WKPDFConfiguration), new];
+        let _: () = msg_send![&*config, setRect: NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(w, h))];
+        let _: () = msg_send![&*web, createPDFWithConfiguration: &*config, completionHandler: &*block];
+    }
+}
+#[cfg(not(target_os = "macos"))]
+fn pdf(_: &WebView, _: (f64, f64), done: impl Fn(Option<Vec<u8>>) + 'static) { done(None); }
+
 /// Runs one of the functions of the page and gives back its words.
 pub fn call(room: &mut Room, script: String, cx: &mut Context<Room>, then: impl FnOnce(&mut Room, String, &mut Context<Room>) + 'static) {
     room.parts.canvas.ui.shots.calls.push_back((script, Box::new(then)));
@@ -352,7 +497,16 @@ pub fn component(room: &mut Room, cx: &mut Context<Room>) {
         part.html = html; part.client = piece.client; part.model = piece.model.clone();
         (part.x, part.y) = s.board.place(part.w, part.h, Some(&piece.id), false);
         let new = part.id.clone();
-        s.edit(t!("Crear componente"), |b| b.pieces.push(part));
+        let name = super::parts::fresh(&s.board, &name);
+        part.part = Some(bruh_core::board::Part { name: name.clone(), variant: t!("Base").into() });
+        // Where it came from, and what beside it is the same, are its first uses.
+        let marks = serde_json::Map::from_iter([(layers::COMPONENT.to_owned(), json!(name)), (layers::VARIANT.to_owned(), json!(t!("Base")))]);
+        let ops: Vec<layers::Op> = layers::alike(&piece.html, n).into_iter().map(|layer| layers::Op::SetAttributes { layer, attributes: marks.clone() }).collect();
+        let marked = (!piece.locked && !s.busy(&piece.id)).then(|| layers::edit(&piece.html, &ops).ok()).flatten();
+        s.edit(t!("Crear componente"), |b| {
+            if let (Some(html), Some(p)) = (marked, b.piece_mut(&piece.id).filter(|p| p.html == piece.html)) { p.html = html; }
+            b.pieces.push(part)
+        });
         s.select(Some(Pick::of(&new)));
         s.aim = Some(super::studio::Aim::Piece(new));
         cx.notify();
@@ -375,8 +529,13 @@ pub fn lead(room: &mut Room, pick: &Pick, to: &str, cx: &mut Context<Room>) {
 mod tests {
     use super::{Element, smallest};
     #[test]
+    fn the_page_that_looks_is_one_script() {
+        // What closes a script inside a text closes it for real, and nothing after it runs.
+        assert_eq!(super::page().matches("</script").count(), 1);
+    }
+    #[test]
     fn the_point_picks_what_is_on_top() {
-        let e = |n, x, w: f64| Element { n, tag: "div".into(), name: String::new(), x, y: 0.0, w, h: 100.0 };
+        let e = |n, x, w: f64| Element { n, tag: "div".into(), name: String::new(), x, y: 0.0, w, h: 100.0, s: vec![] };
         let all = [e(0, 0.0, 500.0), e(1, 10.0, 100.0), e(2, 10.0, 100.0)];
         assert_eq!((smallest(&all, 20.0, 5.0), smallest(&all, 300.0, 5.0), smallest(&all, 900.0, 5.0)), (Some(2), Some(0), None));
     }

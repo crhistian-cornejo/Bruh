@@ -157,14 +157,15 @@ const THREAD: &str = "thread:";
 
 /// What Bruh does with a message besides sending it: its key, its name and its icon. Two models are only compared from the start.
 fn tools(room: &Room) -> Vec<(&'static str, &'static str, &'static str)> {
-    let mut all = vec![("goal", t!("Objetivo"), "target")];
+    let mut all = vec![("goal", t!("Objetivo"), "target"), ("dig", t!("Investigar a fondo"), "binoculars")];
     if room.chat.is_none() { all.push(("compare", t!("Comparar modelos"), "scales")); }
     all.push(("science", "Bruh Ciencia", "flask"));
     all
 }
 fn use_tool(room: &mut Room, key: &str, window: &mut Window, cx: &mut Context<Room>) {
     match key {
-        "goal" => (room.goal, room.comparing) = (true, false),
+        "goal" => (room.goal, room.comparing, room.dig) = (true, false, false),
+        "dig" => if !room.dig { crate::typing::dig::toggle(room, window, cx) },
         "compare" => if !room.comparing { crate::typing::additions::compare(room) },
         _ => crate::science::open(room, window, cx),
     }

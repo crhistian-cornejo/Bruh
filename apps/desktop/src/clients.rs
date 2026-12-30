@@ -59,8 +59,9 @@ pub fn start(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) {
         let _ = this.update(cx, |room, cx| {
             if !codex.is_empty() { room.parts.clients.lists.codex = codex; }
             room.parts.clients.missing = missing;
+            learn_perplexity(room, cx);
             tell_desk(room);
-            if !looks { refresh(room, cx); load_skills(room, false, cx); }
+            if !looks { room.body.perplexity.refresh(300.0); refresh(room, cx); load_skills(room, false, cx); }
             cx.notify();
         });
     }).detach();
@@ -148,6 +149,24 @@ pub fn ask(room: &mut Room, client: Client, cx: &mut Context<Room>) {
             });
         }).detach();
     }
+}
+/// What Perplexity offers is of the session of the user and not of a program: it comes and goes with it.
+pub fn learn_perplexity(room: &mut Room, cx: &mut Context<Room>) {
+    let account = &room.body.perplexity;
+    let on = account.connected();
+    let standing = account.standing();
+    let state = &mut room.parts.clients;
+    let gone = if on { state.missing.remove(&Client::Perplexity) } else { state.missing.insert(Client::Perplexity) };
+    // Signed in and not read yet: the list of the last time serves meanwhile.
+    let list = if !on { String::new() } else if standing.read == 0.0 { state.lists.perplexity.clone() } else {
+        bruh_core::connectors::perplexity::listed(&standing.modes.iter().map(|m| m.0.clone()).collect::<Vec<_>>(), &standing.models.iter().map(|m| (m.id.clone(), m.label.clone(), m.efforts.clone())).collect::<Vec<_>>())
+    };
+    let news = list != state.lists.perplexity;
+    if !news && !gone { return; }
+    state.lists.perplexity = list;
+    if news { let (lists, file) = (state.lists.clone(), room.desk.home.join("modelos.json")); std::thread::spawn(move || { if let Ok(d) = serde_json::to_vec(&lists) { let _ = bruh_core::store::write(&file, &d); } }); }
+    tell_desk(room);
+    cx.notify();
 }
 /// The engine of the conversations learns who is there, to choose when the user did not.
 pub fn tell_desk(room: &Room) {

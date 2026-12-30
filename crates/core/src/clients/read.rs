@@ -44,6 +44,8 @@ pub(super) struct Read<'a> {
     pub thought: Option<Step>, pub told: usize, pub thinker: String,
     /// The change it is writing, before it is whole.
     pub coming: Option<Coming>,
+    /// The same of what goes to the canvas.
+    pub sketch: Option<crate::sketch::Coming>,
     /// The files its commands rewrite.
     pub rewrites: super::rewrites::Rewrites,
     /// The patch of Codex that is being written: its name, and its files in the order they came.
@@ -52,10 +54,12 @@ pub(super) struct Read<'a> {
 
 impl<'a> Read<'a> {
     pub fn new(ask: &'a Ask, hand: &'a Arc<Hand>) -> Read<'a> {
-        Read { ask, hand, stream: None, delivered: 0, out: End { model: ask.engine.model.clone(), ..End::default() }, done: false, main: String::new(), block: false, steps: vec![], places: HashMap::new(), plan: None, said: String::new(), current: String::new(), until: None, foreign: false, touched: false, failed: false, reason: String::new(), rest: false, gemini: Default::default(), todos: vec![], asked: HashMap::new(), before: false, cut: String::new(), asking: false, fixed: 0, unsure: false, thought: None, told: 0, thinker: String::new(), coming: None, rewrites: super::rewrites::Rewrites::new(matches!(ask.engine.client, Client::Codex | Client::Opencode)), patch: Default::default(), peeks: 0 }
+        Read { ask, hand, stream: None, delivered: 0, out: End { model: ask.engine.model.clone(), ..End::default() }, done: false, main: String::new(), block: false, steps: vec![], places: HashMap::new(), plan: None, said: String::new(), current: String::new(), until: None, foreign: false, touched: false, failed: false, reason: String::new(), rest: false, gemini: Default::default(), todos: vec![], asked: HashMap::new(), before: false, cut: String::new(), asking: false, fixed: 0, unsure: false, thought: None, told: 0, thinker: String::new(), coming: None, sketch: None, rewrites: super::rewrites::Rewrites::new(matches!(ask.engine.client, Client::Codex | Client::Opencode)), patch: Default::default(), peeks: 0 }
     }
     pub fn event(&mut self, event: &Value, hear: &mut dyn FnMut(Heard)) {
         match self.ask.engine.client {
+            // It has no program to start nor to read.
+            Client::Perplexity => {}
             Client::Claude => claude::read(self, event, hear),
             Client::Codex => codex::read(self, event, hear),
             Client::Antigravity | Client::Grok | Client::Devin => super::acp::read(self, event, hear),
@@ -128,8 +132,11 @@ impl<'a> Read<'a> {
     }
     pub fn thought_over(&mut self, hear: &mut dyn FnMut(Heard)) { if let Some(mut step) = self.thought.take() { step.running = false; self.put(step, hear); } }
     /// A tool that changes code begins to be written.
-    pub fn writes(&mut self, id: &str, name: &str) { self.coming = Coming::new(id, name); }
+    pub fn writes(&mut self, id: &str, name: &str) { self.coming = Coming::new(id, name); self.sketch = crate::sketch::Coming::new(id, name); }
+    /// What it wrote for the canvas is whole, or never will be.
+    pub fn sketched(&mut self, hear: &mut dyn FnMut(Heard)) { if let Some(c) = self.sketch.take().filter(crate::sketch::Coming::told) { hear(Heard::Sketch(c.sketch, true)); } }
     pub fn writing(&mut self, crumb: &str, hear: &mut dyn FnMut(Heard)) {
+        if let Some(c) = &mut self.sketch { if c.heard(crumb) { hear(Heard::Sketch(c.sketch.clone(), false)); } return; }
         let Some(coming) = &mut self.coming else { return };
         coming.heard(crumb);
         // Each one told draws the conversation again: what comes in a moment goes together.

@@ -19,7 +19,7 @@ use bruh_system::{
 use futures::{StreamExt, channel::{mpsc, oneshot}};
 use gpui::*;
 use std::{collections::{HashSet, VecDeque}, time::{Duration, Instant}};
-pub use dashboard::{page, rail_button, shown};
+pub use dashboard::{page, shown};
 #[cfg(feature = "puppet")]
 pub use puppet::order;
 
@@ -87,9 +87,12 @@ pub fn writing(text: &str, age: f32, ink: Hsla) -> AnyElement {
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum Credit { #[default] Idle, Reading, Lost }
 
+/// Whose limits those are. Perplexity tells its own apart (`panel::perplexity`).
+pub fn reported(client: model::Client) -> Option<usage::Client> { (client != model::Client::Perplexity).then(|| of(client)) }
+/// Only for the ones with a program: see `reported`.
 pub fn of(client: model::Client) -> usage::Client {
     use model::Client as C;
-    match client { C::Codex => usage::Client::Codex, C::Claude => usage::Client::Claude, C::Devin => usage::Client::Devin, C::Cursor => usage::Client::Cursor, C::Grok => usage::Client::Grok, C::Antigravity => usage::Client::Antigravity, C::Opencode => usage::Client::Opencode }
+    match client { C::Perplexity => usage::Client::default(), C::Codex => usage::Client::Codex, C::Claude => usage::Client::Claude, C::Devin => usage::Client::Devin, C::Cursor => usage::Client::Cursor, C::Grok => usage::Client::Grok, C::Antigravity => usage::Client::Antigravity, C::Opencode => usage::Client::Opencode }
 }
 pub fn back(client: usage::Client) -> model::Client { model::Client::ALL.into_iter().find(|c| of(*c) == client).unwrap_or_default() }
 
@@ -228,14 +231,14 @@ fn draw(room: &mut Room, cx: &mut Context<Room>) {
     let client = room.desk.expected(&engine).client;
     let busy = room.desk.read(|s| !s.live.is_empty());
     let s = &mut room.parts.usage;
-    let quota = s.data.plans.get(&of(client)).and_then(|p| p.tightest());
+    let quota = reported(client).and_then(|c| s.data.plans.get(&c)).and_then(|p| p.tightest());
     let used = quota.map(|q| q.used);
     let mood = match usage::mood(used, busy) { "thinking" => Mood::Thinking, "deflated" => Mood::Deflated, "unsure" => Mood::Unsure, "warm" => Mood::Warm, _ => Mood::Calm };
     let doing = room.desk.read(|s| crate::float::doing(s, room.chat.as_deref().unwrap_or_default()));
     let want = icon::Want { mood, colour, used, activity: doing.map(crate::float::acting) };
     let title = used.filter(|_| percent).map_or_else(String::new, |u| format!(" {} %", u.round()));
     let name = doing.map_or_else(|| "Bruh".to_owned(), |d| format!("Bruh · {}", bruh_lang::tr(d)));
-    let tip = match quota { Some(q) => tf!("{name} · {brand}: {used} % de {quota}", name = name, brand = of(client).brand(), used = q.used.round(), quota = usage::quota_title(&q.name).to_lowercase()), None => name };
+    let tip = match quota { Some(q) => tf!("{name} · {brand}: {used} % de {quota}", name = name, brand = panel::label(of(client)), used = q.used.round(), quota = usage::quota_title(&q.name).to_lowercase()), None => name };
     let now = Some((want, title, tip));
     if s.drawn != now { s.drawn = now; if let Some(faces) = &s.faces { let _ = faces.send(want); } }
 }
@@ -368,7 +371,7 @@ fn reread(room: &mut Room, client: usage::Client, cx: &mut Context<Room>) {
 
 /// Another account of that client answers now: what is known is of the one before.
 pub fn forget(room: &mut Room, client: model::Client, cx: &mut Context<Room>) {
-    let client = of(client);
+    let Some(client) = reported(client) else { return };
     if !usage::Client::REPORTING.contains(&client) { return; }
     room.parts.usage.data.plans.remove(&client);
     refresh(room, 0.0, Some(client), cx);
@@ -479,6 +482,8 @@ pub fn told(room: &Room, window: &mut Window, cx: &mut Context<Room>) -> Option<
 /// What ended since the last look goes into the day, with the limits its answer brought.
 pub fn changed(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) {
     for (client, used) in room.desk.bills() {
+        // It does not say its tokens, and what is left of its plan it reads by itself when it ends.
+        if client == model::Client::Perplexity { continue; }
         let lead = used.iter().max_by_key(|(_, n)| n[2]).map(|(m, _)| m.clone());
         let bill = used.into_iter().map(|(model, [input, cached, output])| {
             let turns = i64::from(Some(&model) == lead.as_ref());
@@ -497,7 +502,7 @@ pub fn changed(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) {
         refresh_cc(room, 1, false, false, cx);
     }
     let working: Vec<(String, model::Engine)> = room.desk.read(|s| s.live.iter().map(|(chat, l)| (chat.clone(), l.engine.clone())).collect());
-    room.parts.usage.data.live = working.into_iter().map(|(chat, engine)| {
+    room.parts.usage.data.live = working.into_iter().filter(|(_, e)| e.client != model::Client::Perplexity).map(|(chat, engine)| {
         let name = if engine.model.is_empty() { engine.client.command().to_owned() } else { engine.model };
         (chat, [(name, Spent { client: of(engine.client), ..Spent::default() })].into())
     }).collect();
@@ -535,4 +540,5 @@ pub fn toggle(room: &mut Room, cx: &mut Context<Room>) {
     }).detach();
     refresh_smart(room, 180.0, 21_600.0, false, cx);
     refresh_cc(room, 7, false, false, cx);
+    room.body.perplexity.refresh(180.0);
 }

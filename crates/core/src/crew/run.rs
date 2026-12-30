@@ -293,7 +293,7 @@ impl Desk {
         let installed = self.installed_skills_for(&who);
         let crafts = profile.crafts(&installed);
         let mut reachable = self.connections.connectors();
-        reachable.retain(|c| !c.is_flow());
+        reachable.retain(|c| !c.is_own());
         let allow_connectors = match profile.reach(&reads, profile.choosy()) {
             Some(only) => { reachable.retain(|c| only.contains(&crate::connectors::key(&c.name))); !reachable.is_empty() }
             None => true,
@@ -406,7 +406,7 @@ impl Desk {
             }
             Heard::Again(cached) => self.during_agent(agent, turn, |r| r.again = Some(cached)),
             // Only the chat has the list over its field.
-            Heard::Todos(_) | Heard::Compacting(_) | Heard::Summed(..) | Heard::Makeup(_) | Heard::Cached(_) => {}
+            Heard::Todos(_) | Heard::Sketch(..) | Heard::Compacting(_) | Heard::Summed(..) | Heard::Makeup(_) | Heard::Cached(_) => {}
             Heard::Opened(session) => self.during_agent(agent, turn, |r| r.flown.session = Some(session)),
             Heard::Took(added) => self.change(|s| {
                 let Some(run) = s.crew.live.get_mut(agent).filter(|r| r.turn == turn) else { return };

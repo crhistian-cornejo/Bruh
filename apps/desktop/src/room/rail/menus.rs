@@ -70,11 +70,11 @@ impl Room {
     /// The ways of having one more workspace.
     pub(super) fn spaces_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
-        opens("rail-space-add", t!("Añadir proyecto"), Edge::Trailing, 30.0, true, glyph("folder-plus", 18.0, Look::of(cx).ink.opacity(0.82)), move |_, _| vec![
-            does(t!("Elegir carpeta…"), &me, |_, _, cx| super::spaces::choose(None, cx)).sf("folder", "folder-open"),
-            does(t!("Proyecto en blanco…"), &me, |room, window, cx| crate::newproject::open(room, false, window, cx)).sf("plus", "plus"),
-            does(t!("Clonar de GitHub…"), &me, |room, window, cx| crate::newproject::open(room, true, window, cx)).sf("arrow.triangle.branch", "git-branch-plus"),
-        ], cx)
+        opens("rail-space-add", t!("Añadir proyecto"), Edge::Trailing, 30.0, true, glyph("folder-plus", 18.0, Look::of(cx).ink.opacity(0.82)), move |_, _| {
+            let mut all = vec![does(t!("Elegir carpeta…"), &me, |_, _, cx| super::spaces::choose(None, cx)).sf("folder", "folder-open")];
+            all.extend(crate::newproject::entries(&me));
+            all
+        }, cx)
     }
     pub(crate) fn crew_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
@@ -82,7 +82,7 @@ impl Room {
     }
     pub(crate) fn boards_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
-        more("boards-more", move |_, _| vec![does(t!("Abrir el último"), &me, |room, _, cx| room.open_canvas(cx)).sf("clock.arrow.circlepath", "rotate-ccw-clock"), does(t!("Lienzo nuevo"), &me, |room, _, cx| room.new_canvas(cx)).sf("square.on.circle", "shapes")], cx)
+        more("boards-more", move |_, _| vec![does(t!("Abrir el último"), &me, crate::canvas::open_last).sf("clock.arrow.circlepath", "rotate-ccw-clock"), does(t!("Lienzo nuevo"), &me, |room, window, cx| room.new_canvas(window, cx)).sf("square.on.circle", "shapes")], cx)
     }
     /// Whose Bruh this is: its settings and the places of them one goes to most, plus any recent inactivity auto-archive notice.
     pub(super) fn me_menu(&self, face: impl IntoElement, cx: &mut Context<Self>) -> AnyElement {
@@ -102,6 +102,7 @@ impl Room {
                 all.push(Item::line());
             }
             all.push(does(t!("Ajustes…"), &me, |room, window, cx| room.configure(None, window, cx)).sf("gearshape", "settings").key(","));
+            all.push(does(t!("Uso"), &me, |room, window, cx| crate::stage::open(room, crate::stage::Page::Usage, window, cx)).sf("gauge.with.dots.needle.50percent", "gauge"));
             all.push(Item::line());
             all.push(page(t!("Cuentas y modelos…"), settings::Page::Accounts).sf("person.crop.circle", "circle-user-round"));
             all.push(page(t!("Permisos y memoria…"), settings::Page::Trust).sf("checkmark.shield", "shield-check"));

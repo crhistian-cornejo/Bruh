@@ -65,6 +65,8 @@ pub struct State { panes: Vec<Entity<Pane>>, whole: Option<Instant>, keeps: bool
     /// The column shows a conversation, drawn in three parts. GPUI gives back nothing of what is inside a view that it draws again
     /// out of its cache, so the column itself is then never kept: only its parts are.
     pub parted: bool,
+    /// The panel holds the conversation, which floats over its canvas: then it is the panel that is never kept.
+    pub hosted: bool,
     /// What the bar said of the conversations the last time they changed.
     pub outline: u64,
     /// The whole window is drawn a moment after the last news that were only told to the conversation.
@@ -112,7 +114,7 @@ pub fn of(room: &Room, kind: Kind, cx: &App) -> AnyElement {
     let s = &room.parts.panes;
     let Some(pane) = s.panes.get(kind as usize).cloned() else { return Empty.into_any_element() };
     let over = pane.read(cx).over.clone();
-    let what = if s.keeps && !(kind == Kind::Column && s.parted) { pane.cached(StyleRefinement::default().size_full()).into_any_element() } else { div().size_full().child(pane).into_any_element() };
+    let what = if s.keeps && !(kind == Kind::Column && s.parted) && !(kind == Kind::Panel && s.hosted) { pane.cached(StyleRefinement::default().size_full()).into_any_element() } else { div().size_full().child(pane).into_any_element() };
     div().size_full().relative().child(what).children(over).into_any_element()
 }
 

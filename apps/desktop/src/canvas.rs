@@ -1,18 +1,24 @@
-//! The canvas (`Sources/Canvas/*`): designs, pictures, videos and characters on one surface, connected to each other, in two
-//! workshops (designs, and pictures and videos) with the layers at the left and the inspector at the right. It takes the
-//! place of the panel, with the chat beside it or alone. What it holds is in `canvas/studio.rs`; this is how the window calls it.
+//! The canvas (`Sources/Canvas/*`): designs, pictures, videos and characters on one surface, connected to each other, with
+//! the layers at the left and the inspector at the right. Each conversation has its own, turned on from the message field: the
+//! chat stays beside it or floats over it, and it is the models of the chat who draw (`tools.rs`, seen by `live.rs` as they write). What it holds is in `canvas/studio.rs`; this is how the window calls it.
 mod bar;
 mod camera;
 mod clipboard;
 mod composer;
 mod editor;
+mod float;
 mod gesture;
 mod handles;
 mod header;
+mod carry;
+mod hand;
 mod inspector;
+mod machines;
+mod parts;
 mod layers;
 mod making;
 mod menus;
+mod desks;
 mod open;
 mod pointed;
 mod refs;
@@ -20,6 +26,9 @@ mod shot;
 pub mod studio;
 mod surface;
 mod view;
+mod marks;
+mod live;
+mod team;
 pub mod tools;
 mod rail;
 mod reader;
@@ -27,13 +36,15 @@ mod reader;
 mod sample;
 
 use crate::{room::{Room, Side}, sides::geometry};
-use bruh_core::board::{self, Area, store::{self, Card}};
+use bruh_core::board::{self, store::{self, Card}};
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 pub use rail::{board_row, extra, found, line, section};
 use std::time::Duration;
 pub use shot::picture;
 pub use studio::Studio;
+pub(crate) use desks::{bring, load, making, on, wanted, within};
+pub(crate) use float::hush;
 pub use making::check_flow;
 pub use pointed::{chip as pointed_chip, get as pointed, sent as pointed_sent, take as pointed_take};
 
@@ -96,15 +107,25 @@ pub struct Ui {
     pub layers: Option<bool>, pub inspect: Option<bool>, pub over: Option<view::Panel>,
     /// The width of the canvas the last time, what the list of layers pushes the surface by and whether the inspector is in sight.
     pub wide: f32, pub pushed: f32, pub inspecting: bool,
+    /// What the chat that floats over the surface takes of its left.
+    pub aside: f32,
+    /// How everything was seen whole, and in which room: until the user moves the view, a room that changes frames it again.
+    pub framed: Option<(camera::View, (f32, f32, f32))>,
     /// The piece whose name is being written in the list of layers.
     pub layer: Option<String>,
     pub typed: inspector::Typed,
+    /// The fields that change an element of a design by hand.
+    pub hand: Option<hand::Hand>,
+    /// What is already made and is being asked for again from the chat.
+    pub again: Option<String>,
     pub clip: Option<clipboard::Clip>,
     /// The connection under the pointer, which shows how to cut it.
     pub wire: Option<(String, String)>,
     /// The pages of the web being looked at, for references.
     pub pages: Vec<refs::Looking>,
     pub hover: Option<String>,
+    /// Which of the things that can be asked for the empty canvas says now, and what will change it.
+    pub offer: (usize, Option<Task<()>>),
     /// The element under the pointer, inside the selected design.
     pub aimed: Option<usize>,
     /// The chosen element and its source, for the chat.
@@ -116,6 +137,10 @@ pub struct Ui {
     pub boxed: Option<(Option<String>, bool)>,
     /// The height of the box the last time it was drawn, to know where it fits.
     pub box_tall: f32, pub across: f32,
+    /// Where the box is in the window, for the card of models over it; its arrow and its height as it is written in.
+    pub box_at: std::rc::Rc<std::cell::Cell<Bounds<Pixels>>>, pub send: crate::typing::send::Send, pub grow: crate::typing::Grow,
+    /// What is being dictated, or was the last time, is for the box and not for the chat.
+    pub dictates: bool,
     /// The piece whose name is being written.
     pub naming: Option<String>,
     /// The whole prompt is open in the box, and whether it was just copied.
@@ -130,13 +155,21 @@ pub struct Ui {
 #[derive(Default)]
 pub struct State {
     pub studio: Option<Box<Studio>>,
+    /// The chat that floats over it shows only its field.
+    pub hushed: bool,
+    /// The ones of other conversations, where what was being made goes on.
+    pub parked: Vec<Box<Studio>>,
+    /// The canvas of the conversation that has not been sent yet, kept while it is turned off and on again.
+    pub draft: Option<String>,
+    /// The canvases of the agents that draw for nobody.
+    pub lent: std::collections::HashMap<String, String>,
+    /// The conversation in front the last time, and whether its canvas was on screen.
+    was: Option<(Option<String>, bool)>,
     /// What Flow said when it was asked from the settings; empty while it is being asked.
     pub flow: Option<String>,
     pub ui: Ui,
     /// The canvas has the window, without the chat.
     pub lone: bool,
-    /// The workshop that was in front the last time, until a canvas says its own.
-    pub area: Option<Area>,
     /// The canvases there are, for the list at the left.
     pub cards: Vec<Card>,
     saving: Option<Task<()>>,
@@ -157,18 +190,22 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let (me, main) = (cx.weak_entity(), window.window_handle());
     App::on_action(cx, move |_: &ToggleCanvas, cx| { let me = me.clone(); cx.defer(move |cx| { let _ = main.update(cx, |_, window, cx| me.update(cx, |room, cx| toggle(room, window, cx))); }); });
     reread(room, cx);
-    let (kept, home) = (store::base(&room.desk.home).join(".plegado"), room.desk.home.clone());
+    let kept = store::base(&room.desk.home).join(".plegado");
     room.parts.canvas.ui.layers = room.body.prefs.get("canvas.layers");
+    room.parts.canvas.lone = room.body.prefs.on("canvas.lone", false);
     cx.spawn(async move |this, cx| {
-        let (folded, area) = cx.background_executor().spawn(async move { (kept.exists(), store::area(&home)) }).await;
-        let _ = this.update(cx, |room, cx| { room.parts.canvas.folded = folded; room.parts.canvas.area = room.parts.canvas.area.or(area); cx.notify(); });
+        let folded = cx.background_executor().spawn(async move { kept.exists() }).await;
+        let _ = this.update(cx, |room, cx| { room.parts.canvas.folded = folded; cx.notify(); });
     }).detach();
     cx.on_app_quit(|room, _| { write_now(room); async {} }).detach();
 }
-pub fn changed(_: &mut Room, _: &mut Window, _: &mut Context<Room>) {}
+/// The desk has news: what is being drawn goes on in its canvas.
+pub fn changed(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) { team::follow(room, cx); }
 /// When the canvas is put away, what was open in it closes; what is being made goes on.
 pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
-    let up = (room.side == Some(Side::Canvas) && room.parts.stage.roomy()).then_some(room.parts.canvas.lone);
+    desks::follow(room, cx);
+    desks::settle(room, cx);
+    let up = (room.side == Some(Side::Canvas) && room.parts.stage.roomy()).then_some(lone(room));
     // A window where it does not fit grows as it opens; after that it is the user's.
     if up != room.parts.canvas.up {
         room.parts.canvas.up = up;
@@ -177,7 +214,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     }
     if up.is_none() {
         let state = &mut room.parts.canvas;
-        if let Some(s) = &mut state.studio { if s.open.is_some() || s.plan.is_some() || s.pick.is_some() || !s.many.is_empty() || s.live.is_some() { s.stop_looking(); cx.notify(); } }
+        if let Some(s) = &mut state.studio { if s.open.is_some() || s.pick.is_some() || !s.many.is_empty() || s.live.is_some() { s.stop_looking(); cx.notify(); } }
         (state.ui.drag, state.ui.space, state.ui.over) = (None, false, None);
     }
     // The pages that are really running follow the view, and go with it.
@@ -212,7 +249,6 @@ fn keep(room: &mut Room, cx: &mut Context<Room>) {
         let done = cx.background_executor().spawn(async move {
             store::save(&home, &board)?;
             if !board.pieces.is_empty() { store::remember(&home, &board.id); }
-            store::keep_area(&home, &board);
             Ok::<_, String>(store::cards(&home))
         }).await;
         let _ = this.update(cx, |room, cx| {
@@ -228,105 +264,46 @@ fn write_now(room: &mut Room) {
     s.dirty = false;
     if store::save(&s.home, &s.board).is_ok() {
         if !s.board.pieces.is_empty() { store::remember(&s.home, &s.board.id); }
-        store::keep_area(&s.home, &s.board);
     }
     room.parts.canvas.saving = None;
 }
 
-/// The studio, made the first time it is needed; what is kept on disk comes a moment later.
+/// The studio in front: the one of the canvas that is on, or an empty one until there is any.
 pub(crate) fn studio<'a>(room: &'a mut Room, cx: &mut Context<Room>) -> &'a mut Studio {
     if room.parts.canvas.studio.is_none() {
-        let (home, place) = (room.desk.home.clone(), project(room));
-        let mut made = Studio::new(home.clone(), place.clone());
-        made.board.area = room.parts.canvas.area;
+        let mut made = Studio::new(room.desk.home.clone(), project(room));
+        made.ready = true;
         room.parts.canvas.studio = Some(Box::new(made));
         making::look_for_clients(cx);
-        cx.spawn(async move |this, cx| {
-            let board = cx.background_executor().spawn(async move { match store::area(&home) { Some(area) => store::last_in(&home, area, place.as_deref()), None => store::last(&home, place.as_deref()) } }).await;
-            let _ = this.update(cx, |room, cx| {
-                let s = room.parts.canvas.studio.as_mut().unwrap();
-                // What was asked of it while it was being read wins.
-                if !s.ready { s.ready = true; if s.board.pieces.is_empty() { s.board = board; s.aim = Some(studio::Aim::Fit(true)); } }
-                cx.notify();
-            });
-        }).detach();
     }
     room.parts.canvas.studio.as_mut().unwrap()
 }
 
-/// Puts another canvas on the surface, keeping the one that leaves.
-pub(crate) fn switch(room: &mut Room, id: &str, cx: &mut Context<Room>) {
-    write_now(room);
-    let home = room.desk.home.clone();
-    let id = id.to_owned();
-    cx.spawn(async move |this, cx| {
-        let board = cx.background_executor().spawn(async move { store::load(&home, &id) }).await;
-        let _ = this.update(cx, |room, cx| {
-            let s = studio(room, cx);
-            match board { Some(board) => { s.ready = true; let area = board.area(); s.switch(board); room.parts.canvas.area = Some(area); } None => s.notice = t!("Ese lienzo ya no está").into() }
-            cx.notify();
-        });
-    }).detach();
-}
-/// The workshop in front: the one of the canvas on the surface.
-pub(crate) fn workshop(room: &Room) -> Area {
-    match &room.parts.canvas.studio { Some(s) if s.ready => s.board.area(), _ => room.parts.canvas.area.unwrap_or_default() }
-}
-/// Changes workshop: the canvas last open there takes the surface. Nothing is moved or thrown away.
-pub(crate) fn turn_to_workshop(room: &mut Room, area: Area, cx: &mut Context<Room>) {
-    if workshop(room) == area { return; }
-    write_now(room);
-    room.parts.canvas.area = Some(area);
-    room.parts.canvas.ui.tool = gesture::Tool::Select;
-    let (home, place) = (room.desk.home.clone(), project(room));
-    cx.spawn(async move |this, cx| {
-        let board = cx.background_executor().spawn(async move { store::last_in(&home, area, place.as_deref()) }).await;
-        let _ = this.update(cx, |room, cx| {
-            // Asked again meanwhile, the last one wins.
-            if room.parts.canvas.area != Some(area) { return; }
-            let s = studio(room, cx);
-            s.ready = true;
-            s.switch(board);
-            keep(room, cx);
-            reread(room, cx);
-            cx.notify();
-        });
-    }).detach();
-}
-/// The canvas goes to the trash with its pictures, and the one used before takes its place.
+/// The canvas goes to the trash with its pictures, and its conversation is left without one.
 pub(crate) fn throw_away(room: &mut Room, id: &str, cx: &mut Context<Room>) {
     let home = room.desk.home.clone();
-    let mine = room.parts.canvas.studio.as_ref().is_some_and(|s| s.board.id == id);
-    let area = workshop(room);
-    let next = room.parts.canvas.cards.iter().find(|c| c.id != id && c.area == area).map(|c| c.id.clone());
-    if mine {
-        let s = studio(room, cx);
-        let project = s.board.project.clone();
-        s.switch(bruh_core::board::Board { project, area: Some(area), ..Default::default() });
-        s.dirty = false;
-        room.parts.canvas.saving = None;
+    let state = &mut room.parts.canvas;
+    let front = state.studio.as_ref().is_some_and(|s| s.board.id == id);
+    if front {
+        if let Some(mut s) = state.studio.take() { s.stop_all(); }
+        state.saving = None;
+        if room.side == Some(Side::Canvas) { room.side = None; }
     }
+    let state = &mut room.parts.canvas;
+    if let Some(at) = state.parked.iter().position(|s| s.board.id == id) { state.parked.remove(at).stop_all(); }
+    if state.draft.as_deref() == Some(id) { state.draft = None; }
+    if room.new.canvas.as_deref() == Some(id) { room.new.canvas = None; }
+    room.desk.forget_canvas(id);
     let id = id.to_owned();
+    cx.notify();
     cx.spawn(async move |this, cx| {
         cx.background_executor().spawn(async move { refs::trash(&home, &id) }).await;
-        let _ = this.update(cx, |room, cx| {
-            reread(room, cx);
-            if mine { if let Some(next) = next { switch(room, &next, cx); } }
-            cx.notify();
-        });
+        let _ = this.update(cx, |room, cx| reread(room, cx));
     }).detach();
 }
 
 /// How the bar at the left tells a canvas from a conversation in the field where a name is written: both use the same one.
 const NAMED: &str = "lienzo:";
-/// Its name is written where it is read, at the top of the canvas.
-pub(crate) fn name_here(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
-    let (Some(s), Some(field)) = (&room.parts.canvas.studio, room.parts.canvas.ui.fields.as_ref().map(|f| f.name.clone())) else { return };
-    let (id, name) = (s.board.id.clone(), s.board.title());
-    field.update(cx, |f, cx| { f.set_value(name, window, cx); f.focus(window, cx); });
-    room.parts.canvas.ui.naming = Some(id);
-    cx.notify();
-}
 /// The same in its row of the bar, whether or not it is the one open.
 pub(crate) fn name_start(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) {
     let Some(name) = room.parts.canvas.cards.iter().find(|c| c.id == id).map(|c| c.title.clone()) else { return };
@@ -359,36 +336,30 @@ pub(crate) fn named(room: &mut Room, key: &str, said: &str, cx: &mut Context<Roo
     true
 }
 
-/// Shows the canvas where the panel is. With nothing on it and no project on purpose, it takes the one in front.
+/// Turns on the canvas of the conversation in front, or of the one that is about to begin, and shows it beside the chat.
 pub fn show(room: &mut Room, cx: &mut Context<Room>) {
+    room.parts.stage.page = crate::stage::Page::Chat;
     let place = project(room);
-    let s = studio(room, cx);
-    if s.ready && s.board.pieces.is_empty() && s.board.project.is_none() && !s.freed { s.fresh(place); }
-    s.aim.get_or_insert(studio::Aim::Fit(true));
-    // Asked for again it stays: only its own button puts it away.
-    if room.side != Some(Side::Canvas) { room.turn_to(Side::Canvas, cx); }
+    let board = match room.chat.clone() {
+        Some(id) => { room.desk.turn_canvas(&id, true, bruh_core::model::id); room.desk.canvas_of(&id).map(|k| k.board) }
+        None => {
+            let id = room.new.canvas.clone().or_else(|| room.parts.canvas.draft.clone()).unwrap_or_else(bruh_core::model::id);
+            (room.new.canvas, room.parts.canvas.draft) = (Some(id.clone()), Some(id.clone()));
+            Some(id)
+        }
+    };
+    let Some(board) = board else { return };
+    bring(room, &board, place, cx);
+    room.side = Some(Side::Canvas);
     cx.notify();
 }
-/// A new one for a project, or a free one.
-pub fn start_one(room: &mut Room, place: Option<String>, cx: &mut Context<Room>) {
-    write_now(room);
-    let s = studio(room, cx);
-    s.ready = true;
-    s.fresh(place);
+/// A new conversation with its canvas, of a project or free.
+pub fn start_one(room: &mut Room, place: Option<String>, window: &mut Window, cx: &mut Context<Room>) {
+    room.begin_in(place, window, cx);
+    (room.new.canvas, room.parts.canvas.draft) = (None, None);
     show(room, cx);
 }
-/// The canvas of the project in front, or a free one. With something being made it stays where it is.
-pub fn belong(room: &mut Room, place: Option<String>, cx: &mut Context<Room>) {
-    let area = workshop(room);
-    let found = room.parts.canvas.cards.iter().find(|c| c.project == place && c.area == area).map(|c| c.id.clone());
-    let s = studio(room, cx);
-    s.freed = place.is_none();
-    if s.works.is_empty() && s.board.project != place {
-        match found { Some(id) => switch(room, &id, cx), None => { s.ready = true; s.fresh(place) } }
-    }
-    show(room, cx);
-}
-/// The last one, from wherever it is asked: a small window grows first.
+/// The one of the conversation in front, from wherever it is asked: a small window grows first.
 pub fn begin(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if !room.parts.stage.roomy() { crate::stage::grow(room, window, cx); }
     show(room, cx);
@@ -397,29 +368,65 @@ pub fn toggle(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if !room.parts.stage.roomy() { return begin(room, window, cx); }
     if room.side == Some(Side::Canvas) { room.side = None; cx.notify(); } else { show(room, cx) }
 }
-/// Opens one by name, alone, as from the list.
-pub(crate) fn open_board(room: &mut Room, id: &str, cx: &mut Context<Room>) {
-    if room.parts.canvas.studio.as_ref().is_none_or(|s| s.board.id != id) { switch(room, id, cx); }
-    room.parts.canvas.lone = true;
+/// Opens one by name, with its conversation. One that has none gets a new one.
+pub(crate) fn open_board(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) {
+    if let Some(chat) = room.desk.chat_of_board(id) { room.show(Some(chat), window, cx); }
+    else {
+        let place = room.parts.canvas.cards.iter().find(|c| c.id == id).and_then(|c| c.project.clone());
+        room.begin_in(place, window, cx);
+        (room.new.canvas, room.parts.canvas.draft) = (Some(id.to_owned()), Some(id.to_owned()));
+    }
     show(room, cx);
 }
-
-/// A conversation was chosen with the canvas taking the whole window: it goes beside it, so that both are seen.
-pub(crate) fn make_room(room: &mut Room, cx: &mut Context<Room>) {
-    if room.side != Some(Side::Canvas) || !room.parts.canvas.lone { return; }
-    room.parts.canvas.lone = false;
+/// The one used last, with its conversation; with none, the one of the conversation in front.
+pub(crate) fn open_last(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    let last = room.parts.canvas.cards.iter().max_by(|a, b| a.updated.total_cmp(&b.updated)).map(|c| c.id.clone());
+    match last { Some(id) => open_board(room, &id, window, cx), None => show(room, cx) }
+}
+/// The canvas with the whole window and the chat over it, or beside the chat.
+pub(crate) fn turn_lone(room: &mut Room, on: bool, cx: &mut Context<Room>) {
+    room.parts.canvas.lone = on;
+    room.body.prefs.set("canvas.lone", on);
+    // The room it has is another: what is on it is framed again.
+    if let Some(s) = &mut room.parts.canvas.studio { s.aim = Some(studio::Aim::Fit(true)); }
     cx.notify();
 }
 
+/// Whether it has the window: a divided chat needs its room.
+pub(crate) fn lone(room: &Room) -> bool { room.parts.canvas.lone && !room.divided() }
+/// The chat floats over the canvas, and its column is not drawn.
+pub(crate) fn hosts(room: &Room) -> bool { room.side == Some(Side::Canvas) && lone(room) && room.parts.stage.roomy() && room.parts.stage.view() == crate::stage::View::Chat }
+
 impl Room {
-    /// The last canvas, or a new one.
+    /// The canvas of the conversation in front.
     pub fn open_canvas(&mut self, cx: &mut Context<Room>) { show(self, cx) }
-    /// A new canvas of the project in front.
-    pub fn new_canvas(&mut self, cx: &mut Context<Room>) { let place = project(self); start_one(self, place, cx) }
+    /// A new conversation with a canvas, of the project in front.
+    pub fn new_canvas(&mut self, window: &mut Window, cx: &mut Context<Room>) { let place = project(self); start_one(self, place, window, cx) }
 }
+
+/// The field of the box while what is dictated is for it.
+pub(crate) fn dictating(room: &Room) -> Option<Entity<TextareaState>> {
+    if !room.parts.canvas.ui.dictates || room.side != Some(Side::Canvas) || !room.parts.stage.roomy() { return None; }
+    composer::field(room)
+}
+/// Puts words after the ones the field has, with the cursor behind them.
+pub(crate) fn write(field: &Entity<TextareaState>, words: &str, window: &mut Window, cx: &mut App) {
+    let words = words.trim();
+    if words.is_empty() { return; }
+    field.update(cx, |f, cx| {
+        let old = f.value().trim_end().to_string();
+        let all = crate::typing::voice::kept(&f.content(), if old.is_empty() { words.to_owned() } else { format!("{old} {words}") }.into());
+        let end = all.text().len();
+        f.set_value(all, window, cx);
+        f.focus(window, cx);
+        f.set_selected_range(end..end, cx);
+    });
+}
+pub(crate) use composer::{asking, send, told};
 
 /// The panel with the canvas in it.
 pub fn panel(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    if let Some(board) = wanted(room) { let place = project(room); bring(room, &board, place, cx); }
     studio(room, cx);
     fields(room, window, cx);
     view::draw(room, wide, window, cx)

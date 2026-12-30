@@ -72,7 +72,7 @@ pub fn there(room: &mut Room, cx: &mut Context<Room>) -> bool {
     false
 }
 
-/// Orders of the photo scripts: `conectores demo|vacio|abrir|elegir <n>|quitar|pendientes|mas|buscar <t>|enlazando`.
+/// Orders of the photo scripts: `conectores perplexity [vacio]|demo|vacio|abrir|elegir <n>|quitar|pendientes|mas|buscar <t>|enlazando`.
 #[cfg(feature = "puppet")]
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
     if what != "conectores" { return false; }
@@ -84,6 +84,11 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "vacio" => room.desk.connections.pretend(vec![], vec![], ""),
         // Ones Bruh does not bring a logo for: those installed here show their own icon.
         "propias" => room.desk.connections.pretend(["Calculator", "Terminal", "Notes", "Una cualquiera"].map(|n| Connector::new(format!("demo.{n}"), n)).to_vec(), vec![], ""),
+        // The user's own Perplexity, signed in with made up figures.
+        "perplexity" => room.body.perplexity.stand(bruh_system::perplexity::Standing {
+            included: (more != "vacio").then(|| (42.0, Some(bruh_system::words::now() + 70.0 * 3600.0))), credits: (more != "vacio").then_some((9340.0, None)), gift: (more != "vacio").then_some((81250.0, 105000.0)),
+            modes: ["light", "standard", "high", "ultra"].map(|m| (m.into(), String::new())).to_vec(),
+            models: [("uno", "Un modelo con un nombre bastante largo", vec![]), ("dos", "Modelo Dos", vec!["low".to_owned(), "high".into()])].map(|(id, label, efforts)| bruh_system::perplexity::Model { id: id.into(), label: label.into(), efforts }).to_vec(), page: String::new(), read: bruh_system::words::now() }),
         "enlazando" => room.desk.connections.pretend_link(more, "Abriendo el navegador…"),
         "largo" => { let c = Connector::new("demo.largo", "Una aplicación con un nombre larguísimo de verdad"); room.parts.links.chosen = Some(c); }
         "abrir" => { room.parts.stage.choosing = true; }

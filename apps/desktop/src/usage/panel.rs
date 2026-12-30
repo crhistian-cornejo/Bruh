@@ -3,7 +3,7 @@ use crate::speech::tip::Named as _;
 use super::{back, of};
 use crate::{look::{Look, Progress, glyph, plain_input}, room::Room, scenery::dither::bayer};
 use bruh_core::{catalog, model};
-use bruh_system::{ccusage, usage::{self, Client, DuetCredit, Quota, Spent, Tone}};
+use bruh_system::{ccusage, perplexity::{Account, Standing, grouped}, usage::{self, Client, DuetCredit, Quota, Spent, Tone}};
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState};
 
@@ -30,10 +30,13 @@ pub fn height(room: &Room) -> f32 {
         16.0 + 4.0 + lines + 9.0 + 1.0 + 9.0
     }).sum();
     let duet = if DuetCredit::shown(bruh_system::words::now(), &room.body.prefs) { 35.0 + 9.0 + 1.0 + 9.0 } else { 0.0 };
+    let perplexity = if room.body.perplexity.connected() { 16.0 + 4.0 + perplexity_lines(&room.body.perplexity.standing()) as f32 * 19.0 - 4.0 + 9.0 + 1.0 + 9.0 } else { 0.0 };
     let models = models_height(room);
     let footer = 9.0 + 1.0 + 9.0 + 18.0;
-    24.0 + limits + duet + models + footer
+    24.0 + limits + duet + perplexity + models + footer
 }
+/// What its plan includes and the credits, or one line that says why there is neither.
+fn perplexity_lines(standing: &Standing) -> usize { (standing.included.is_some() as usize + standing.credits.is_some() as usize + standing.gift.is_some() as usize).max(1) }
 /// The models keep the height of the longest list, whatever is picked: the footer never moves under the pointer.
 fn models_height(room: &Room) -> f32 {
     let data = &room.parts.usage.data;
@@ -57,6 +60,10 @@ fn hue(client: Client, l: &Look) -> Hsla {
         Client::Devin => rgb(0xec4899).into(),
     };
     base.opacity(if l.paper.l < 0.5 { 1.0 } else { 0.95 })
+}
+/// Here each one goes by the program whose limits these are, not by the brand its models have in the rest of Bruh.
+pub(super) fn label(client: Client) -> &'static str {
+    if client == of(model::Client::Codex) { "Codex" } else if client == of(model::Client::Antigravity) { "Antigravity" } else { client.brand() }
 }
 fn logo(client: Client, size: f32) -> Div { crate::speech::brand::logo(Some(back(client)), size) }
 fn title(words: &str) -> Div { div().text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).child(words.to_owned()) }
@@ -162,13 +169,13 @@ impl Panel {
     /// A logo that leaves only its models in the list, and brings back the rest when pressed again.
     fn sieve(&self, id: SharedString, client: Client, face: impl IntoElement, cx: &mut Context<Self>) -> Stateful<Div> {
         let on = self.only == Some(client);
-        let words = if on { t!("Ver todos los modelos").to_owned() } else { tf!("Ver solo los modelos de {}", client.brand()) };
+        let words = if on { t!("Ver todos los modelos").to_owned() } else { tf!("Ver solo los modelos de {}", label(client)) };
         div().id(id).flex_none().cursor_pointer().active(|s| s.opacity(0.6)).child(face)
             .role(Role::Button).aria_label(SharedString::from(words.clone())).aria_selected(on).says(words, "")
             .on_click(cx.listener(move |panel, _, _, cx| { panel.only = if panel.only == Some(client) { None } else { Some(client) }; cx.notify(); }))
     }
     fn limits(&self, client: Client, l: &Look, cx: &mut Context<Self>) -> Div {
-        let sieve = self.sieve(format!("{} logo", client.brand()).into(), client, logo(client, 14.0), cx);
+        let sieve = self.sieve(format!("{} logo", label(client)).into(), client, logo(client, 14.0), cx);
         let room = self.room.read(cx);
         let (data, state) = (&room.parts.usage.data, &room.parts.usage);
         let plan = data.plans.get(&client);
@@ -176,11 +183,11 @@ impl Panel {
         // While it is being read, or with nothing to ask, a press would do nothing: it does not look as if it did.
         let can = room.parts.clients.installed(back(client)) && !state.reading.contains(&client);
         let again = |d: Stateful<Div>| d.when(can, |d| { let room = self.room.clone(); d.cursor_pointer().active(|s| s.opacity(0.6)).on_click(move |_, _, cx| room.update(cx, |room, cx| super::reread(room, client, cx))) });
-        let name = div().id(SharedString::from(format!("{} head", client.brand()))).flex_1().min_w_0().h_full().flex().items_center().gap(px(6.0)).child(title(client.brand()))
+        let name = div().id(SharedString::from(format!("{} head", label(client)))).flex_1().min_w_0().h_full().flex().items_center().gap(px(6.0)).child(title(label(client)))
             .child(div().text_size(px(10.5)).text_color(l.soft).child(plan.map(|p| p.name.clone()).unwrap_or_default())).child(div().flex_1().min_w(px(4.0)))
             .map(|d| if state.reading.contains(&client) { d.child(bruh_ui::components::Spinner::new(l.soft).sized(10.0, 1.4)) }
                 else { d.children(next.map(|r| div().text_size(px(10.5)).text_color(l.soft).truncate().child(tf!("se renueva {r}", r = r)))) });
-        let name = again(name).when(can, |d| { let words = tf!("Actualizar los límites de {}", client.brand()); d.role(Role::Button).aria_label(SharedString::from(words.clone())).says(words, "") });
+        let name = again(name).when(can, |d| { let words = tf!("Actualizar los límites de {}", label(client)); d.role(Role::Button).aria_label(SharedString::from(words.clone())).says(words, "") });
         let head = div().h(px(16.0)).flex().items_center().gap(px(6.0)).child(sieve).child(name);
         let body = div().flex().flex_col().gap(px(4.0));
         let body = match plan {
@@ -188,7 +195,7 @@ impl Panel {
                 let used = if quota.current() { quota.used } else { 0.0 };
                 let words = usage::renewal(quota.resets).map_or_else(|| usage::quota_title(&quota.name), |r| tf!("Se renueva {r}", r = r));
                 let words = if can { tf!("{} · Actualizar", words) } else { words };
-                again(gauge(&usage::quota_title(&quota.name), used, format!("{} %", used.round()), t!(" usado").into(), l).id(SharedString::from(format!("{} {i}", client.brand())))).says(words, "")
+                again(gauge(&usage::quota_title(&quota.name), used, format!("{} %", used.round()), t!(" usado").into(), l).id(SharedString::from(format!("{} {i}", label(client))))).says(words, "")
             })),
             None => body.child(div().text_size(px(11.0)).line_height(px(14.0)).text_color(l.soft).child(data.problems.get(&client).cloned().unwrap_or_else(|| if room.parts.clients.installed(back(client)) { t!("Leyendo su límite…").into() } else { t!("Sin instalar").into() }))),
         };
@@ -254,7 +261,7 @@ impl Panel {
         let stack = div().flex().flex_row_reverse().children(families.into_iter().enumerate().rev().map(|(i, client)| {
             let face = div().size(px(17.0)).rounded_full().bg(l.paper).border(px(0.5)).border_color(l.ink.opacity(0.16)).flex().items_center().justify_center().child(logo(client, 11.0));
             // Only here do the others fade: over its limits, a faded logo would say that they do not count.
-            self.sieve(client.brand().into(), client, face, cx).when(self.only.is_some_and(|c| c != client), |d| d.opacity(0.35)).when(i > 0, |d| d.ml(px(-5.0)))
+            self.sieve(label(client).into(), client, face, cx).when(self.only.is_some_and(|c| c != client), |d| d.opacity(0.35)).when(i > 0, |d| d.ml(px(-5.0)))
         }));
         let head = div().h(px(18.0)).flex().items_center().gap(px(6.0))
             .child(title(if has_cc { t!("Uso") } else { t!("Con Bruh") }))
@@ -279,6 +286,35 @@ impl Panel {
                     .says(words, "")
             }))
     }
+}
+/// The user's own Perplexity, while it is signed in. It keeps no tokens nor windows like the other clients.
+pub(super) fn perplexity(account: &Account, l: &Look) -> Option<Div> {
+    let account = account.clone();
+    if !account.connected() { return None; }
+    let (standing, reading) = (account.standing(), account.reading());
+    let next = usage::renewal(standing.included.and_then(|i| i.1).or(standing.credits.and_then(|c| c.1)));
+    let head = div().id("perplexity head").h(px(16.0)).flex().items_center().gap(px(6.0)).child(crate::links::logo("Perplexity", 14.0, l)).child(title("Perplexity")).child(div().flex_1().min_w(px(4.0)))
+        .map(|d| if reading { d.child(bruh_ui::components::Spinner::new(l.soft).sized(10.0, 1.4)) }
+            else { d.children(next.map(|r| div().text_size(px(10.5)).text_color(l.soft).truncate().child(tf!("se renueva {r}", r = r)))) })
+        .when(!reading, |d| { let words = tf!("Actualizar los límites de {}", "Perplexity"); let account = account.clone(); d.cursor_pointer().active(|s| s.opacity(0.6)).role(Role::Button).aria_label(SharedString::from(words.clone())).says(words, "").on_click(move |_, _, _| account.refresh(0.0)) });
+    let line = || div().h(px(15.0)).flex().items_center().gap(px(8.0)).text_size(px(11.0));
+    let mut body = div().flex().flex_col().gap(px(4.0));
+    if let Some((used, resets)) = standing.included {
+        // A limit that has renewed since it was read says nothing.
+        let used = if resets.is_none_or(|r| r > bruh_system::words::now()) { used } else { 0.0 };
+        body = body.child(gauge(t!("Uso incluido"), used, format!("{} %", used.round()), t!(" usado").into(), l));
+    }
+    if let Some((left, _)) = standing.credits {
+        body = body.child(line().child(div().flex_1().min_w_0().truncate().child(t!("Créditos"))).child(div().flex_none().font_weight(FontWeight::SEMIBOLD).child(grouped(left))));
+    }
+    if let Some((left, _)) = standing.gift {
+        body = body.child(line().child(div().flex_1().min_w_0().truncate().child(t!("Créditos para programas"))).child(div().flex_none().font_weight(FontWeight::SEMIBOLD).child(grouped(left))));
+    }
+    if standing.included.is_none() && standing.credits.is_none() && standing.gift.is_none() {
+        let words = if reading { t!("Leyendo su límite…").to_owned() } else { Some(account.problem()).filter(|p| !p.is_empty()).unwrap_or_else(|| t!("Sin datos de uso").into()) };
+        body = body.child(line().text_color(l.soft).child(div().min_w_0().truncate().child(words)));
+    }
+    Some(div().flex().flex_col().gap(px(4.0)).child(head).child(body))
 }
 fn detail(model: &str, spent: &Spent, lists: &catalog::Lists) -> String {
     let answers = if spent.turns == 1 { t!("1 respuesta").to_owned() } else { tf!("{} respuestas", spent.turns) };
@@ -314,6 +350,11 @@ impl Render for Panel {
                 all.push(line().into_any_element());
             }
         }
+        let account = entity.read(cx).body.perplexity.clone();
+        if let Some(section) = perplexity(&account, &l) {
+            all.push(section.into_any_element());
+            all.push(line().into_any_element());
+        }
         all.push(self.models(&entity, &l, window, cx).into_any_element());
         all.push(line().into_any_element());
         let room_toggle = entity.clone();
@@ -334,7 +375,7 @@ impl Render for Panel {
             });
         let dashboard_btn = div().id("usage-dashboard").h(px(18.0)).flex().items_center().gap(px(4.0)).cursor_pointer().active(|s| s.opacity(0.6))
             .text_size(px(10.5)).font_weight(FontWeight::MEDIUM).text_color(l.ink)
-            .child(glyph("chart-column", 11.5, l.ink))
+            .child(glyph("gauge", 11.5, l.ink))
             .child(t!("Panel"))
             .says(t!("Abrir el panel general de uso y tokens").to_owned(), "")
             .on_click(cx.listener(|panel, _, window, cx| {
@@ -350,6 +391,7 @@ impl Render for Panel {
                 let _ = room_refresh.update(cx, |room, cx| {
                     super::refresh_smart(room, 0.0, 0.0, true, cx);
                     super::refresh_cc(room, 7, false, true, cx);
+                    room.body.perplexity.refresh(0.0);
                 });
             });
         all.push(div().h(px(18.0)).flex().items_center().justify_between().child(alert_btn).child(dashboard_btn).child(refresh_btn).into_any_element());

@@ -9,11 +9,14 @@ mod chat;
 #[cfg(feature = "puppet")]
 mod demo;
 mod form;
+pub mod forms;
 mod gifs;
-pub mod hang;
 pub mod helpers;
 mod hovercard;
 mod list;
+mod loom;
+pub mod team;
+mod typist;
 pub(crate) mod templates;
 pub mod mention;
 mod panel;
@@ -24,7 +27,7 @@ pub mod rail;
 mod tests;
 
 pub use avatar::face;
-pub use panel::panel;
+pub use panel::{leave, page as helper_page};
 pub use chat::recover;
 
 use crate::{feel::{Moving, smooth}, room::Room, sides::geometry::{CORNER, LIGHTS}, speech::tip::{Edge, tip}, stage};
@@ -114,11 +117,13 @@ pub struct State {
     /// The message whose bar is out, and what takes it away a moment after the pointer leaves both.
     over: Option<String>, near: [bool; 2], leaving: Option<Task<()>>,
     rail: rail::State, board: board_view::State,
-    /// The helper in the panel of the right.
-    pub helper: Option<String>,
-    /// Last helper viewed in each conversation so switching threads restores its own helper.
-    pub helpers_by_chat: HashMap<String, String>,
-    helpers: helpers::State,
+    /// The helper whose chat is in the place of its conversation.
+    pub inside: Option<String>,
+    /// It has the keyboard while it is there: the field that had it is not drawn, and Escape would reach nobody.
+    seat: Option<FocusHandle>,
+    /// The page a helper was opened from, and how wide its page was drawn.
+    behind: Option<At>, wide: std::rc::Rc<std::cell::Cell<f32>>,
+    pub team: team::State,
     pub mention: mention::State,
     working: HashSet<String>, offered: Option<[usize; 7]>,
 }
@@ -236,6 +241,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
 
 /// Stops the agent or the helper in front. `true` when one was at work.
 pub fn halt(room: &mut Room) -> bool {
+    if let Some(id) = helpers::inside(room) { let works = room.desk.read(|s| s.crew.helpers.find(&id).is_some_and(|(_, h)| h.working())); if works { room.desk.stop_helper(&id); } return works; }
     match room.parts.crew.at.clone() {
         At::Chat(id) if room.desk.read(|s| s.crew.live.contains_key(&id)) => { room.desk.cancel_agent(&id); true }
         At::Helper(id) if room.desk.read(|s| s.crew.helpers.find(&id).is_some()) => { room.desk.stop_helper(&id); true }

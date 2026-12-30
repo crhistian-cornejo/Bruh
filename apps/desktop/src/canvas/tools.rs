@@ -1,5 +1,5 @@
 //! The canvas tools: what a model puts there, reads and changes by parts, looks at and lays out (`Desk.swift`). They run on the window.
-use super::{shot, studio::{self, Aim, Pick}};
+use super::{shot, studio::{self, Aim}, team::Craft};
 use crate::room::{BackIn, Room};
 use bruh_core::{board::{Board, Kind, Piece, Wire, design, layers, sides, store}, door::Part};
 use gpui::{AsyncWindowContext, WeakEntity};
@@ -15,11 +15,12 @@ pub fn offered() -> Vec<Value> {
         "annotations": {"readOnlyHint": reads, "destructiveHint": false, "openWorldHint": false}});
     let text = |about: &str| json!({"type": "string", "description": about});
     let number = || json!({"type": "number"});
+    let by = || json!({"type": "string", "enum": Craft::KEYS, "description": "Qué oficio lo hace: el usuario ve un cursor con ese nombre"});
     let map = |about: &str| json!({"type": "object", "description": about});
     let position = json!({"type": "string", "enum": ["before", "after", "start", "end"], "description": "Antes o después de la capa, o dentro al principio o al final"});
     vec![
-        tool("add_design", "Pone en el lienzo de Bruh un diseño de una página, una pantalla de app o un componente, para que el usuario lo vea, lo edite con IA y lo exporte como HTML, TypeScript o Swift. Úsala siempre que pida diseñar o prototipar una interfaz, salvo que quiera los archivos en un proyecto. Un solo documento HTML con su CSS y su JavaScript dentro, sin nada de la red y con un id en cada sección. Para cambiar uno que ya está, edit_design.",
-            json!({"name": text("De dos a cuatro palabras"), "html": text("El documento completo"), "path": text("O la ruta de un archivo .html ya escrito"), "format": {"type": "string", "enum": ["page", "phone", "component"]},
+        tool("add_design", "Pone en el lienzo de Bruh un diseño de una página, una pantalla de app o un componente, para que el usuario lo vea mientras lo escribes, lo edite con IA y lo exporte como HTML, TypeScript o Swift. Úsala siempre que pida diseñar o prototipar una interfaz, salvo que quiera los archivos en un proyecto. Un solo documento HTML con su CSS y su JavaScript dentro, sin nada de la red (las imágenes, del lienzo) y con un id en cada sección. En el modo Canvas, solo el armazón: el resto entra con edit_design, un grupo visual por llamada. Para cambiar uno que ya está, edit_design.",
+            json!({"name": text("De dos a cuatro palabras"), "html": text("El documento completo"), "path": text("O la ruta de un archivo .html ya escrito"), "format": {"type": "string", "enum": ["page", "tablet", "phone", "component"]}, "by": by(),
                 "replace": text("El id de un diseño que ya está en el lienzo, para guardar este documento como su versión nueva en vez de añadir otro")}), &["name"], false),
         tool("read_canvas", "Lo que hay en el lienzo de Bruh. Sin id, la lista de piezas, dónde están, cómo se conectan y cuál está seleccionada. Con el id de un diseño, su esquema de capas y sus variables de color, no el código. Úsala cuando el mensaje hable del lienzo, de un diseño o de una referencia visual.",
             json!({"id": text("El id de una pieza"), "layer": text("El id de una capa del esquema, para ver su código"), "find": text("Busca las capas que dicen o se llaman así"), "format": {"type": "string", "enum": ["html"], "description": "El documento entero. Solo si hace falta todo"}}), &[], true),
@@ -27,14 +28,15 @@ pub fn offered() -> Vec<Value> {
             json!({"id": text("El id del diseño"), "operations": {"type": "array", "minItems": 1, "maxItems": 60, "items": {"type": "object", "required": ["op"], "properties": {
                 "op": {"type": "string", "enum": ["set_text", "set_styles", "set_attributes", "replace", "insert", "remove", "move", "duplicate", "set_variables"]}, "layer": text("El id de la capa"), "text": text("El texto nuevo"),
                 "styles": map("Propiedades CSS y su valor"), "attributes": map("Atributos y su valor; null lo quita"), "html": text("El código que entra"), "to": text("Con move, la capa de destino"), "position": position, "variables": map("Variables de :root y su valor")}}},
-                "said": text("En pocas palabras, qué cambia: así se llama la versión")}), &["id", "operations"], false),
-        tool("look_design", "Una foto de un diseño del lienzo, para juzgar cómo quedó.", json!({"id": text("El id del diseño"), "width": {"type": "integer", "minimum": 240, "maximum": 1920, "description": "Colocado a este ancho en px (390 móvil, 1280 ordenador). Sin él, el suyo"}}), &["id"], true),
+                "said": text("En pocas palabras, qué cambia: así se llama la versión"), "by": by()}), &["id", "operations"], false),
+        tool("look_design", "Una foto de un diseño del lienzo, para juzgar cómo quedó, con lo que falla de accesibilidad y en qué capa.", json!({"id": text("El id del diseño"), "width": {"type": "integer", "minimum": 240, "maximum": 1920, "description": "Colocado a este ancho en px (390 móvil, 820 tableta, 1280 ordenador). Sin él, el suyo"}}), &["id"], true),
         tool("arrange_canvas", "Coloca piezas del lienzo: posición, tamaño, nombre, alinear y repartir. No cambia su contenido.",
             json!({"items": {"type": "array", "minItems": 1, "maxItems": 100, "items": {"type": "object", "required": ["id"], "properties": {"id": text("El id de la pieza"), "x": number(), "y": number(), "w": number(), "h": number(), "name": text("Nombre nuevo")}}},
                 "align": {"type": "string", "enum": ["left", "center", "right", "top", "middle", "bottom"], "description": "Alinea las de items entre sí"}, "distribute": {"type": "string", "enum": ["horizontal", "vertical"], "description": "Deja el mismo hueco entre las de items"}}), &["items"], false),
-        tool("add_media", "Pone en el lienzo una imagen, un vídeo, un personaje o una nota con su texto, sin generarlo: generar gasta cuota y lo decide el usuario con el botón de la pieza.",
-            json!({"kind": {"type": "string", "enum": ["image", "video", "character", "text"]}, "name": text("De dos a cuatro palabras"), "prompt": text("Con qué se creará, o lo que dice la nota"), "ratio": text("«1:1», «16:9», «9:16»…"),
-                "seconds": {"type": "integer", "description": "De un vídeo"}, "after": text("El id de la pieza a cuyo lado va y con la que se conecta")}), &["kind", "name", "prompt"], false),
+        tool("add_media", "Pone en el lienzo una imagen, un vídeo, un personaje o una nota con su texto. Con make true la crea ya con el generador que eligió el usuario y devuelve enseguida la dirección con la que va en un diseño: se rellena sola cuando acaba. Crear gasta cuota: solo en el modo Canvas o si lo pidió; sin make, lo decide él con el botón de la pieza.",
+            json!({"kind": {"type": "string", "enum": ["image", "video", "character", "text"]}, "name": text("De dos a cuatro palabras"), "prompt": text("Con qué se creará, con todo detalle, o lo que dice la nota"), "ratio": text("«1:1», «16:9», «9:16»…"),
+                "seconds": {"type": "integer", "description": "De un vídeo"}, "after": text("El id de la pieza a cuyo lado va y con la que se conecta"), "make": {"type": "boolean", "description": "Crearla ahora"},
+                "path": text("Un archivo de imagen o vídeo que ya existe, en vez de crearla"), "by": by()}), &["kind", "name", "prompt"], false),
     ]
 }
 
@@ -76,19 +78,19 @@ fn page(p: &Piece, input: &Value) -> String {
 }
 
 /// The canvas as a model reads it: the list of what there is, or one piece.
-fn survey(home: &Path, board: &Board, picked: Option<&str>, input: &Value) -> String {
+fn survey(home: &Path, board: &Board, picked: Option<&str>, making: &[String], input: &Value) -> String {
     let id = word(input, "id");
     let file = |f: &str| store::folder(home, &board.id).join(f).to_string_lossy().into_owned();
     if !id.is_empty() {
         let Some(p) = board.piece(id) else { return "Esa pieza ya no está en el lienzo.".into() };
         if p.kind == Kind::Page { return page(p, input); }
-        return format!("«{}», {}.{} Texto: {}", p.name, p.kind.named(), p.file.as_deref().map(|f| format!(" Archivo: {}.", file(f))).unwrap_or_default(), p.prompt);
+        return format!("«{}», {}.{} Texto: {}", p.name, p.kind.named(), p.file.as_deref().map(|f| format!(" Archivo: {}. En un diseño: {}.", file(f), store::address(f, &board.id))).unwrap_or_default(), p.prompt);
     }
     if board.pieces.is_empty() { return "El lienzo está vacío.".into(); }
     let rows: Vec<String> = board.pieces.iter().map(|p| {
         let version = if p.label().is_empty() { String::new() } else { format!(" {}", p.label()) };
         let at = format!(" · en {},{} · {}×{}", p.x as i64, p.y as i64, p.w as i64, p.h as i64);
-        let marks: String = [(p.empty(), "sin crear"), (p.locked, "bloqueada"), (p.hidden, "oculta"), (picked == Some(p.id.as_str()), "seleccionada")].iter().filter(|m| m.0).map(|m| format!(" · {}", m.1)).collect();
+        let marks: String = [(making.contains(&p.id), "creándose"), (p.empty() && !making.contains(&p.id), "sin crear"), (p.locked, "bloqueada"), (p.hidden, "oculta"), (picked == Some(p.id.as_str()), "seleccionada")].iter().filter(|m| m.0).map(|m| format!(" · {}", m.1)).collect();
         let note = if p.kind == Kind::Text { format!(": {}", p.prompt.chars().take(300).collect::<String>()) } else { String::new() };
         format!("- {} · {} «{}»{version}{at}{marks}{note}", p.id, p.kind.named(), p.name)
     }).collect();
@@ -187,7 +189,7 @@ fn arrange(board: &mut Board, input: &Value) -> Result<String, String> {
 }
 
 /// A picture, a clip, a character or a note, waiting for the user to have it made. Its id and what to tell.
-fn media(board: &mut Board, input: &Value) -> Result<(String, String), String> {
+fn media(board: &mut Board, input: &Value, making: bool) -> Result<(String, String), String> {
     let kind = match word(input, "kind") { "image" => Kind::Image, "video" => Kind::Video, "character" => Kind::Character, "text" => Kind::Text, _ => return Err("kind es image, video, character o text.".into()) };
     let prompt: String = word(input, "prompt").chars().take(8_000).collect();
     if prompt.is_empty() { return Err("Falta prompt.".into()); }
@@ -209,7 +211,7 @@ fn media(board: &mut Board, input: &Value) -> Result<(String, String), String> {
     let (id, name, note) = (p.id.clone(), p.name.clone(), kind == Kind::Text);
     board.pieces.push(p);
     let joined = after.filter(|a| board.allows(a, &id)).map(str::to_owned);
-    let mut told = if note { format!("Puse la nota «{name}» en el lienzo") } else { format!("Puse «{name}» en el lienzo, sin generar: generar gasta cuota, así que lo decide el usuario con el botón de la pieza. Díselo así") };
+    let mut told = if note { format!("Puse la nota «{name}» en el lienzo") } else if making { format!("Puse «{name}» en el lienzo") } else { format!("Puse «{name}» en el lienzo, sin generar: generar gasta cuota, así que lo decide el usuario con el botón de la pieza. Díselo así") };
     if let Some(from) = joined {
         told += &format!(". Conectada con «{}»", board.piece(&from).map_or("", |p| &p.name));
         board.links.push(Wire::of(&from, &id));
@@ -217,110 +219,203 @@ fn media(board: &mut Board, input: &Value) -> Result<(String, String), String> {
     Ok((id.clone(), format!("{told}. Su id: {id}.")))
 }
 
-pub async fn answer(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, tool: &str, input: &Value) -> Result<Vec<Part>, String> {
+/// The canvas of whoever asks: the one of its conversation, which gets one if it had none. Nothing opens by itself.
+fn canvas_of(room: &mut Room, chat: &str) -> (String, Option<String>) {
+    // An agent draws for the conversation that called it, or on one of its own.
+    let chat = match chat.strip_prefix(bruh_core::crew::ASKS) { Some(agent) => room.desk.read(|s| s.crew.live.get(agent).and_then(|l| l.task.talk.clone())).unwrap_or_else(|| agent.to_owned()), None => chat.to_owned() };
+    let place = room.desk.read(|s| s.chat(&chat).and_then(|c| c.project.as_ref().map(|p| p.to_string())));
+    let board = room.desk.lend_canvas(&chat).unwrap_or_else(|| room.parts.canvas.lent.entry(chat).or_insert_with(bruh_core::model::id).clone());
+    (board, place)
+}
+/// Runs with that canvas in front.
+fn at<R>(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, run: impl FnOnce(&mut Room, &mut gpui::Context<Room>) -> R) -> Result<R, String> {
+    super::within(this, cx, board, run).ok_or_else(|| "La ventana de Bruh está cerrada.".into())
+}
+
+pub async fn answer(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, tool: &str, input: &Value) -> Result<Vec<Part>, String> {
     // A canvas not opened yet is read from the disk first.
-    let mut ready = this.update(cx, |room, cx| super::studio(room, cx).ready).map_err(gone)?;
+    let board = this.update(cx, |room, cx| { let (board, place) = canvas_of(room, chat); super::load(room, &board, place, cx); board }).map_err(gone)?;
+    let mut ready = false;
     for _ in 0..100 {
+        ready = super::within(this, cx, &board, |room, _| room.parts.canvas.studio.as_ref().is_some_and(|s| s.ready)).unwrap_or(false);
         if ready { break; }
         cx.background_executor().timer(Duration::from_millis(50)).await;
-        ready = this.update(cx, |room, cx| super::studio(room, cx).ready).map_err(gone)?;
     }
     if !ready { return Err("No pude abrir el lienzo.".into()); }
+    let craft = Craft::guess(tool, input);
     match tool {
-        "look_design" => look(this, cx, input).await,
+        "look_design" => look(this, cx, &board, input).await,
         "read_canvas" => {
-            let home = this.update(cx, |room, _| room.desk.home.clone()).map_err(gone)?;
-            let (board, picked) = this.update(cx, |room, cx| { let s = super::studio(room, cx); (s.board.clone(), s.pick.as_ref().map(|p| p.piece.clone())) }).map_err(gone)?;
+            let (home, kept, picked, making) = at(this, cx, &board, |room, cx| { let s = super::studio(room, cx); (s.home.clone(), s.board.clone(), s.pick.as_ref().map(|p| p.piece.clone()), s.works.iter().filter(|w| !w.1.bad).map(|w| w.0.clone()).collect::<Vec<_>>()) })?;
             let asked = input.clone();
-            Ok(vec![Part::Text(cx.background_executor().spawn(async move { survey(&home, &board, picked.as_deref(), &asked) }).await)])
+            Ok(vec![Part::Text(cx.background_executor().spawn(async move { survey(&home, &kept, picked.as_deref(), &making, &asked) }).await)])
         }
-        "edit_design" => change(this, cx, input).await.map(|said| vec![Part::Text(said)]),
-        "arrange_canvas" => this.update(cx, |room, cx| {
+        "edit_design" => change(this, cx, &board, craft, input).await.map(|said| vec![Part::Text(said)]),
+        "arrange_canvas" => at(this, cx, &board, |room, cx| {
             let s: &mut studio::Studio = super::studio(room, cx);
             let mut done = Ok(String::new());
             s.edit(t!("Mover"), |b| done = arrange(b, input));
-            if done.is_ok() { super::write_now(room); cx.notify(); }
+            if done.is_ok() { s.touched = true; super::write_now(room); cx.notify(); }
             done
-        }).map_err(gone)?.map(|said| vec![Part::Text(said)]),
-        "add_media" => this.update(cx, |room, cx| {
-            let s: &mut studio::Studio = super::studio(room, cx);
-            let mut next = s.board.clone();
-            let (id, said) = media(&mut next, input)?;
-            let what = next.piece(&id).map_or(Kind::Image, |p| p.kind);
-            s.edit(&tf!("Añadir {what}", what = bruh_lang::tr(what.named()).to_lowercase()), |b| *b = next);
-            s.select(Some(Pick::of(&id)));
-            s.aim = Some(Aim::Piece(id));
-            super::write_now(room);
-            cx.notify();
-            Ok(said)
-        }).map_err(gone)?.map(|said: String| vec![Part::Text(said)]),
-        _ => add(this, cx, input).await.map(|said| vec![Part::Text(said)]),
+        })?.map(|said| vec![Part::Text(said)]),
+        "add_media" => put(this, cx, &board, craft, input).await.map(|said| vec![Part::Text(said)]),
+        _ => add(this, cx, &board, craft, input).await.map(|said| vec![Part::Text(said)]),
     }
 }
 fn gone<E>(_: E) -> String { "La ventana de Bruh está cerrada.".into() }
 
-async fn add(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, input: &Value) -> Result<String, String> {
+/// A picture, a clip or a note, and its making when it is asked for.
+async fn put(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, craft: Craft, input: &Value) -> Result<String, String> {
+    let given = if word(input, "path").is_empty() { None } else {
+        let home = this.update(cx, |room, _| room.desk.home.clone()).map_err(gone)?;
+        let (path, id, kind) = (input["path"].clone(), board.to_owned(), word(input, "kind").to_owned());
+        Some(cx.background_executor().spawn(async move {
+            let from = crate::tools::readable(&home, &path)?;
+            let video = kind == "video";
+            let fits = from.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).is_some_and(|e| if video { matches!(e.as_str(), "mp4" | "mov") } else { matches!(e.as_str(), "png" | "jpg" | "jpeg" | "webp" | "gif") });
+            if !fits || kind == "text" { return Err("path tiene que ser una imagen (png, jpg, webp, gif) o un vídeo (mp4, mov), según kind.".to_owned()); }
+            let file = store::keep(&home, &id, &from)?;
+            let folder = store::folder(&home, &id);
+            let (poster, size) = if video { super::making::still_of(&folder, &file).map_or((None, None), |(p, s)| (Some(p), Some(s))) } else { (None, image::image_dimensions(folder.join(&file)).ok()) };
+            Ok((file, poster, size))
+        }).await?)
+    };
+    let make = input["make"].as_bool().unwrap_or(false) && given.is_none() && word(input, "kind") != "text";
+    at(this, cx, board, |room, cx| {
+        let s: &mut studio::Studio = super::studio(room, cx);
+        let mut next = s.board.clone();
+        let (id, mut said) = media(&mut next, input, make || given.is_some())?;
+        let what = next.piece(&id).map_or(Kind::Image, |p| p.kind);
+        if let (Some((file, poster, size)), Some(p)) = (given, next.piece_mut(&id)) {
+            said += &format!(" En un diseño va con esta dirección: {}", store::address(&file, board));
+            (p.file, p.poster) = (Some(file), poster);
+            if let Some((w, h)) = size { p.h = (p.w * h.max(1) as f64 / w.max(1) as f64).round(); }
+        }
+        s.edit(&tf!("Añadir {what}", what = bruh_lang::tr(what.named()).to_lowercase()), |b| *b = next);
+        s.touched = true;
+        s.aim = Some(Aim::Fit(false));
+        if !make { s.point(craft, &id, None); }
+        if make {
+            s.notice.clear();
+            let prompt = word(input, "prompt").to_owned();
+            super::making::paint(room, &id, prompt, vec![], cx);
+            let s: &mut studio::Studio = super::studio(room, cx);
+            // It says by itself why it could not begin: the piece stays, to be made by hand.
+            if !s.busy(&id) {
+                let why = std::mem::take(&mut s.notice);
+                super::write_now(room);
+                cx.notify();
+                return Err(format!("La pieza {id} está en el lienzo, pero no se pudo crear: {why} Sigue sin ella y díselo al usuario."));
+            }
+            let address = s.board.piece(&id).map(|p| store::promise(p, board)).unwrap_or_default();
+            said += &format!(" Se está creando. En un diseño ponla ya con esta dirección, que se rellena sola cuando acaba: {address}");
+        }
+        super::write_now(room);
+        cx.notify();
+        Ok(said)
+    })?
+}
+
+async fn add(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, craft: Craft, input: &Value) -> Result<String, String> {
     let home = this.update(cx, |room, _| room.desk.home.clone()).map_err(gone)?;
     let said = |key: &str| word(input, key).to_owned();
     let (from, asked) = (home, input.clone());
     let page = cx.background_executor().spawn(async move { document(&from, &asked) }).await?;
-    let format = match said("format").as_str() { "phone" => design::Format::Phone, "component" => design::Format::Component, _ => design::Format::Page };
+    let format = design::Format::told(&said("format"));
     let name: String = Some(said("name")).filter(|n| !n.is_empty()).or_else(|| design::title(&page)).unwrap_or_else(|| t!("Diseño").into()).chars().take(40).collect();
     let old = said("replace");
-    this.update(cx, |room, cx| {
+    // Little is written in it yet: what goes inside comes after.
+    let frame = page.len() < 6000 && format != design::Format::Component;
+    at(this, cx, board, |room, cx| {
         let s: &mut studio::Studio = super::studio(room, cx);
+        let next = if frame { " Es el armazón: rellénalo ahora con edit_design, un grupo visual por llamada (insert dentro de su sección), para que el usuario lo vea crecer." } else { "" };
+        let mut made = old.clone();
         let done = if old.is_empty() {
-            s.insert(page, &name, format, None, true);
-            format!("«{name}» está en el lienzo. El usuario lo ve ahí y lo edita o lo exporta como HTML, TypeScript o Swift.")
+            // It takes the place it had while it was being written.
+            let place = s.claim();
+            // Nobody saw it come: everything is seen whole again with it.
+            let first = place.is_none();
+            let id = s.insert(page, &name, format, None, true, place);
+            if first { s.aim = Some(Aim::Fit(false)); }
+            s.point(craft, &id, None);
+            made = id.clone();
+            format!("«{name}» está en el lienzo, con el id {id}. El usuario lo ve ahí y lo edita o lo exporta como HTML, TypeScript o Swift.{next}")
         } else {
             let Some(was) = s.board.piece(&old).filter(|p| p.kind == Kind::Page) else { return Err("Ese diseño ya no está en el lienzo. Míralo con read_canvas o llama sin replace.".to_owned()) };
             if was.locked { return Err(format!("«{}» está bloqueado por el usuario: no lo cambies.", was.name)); }
             let was = was.name.clone();
+            // An empty place becomes the design it was waiting for: there is no version before it.
+            if s.board.piece(&old).is_some_and(|p| p.html.is_empty()) {
+                s.update(&old, Some(&tf!("Diseñar «{name}»", name = name)), |p| (p.html, p.name) = (page, name.clone()));
+                s.touched = true;
+                s.point(craft, &old, None);
+                super::live::applied(room, &old, "", input, cx);
+                super::write_now(room);
+                cx.notify();
+                return Ok(format!("«{name}» está en su sitio del lienzo, con el id {old}.{next}"));
+            }
             s.update(&old, Some(t!("Nueva versión")), |p| renew(p, page, ""));
+            s.point(craft, &old, None);
             format!("«{was}» tiene una versión nueva en el lienzo. El usuario puede volver a la anterior cuando quiera.")
         };
+        s.touched = true;
+        let home = s.home.clone();
+        // A picture may have arrived while the page that waited for it was being written.
+        s.adjust(|b| store::arrived(&home, b));
+        super::live::applied(room, &made, "", input, cx);
         super::write_now(room);
         cx.notify();
         Ok(done)
-    }).map_err(gone)?
+    })?
 }
 
-async fn change(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, input: &Value) -> Result<String, String> {
+async fn change(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, craft: Craft, input: &Value) -> Result<String, String> {
     let id = word(input, "id").to_owned();
-    let was = this.update(cx, |room, cx| {
-        let s = super::studio(room, cx);
-        let p = editable(&s.board, &id)?;
-        if s.busy(&id) { return Err(format!("«{}» se está creando ahora. Espera a que acabe.", p.name)); }
-        Ok(p.html.clone())
-    }).map_err(gone)??;
-    let (from, asked) = (was.clone(), input.clone());
-    let (next, told) = cx.background_executor().spawn(async move { rewrite(&from, &asked) }).await?;
-    this.update(cx, |room, cx| {
-        let s: &mut studio::Studio = super::studio(room, cx);
-        let p = editable(&s.board, &id)?;
-        // The user may have changed it while it was being rewritten.
-        if p.html != was { return Err("El diseño cambió mientras tanto. Vuelve a leerlo con read_canvas.".to_owned()); }
-        let name = p.name.clone();
-        if next == was { return Ok(format!("No cambió nada: «{name}» ya estaba así.")); }
-        let said = word(input, "said");
-        s.update(&id, Some(t!("Nueva versión")), |p| renew(p, next, said));
-        let version = s.board.piece(&id).map_or(1, Piece::number);
-        super::write_now(room);
-        cx.notify();
-        Ok(format!("«{name}», versión {version}. {told}. Míralo con look_design."))
-    }).map_err(gone)?
+    // Several work at once on the same design, each on its part: when another one got there first, it is done again over that.
+    for _ in 0..4 {
+        let was = at(this, cx, board, |room, cx| {
+            let s = super::studio(room, cx);
+            let p = editable(&s.board, &id)?;
+            if s.busy(&id) { return Err(format!("«{}» se está creando ahora. Espera a que acabe.", p.name)); }
+            let html = p.html.clone();
+            s.point_edit(craft, &id, input);
+            cx.notify();
+            Ok(html)
+        })??;
+        let (from, asked) = (was.clone(), input.clone());
+        let (next, told) = cx.background_executor().spawn(async move { rewrite(&from, &asked) }).await?;
+        let done = at(this, cx, board, |room, cx| {
+            let s: &mut studio::Studio = super::studio(room, cx);
+            let p = editable(&s.board, &id)?;
+            if p.html != was { return Ok(None); }
+            let name = p.name.clone();
+            if next == was { return Ok(Some(format!("No cambió nada: «{name}» ya estaba así."))); }
+            let said = word(input, "said");
+            s.update(&id, Some(t!("Nueva versión")), |p| renew(p, next, said));
+            s.touched = true;
+            let home = s.home.clone();
+            s.adjust(|b| store::arrived(&home, b));
+            let version = s.board.piece(&id).map_or(1, Piece::number);
+            super::live::applied(room, &id, &was, input, cx);
+            super::write_now(room);
+            cx.notify();
+            Ok::<_, String>(Some(format!("«{name}», versión {version}. {told}. Míralo con look_design.")))
+        })??;
+        if let Some(said) = done { return Ok(said); }
+    }
+    Err("El diseño cambió mientras tanto. Vuelve a leerlo con read_canvas.".into())
 }
 
 /// The longest a picture is waited for.
 const PATIENCE: usize = 100;
 /// The design as it looks, laid out at its width or at the one asked.
-async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, input: &Value) -> Result<Vec<Part>, String> {
+async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, board: &str, input: &Value) -> Result<Vec<Part>, String> {
     let id = word(input, "id").to_owned();
-    let (name, html, width) = this.update(cx, |room, cx| {
+    let (name, html, width) = at(this, cx, board, |room, cx| {
         let p = super::studio(room, cx).board.piece(&id).filter(|p| p.kind == Kind::Page && !p.html.is_empty()).ok_or("Ese diseño no está en el lienzo o está vacío. Míralo con read_canvas.".to_owned())?;
         Ok::<_, String>((p.name.clone(), p.html.clone(), number(&input["width"]).unwrap_or(p.w).clamp(240.0, 1920.0).round()))
-    }).map_err(gone)??;
-    let mut said = this.update(cx, |room, _| shot::look(room, html, width)).map_err(gone)?;
+    })??;
+    let mut said = this.update(cx, |room, _| shot::look(room, html.clone(), width, shot::Take::Look)).map_err(gone)?;
     let mut taken = Err("La foto del diseño tardó demasiado. Prueba otra vez.".to_owned());
     for _ in 0..PATIENCE {
         match said.try_recv() {
@@ -334,8 +429,9 @@ async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, input: &Valu
     }
     this.update(cx, |room, _| shot::rest(room)).map_err(gone)?;
     let png = taken?;
+    let review = at(this, cx, board, |room, _| room.parts.canvas.ui.shots.reviewed.take().and_then(|all| super::parts::report(&html, &all)))?;
     let jpeg = cx.background_executor().spawn(async move { jpeg(&png) }).await.ok_or("No pude hacer la foto del diseño.")?;
-    Ok(vec![Part::Text(format!("«{name}» a {} px de ancho.", width as i64)), Part::Jpeg(jpeg)])
+    Ok(vec![Part::Text([format!("«{name}» a {} px de ancho.", width as i64)].into_iter().chain(review).collect::<Vec<_>>().join("\n\n")), Part::Jpeg(jpeg)])
 }
 /// No wider than it is worth to a model, and no taller than a model takes among other pictures.
 fn jpeg(png: &[u8]) -> Option<String> {
@@ -359,24 +455,24 @@ mod tests {
     fn a_canvas_is_told_in_words() {
         let home = std::path::Path::new("/h");
         let mut board = Board::default();
-        assert_eq!(survey(home, &board, None, &json!({})), "El lienzo está vacío.");
+        assert_eq!(survey(home, &board, None, &[], &json!({})), "El lienzo está vacío.");
         let page = design("Inicio", HTML);
         let mut note = Piece::new(Kind::Text, "Nota", 0.0, 0.0, 200.0, 100.0);
         note.prompt = "en azul".into();
         note.locked = true;
         let (a, b) = (page.id.clone(), note.id.clone());
         board.pieces = vec![page, note];
-        let all = survey(home, &board, Some(&a), &json!({}));
+        let all = survey(home, &board, Some(&a), &[], &json!({}));
         assert!(all.starts_with("Lienzo «Inicio», libre:\n") && all.contains("1280×800 · seleccionada") && all.contains("200×100 · bloqueada: en azul"), "{all}");
         // A design is told by its layers, not by its code.
-        let read = survey(home, &board, None, &json!({"id": a}));
+        let read = survey(home, &board, None, &[], &json!({"id": a}));
         assert!(read.contains("titulo <h1.grande> «Hola»") && read.contains("Variables: --acento: #c60") && !read.contains("<!doctype"), "{read}");
-        assert!(survey(home, &board, None, &json!({"id": a, "layer": "titulo"})).contains("```html\n<h1 id=\"titulo\" class=\"grande\">Hola</h1>\n```"));
-        assert!(survey(home, &board, None, &json!({"id": a, "layer": "nada"})).starts_with("No hay ninguna capa «nada»"));
-        assert_eq!(survey(home, &board, None, &json!({"id": a, "find": "adiós"})), "En «Inicio»:\np <p> «adiós»");
-        assert!(survey(home, &board, None, &json!({"id": a, "format": "html"})).contains(HTML));
-        assert_eq!(survey(home, &board, None, &json!({"id": "x"})), "Esa pieza ya no está en el lienzo.");
-        assert!(survey(home, &board, None, &json!({"id": b})).ends_with("Texto: en azul"));
+        assert!(survey(home, &board, None, &[], &json!({"id": a, "layer": "titulo"})).contains("```html\n<h1 id=\"titulo\" class=\"grande\">Hola</h1>\n```"));
+        assert!(survey(home, &board, None, &[], &json!({"id": a, "layer": "nada"})).starts_with("No hay ninguna capa «nada»"));
+        assert_eq!(survey(home, &board, None, &[], &json!({"id": a, "find": "adiós"})), "En «Inicio»:\np <p> «adiós»");
+        assert!(survey(home, &board, None, &[], &json!({"id": a, "format": "html"})).contains(HTML));
+        assert_eq!(survey(home, &board, None, &[], &json!({"id": "x"})), "Esa pieza ya no está en el lienzo.");
+        assert!(survey(home, &board, None, &[], &json!({"id": b})).ends_with("Texto: en azul"));
     }
     #[test]
     fn an_edit_is_one_new_version_and_a_locked_design_is_left_alone() {
@@ -420,13 +516,13 @@ mod tests {
     #[test]
     fn media_waits_for_the_user_to_have_it_made() {
         let mut board = Board::default();
-        let (note, _) = media(&mut board, &json!({"kind": "text", "name": "Idea", "prompt": "un gato"})).unwrap();
-        let (clip, told) = media(&mut board, &json!({"kind": "video", "name": "Gato", "prompt": "un gato que salta", "seconds": 9, "after": note})).unwrap();
+        let (note, _) = media(&mut board, &json!({"kind": "text", "name": "Idea", "prompt": "un gato"}), false).unwrap();
+        let (clip, told) = media(&mut board, &json!({"kind": "video", "name": "Gato", "prompt": "un gato que salta", "seconds": 9, "after": note}), false).unwrap();
         let p = board.piece(&clip).unwrap();
         assert!(p.empty() && p.ratio == "16:9" && p.seconds == 8 && p.x > board.piece(&note).unwrap().x);
         assert!(told.contains("sin generar") && told.contains("Conectada con «Idea»") && board.links == [Wire::of(&note, &clip)], "{told}");
         for bad in [json!({"kind": "page", "prompt": "x"}), json!({"kind": "image", "prompt": " "}), json!({"kind": "image", "prompt": "x", "ratio": "ancho"}), json!({"kind": "image", "prompt": "x", "after": "nada"})] {
-            assert!(media(&mut board, &bad).is_err(), "{bad}");
+            assert!(media(&mut board, &bad, false).is_err(), "{bad}");
         }
         assert_eq!(board.pieces.len(), 2);
     }

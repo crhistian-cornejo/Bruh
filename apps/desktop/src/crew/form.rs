@@ -255,7 +255,7 @@ pub(super) fn apps_title(profile: &Profile, chosen: &[String]) -> String {
     match chosen.len() { _ if own.is_empty() => t!("Ninguna").into(), 0 => tf!("{} sin conectar", own.len()), 1 | 2 => chosen.join(", "), n => tf!("{n} apps", n = n) }
 }
 fn apps(room: &Room, p: &Profile, me: WeakEntity<Room>, cx: &mut Context<Room>) -> AnyElement {
-    let all: Vec<String> = room.desk.connections.connectors().into_iter().filter(|c| c.id != "local.flow").map(|c| c.name).collect();
+    let all: Vec<String> = room.desk.connections.connectors().into_iter().filter(|c| !c.is_own()).map(|c| c.name).collect();
     // The ones it has now, by the names of the list.
     let on: Vec<String> = p.apps.clone().unwrap_or_else(|| p.readable(&room.desk.connections.claude_ready())).iter().map(|a| crew::app(a)).collect();
     let chosen: Vec<String> = all.iter().filter(|a| on.contains(&crew::app(a))).cloned().collect();

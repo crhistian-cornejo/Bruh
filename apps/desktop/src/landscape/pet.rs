@@ -37,6 +37,7 @@ pub fn single(mut clients: impl Iterator<Item = Client>) -> Pet {
         Client::Grok => Pet::Roaming(Kind::Grok),
         Client::Cursor => Pet::Roaming(Kind::Cursor),
         Client::Devin => Pet::Roaming(Kind::Devin),
+        Client::Perplexity => cat,
     }
 }
 

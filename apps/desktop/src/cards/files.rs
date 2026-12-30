@@ -2,7 +2,7 @@
 //! read away from the window.
 use crate::speech::tip::Named as _;
 use super::{Answer, code, document, media};
-use crate::{feel::tap, look::*};
+use crate::{feel::tap, look::*, typing::sheets};
 use gpui::{prelude::*, *};
 use gpui_component::menu::{ContextMenuExt, PopupMenu, PopupMenuItem};
 use std::{collections::{HashMap, VecDeque}, io, ops::Range, path::{Path, PathBuf}, rc::Rc, time::Duration};
@@ -195,10 +195,13 @@ pub fn letters(path: &Path) -> Option<&'static str> { format(path).map(|f| f.2).
 fn plain(path: &Path, size: f32, l: &Look) -> AnyElement {
     div().flex_none().size(px(size)).flex().items_center().justify_center().child(glyph(if code::language(path).is_some() { "code" } else { "file" }, size * 0.8, l.soft)).into_any_element()
 }
-/// A sheet in the colour of its format, its corner folded and its letters on it (`FormatIcon`).
+/// Shorter than this, a sheet of paper cannot be read.
+const PAPER: f32 = 24.0;
+/// The sheet of a document. A picture, a film or a sound has one in the colour of its format, its corner folded and what it is on it (`FormatIcon`).
 pub fn sheet(path: &Path, size: f32, cx: &App) -> AnyElement {
     let l = Look::of(cx);
-    let Some((light, dark, letter)) = format(path) else { return plain(path, size, &l) };
+    if letters(path).is_some() { return mark(path, size, cx); }
+    let Some((light, dark, _)) = format(path) else { return plain(path, size, &l) };
     let wide = size * 0.8;
     let paper = canvas(|_, _, _| (), move |b: Bounds<Pixels>, _, window, _| {
         let (x, y) = (f32::from(b.origin.x), f32::from(b.origin.y));
@@ -221,17 +224,12 @@ pub fn sheet(path: &Path, size: f32, cx: &App) -> AnyElement {
         flap.move_to(p(wide - fold, 0.0)); flap.line_to(p(wide - fold, fold - bend)); flap.curve_to(p(wide - fold + bend, fold), p(wide - fold, fold)); flap.line_to(p(wide, fold)); flap.close();
         if let Ok(path) = flap.build() { window.paint_path(path, white().opacity(0.42)); }
     }).absolute().inset_0();
-    let mark = if letter.is_empty() {
-        let end = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-        glyph(match (end.as_str(), kind(path)) {
-            ("mid" | "midi", _) => if cfg!(target_os = "macos") { "pianokeys" } else { "music" },
-            ("eml" | "msg", _) => "mail", ("ics", _) => "calendar", ("vcf", _) => "user", ("psd" | "ai" | "sketch" | "fig", _) => "palette",
-            (_, Media::Audio) => "music", (_, Media::Video) => "film", (_, Media::Image) => "image", _ => "code",
-        }, wide * 0.44, white()).into_any_element()
-    } else {
-        let points = wide * if letter.len() == 1 { 0.58 } else { 0.33 };
-        div().text_size(px(points)).line_height(px(points * 1.25)).font_weight(FontWeight::EXTRA_BOLD).text_color(white()).child(letter).into_any_element()
-    };
+    let end = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let mark = glyph(match (end.as_str(), kind(path)) {
+        ("mid" | "midi", _) => if cfg!(target_os = "macos") { "pianokeys" } else { "music" },
+        ("eml" | "msg", _) => "mail", ("ics", _) => "calendar", ("vcf", _) => "user", ("psd" | "ai" | "sketch" | "fig", _) => "palette",
+        (_, Media::Audio) => "music", (_, Media::Video) => "film", (_, Media::Image) => "image", _ => "code",
+    }, wide * 0.44, white());
     div().flex_none().size(px(size)).flex().justify_center()
         .child(div().relative().w(px(wide)).h(px(size)).child(paper).child(div().absolute().left_0().w_full().top(px(size * 0.1)).h(px(size)).flex().items_center().justify_center().child(mark)))
         .into_any_element()
@@ -265,53 +263,44 @@ pub fn offered(path: &Path, ink: Hsla, cx: &App) -> Div {
             .child(div().text_size(px(12.5)).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).truncate().child(crate::typing::controls::fit(&name, 30)))
             .child(div().text_size(px(10.5)).line_height(px(13.0)).text_color(ink.opacity(0.62)).truncate().child(facts(path))))
 }
-/// The line of the sheet, with its corner folded.
-fn outline(at: Point<Pixels>, size: f32, ink: Hsla, window: &mut Window) {
-    let (w, h) = (size * 0.76, size * 0.94);
-    let (x, y) = (f32::from(at.x) + (size - w) / 2.0, f32::from(at.y) + (size - h) / 2.0);
-    let (fold, c) = (w * 0.34, w * 0.16);
-    let p = |a: f32, b: f32| point(px(x + a), px(y + b));
-    let mut path = PathBuilder::stroke(px((size * 0.04).max(1.0)));
-    path.move_to(p(w - fold, 0.0));
-    path.line_to(p(c, 0.0)); path.curve_to(p(0.0, c), p(0.0, 0.0));
-    path.line_to(p(0.0, h - c)); path.curve_to(p(c, h), p(0.0, h));
-    path.line_to(p(w - c, h)); path.curve_to(p(w, h - c), p(w, h));
-    path.line_to(p(w, fold)); path.close();
-    path.move_to(p(w - fold, 0.0));
-    path.line_to(p(w - fold, fold - c * 0.8)); path.curve_to(p(w - fold + c * 0.8, fold), p(w - fold, fold));
-    path.line_to(p(w, fold));
-    if let Ok(path) = path.build() { window.paint_path(path, ink); }
+/// The letters of a file with no logo of its own: the ones of its format, or the end of its name. Code has the badge of its language.
+pub(crate) fn tag(path: &Path) -> Option<String> {
+    let end = path.extension()?.to_string_lossy().to_uppercase();
+    if end != "MD" && crate::speech::brand::known(&end.to_lowercase()) { return None; }
+    letters(path).map(str::to_owned).or_else(|| (format(path).is_some() && end.chars().count() <= 4).then_some(end))
 }
-/// The same mark painted in the middle of a line of words. `false`: the format has no sheet of its own.
+/// Its colour on the paper of this look.
+fn hue(path: &Path, l: &Look) -> Hsla { colors(path).map_or(l.soft, |(light, deep)| rgb(if l.paper.l < 0.5 { light } else { deep }).into()) }
+/// Its mark painted in the middle of a line of words. `false`: the format has none of its own.
 pub fn stamp(path: &Path, at: Point<Pixels>, size: f32, window: &mut Window, cx: &mut App) -> bool {
-    let Some((_, dark, _)) = format(path) else { return false };
-    let name: String = path.extension().map(|e| e.to_string_lossy().to_uppercase()).unwrap_or_default().chars().take(3).collect();
-    outline(at, size, Look::of(cx).ink.opacity(0.5), window);
-    let font = Font { weight: FontWeight::BOLD, ..window.text_style().font() };
-    let run = TextRun { len: name.len(), font, color: white(), background_color: None, underline: None, strikethrough: None };
-    let high = px(size * 0.42);
-    let line = window.text_system().shape_line(name.into(), px(size * 0.32), &[run], None);
-    let wide = line.width + px(size * 0.14);
-    let label = Bounds::new(point(at.x + (px(size) - wide) / 2.0 - px(size * 0.05), at.y + px(size * 0.44)), gpui::size(wide, high));
-    window.paint_quad(fill(label, Hsla::from(rgb(dark))).corner_radii(px(size * 0.09)));
-    let _ = line.paint(point(label.origin.x + px(size * 0.07), label.origin.y), high, TextAlign::Left, None, window, cx);
+    let l = Look::of(cx);
+    let color = hue(path, &l);
+    if let Some(logo) = sheets::logo(path) { return window.paint_svg(Bounds::new(at, gpui::size(px(size), px(size))), logo.into(), None, TransformationMatrix::unit(), color, cx).is_ok(); }
+    let Some(name) = tag(path).map(|t| t.chars().take(3).collect::<String>()) else { return false };
+    let font = Font { weight: FontWeight::EXTRA_BOLD, ..window.text_style().font() };
+    let run = TextRun { len: name.len(), font, color: l.paper, background_color: None, underline: None, strikethrough: None };
+    let high = px(size * 0.68);
+    let line = window.text_system().shape_line(name.into(), px(size * 0.38), &[run], None);
+    // No wider than the place the words leave for it.
+    let wide = (line.width + px(size * 0.14)).max(high).min(px(size));
+    let label = Bounds::new(point(at.x + (px(size) - wide) / 2.0, at.y + (px(size) - high) / 2.0), gpui::size(wide, high));
+    window.paint_quad(fill(label, color).corner_radii(px(size * 0.16)));
+    let _ = line.paint(point(label.origin.x + (wide - line.width) / 2.0, label.origin.y), high, TextAlign::Left, None, window, cx);
     true
 }
-/// The outline of a sheet with the name of its format on a small label (`FormatMark`).
+/// What stands for a document wherever it is named: its sheet of paper, with the logo of its program, or only the logo where a sheet would be too small to be read.
 pub fn mark(path: &Path, size: f32, cx: &App) -> AnyElement {
     let l = Look::of(cx);
+    if size >= PAPER && format(path).is_some() { return div().flex_none().size(px(size)).flex().justify_center().child(sheets::still(path, size, cx)).into_any_element(); }
     let end = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    if end != "md" && crate::speech::brand::known(&end) { return div().flex_none().size(px(size)).flex().items_center().justify_center().child(crate::speech::brand::badge(&path.to_string_lossy(), size * 0.86, cx)).into_any_element(); }
-    let Some((_, dark, _)) = format(path) else { return plain(path, size, &l) };
-    let name: String = path.extension().map(|e| e.to_string_lossy().to_uppercase()).unwrap_or_default().chars().take(4).collect();
-    let ink = l.ink.opacity(0.38);
-    let sheet = canvas(|_, _, _| (), move |b: Bounds<Pixels>, _, window, _| {
-        outline(b.origin, size, ink, window);
-    }).size(px(size));
-    div().relative().flex_none().size(px(size)).child(sheet)
-        .child(div().absolute().left(px((size - size * 0.76) / 2.0 - size * 0.12)).top(px(size / 2.0 + size * 0.16 - size * 0.185)).h(px(size * 0.37)).px(px(size * 0.08)).flex().items_center()
-            .rounded(px(size * 0.09)).bg(Hsla::from(rgb(dark))).text_color(white()).text_size(px(size * 0.25)).line_height(px(size * 0.37)).font_weight(FontWeight::BOLD).child(name))
-        .into_any_element()
+    let color = hue(path, &l);
+    let inside = if end != "md" && crate::speech::brand::known(&end) { crate::speech::brand::badge(&path.to_string_lossy(), size * 0.86, cx).into_any_element() }
+        else if let Some(logo) = sheets::logo(path) { svg().path(logo).size(px(size)).flex_none().text_color(color).into_any_element() }
+        else if let Some(name) = tag(path) {
+            let points = size * if name.chars().count() > 3 { 0.34 } else { 0.42 };
+            div().flex_none().h(px(size * 0.68)).min_w(px(size * 0.68)).px(px(size * 0.1)).flex().items_center().justify_center().rounded(px(size * 0.17)).bg(color).text_color(l.paper).text_size(px(points)).line_height(px(size * 0.68)).font_weight(FontWeight::EXTRA_BOLD).child(name).into_any_element()
+        } else { return plain(path, size, &l) };
+    div().flex_none().size(px(size)).flex().items_center().justify_center().child(inside).into_any_element()
 }
 
 /// A round glass button that floats over a picture or a video.
@@ -411,24 +400,29 @@ fn card(n: usize, fact: &Fact, small: bool, cx: &mut Context<Answer>) -> AnyElem
     let tip: &'static str = if crate::outputs::sees(cx) && !runs(&fact.path) && !fact.folder { t!("Clic para verlo al lado") } else if reads { t!("Clic para leerlo aquí") } else { t!("Clic para abrir") };
     let drawn = fact.path.clone();
     let click = path.clone();
-    let face = tap(("card", n), move |p, _, cx| {
+    let (group_of, folder_of) = (group.clone(), path.clone());
+    let papered = !fact.folder && format(&drawn).is_some();
+    let named = fact.name();
+    let face = move |front: Option<AnyElement>| tap(("card", n), move |p, _, cx| {
         let l = Look::of(cx);
         div().size_full().flex().items_center().gap(px(if small { 9.0 } else { 12.0 })).px(px(if small { 10.0 } else { 13.0 } * p.scale)).py(px(if small { 9.0 } else { 11.0 } * p.scale))
             .rounded(px(16.0)).bg(l.ink.opacity(0.065 + 0.045 * p.light)).border_1().border_color(l.ink.opacity(0.07 + 0.09 * p.light))
             // Without a mark of its format, its first page.
-            .child(if format(&drawn).is_some() { mark(&drawn, if small { 28.0 } else { 34.0 } * p.scale, cx) } else { super::preview(&drawn, if small { 30.0 } else { 38.0 } * p.scale, cx) })
+            .child(front.unwrap_or_else(|| super::preview(&drawn, if small { 30.0 } else { 38.0 } * p.scale, cx)))
             .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.0))
                 .child(div().truncate().text_size(px(if small { 12.5 } else { 13.5 } * p.scale)).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).child(name))
                 .child(div().truncate().text_size(px(11.5 * p.scale)).line_height(px(15.0)).text_color(l.soft).child(detail)))
             .when(!small, |d| d.child(div().w(px(26.0)).flex_none()))
-    }).w_full().h(px(paper_height(small))).focusable().tab_stop(true).says(tip, "").aria_label(fact.name())
+    }).w_full().h(px(paper_height(small))).focusable().tab_stop(true).says(tip, "").aria_label(named)
         .on_click(move |_, window, cx| if !crate::outputs::beside(&click, window, cx) { if reads { super::read(click.clone(), window, cx) } else { open(&click, cx) } });
     let folder = (!small).then(|| {
-        let at = path.clone();
-        div().absolute().right(px(8.0)).top_0().bottom_0().flex().items_center().opacity(0.0).group_hover(group.clone(), |s| s.opacity(1.0))
+        let at = folder_of;
+        div().absolute().right(px(8.0)).top_0().bottom_0().flex().items_center().opacity(0.0).group_hover(group_of, |s| s.opacity(1.0))
             .child(round(("folder", n), "folder-open", folder_tip(), cx).on_click(move |_, _, cx| { cx.stop_propagation(); cx.reveal_path(&at) }))
     });
-    menu(div().id(("file", n)).group(group).relative().when(small, |d| d.w_full()).when(!small, |d| d.w(px(320.0))).max_w_full().child(face).children(folder), path).into_any_element()
+    // The pointer over the card moves the mark of its sheet, as in the list of results.
+    let inside = if papered { sheets::leaf(("leaf", n), &path, if small { 36.0 } else { 40.0 }, move |front| div().id("card-line").w_full().child(face(Some(front)))).into_any_element() } else { face(None).into_any_element() };
+    menu(div().id(("file", n)).group(group).relative().when(small, |d| d.w_full()).when(!small, |d| d.w(px(320.0))).max_w_full().child(inside).children(folder), path).into_any_element()
 }
 
 fn paper_height(small: bool) -> f32 { if small { 54.0 } else { 62.0 } }
@@ -470,7 +464,7 @@ fn status(slot: &Slot, error: Option<FileError>, small: bool, cx: &mut Context<A
         .px(px(if small { 10.0 } else { 13.0 })).flex().items_center().gap(px(9.0))
         .rounded(px(16.0)).bg(l.ink.opacity(0.055)).border_1().border_color(l.ink.opacity(0.07))
         .says(format!("{name} · {detail}"), "").aria_label(format!("{name} · {detail}"))
-        .child(sheet(&slot.path, if small { 28.0 } else { 34.0 }, cx))
+        .child(sheet(&slot.path, if small { 36.0 } else { 40.0 }, cx))
         .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.0))
             .child(div().truncate().text_size(px(if small { 12.5 } else { 13.5 })).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).child(name))
             .child(div().truncate().text_size(px(11.5)).line_height(px(15.0)).text_color(l.soft).child(detail)))

@@ -23,7 +23,7 @@ pub fn generation(client: Client, lists: &Lists) -> Engine {
             let model = ["6.3 astra", "6.2 sol"].iter().find_map(|name| all.iter().find(|m| m.name.to_lowercase().contains(name)));
             (model.map(|m| m.variants.get("high").unwrap_or(&m.id).clone()).unwrap_or_default(), "")
         }
-        Client::Cursor => (String::new(), ""),
+        Client::Cursor | Client::Perplexity => (String::new(), ""),
     };
     Engine::new(client, &model, effort)
 }

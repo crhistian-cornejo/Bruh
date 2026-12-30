@@ -197,16 +197,7 @@ pub fn shown(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let fetch_days = room.parts.usage.dashboard.range.fetch_days();
     super::refresh_cc(room, fetch_days, true, false, cx);
     super::refresh_smart(room, 180.0, 21_600.0, false, cx);
-}
-
-/// Sidebar footer button opening the Usage dashboard.
-pub fn rail_button(room: &Room, cx: &mut Context<Room>) -> AnyElement {
-    let on = room.parts.stage.page == Page::Usage;
-    sides::action("rail-usage", "chart-column", t!("Uso"), on, cx)
-        .on_click(cx.listener(move |room, _, window, cx| {
-            stage::open(room, if on { Page::Chat } else { Page::Usage }, window, cx);
-        }))
-        .into_any_element()
+    room.body.perplexity.refresh(180.0);
 }
 
 fn set_range(room: &mut Room, range: Range, cx: &mut Context<Room>) {
@@ -898,6 +889,8 @@ fn live_quotas_section(room: &Room, wide: bool, l: &Look, cx: &mut Context<Room>
                 .gap(px(10.0))
                 .children(cards),
         )
+        // Below the others: it is a service of the user and none of the clients that spend the tokens above.
+        .children(super::panel::perplexity(&room.body.perplexity, l).map(|section| card(l).w_full().px(px(15.0)).py(px(13.0)).child(section)))
         .into_any_element()
 }
 

@@ -1,6 +1,6 @@
 //! What is on the canvas, what is selected and what is being made (`Atelier.swift`). It draws nothing: the view reads it and every
 //! change goes through here, so it can be undone and is kept.
-use bruh_core::{board::{Area, Board, Hop, Kind, Piece, Wire, arrange::{self, Align, Axis, Rect, Step}, design::{self, Format}, feeds, history::History}, model::{Engine, id}};
+use bruh_core::{board::{Board, Hop, Kind, Piece, Wire, arrange::{self, Align, Axis, Rect, Step}, design::{self, Format}, feeds, history::History}, model::{Engine, id}};
 use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 fn nudge(b: &mut Board, ids: &[String], dx: f64, dy: f64) {
@@ -10,9 +10,7 @@ fn nudge(b: &mut Board, ids: &[String], dx: f64, dy: f64) {
 #[derive(Clone, PartialEq, Debug, Default)]
 pub struct Pick { pub piece: String, pub n: Option<usize>, pub tag: String, pub name: String }
 impl Pick { pub fn of(piece: &str) -> Pick { Pick { piece: piece.into(), ..Pick::default() } } }
-/// A place drawn or asked for, waiting to know what goes in it.
-#[derive(Clone, PartialEq, Debug)]
-pub struct Plan { pub kind: Kind, pub frame: (f64, f64, f64, f64), pub from: Option<String> }
+/// What is being made of a piece, or why it could not be.
 pub struct Work { pub engine: Option<Engine>, pub status: String, pub bad: bool, pub hand: Option<Arc<bruh_core::hand::Hand>>, /// It is the one that makes the picture or the clip, called by what makes them.
     pub makes: bool }
 /// Opened at full size, to use it or to see its code.
@@ -20,7 +18,10 @@ pub struct Work { pub engine: Option<Engine>, pub status: String, pub bad: bool,
 pub struct Opened { pub piece: String, pub code: bool }
 /// Where the camera has to go once it knows how much room it has.
 #[derive(Clone, PartialEq, Debug)]
-pub enum Aim { Fit(bool), Piece(String), Pieces(Vec<String>), Frame(f64, f64, f64, f64) }
+pub enum Aim { Fit(bool), Piece(String), Pieces(Vec<String>) }
+
+/// The name of a version made by hand, as it is kept.
+pub const BY_HAND: &str = "A mano";
 
 pub struct Studio {
     pub home: PathBuf,
@@ -31,10 +32,8 @@ pub struct Studio {
     pub many: Vec<String>,
     /// Only the prompt was asked for, without making anything with it.
     pub only: bool,
-    pub plan: Option<Plan>,
-    pub format: Format,
     pub works: HashMap<String, Work>,
-    /// The models that draw. With more than one, a new design comes out once for each.
+    /// The models of its errands: the prompts it writes and the designs turned into Swift.
     pub engines: Vec<Engine>,
     pub notice: String,
     pub refs: Vec<super::refs::Reference>,
@@ -48,27 +47,27 @@ pub struct Studio {
     /// Something changed that has to be written down.
     pub dirty: bool,
     /// The user wants it without a project: opening it does not give it one.
-    pub freed: bool,
     /// Read from disk already. Until then nothing is drawn on it, so the welcome does not flash.
     pub ready: bool,
+    /// Who is working on it, with a pointer each.
+    pub team: Vec<super::team::Mate>,
+    /// The designs that are being written: the call of each and the piece that keeps its place.
+    pub coming: Vec<(String, String)>,
+    /// How much of each call has been looked at.
+    pub heard: HashMap<String, usize>,
+    /// What is being written over the designs, and what was done last, so that it is not drawn again.
+    pub strokes: Vec<super::live::Stroke>, pub applied: std::collections::VecDeque<serde_json::Value>,
+    /// Its conversation has a turn under way, and whether it changed something here.
+    pub drawing: bool, pub touched: bool,
+    /// The next word is for the chat: its field takes the keyboard.
+    pub write: bool,
+    /// The version that waits for what is still being made.
+    pub due: Option<String>,
 }
 impl Studio {
     pub fn new(home: PathBuf, project: Option<String>) -> Studio {
-        Studio { home, board: Board { project, ..Board::default() }, history: History::default(), pick: None, many: vec![], only: false, plan: None, format: Format::Page, works: HashMap::new(), engines: vec![], notice: String::new(),
-            refs: vec![], held: None, open: None, live: None, mood: String::new(), aim: None, dirty: false, freed: false, ready: false }
-    }
-    /// What is being asked for. An empty canvas asks for its first page.
-    pub fn asked(&self) -> Option<Plan> {
-        self.plan.clone().or_else(|| (self.ready && self.board.pieces.is_empty()).then(|| {
-            // The workshop of pictures asks for one; the one of designs, for its first page.
-            if self.board.area() == Area::Media { return Plan { kind: Kind::Image, frame: (0.0, 0.0, 0.0, 0.0), from: None }; }
-            let (w, h) = self.format.size();
-            Plan { kind: Kind::Page, frame: (0.0, 0.0, w, h), from: None }
-        }))
-    }
-    pub fn shape(&mut self, next: Format) {
-        self.format = next;
-        if let Some(plan) = &mut self.plan { (plan.frame.2, plan.frame.3) = next.size(); }
+        Studio { home, board: Board { project, ..Board::default() }, history: History::default(), pick: None, many: vec![], only: false, works: HashMap::new(), engines: vec![], notice: String::new(),
+            refs: vec![], held: None, open: None, live: None, mood: String::new(), aim: None, dirty: false, ready: false, team: vec![], coming: vec![], heard: HashMap::new(), strokes: vec![], applied: Default::default(), drawing: false, touched: false, write: false, due: None }
     }
     /// Something connected to it already says what it is.
     pub fn fed(&self, id: &str) -> bool { self.board.sources(id).iter().any(|p| p.kind == Kind::Text && !p.prompt.is_empty()) }
@@ -79,14 +78,13 @@ impl Studio {
     pub fn select(&mut self, pick: Option<Pick>) {
         if self.pick == pick && self.many.is_empty() { return; }
         self.many.clear();
-        if pick.is_some() { self.plan = None; }
         if self.live.is_some() && pick.as_ref().map(|p| &p.piece) != self.live.as_ref() { self.set_live(None); }
         self.pick = pick;
     }
     /// What is chosen, one or several.
     pub fn chosen(&self) -> Vec<String> { if self.many.is_empty() { self.pick.iter().map(|p| p.piece.clone()).collect() } else { self.many.clone() } }
     pub fn choose(&mut self, mut all: Vec<String>) {
-        match all.len() { 0 => self.select(None), 1 => self.select(Some(Pick::of(&all.remove(0)))), _ => { self.select(None); self.plan = None; self.many = all; } }
+        match all.len() { 0 => self.select(None), 1 => self.select(Some(Pick::of(&all.remove(0)))), _ => { self.select(None); self.many = all; } }
     }
     /// Adds one to what is chosen, or takes it away.
     pub fn also(&mut self, id: &str) {
@@ -103,8 +101,6 @@ impl Studio {
         let mut next = self.board.clone();
         change(&mut next);
         if next == self.board { return; }
-        // A canvas from before says its workshop by what it holds: it is pinned before what is added tips it to the other.
-        next.area.get_or_insert(self.board.area());
         let before = std::mem::replace(&mut self.board, next);
         self.board.splice();
         self.history.note(what, before, &self.board);
@@ -140,34 +136,36 @@ impl Studio {
         };
         match what { Some(what) => self.edit(what, apply), None => self.adjust(apply) }
     }
-    pub fn undo(&mut self) { if self.history.undo(&mut self.board).is_some() { self.after(); } }
-    pub fn redo(&mut self) { if self.history.redo(&mut self.board).is_some() { self.after(); } }
+    /// Going through the history the versions of the canvas stay: they are not one of its changes.
+    fn travel(&mut self, go: impl FnOnce(&mut History, &mut Board)) {
+        let (marks, mark) = (std::mem::take(&mut self.board.marks), self.board.mark);
+        go(&mut self.history, &mut self.board);
+        (self.board.marks, self.board.mark) = (marks, mark);
+        // The place that a design kept while it was being written is not something to go back to.
+        let (works, coming) = (&self.works, &self.coming);
+        self.board.pieces.retain(|p| p.kind != Kind::Page || !p.html.is_empty() || works.contains_key(&p.id) || coming.iter().any(|c| c.1 == p.id));
+        self.after();
+    }
+    pub fn undo(&mut self) { if !self.history.past.is_empty() { self.travel(|h, b| { h.undo(b); }); } }
+    pub fn redo(&mut self) { if !self.history.future.is_empty() { self.travel(|h, b| { h.redo(b); }); } }
     /// Goes back to how it was before that step.
-    pub fn back(&mut self, i: usize) { self.history.back(i, &mut self.board); self.after(); }
+    pub fn back(&mut self, i: usize) { self.travel(|h, b| h.back(i, b)); }
+    /// Nothing is being made in it, and what it has is written down.
+    pub fn idle(&self) -> bool { self.ready && !self.dirty && !self.drawing && self.works.values().all(|w| w.bad) }
 
-    /// Puts another canvas in its place. What was being made stops with the one that leaves.
-    pub fn switch(&mut self, next: Board) {
-        if next.id == self.board.id { return; }
+    /// What the script of the photos puts on it. It goes on being the same canvas, of the same conversation.
+    #[cfg(feature = "puppet")]
+    pub fn pose(&mut self, next: Board) {
         self.stop_all();
         self.history.clear();
-        self.many.clear();
-        (self.pick, self.plan, self.open, self.live, self.notice, self.refs, self.held) = (None, None, None, None, String::new(), vec![], None);
-        self.board = next;
-        self.aim = Some(Aim::Fit(false));
-        self.dirty = true;
+        self.select(None);
+        self.board = Board { id: self.board.id.clone(), ..next };
+        (self.aim, self.dirty, self.ready) = (Some(Aim::Fit(true)), true, true);
     }
     pub fn stop_all(&mut self) {
         let all: Vec<String> = self.works.keys().cloned().collect();
         for id in all { self.stop(&id); }
     }
-    /// A new canvas, of a project or free. An empty one is reused.
-    pub fn fresh(&mut self, project: Option<String>) {
-        self.freed = project.is_none();
-        // It is born in the workshop in front.
-        let area = Some(self.board.area());
-        if self.board.pieces.is_empty() { self.adjust(|b| (b.project, b.area) = (project, area)); } else { self.switch(Board { project, area, ..Board::default() }); }
-    }
-
     pub fn erase(&mut self, id: &str) {
         let Some((name, locked)) = self.board.piece(id).map(|p| (p.name.clone(), p.locked)) else { return };
         if locked { self.notice = t!("Está bloqueada").into(); return; }
@@ -302,7 +300,15 @@ impl Studio {
         if !self.board.allows(from, to) { self.notice = t!("Esas dos piezas no se pueden conectar").into(); return; }
         self.edit(t!("Conectar"), |b| b.links.push(Wire::of(from, to)));
     }
-    /// Adds an empty piece. A design asks first what it is going to be, so nothing is left on the canvas if the user changes his mind.
+    /// The empty place of a design, drawn by hand: what it is going to be is said in the chat, which takes it along.
+    pub fn frame(&mut self, x: f64, y: f64, w: f64, h: f64) {
+        let piece = Piece::new(Kind::Page, bruh_lang::tr(Kind::Page.named()), x.round(), y.round(), w.round(), h.round());
+        let new = piece.id.clone();
+        self.edit(&tf!("Añadir {what}", what = bruh_lang::tr(Kind::Page.named()).to_lowercase()), |b| b.pieces.push(piece));
+        self.select(Some(Pick::of(&new)));
+        self.write = true;
+    }
+    /// Adds an empty piece.
     pub fn add(&mut self, kind: Kind, format: Format, at: Option<(f64, f64)>, from: Option<&str>) {
         let (w, h) = format.size();
         let mut piece = Piece::new(kind, bruh_lang::tr(kind.named()), 0.0, 0.0, w, h);
@@ -318,13 +324,6 @@ impl Studio {
             None => self.board.place(piece.w, piece.h, near.as_deref(), from.is_some()),
         };
         (piece.x, piece.y) = (place.0.round(), place.1.round());
-        if kind == Kind::Page {
-            self.select(None);
-            let frame = (piece.x, piece.y, piece.w, piece.h);
-            self.plan = Some(Plan { kind, frame, from: from.map(Into::into) });
-            self.aim = Some(Aim::Frame(frame.0, frame.1, frame.2, frame.3));
-            return;
-        }
         let new = piece.id.clone();
         self.edit(&tf!("Añadir {what}", what = bruh_lang::tr(kind.named()).to_lowercase()), |b| {
             b.pieces.push(piece);
@@ -332,12 +331,15 @@ impl Studio {
         });
         self.select(Some(Pick::of(&new)));
         self.aim = Some(Aim::Piece(new));
+        self.write = kind == Kind::Page;
     }
-    pub fn insert(&mut self, html: String, name: &str, format: Format, engine: Option<&Engine>, quiet: bool) -> String {
+    pub fn insert(&mut self, html: String, name: &str, format: Format, engine: Option<&Engine>, quiet: bool, place: Option<Piece>) -> String {
         let (w, h) = format.size();
         let mut piece = Piece::new(Kind::Page, name, 0.0, 0.0, w, h);
         piece.html = html; piece.client = engine.map(|e| e.client); piece.model = engine.map(|e| e.model.clone());
         (piece.x, piece.y) = self.board.place(w, h, None, false);
+        // The one that kept its place gives it its name too: whoever was looking at it goes on.
+        if let Some(kept) = place { (piece.id, piece.x, piece.y, piece.h) = (kept.id, kept.x, kept.y, kept.h); }
         let new = piece.id.clone();
         self.edit(&tf!("Añadir «{name}»", name = name), |b| b.pieces.push(piece));
         if !quiet { self.select(Some(Pick::of(&new))); self.aim = Some(Aim::Piece(new.clone())); }
@@ -348,6 +350,25 @@ impl Studio {
         let keep = piece.ratio.clone();
         piece.shape(&format!("{}:{}", width as i64, height as i64));
         piece.ratio = design::RATIOS.iter().find(|r| **r == keep).map_or(keep, |r| r.to_string());
+    }
+
+    /// Changes some of the source by hand.
+    pub fn by_hand(&mut self, id: &str, ops: &[bruh_core::board::layers::Op]) -> Result<(), String> {
+        let Some(p) = self.board.piece(id) else { return Ok(()) };
+        if p.locked || self.busy(id) { return Err(t!("Ahora no se puede cambiar: está bloqueado o se está dibujando").into()); }
+        let html = bruh_core::board::layers::edit(&p.html, ops)?;
+        self.rewrite(id, t!("Editar a mano"), html);
+        Ok(())
+    }
+    /// One version holds everything that is changed by hand in a row, so the list is not one line for each point of a margin; each
+    /// change is still a step to undo.
+    pub fn rewrite(&mut self, id: &str, what: &str, html: String) {
+        self.update(id, Some(what), |p| {
+            if p.html == html { return; }
+            let on = p.versions.iter().any(|v| v.n == p.number() && v.said == BY_HAND);
+            let change = |p: &mut Piece| (p.html, p.swift) = (html, None);
+            if on { change(p) } else { p.renew(BY_HAND, change) }
+        });
     }
 
     // MARK: Versions
@@ -402,16 +423,14 @@ impl Studio {
     pub fn enter(&mut self, id: &str) {
         if self.board.piece(id).is_none_or(Piece::empty) { return; }
         self.set_live(None);
-        self.plan = None;
         self.open = Some(Opened { piece: id.into(), code: false });
     }
     /// The canvas is closed. What is being made goes on.
-    pub fn stop_looking(&mut self) { self.many.clear(); (self.open, self.plan, self.live, self.pick) = (None, None, None, None); }
+    pub fn stop_looking(&mut self) { self.many.clear(); (self.open, self.live, self.pick) = (None, None, None); }
     /// Escape, or the arrow: what is open closes, then the try, the place and the selection. `false` when there was nothing left.
     pub fn leave(&mut self) -> bool {
         if self.open.take().is_some() { return true; }
         if self.live.is_some() { self.set_live(None); return true; }
-        if self.plan.take().is_some() { return true; }
         if self.pick.is_some() || !self.many.is_empty() { self.select(None); return true; }
         false
     }
@@ -427,23 +446,35 @@ mod tests {
     use bruh_core::board::make;
     fn studio() -> Studio { let mut s = Studio::new(PathBuf::from("/nowhere"), None); s.ready = true; s }
     #[test]
-    fn an_empty_canvas_asks_for_its_first_page_and_a_design_waits_to_be_said() {
+    fn a_design_begins_as_an_empty_place_and_is_said_in_the_chat() {
         let mut s = studio();
-        assert_eq!(s.asked().map(|p| p.frame), Some((0.0, 0.0, 1280.0, 800.0)));
         s.add(Kind::Page, Format::Phone, None, None);
-        assert!(s.board.pieces.is_empty() && s.plan.is_some());
-        assert!(s.leave() && s.plan.is_none() && !s.leave());
+        assert!(s.board.pieces.len() == 1 && s.board.pieces[0].html.is_empty() && s.write && s.pick.is_some());
         s.add(Kind::Image, Format::Page, None, None);
-        assert_eq!((s.board.pieces.len(), s.pick.is_some(), s.asked()), (1, true, None));
-        s.undo();
+        assert_eq!((s.board.pieces.len(), s.pick.is_some(), s.write), (2, true, false));
+        assert!(s.leave() && !s.leave());
+        s.undo(); s.undo();
         assert!(s.board.pieces.is_empty() && s.pick.is_none());
+    }
+    #[test]
+    fn what_is_changed_by_hand_is_one_version_and_many_steps() {
+        use bruh_core::board::layers::Op;
+        let mut s = studio();
+        let id = s.insert("<!doctype html><html><head></head><body><h1 id=\"a\">Hola</h1></body></html>".into(), "Inicio", Format::Page, None, true, None);
+        let steps = s.history.past.len();
+        for words in ["Buenas", "Adiós"] { s.by_hand(&id, &[Op::SetText { layer: "a".into(), text: words.into() }]).unwrap(); }
+        let p = s.board.piece(&id).unwrap();
+        assert!(p.html.contains(">Adiós<"));
+        assert_eq!((p.versions.len(), s.history.past.len() - steps), (2, 2));
+        s.undo();
+        assert!(s.board.piece(&id).unwrap().html.contains(">Buenas<"));
+        s.lock(&[id.clone()], true);
+        assert!(s.by_hand(&id, &[Op::SetText { layer: "a".into(), text: "No".into() }]).is_err());
     }
     #[test]
     fn several_are_joined_in_one_that_is_made_with_all_of_them() {
         let mut s = studio();
         for _ in 0..2 { s.add(Kind::Character, Format::Page, None, None); }
-        s.add(Kind::Page, Format::Page, None, None);
-        s.leave();
         let ids: Vec<String> = s.board.pieces.iter().map(|p| p.id.clone()).collect();
         s.choose(ids.clone());
         assert!(s.pick.is_none() && s.many.len() == 2);
@@ -484,17 +515,14 @@ mod tests {
         assert_eq!(s.board.pieces.len(), 2);
     }
     #[test]
-    fn a_canvas_keeps_its_workshop() {
+    fn going_back_keeps_the_versions_of_the_canvas() {
         let mut s = studio();
-        s.board.area = Some(Area::Media);
-        assert_eq!(s.asked().map(|p| p.kind), Some(Kind::Image));
         s.add(Kind::Image, Format::Page, None, None);
-        s.fresh(None);
-        assert_eq!((s.board.area(), s.board.pieces.len()), (Area::Media, 0));
-        // One from before is pinned to what it was when something of the other kind is put on it.
-        s.board = Board::default();
-        s.add(Kind::Image, Format::Page, None, None);
-        assert_eq!(s.board.area, Some(Area::Design));
+        s.adjust(|b| { b.marks.push(bruh_core::board::marks::Mark { n: 1, ..Default::default() }); b.mark = Some(1); });
+        s.undo();
+        assert_eq!((s.board.pieces.len(), s.board.marks.len(), s.board.mark), (0, 1, Some(1)));
+        s.redo();
+        assert_eq!((s.board.pieces.len(), s.board.marks.len()), (1, 1));
     }
     #[test]
     fn copies_keep_what_feeds_them_and_links_say_no_when_they_cannot() {

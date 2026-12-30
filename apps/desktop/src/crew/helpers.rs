@@ -1,24 +1,21 @@
-//! The helpers a task launches (`HelperViews.swift`): the dock over the field, the chips under an answer, and in the talk the
+//! The helpers a task launches (`HelperViews.swift`): who they are, the chips under an answer, and in the talk the
 //! line of each agent that is working for it (`AgentProgress.swift`).
 use super::{At, avatar, bits, face};
-use crate::{feel::{row, rows as lit, tap}, look::*, room::{Room, Side}, speech::{brand, chevron, fading, shimmer, tip::{Edge, tip}}, stage, typing::menu::{self, Entry}};
+use crate::{feel::tap, look::*, room::Room, speech::{brand, shimmer, tip::{Edge, tip}}, stage};
 use bruh_core::{crew::helpers::{Helper, Record, State as Work, effort_name, length}, model::Engine};
 use bruh_figure::Mood;
 use gpui::{prelude::*, *};
 
-const OPEN: &str = "helpersOpen";
-/// The least that what one is doing keeps in its line.
-const DOING: f32 = 64.0;
-
-#[derive(Default)]
-pub struct State { lamp: Option<Entity<crate::feel::RowLight>> }
-
 /// What the window needs of one of them.
 #[derive(Clone)]
-pub struct Seen { pub id: String, pub name: String, pub task: String, pub engine: Engine, pub state: Work, pub doing: String, pub started: f64, pub seconds: f64, pub asking: bool, pub why: Option<String> }
+pub struct Seen { pub id: String, pub name: String, pub task: String, pub engine: Engine, pub state: Work, pub doing: String, pub started: f64, pub seconds: f64, pub asking: bool, pub why: Option<String>,
+    /// 1 when it has given no sign for long, 2 when for far too long, and the seconds since the last one.
+    pub stuck: u8, pub quiet: f64 }
 
 pub fn seen(h: &Helper, asking: bool) -> Seen {
+    let stalled = h.stalled();
     Seen {
+        stuck: stalled.map_or(0, |s| 1 + s.1 as u8), quiet: stalled.map_or(0.0, |s| s.0),
         id: h.id.clone(), name: h.name.clone(), task: h.task.clone(), engine: h.engine.clone(), state: h.state.clone(), doing: h.doing(), started: h.started, seconds: h.seconds(), asking,
         why: (h.state == Work::Failed).then(|| h.answer.lines().find(|l| !l.trim().is_empty()).map(str::to_owned)).flatten(),
     }
@@ -39,7 +36,7 @@ fn of_agents(room: &Room, id: &str) -> Vec<Seen> {
 }
 /// One that went with its turn, from what the answer kept of it.
 pub fn past(r: &Record) -> Seen {
-    Seen { id: r.id.clone(), name: r.name.clone(), task: r.task.clone(), engine: r.engine.clone(), state: r.state, doing: ended(r.state, r.seconds), started: r.started, seconds: r.seconds, asking: false, why: None }
+    Seen { id: r.id.clone(), name: r.name.clone(), task: r.task.clone(), engine: r.engine.clone(), state: r.state, doing: ended(r.state, r.seconds), started: r.started, seconds: r.seconds, asking: false, why: None, stuck: 0, quiet: 0.0 }
 }
 pub fn ended(state: Work, seconds: f64) -> String {
     match state { Work::Done => tf!("Terminó en {}", length(seconds)), Work::Failed => t!("No pudo terminar").into(), _ => t!("Detenido").into() }
@@ -56,11 +53,6 @@ pub fn latest_of_chat(room: &Room) -> Vec<Seen> {
             .unwrap_or_default()
     })
 }
-/// Whether any live helper belonging to the active conversation is still working.
-pub fn has_working(room: &Room) -> bool {
-    let Some(chat) = room.chat.as_deref() else { return false };
-    room.desk.read(|s| s.crew.helpers.of(chat).iter().any(|h| h.state == Work::Working))
-}
 /// The ones of the same task as that one, strictly within the active conversation.
 pub fn crew_with(room: &Room, id: &str) -> Vec<Seen> {
     let live = of_chat(room);
@@ -74,11 +66,28 @@ pub fn profile(engine: &Engine) -> String {
     if engine.effort.is_empty() { model } else { format!("{model} · {}", effort_name(&engine.effort)) }
 }
 
-/// What one of them did: in the panel beside the big chat, in the page of the agents in the small one.
+/// All that one of them does: in the big window in the place of its conversation, and in the small one, in the page of the agents.
 pub fn open(room: &mut Room, id: String, window: &mut Window, cx: &mut Context<Room>) {
-    room.parts.crew.helper = Some(id.clone());
-    if room.parts.stage.roomy() { room.side = Some(Side::Helper); cx.notify(); }
-    else { super::go(room, At::Helper(id), window, cx); stage::open(room, stage::Page::Agents, window, cx); }
+    let c = room.parts.crew.at.clone();
+    let own = room.parts.stage.page == stage::Page::Chat && room.chat.as_deref().is_some_and(|chat| belongs(room, chat, &id));
+    if room.parts.stage.roomy() && own {
+        room.parts.crew.inside = Some(id);
+        room.parts.crew.seat.get_or_insert_with(|| cx.focus_handle()).focus(window, cx);
+        return cx.notify();
+    }
+    // From the chat of an agent it goes back to it.
+    room.parts.crew.behind = matches!(&c, At::Chat(_)).then_some(c).filter(|_| room.parts.stage.page == stage::Page::Agents);
+    super::go(room, At::Helper(id), window, cx);
+    stage::open(room, stage::Page::Agents, window, cx);
+}
+/// Whether it works for that conversation or did for one of its answers.
+fn belongs(room: &Room, chat: &str, id: &str) -> bool {
+    room.desk.read(|s| s.crew.helpers.of(chat).iter().any(|h| h.id == id) || s.chat(chat).is_some_and(|c| c.items.iter().flat_map(|i| &i.helpers).any(|h| h.id == id)))
+}
+/// The one whose chat takes the place of the conversation in sight, if it is still of it.
+pub fn inside(room: &Room) -> Option<String> {
+    let id = room.parts.crew.inside.clone()?;
+    (room.parts.stage.roomy() && room.parts.stage.view() == stage::View::Chat && belongs(room, room.chat.as_deref()?, &id)).then_some(id)
 }
 
 /// It turns while it works, and then says how it ended.
@@ -99,88 +108,6 @@ pub fn mark_shape(id: &str, state: &Work, asking: bool, shape: crate::speech::ma
         }
     };
     div().size(px(15.0)).flex_none().flex().items_center().justify_center().child(inside).into_any_element()
-}
-
-fn halt(id: &str, cx: &mut Context<Room>) -> impl Fn(&mut Window, &mut App) + 'static {
-    let (me, id) = (cx.weak_entity(), id.to_owned());
-    move |_, cx| { let _ = me.update(cx, |room, cx| { room.desk.stop_helper(&id); cx.notify(); }); }
-}
-
-/// One line for each, one click from all it does.
-pub fn rows(room: &mut Room, all: &[Seen], key: &'static str, cx: &mut Context<Room>) -> AnyElement {
-    let l = Look::of(cx);
-    let light = room.parts.crew.helpers.lamp.get_or_insert_with(|| cx.new(|_| crate::feel::RowLight::new(10.0))).clone();
-    let lines: Vec<AnyElement> = all.iter().map(|h| {
-        let id = format!("{key}-{}", h.id);
-        let under: Option<AnyElement> = if h.state == Work::Working {
-            Some(div().min_w(px(DOING)).flex_1().flex().overflow_hidden().child(shimmer(h.doing.clone())).into_any_element())
-        } else { h.why.clone().map(|why| div().min_w(px(DOING)).flex_1().truncate().text_color(l.soft).child(why).into_any_element()) };
-        let free = under.is_none();
-        let time: AnyElement = if h.state == Work::Working { bits::elapsed(h.started).into_any_element() } else { div().child(length(h.seconds)).into_any_element() };
-        let (open_id, menu_id, me) = (h.id.clone(), h.id.clone(), cx.weak_entity());
-        let working = h.state == Work::Working;
-        let stop = std::rc::Rc::new(halt(&h.id, cx));
-        let body = row(&light, SharedString::from(id.clone())).w_full().h(px(29.0)).flex_none().flex().items_center().gap(px(8.0)).px(px(8.0)).rounded(px(10.0)).cursor_pointer().text_size(px(12.0)).line_height(px(15.0))
-            .child(div().w(px(18.0)).flex_none().flex().justify_center().child(brand::maker(Some(h.engine.client), &h.engine.model, 15.0)))
-            // In a narrow chat the model goes first, whole: with no room beside the name it wraps to a line that is not seen.
-            // Then the name dies away. What it is doing and how it goes stay.
-            .child(div().min_w_0().h(px(15.0)).flex().flex_wrap().gap_x(px(8.0)).overflow_hidden()
-                .child(div().min_w_0().max_w(px(180.0)).flex().overflow_hidden().font_weight(FontWeight::SEMIBOLD).child(fading(h.name.clone())))
-                .child(div().flex_none().text_color(l.faint).child(profile(&h.engine))))
-            .children(under).when(free, |d| d.child(div().flex_1()))
-            .child(div().flex_none().text_size(px(11.0)).text_color(l.faint).child(time))
-            .child(mark_shape(&h.id, &h.state, h.asking, crate::speech::matrix::Shape::from_doing(&h.doing), cx))
-            .on_click(cx.listener(move |room, _, window, cx| open(room, open_id.clone(), window, cx)))
-            .on_mouse_down(MouseButton::Right, move |e, window, cx| {
-                let (me, id, stop) = (me.clone(), menu_id.clone(), stop.clone());
-                let mut entries = vec![Entry::row(t!("Ver lo que hace"), move |window, cx| { let _ = me.update(cx, |room, cx| open(room, id.clone(), window, cx)); }).sf("sidebar.right", "panel-right")];
-                if working { entries.push(Entry::row(t!("Detener"), move |window, cx| stop(window, cx)).sf("stop.circle", "circle-stop")); }
-                menu::open(entries, Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
-            });
-        let says = tf!("Ver lo que hace: {}", h.task.chars().take(180).collect::<String>());
-        tip(SharedString::from(format!("tip {id}")), says).child(body).into_any_element()
-    }).collect();
-    lit(&light, l.ink.opacity(0.06)).w_full().flex().flex_col().children(lines).into_any_element()
-}
-
-/// The marks of the models at work, one over the other.
-pub(super) fn logos(all: &[Seen], badge: f32, icon: f32, cx: &App) -> Div {
-    let l = Look::of(cx);
-    div().flex().children(all.iter().take(3).enumerate().map(|(n, h)| div().when(n > 0, |d| d.ml(px(-6.0))).size(px(badge)).flex_none().rounded_full().bg(crate::feel::tint(l.paper, l.ink, 0.07))
-        .border_1().border_color(l.paper).flex().items_center().justify_center().child(brand::maker(Some(h.engine.client), &h.engine.model, icon))))
-}
-
-/// Over the field and always in sight while the task goes: who each one is and what it is doing.
-pub fn dock(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
-    if !room.live() { return None; }
-    let all = of_chat(room);
-    docked(room, all, cx)
-}
-/// The same for the ones of an agent, over the field of its chat.
-pub fn dock_of(room: &mut Room, agent: &str, cx: &mut Context<Room>) -> Option<AnyElement> {
-    let all = of(room, &format!("{}{agent}", bruh_core::crew::ASKS));
-    docked(room, all, cx)
-}
-fn docked(room: &mut Room, all: Vec<Seen>, cx: &mut Context<Room>) -> Option<AnyElement> {
-    if all.is_empty() { return None; }
-    let l = Look::of(cx);
-    let many = all.len() > 1;
-    let shown = room.body.prefs.on(OPEN, true) || !many;
-    let left = all.iter().filter(|h| h.state == Work::Working).count();
-    let summary = many.then(|| {
-        let words = if left == 0 { tf!("{} agentes listos", all.len()) } else if left == all.len() { tf!("{left} agentes trabajando", left = left) } else { tf!("{} de {} listos", all.len() - left, all.len()) };
-        let asks = all.iter().any(|h| h.asking);
-        let stack = logos(&all, 17.0, 10.5, cx);
-        tap("helpers-fold", move |p, _, _| div().h(px(30.0)).w_full().px(px(12.0 * p.scale)).flex().items_center().gap(px(8.0)).text_size(px(12.0)).line_height(px(15.0)).font_weight(FontWeight::MEDIUM)
-            .child(stack).child(crate::finish::morph("helpers-words", words, 0.2)).when(asks, |d| d.child(div().text_color(l.soft).child(t!("Uno te necesita")))).child(div().flex_1())
-            .child(chevron("helpers-chevron", shown, 8.5, l.soft, -90.0, 0.0))).h(px(30.0)).w_full()
-            .on_click(cx.listener(|room, _, _, cx| { let now = room.body.prefs.on(OPEN, true); room.body.prefs.set(OPEN, !now); cx.notify(); }))
-    });
-    let lines = rows(room, &all, "dock", cx);
-    Some(div().w_full().flex().flex_col().rounded(px(15.0)).bg(crate::feel::tint(l.paper, l.ink, 0.05)).border_1().border_color(l.ink.opacity(0.09))
-        .children(summary)
-        .child(drawer("helpers-rows", shown, move |_, _| div().p(px(4.0)).when(many, |d| d.pt(px(0.0))).child(lines).into_any_element()))
-        .into_any_element())
 }
 
 /// The agents that took part in an answer, each one a click away from what it did.

@@ -3,6 +3,7 @@
 mod bond;
 mod divide;
 mod field;
+pub(crate) use field::rim;
 mod guide;
 mod found;
 pub(crate) mod panel;
@@ -31,7 +32,7 @@ use serde_json::Value;
 use std::{collections::{HashMap, HashSet}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Side { Changes, Web, Routines, Settings, Home, Helper, Canvas, Terminal, Simulator, Computer, File, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
+pub enum Side { Changes, Web, Routines, Settings, Home, Canvas, Terminal, Simulator, Computer, File, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
 /// What a tool gave, as the door sends it.
 fn parts(all: Vec<Content>) -> Vec<Part> { all.into_iter().map(|c| match c { Content::Text(t) => Part::Text(t), c => Part::Jpeg(c.json()["data"].as_str().unwrap_or("").into()) }).collect() }
 /// What the tools of the agents ask of the window, from their own threads.
@@ -75,7 +76,7 @@ pub struct Room {
     pub side: Option<Side>, pub web: Web,
     /// The steps the user opened, the message whose going back is being asked and the text of what went wrong.
     pub open: HashSet<String>, pub back: Option<String>, pub notice: Option<String>,
-    pub goal: bool, pub compare: Vec<Engine>, pub comparing: bool, pub chosen: HashMap<(String, String), Vec<String>>, pub risky: Option<String>, pub risky_archive: bool,
+    pub goal: bool, /** The next message is looked into with Perplexity. */ pub dig: bool, pub compare: Vec<Engine>, pub comparing: bool, pub chosen: HashMap<(String, String), Vec<String>>, pub risky: Option<String>, pub risky_archive: bool,
     pub files: Vec<String>, pub body: Arc<Body>, glass: Glass, pub page: settings::Page, pub music: Option<Music>,
     /// What is being dictated, the line of the call and what «Hey Bro» says of itself.
     pub dictated: Option<String>, pub line: CallLine, pub ear: (bool, String), pub reading: Option<String>, pub looking: String, before: Vec<(String, Status)>,
@@ -200,7 +201,7 @@ impl Room {
                     cx.spawn(async move |cx| { let _ = reply.send(crate::web::tools::answer(&this, cx, &chat, &tool, &input).await); }).detach();
                     continue;
                 }
-                let _ = reply.send(if crate::canvas::tools::answers(&tool) { crate::canvas::tools::answer(&this, cx, &tool, &input).await } else { crate::web::tools::answer(&this, cx, &chat, &tool, &input).await });
+                let _ = reply.send(if crate::canvas::tools::answers(&tool) { crate::canvas::tools::answer(&this, cx, &chat, &tool, &input).await } else { crate::web::tools::answer(&this, cx, &chat, &tool, &input).await });
             }),
             cx.spawn_in(window, async move |this, cx| while let Some(news) = alive.next().await { if this.back_in(cx, |room, window, cx| room.felt(news, window, cx)).is_err() { return; } }),
             cx.spawn_in(window, async move |this, cx| while let Some(what) = told.next().await {
@@ -217,7 +218,7 @@ impl Room {
         let mut room = Room {
             parts: crate::parts::Parts { computer: crate::computer::State::new(computers), ..Default::default() },
             new: fresh(&prefs), desk, remote, chat: None, fields, list: ListState::new(0, ListAlignment::Bottom, px(600.0)), shape: (None, 0, false), seen: 0, side: None, web,
-            open: HashSet::new(), back: None, notice: opened.err(), goal: false, compare: vec![], comparing: false, chosen: HashMap::new(), risky: None, risky_archive: false, files: vec![], foreseen: None, body, glass: Glass::new(), page: settings::Page::General, music: None, dictated: None, line: CallLine::default(), ear: (false, String::new()), reading: None, looking: String::new(), before: vec![], found: Default::default(), front: Default::default(), split: Default::default(), draft_files: HashMap::new(), drafts: HashMap::new(), _tasks: tasks, _subs: subs,
+            open: HashSet::new(), back: None, notice: opened.err(), goal: false, dig: false, compare: vec![], comparing: false, chosen: HashMap::new(), risky: None, risky_archive: false, files: vec![], foreseen: None, body, glass: Glass::new(), page: settings::Page::General, music: None, dictated: None, line: CallLine::default(), ear: (false, String::new()), reading: None, looking: String::new(), before: vec![], found: Default::default(), front: Default::default(), split: Default::default(), draft_files: HashMap::new(), drafts: HashMap::new(), _tasks: tasks, _subs: subs,
         };
         room.fields.text.update(cx, |f, cx| f.focus(window, cx));
         if room.body.prefs.on("wake", false) { room.body.voice().need_wake(true); room.body.voice().toggle(); }
@@ -237,6 +238,7 @@ impl Room {
         for (field, words) in [(&f.text, t!("Escribe a Bruh")), (&f.body, t!("Descripción")), (&f.prompt, t!("Por ejemplo: busca las 5 noticias de IA más importantes"))] {
             field.update(cx, |f, cx| f.set_placeholder(words, window, cx));
         }
+        self.parts.typing.prompts.hiding_placeholder = false;
     }
     pub fn current(&self) -> Option<Chat> { self.chat.as_ref().and_then(|id| self.desk.read(|s| s.chat(id).cloned())) }
     pub fn front(&self) -> Option<Rc<Chat>> {
@@ -317,8 +319,10 @@ impl Room {
             if let Some(id) = &self.chat {
                 for t in s.todos.get(id).into_iter().flatten() { (&t.text, t.state as u8).hash(&mut all); }
                 if let Some(c) = s.chat(id) { format!("{:?} {:?} {:?}", c.engine, c.access, c.goal).hash(&mut all); }
-                (s.adding.get(id).map(Vec::len), s.quick.get(id).map(|all| (all.len(), all.iter().filter(|q| q.pending).count())), s.handed.get(id).map(Vec::len), s.coming.get(id).map(Vec::len), s.status(id) as u8).hash(&mut all);
+                (s.adding.get(id).map(Vec::len), s.quick.get(id).map(|all| (all.len(), all.iter().filter(|q| q.pending).count())), s.prompts.get(id).map(|p| (p.rev, p.loading, p.dismissed, p.text.is_some())), s.handed.get(id).map(Vec::len), s.coming.get(id).map(Vec::len), s.status(id) as u8).hash(&mut all);
             }
+            // The ones at work for it are in the environment, over the field and as a number in the bar.
+            for (who, h) in s.crew.helpers.working.iter().flat_map(|(who, all)| all.iter().map(move |h| (who, h))) { let near = self.chat.as_ref() == Some(who); (&h.id, h.state as u8, near.then(|| h.doing())).hash(&mut all); }
             let mut crew: Vec<_> = s.crew.live.keys().collect();
             crew.sort();
             (crew, s.jobs.len(), s.jobs.iter().filter(|j| j.working()).count()).hash(&mut all);
@@ -348,7 +352,6 @@ impl Room {
             if self.chat == chat { self.fields.text.update(cx, |f, cx| f.focus(window, cx)); }
             cx.notify();
         }
-        crate::canvas::make_room(self, cx);
         if self.chat == chat {
             if chat.is_none() { self.shut_panel(cx); }
             return;
@@ -369,8 +372,9 @@ impl Room {
         let prev_side = self.save_panel();
         crate::simulator::leave(self);
         self.chat = chat;
+        self.parts.crew.inside = None;
         crate::stage::talks(self, cx);
-        (self.back, self.notice, self.risky, self.risky_archive, self.goal, self.comparing) = (None, None, None, false, false, false);
+        (self.back, self.notice, self.risky, self.risky_archive, self.goal, self.comparing, self.dig) = (None, None, None, false, false, false, false);
         self.parts.sides.unread = None;
         if let Some(id) = &self.chat { self.desk.seen(id); self.desk.look(id); } else { self.new = fresh(&self.desk.read(|s| s.prefs.clone())); }
         self.parts.typing.rage.reset(text.text());
@@ -403,9 +407,14 @@ impl Room {
         let words = crate::pulls::field::told(self, words, cx);
         let aim = if self.goal { self.fields.aim.read(cx).value().trim().to_string() } else { String::new() };
         if words.is_empty() && aim.is_empty() && self.files.is_empty() && self.parts.typing.coming.is_empty() && !self.parts.social.has_pending() && !crate::speech::holds(self) && crate::canvas::pointed(self).is_none() { return; }
+        if crate::typing::dig::held(self, cx) { return; }
+        // Read in the middle of a task it would be told to none: it is a task of its own.
+        let after = after || self.dig;
         // It goes with what is still being copied, as soon as it is here.
         if crate::typing::coming::waits(self, after, window, cx) { return; }
-        if crate::float::told(self, &words, cx) || crate::life::told(self, &words, window, cx) { self.clean(window, cx); return; }
+        // With a place of the canvas to fill, the words are what goes in it.
+        if aim.is_empty() && crate::canvas::told(self, &words, window, cx) { return self.body.chimes.play(Chime::Send); }
+        if !self.dig && (crate::float::told(self, &words, cx) || crate::life::told(self, &words, window, cx)) { self.clean(window, cx); return; }
         if !crate::links::there(self, cx) { return; }
         // Asked beside, the conversation is left as it is.
         if aim.is_empty() && let Some(words) = crate::aside::told(&words) {
@@ -467,6 +476,8 @@ impl Room {
             self.parts.social.track_sent(&id, &posts);
             crate::pulls::field::sent(self, &id, &words);
             crate::typing::linked::sent(self, &id, &words);
+            crate::outputs::sent(self, &id, &words, &files);
+            crate::typing::dig::sent(self, &id, &words);
             self.desk.send_posts(&id, &words, files, posts, source, after);
             for post in newly_inline {
                 crate::social::resolve_async(self, post, Some(id.clone()), cx);
@@ -514,7 +525,7 @@ impl Room {
         self.fields.write([words, old].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n"), window, cx);
         cx.notify();
     }
-    fn clean(&mut self, window: &mut Window, cx: &mut Context<Self>) { self.parts.typing.rage.reset(""); self.fields.text.update(cx, |f, cx| f.set_value("", window, cx)); }
+    pub(crate) fn clean(&mut self, window: &mut Window, cx: &mut Context<Self>) { self.parts.typing.rage.reset(""); self.parts.typing.prompts.accepted = None; self.fields.text.update(cx, |f, cx| f.set_value("", window, cx)); }
     /// What the user picks or drops, with a copy of its own.
     pub fn attach(&mut self, paths: &[std::path::PathBuf], cx: &mut Context<Self>) {
         for path in paths {
@@ -569,9 +580,10 @@ impl Room {
                     crate::typing::voice::cancel_swell(self);
                 } else {
                     let (words, chips) = review.finish(&text);
-                    self.put(&words, window, cx);
-                    crate::typing::voice::place(&self.fields.text, &words, &chips, cx);
-                    if end == crate::typing::voice::End::Send { self.send(window, cx); }
+                    let board = crate::canvas::dictating(self);
+                    match &board { Some(field) => crate::canvas::write(field, &words, window, cx), None => self.put(&words, window, cx) }
+                    crate::typing::voice::place(board.as_ref().unwrap_or(&self.fields.text), &words, &chips, cx);
+                    if end == crate::typing::voice::End::Send { if board.is_some() { crate::canvas::send(self, window, cx) } else { self.send(window, cx) } }
                     crate::typing::voice::trigger_swell(self, cx);
                 }
             }
@@ -580,7 +592,7 @@ impl Room {
                 self.parts.typing.voice_stream.reset();
                 self.parts.typing.review = Default::default();
                 crate::typing::voice::cancel_swell(self);
-                self.put(&text, window, cx);
+                match crate::canvas::dictating(self) { Some(field) => crate::canvas::write(&field, &text, window, cx), None => self.put(&text, window, cx) }
             }
             // His own announcement, wherever the user is.
             News::Rang(label) => {
@@ -621,7 +633,7 @@ impl Room {
         self.fields.write(if old.is_empty() { words.to_owned() } else { format!("{old} {words}") }, window, cx);
     }
     pub fn dictate(&mut self, cx: &mut Context<Self>) {
-        if self.dictated.is_some() { self.body.voice().end_dictation(); } else { crate::typing::voice::start(self, cx); }
+        if self.dictated.is_some() { self.body.voice().end_dictation(); } else { self.parts.canvas.ui.dictates = false; crate::typing::voice::start(self, cx); }
         cx.notify();
     }
     /// Begins the live conversation, or ends it. It is one of all of Bruh, or of the chat in front when the user chose that.
@@ -759,7 +771,7 @@ impl Room {
             pane::Kind::Head => crate::card::header(self, crate::stage::View::Chat, chat.as_deref(), true, window, cx),
             pane::Kind::Talk => { let talk = crate::card::talk(self, chat.as_deref(), true, window, cx); div().size_full().flex().flex_col().child(talk).into_any_element() }
             pane::Kind::Field => self.composer(chat.as_deref(), window, cx).into_any_element(),
-            pane::Kind::Place => self.surroundings(cx),
+            pane::Kind::Place => self.surroundings(window, cx),
             pane::Kind::Panel => match self.parts.sides.drawn { Some(side) => { let wide = if self.panel_under(window) { self.half_width() } else { self.parts.sides.width.value() }; self.panel(side, chat.as_deref(), wide, window, cx) } None => Empty.into_any_element() },
         }
     }
@@ -814,7 +826,10 @@ impl Render for Room {
             let reading = !crate::card::bare(self, chat.as_deref());
             let land = crate::card::lift(self, chat.as_deref(), roomy, cx).then(|| crate::landscape::behind(self, reading, window, cx)).flatten();
             let rail = self.rail(cx);
-            let what = self.workspace(pane::of(self, pane::Kind::Column, cx), window, cx);
+            // Over the whole canvas the chat is drawn by it.
+            let hosted = crate::canvas::hosts(self);
+            self.parts.panes.hosted = hosted;
+            let what = if hosted { div().size_full().into_any_element() } else { self.workspace(pane::of(self, pane::Kind::Column, cx), window, cx) };
             let place = self.place_slot(cx);
             let panel = self.panel_slot(window, cx);
             div().size_full().flex().child(rail).child(div().flex_1().min_w_0().h_full().overflow_hidden().relative().children(land).child(what)).children(place).child(panel)

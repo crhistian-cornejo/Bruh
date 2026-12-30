@@ -44,7 +44,7 @@ pub fn lyric_flow(notch: &Notch, tune: &Tune) -> Option<AnyElement> {
         window.with_content_mask(Some(ContentMask { bounds }), |window| {
             let shape = |text: &str, color: Hsla, window: &mut Window| {
                 let mut font = window.text_style().font();
-                font.weight = FontWeight::MEDIUM;
+                font.weight = FontWeight::SEMIBOLD;
                 let run = TextRun { len: text.len(), font, color, background_color: None, underline: None, strikethrough: None };
                 window.text_system().shape_line(text.to_owned().into(), px(SIZE), &[run], None)
             };
@@ -64,25 +64,26 @@ pub fn lyric_flow(notch: &Notch, tune: &Tune) -> Option<AnyElement> {
                 }
             }
             // What is still to sing waits dimmer than what was sung.
-            let line = shape(&current, ink(0.92 * eased * if fills { 0.6 } else { 1.0 }), window);
+            let dim = 0.92 * eased * if fills { 0.66 } else { 1.0 };
+            let line = shape(&current, ink(dim), window);
             let width = f32::from(line.width);
             let over = width - f32::from(bounds.size.width);
             let front = (width + EDGE) * sung;
             // Too long: it moves to keep the edge of the fill in view.
             let offset = if over <= 0.0 || still { 0.0 } else if fills { (front - f32::from(bounds.size.width) * 0.55).clamp(0.0, over) } else { ((since - COMING - 0.6).max(0.0) * 28.0).min(over) };
             let origin = point(side(&line) - px(offset), top + px(rise * (1.0 - eased)));
-            paint(&line, origin, window, cx);
-            let ends = |window: &mut Window| if over > 0.0 { melt(bounds, offset.min(12.0), if offset < over - 0.5 { 12.0 } else { 0.0 }, window) };
-            if !fills || front <= 0.0 { return ends(window); }
+            let (starts, ends) = if over > 0.0 { (offset.min(12.0), (over - offset).clamp(0.0, 12.0)) } else { (0.0, 0.0) };
             let slice = EDGE / SLICES as f32;
             let parts = std::iter::once((0.0, (front - EDGE).max(0.0), 1.0)).chain((0..SLICES).map(|i| { let from = front - EDGE + i as f32 * slice; (from.max(0.0), (from + slice).max(0.0), 1.0 - (i as f32 + 0.5) / SLICES as f32) }));
-            for (from, to, fade) in parts {
-                if to <= from { continue; }
-                let mask = ContentMask { bounds: Bounds::new(point(origin.x + px(from), bounds.top()), size(px(to - from), bounds.size.height)) };
-                let line = shape(&current, ink(eased * fade), window);
-                window.with_content_mask(Some(mask), |window| paint(&line, origin, window, cx));
-            }
-            ends(window);
+            let parts: Vec<(f32, f32, f32)> = parts.filter(|(from, to, _)| fills && front > 0.0 && to > from).collect();
+            thin(bounds, starts, ends, window, cx, |much, window, cx| {
+                paint(&shape(&current, ink(dim * much), window), origin, window, cx);
+                for &(from, to, fade) in &parts {
+                    let mask = ContentMask { bounds: Bounds::new(point(origin.x + px(from), bounds.top()), size(px(to - from), bounds.size.height)) };
+                    let line = shape(&current, ink(eased * fade * much), window);
+                    window.with_content_mask(Some(mask), |window| paint(&line, origin, window, cx));
+                }
+            });
         });
     }).size_full()).into_any_element())
 }

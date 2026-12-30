@@ -61,7 +61,7 @@ fn rows(room: &Room, query: &str) -> Vec<Row> {
     };
     let automations_row = Row { go: Go::Automations, icon: "calendar-clock", words: t!("Automatizaciones").into(), note: String::new(), keys: String::new() };
     let pulls_row = Row { go: Go::Pulls, icon: "git-pull-request", words: t!("Pull requests").into(), note: String::new(), keys: String::new() };
-    let usage_row = Row { go: Go::Usage, icon: "chart-column", words: t!("Uso y tokens").into(), note: String::new(), keys: String::new() };
+    let usage_row = Row { go: Go::Usage, icon: "gauge", words: t!("Uso y tokens").into(), note: String::new(), keys: String::new() };
     let can_archive = room.chat.as_ref().is_some_and(|id| room.desk.read(|s| s.chat(id).is_some_and(|c| !c.items.is_empty() && c.aside.is_none()) && s.status(id) != Status::Working));
     let archive_current = can_archive.then(|| Row { go: Go::ArchiveCurrent, icon: "archive", words: t!("Archivar conversación").into(), note: String::new(), keys: String::new() });
     // The open one is already in front.

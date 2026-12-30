@@ -104,6 +104,11 @@ pub fn feed(program: &str, args: &[&str], folder: &Path, limit: u64, input: Opti
 }
 /// The same, and it ends with all it started as soon as `stop` says so.
 pub fn watched(program: &str, args: &[&str], folder: &Path, limit: u64, input: Option<&[u8]>, env: &[(&str, &str)], stop: &dyn Fn() -> bool) -> Done<Ran> {
+    overheard(program, args, folder, limit, input, env, stop, |_| {})
+}
+/// The same, and `hear` is told what it complains of as it comes, in pieces: where git says how far it is.
+#[allow(clippy::too_many_arguments)]
+pub fn overheard(program: &str, args: &[&str], folder: &Path, limit: u64, input: Option<&[u8]>, env: &[(&str, &str)], stop: &dyn Fn() -> bool, mut hear: impl FnMut(&[u8]) + Send + 'static) -> Done<Ran> {
     let found = if program.contains(['/', '\\']) { None } else { find(program) };
     let mut order = order(found.as_deref().unwrap_or(Path::new(program)));
     // What goes after `cmd /C` is a line as it was written: the usual quoting would break the quotes in it.
@@ -136,7 +141,18 @@ pub fn watched(program: &str, args: &[&str], folder: &Path, limit: u64, input: O
     }
     let (mut out, mut err) = (child.stdout.take().unwrap(), child.stderr.take().unwrap());
     let reading = thread::spawn(move || { let mut all = Vec::new(); let _ = out.read_to_end(&mut all); all });
-    let wrong = thread::spawn(move || { let mut all = Vec::new(); let _ = err.read_to_end(&mut all); all });
+    let wrong = thread::spawn(move || {
+        let (mut all, mut piece) = (Vec::new(), [0; 4096]);
+        loop {
+            match err.read(&mut piece) {
+                Ok(0) => break,
+                Ok(n) => { hear(&piece[..n]); all.extend_from_slice(&piece[..n]); }
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
+                Err(_) => break,
+            }
+        }
+        all
+    });
     let end = Instant::now() + Duration::from_secs(limit);
     let mut pause = 2;
     let status = loop {

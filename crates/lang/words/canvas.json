@@ -74,10 +74,6 @@
     "Dismiss notice",
     "关闭提示"
   ],
-  "Una página para una cafetería de barrio, con su carta y horarios": [
-    "A page for a neighborhood café, with its menu and opening hours",
-    "一个社区咖啡馆的页面，附菜单和营业时间"
-  ],
   "¿Qué debería ser?": [
     "What should it be?",
     "想做成什么？"
@@ -226,21 +222,9 @@
     "Design",
     "设计"
   ],
-  "Una idea o un guion para conectar con lo demás": [
-    "An idea or script to connect with the rest",
-    "可与其他内容连接的想法或脚本"
-  ],
-  "Su hoja, para usarlo en otras imágenes y vídeos": [
-    "Their sheet, to reuse in other images and videos",
-    "角色设定图，可用于其他图片和视频"
-  ],
   "Empezar por una imagen": [
     "Start with an image",
     "从图片开始"
-  ],
-  "Empezar por un vídeo": [
-    "Start with a video",
-    "从视频开始"
   ],
   "Probando": [
     "Trying it",
@@ -442,34 +426,6 @@
     "Back to canvas  esc",
     "返回画布  esc"
   ],
-  "Es de este proyecto": [
-    "Belongs to this project",
-    "属于此项目"
-  ],
-  "Asociarlo a un proyecto": [
-    "Link to a project",
-    "关联到项目"
-  ],
-  "Tus lienzos": [
-    "Your canvases",
-    "你的画布"
-  ],
-  "Presentar  ⌘P": [
-    "Present  ⌘P",
-    "演示  ⌘P"
-  ],
-  "Presentar  Ctrl+P": [
-    "Present  Ctrl+P",
-    "演示  Ctrl+P"
-  ],
-  "Mostrar el chat": [
-    "Show chat",
-    "显示聊天"
-  ],
-  "Sólo el lienzo": [
-    "Canvas only",
-    "仅显示画布"
-  ],
   "Conecta Claude, ChatGPT o Gemini en Ajustes para diseñar.": [
     "Connect Claude, ChatGPT or Gemini in Settings to design.",
     "请在设置中连接 Claude、ChatGPT 或 Gemini 后再设计。"
@@ -670,10 +626,6 @@
     "Delete",
     "删除"
   ],
-  "Lienzo libre": [
-    "Blank canvas",
-    "空白画布"
-  ],
   "Recientes": [
     "Recent",
     "最近"
@@ -681,22 +633,6 @@
   "Sin proyecto": [
     "No project",
     "无项目"
-  ],
-  "Mover este a la papelera": [
-    "Move this one to Trash",
-    "将此画布移到废纸篓"
-  ],
-  "Libre, sin proyecto": [
-    "Unlinked, no project",
-    "未关联项目"
-  ],
-  "Dejarlo libre": [
-    "Unlink it",
-    "取消关联"
-  ],
-  "Del proyecto": [
-    "Project",
-    "项目"
   ],
   "Volver a": [
     "Go back to",
@@ -742,10 +678,6 @@
     "Go back to before…",
     "回到此操作之前…"
   ],
-  "Comparar varios": [
-    "Compare several",
-    "比较多个"
-  ],
   "Imagen": [
     "Image",
     "图像"
@@ -778,10 +710,6 @@
     "Disabled",
     "停用"
   ],
-  "Lienzo de {name}": [
-    "{name} canvas",
-    "{name} 的画布"
-  ],
   "Desvincular de {name}": [
     "Unlink from {name}",
     "取消与 {name} 的关联"
@@ -801,10 +729,6 @@
   "Transición: {how}": [
     "Transition: {how}",
     "过渡：{how}"
-  ],
-  "Esfuerzo: {level}": [
-    "Effort: {level}",
-    "推理强度：{level}"
   ],
   "El modelo del chat": [
     "The chat model",
@@ -1105,10 +1029,6 @@
   "{kind} sin crear": [
     "{kind} not created yet",
     "{kind}尚未创建"
-  ],
-  "¿Qué diseñamos?": [
-    "What shall we design?",
-    "想设计点什么？"
   ],
   "Nueva versión": [
     "New version",
@@ -2528,5 +2448,108 @@
   "¿Qué pasa después?": [
     "What happens next?",
     "接下来发生什么？"
-  ]
+  ],
+  "Aparecerá aquí mientras lo dibuja": ["It’ll appear here as it’s drawn", "绘制过程会显示在这里"],
+  "Bruh está preparando el diseño": ["Bruh is preparing the design", "Bruh 正在准备设计"],
+  "Bruh investiga, lo dibuja aquí y crea sus imágenes y vídeos": ["Bruh researches, draws it here and makes its images and videos", "Bruh 会查资料、在这里绘制，并生成所需的图片和视频"],
+  "Crea la identidad de una marca de té: paleta, tipografía, tono y una página que la enseñe": ["Create the identity of a tea brand: palette, type, tone and a page that shows it", "为一个茶品牌打造形象：配色、字体、语气，以及一个展示页面"],
+  "Diseña tres pantallas de una app para seguir hábitos: inicio, detalle y progreso": ["Design three screens for a habit tracking app: home, detail and progress", "设计一款习惯打卡应用的三个界面：首页、详情和进度"],
+  "Diseña una página para una cafetería de barrio, con su carta, sus horarios y fotos propias": ["Design a page for a neighborhood café, with its menu, its hours and its own photos", "为一家社区咖啡馆设计页面，包含菜单、营业时间和专属照片"],
+  "Pide {what} en el chat": ["Ask for {what} in the chat", "在聊天中描述你想要的{what}"],
+  "el diseño": ["the design", "设计"],
+  "la imagen": ["the image", "图片"],
+  "el vídeo": ["the video", "视频"],
+  "la web": ["the website", "网站"],
+  "el personaje": ["the character", "角色"],
+  "el prototipo": ["the prototype", "原型"],
+  "la identidad": ["the identity", "品牌形象"],
+  "Una app": ["An app", "一款应用"],
+  "Una identidad": ["An identity", "一套品牌形象"],
+  "Una web": ["A website", "一个网站"],
+  "Mostrar la conversación": ["Show the conversation", "显示对话"],
+  "Plegar la conversación": ["Fold the conversation", "收起对话"],
+  "Chat al lado": ["Chat beside it", "聊天放在旁边"],
+  "Pantalla completa, con el chat encima": ["Full screen, with the chat on top", "全屏，聊天浮在上方"],
+  "Presentar": ["Present", "演示"],
+  "Esa versión ya no está": ["That version is gone", "该版本已不存在"],
+  "Guardada a mano": ["Saved by hand", "手动保存"],
+  "Guardar esta versión": ["Save this version", "保存此版本"],
+  "No se pudo guardar la versión: {why}": ["Couldn’t save the version: {why}", "无法保存版本：{why}"],
+  "Versiones del lienzo": ["Canvas versions", "画布版本"],
+  "Volver al lienzo v{n}": ["Go back to canvas v{n}", "回到画布 v{n}"],
+  "Animación": ["Animation", "动画"],
+  "Cambios de Bruh": ["Changes by Bruh", "Bruh 的更改"],
+  "Identidad": ["Identity", "品牌形象"],
+  "Investigación": ["Research", "调研"],
+  "Textos": ["Writing", "文案"],
+  "Tus cambios": ["Your changes", "你的更改"],
+  "Diseñar en el lienzo": ["Design on the canvas", "在画布上设计"],
+  "Salir del lienzo": ["Leave the canvas", "退出画布"],
+  "Lienzo v{n}": ["Canvas v{n}", "画布 v{n}"],
+  "A mano": ["By hand", "手动"],
+  "Actualizar donde se usa": ["Update where it is used", "更新使用处"],
+  "Actualizar los usos": ["Update its uses", "更新所有使用处"],
+  "Actualizar los {n} sitios donde se usa": ["Update the {n} places it is used", "更新 {n} 处使用"],
+  "Ahora no se puede cambiar: está bloqueado o se está dibujando": ["It can’t be changed now: it is locked or being drawn", "现在无法更改：已锁定或正在绘制"],
+  "Arregla esto en «{name}», del lienzo:": ["Fix this in “{name}”, on the canvas:", "修复画布上“{name}”中的这些问题："],
+  "Arreglar": ["Fix", "修复"],
+  "Base": ["Base", "基础"],
+  "Botón o enlace sin nombre": ["Button or link without a name", "按钮或链接没有名称"],
+  "Cambiar de variante": ["Change variant", "更换变体"],
+  "Cambiar la pantalla": ["Change the screen", "更改屏幕"],
+  "Cambiarlo en el chat": ["Change it in the chat", "在聊天中修改"],
+  "Campo sin etiqueta": ["Field without a label", "字段没有标签"],
+  "Centrar": ["Center", "居中"],
+  "Contraste {is}, pide {need}": ["Contrast {is}, needs {need}", "对比度 {is}，需要 {need}"],
+  "Convertir en componente": ["Turn into a component", "转换为组件"],
+  "Cuerpo": ["Size", "字号"],
+  "Der.": ["Right", "右"],
+  "Editar a mano": ["Edit by hand", "手动编辑"],
+  "Elegir la pantalla": ["Choose the screen", "选择屏幕"],
+  "Elegir un color": ["Choose a color", "选择颜色"],
+  "En el diseño": ["In the design", "设计中"],
+  "Entre letras": ["Letter spacing", "字间距"],
+  "Falta el idioma de la página": ["The page has no language", "页面未设置语言"],
+  "Fina": ["Light", "细体"],
+  "Grosor": ["Weight", "粗细"],
+  "Imagen sin descripción": ["Image without a description", "图片没有描述"],
+  "Imagen y documento": ["Image and document", "图片和文档"],
+  "Ir al componente": ["Go to the component", "前往组件"],
+  "Izq.": ["Left", "左"],
+  "La del sistema": ["System font", "系统字体"],
+  "Listo para npm install": ["Ready for npm install", "可直接运行 npm install"],
+  "Los tres": ["All three", "三种尺寸"],
+  "Línea": ["Line", "行高"],
+  "Media": ["Medium", "中等"],
+  "Muy negra": ["Black", "特粗"],
+  "Negrita": ["Bold", "粗体"],
+  "No se pudo crear el proyecto": ["The project could not be created", "无法创建项目"],
+  "No se pudo poner el componente": ["The component could not be placed", "无法放置组件"],
+  "Nueva variante": ["New variant", "新建变体"],
+  "Opacidad": ["Opacity", "不透明度"],
+  "Ordenador": ["Computer", "电脑"],
+  "Otra versión de {name}": ["Another version of {name}", "{name} 的另一个版本"],
+  "Pedir que lo arregle": ["Ask to fix it", "请求修复"],
+  "Poner en un diseño": ["Place in a design", "放入设计"],
+  "Poner un componente": ["Place a component", "放置组件"],
+  "Poner uno al final": ["Place one at the end", "放在末尾"],
+  "Poner uno después": ["Place one after", "放在后面"],
+  "Proyecto de React con Tailwind…": ["React project with Tailwind…", "React + Tailwind 项目…"],
+  "Se está midiendo…": ["Measuring…", "正在测量…"],
+  "Seminegrita": ["Semibold", "半粗"],
+  "Sin problemas a la vista": ["No issues found", "未发现问题"],
+  "Su tamaño": ["Its own size", "自身尺寸"],
+  "Tableta": ["Tablet", "平板"],
+  "Todavía no hay otro diseño": ["There is no other design yet", "还没有其他设计"],
+  "Título de nivel {is} donde toca el {need}": ["Level {is} heading where {need} belongs", "此处应为 {need} 级标题，现为 {is} 级"],
+  "Variables": ["Variables", "变量"],
+  "Variante {n}": ["Variant {n}", "变体 {n}"],
+  "Variantes": ["Variants", "变体"],
+  "Ver en móvil, tableta y ordenador": ["View on phone, tablet and computer", "在手机、平板和电脑上查看"],
+  "Ver en {name}": ["View on {name}", "在{name}上查看"],
+  "Ver los tres a la vez": ["View all three at once", "同时查看三种尺寸"],
+  "Ya hay algo con ese nombre": ["Something with that name already exists", "已存在同名项目"],
+  "Zona de toque de {n} px": ["Tap target of {n} px", "点击区域 {n} px"],
+  "la foto no salió": ["the picture did not come out", "图片未生成"],
+  "y {n} más": ["and {n} more", "还有 {n} 个"]
 }

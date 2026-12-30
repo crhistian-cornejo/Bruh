@@ -67,8 +67,10 @@ pub fn colors(n: usize) -> [u32; 7] {
     [(0.0, 0.14, 1.0), (-0.02, 0.52, 0.98), (0.0, 0.78, 0.94), (0.035, 0.66, 1.0), (0.07, 0.36, 1.0), (-0.05, 0.64, 0.84), (0.05, 0.20, 1.0)]
         .map(|(shift, sat, light)| hsb(hue + shift, sat * wash, light * depth))
 }
-/// The same for its face: the light ones, from yellow to sky, have dark eyes.
-pub fn skin(n: usize) -> Palette { if look(n).is_none() && (0.11..0.56).contains(&parts(n).0) { bruh_figure::light(colors(n)) } else { bruh_figure::rgb(colors(n)) } }
+/// The light ones, from yellow to sky, have dark eyes.
+pub fn pale(n: usize) -> bool { look(n).is_none() && (0.11..0.56).contains(&parts(n).0) }
+/// The same for its face.
+pub fn skin(n: usize) -> Palette { if pale(n) { bruh_figure::light(colors(n)) } else { bruh_figure::rgb(colors(n)) } }
 // The unused ten-thousands digit carries the resting portrait without changing the colour or silhouette.
 const PORTRAITS: [(Mood, [f32; 2], f32); 9] = [
     (Mood::Curious,   [0.63, -0.22], -0.19),

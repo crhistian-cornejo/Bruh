@@ -151,7 +151,7 @@ pub fn equalizer(heard: [f32; BARS], playing: bool, tones: Pair) -> impl IntoEle
 }
 
 /// One line that fits, on its side, or glides left to show the rest: it waits a moment at its start, slides through and comes
-/// round again, with both ends melting into the black. The notch's clock redraws it.
+/// round again, with both ends thinning away. The notch's clock redraws it.
 pub fn glide(text: impl Into<SharedString>, size: f32, weight: FontWeight, color: Hsla, side: TextAlign) -> impl IntoElement {
     const SPEED: f32 = 28.0;
     const PAUSE: f32 = 1.6;
@@ -162,7 +162,7 @@ pub fn glide(text: impl Into<SharedString>, size: f32, weight: FontWeight, color
         let mut font = window.text_style().font();
         font.weight = weight;
         let run = TextRun { len: text.len(), font, color, background_color: None, underline: None, strikethrough: None };
-        let shaped = window.text_system().shape_line(text.clone(), px(size), &[run], None);
+        let shaped = window.text_system().shape_line(text.clone(), px(size), &[run.clone()], None);
         let spare = bounds.size.width - shaped.width;
         if spare >= px(0.0) {
             let x = match side { TextAlign::Left => px(0.0), TextAlign::Center => spare / 2.0, TextAlign::Right => spare };
@@ -171,15 +171,26 @@ pub fn glide(text: impl Into<SharedString>, size: f32, weight: FontWeight, color
         }
         let lap = f32::from(shaped.width) + GAP;
         let offset = if cx.reduce_motion() { 0.0 } else { (((clock() % (PAUSE + lap / SPEED)) - PAUSE) * SPEED).max(0.0) };
-        window.with_content_mask(Some(ContentMask { bounds }), |window| {
+        thin(bounds, offset.min(12.0), 12.0, window, cx, |much, window, cx| {
+            let run = TextRun { color: color.opacity(much), ..run.clone() };
+            let shaped = window.text_system().shape_line(text.clone(), px(size), &[run], None);
             for start in [0.0, lap] { let _ = shaped.paint(point(bounds.left() + px(start - offset), bounds.top()), px(line), TextAlign::Left, None, window, cx); }
         });
-        melt(bounds, offset.min(12.0), 12.0, window);
     }).size_full())
 }
-/// The black comes over both ends of a line that does not fit: `left` points at its start and `right` at its end.
-pub fn melt(bounds: Bounds<Pixels>, left: f32, right: f32, window: &mut Window) {
-    let shade = |b: Bounds<Pixels>, from: f32, to: f32| fill(b, linear_gradient(90.0, linear_color_stop(black().opacity(from), 0.0), linear_color_stop(black().opacity(to), 1.0)));
-    if left > 0.0 { window.paint_quad(shade(Bounds::new(bounds.origin, size(px(left), bounds.size.height)), 1.0, 0.0)); }
-    if right > 0.0 { window.paint_quad(shade(Bounds::new(point(bounds.right() - px(right), bounds.top()), size(px(right), bounds.size.height)), 0.0, 1.0)); }
+/// A line that does not fit, thinning at its ends: `left` points at its start and `right` at its end. It is the letters that go,
+/// slice by slice, with nothing painted over them: behind there may be the colours of the song, and a shade would be a box on them.
+/// `draw` paints the whole line as faint as it is told.
+pub fn thin(bounds: Bounds<Pixels>, left: f32, right: f32, window: &mut Window, cx: &mut App, mut draw: impl FnMut(f32, &mut Window, &mut App)) {
+    const STEPS: usize = 6;
+    let wide = f32::from(bounds.size.width);
+    let step = |i: usize| (i as f32 + 0.5) / STEPS as f32;
+    let mut parts = vec![(left, wide - right, 1.0)];
+    if left > 0.0 { parts.extend((0..STEPS).map(|i| (left * i as f32 / STEPS as f32, left * (i + 1) as f32 / STEPS as f32, step(i)))); }
+    if right > 0.0 { parts.extend((0..STEPS).map(|i| (wide - right * (i + 1) as f32 / STEPS as f32, wide - right * i as f32 / STEPS as f32, step(i)))); }
+    for (from, to, much) in parts {
+        if to <= from { continue; }
+        let mask = ContentMask { bounds: Bounds::new(point(bounds.left() + px(from), bounds.top()), size(px(to - from), bounds.size.height)) };
+        window.with_content_mask(Some(mask), |window| draw(much, window, cx));
+    }
 }

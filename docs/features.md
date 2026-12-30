@@ -111,8 +111,10 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 ![A canvas with a page design](images/features/canvas.webp)
 
-- **⌘ L** opens the canvas, with a **Design** workshop and a **Media** workshop.
-- Ask for pages, mobile screens or components. Pick one element and say what changes. Link screens to try a prototype.
+- Turn the canvas on with its button beside the permissions in the message field, or with **⌘ L**. The conversation stays at the left and the canvas takes the rest. It can also fill the window, with the chat small over it.
+- Ask in the chat. The model looks things up first if it needs to, and then draws: the page fills in as the model writes it, and named cursors (design, images, video, texts…) show which part each one is on.
+- Each turn that changes something leaves a version of the whole canvas. Go back to any of them from the canvas.
+- Pages, mobile screens, components, notes, images and videos live on the same canvas. Pick one element and say what changes. Link screens to try a prototype.
 - Export as HTML, TypeScript or Swift. Checking that the Swift compiles needs Xcode.
 - Images and videos are made through your connected services (such as ChatGPT, Gemini, Grok or Google Flow) and may cost credits. A simple video editor joins clips and exports them; on Windows it has no fades.
 - **Google Flow** is experimental. Google offers no official way to use it from another app, so it may stop working.
@@ -123,6 +125,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 - Attach up to 10 files to a message. Models get the text of Word, Excel, PowerPoint and PDF files.
 - Images, audio, PDF, spreadsheets and code open inside the chat.
+- **Results**, in the side panel, keeps everything the conversation made, grouped by type and with its versions. Compare two, go back to one or ask for a change.
 - Document citations open the file at the right page or cell, with the text highlighted.
 - The **Documents** panel searches every document of the project at once and opens each result at its place. Scanned pages are read too.
 - Ask for a spreadsheet to be filled in: the cells are proposed in the sheet, and the file changes only when you press **Apply**. You can write in the cells too.

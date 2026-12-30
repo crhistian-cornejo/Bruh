@@ -12,7 +12,7 @@ pub(super) fn offered() -> Value {
         "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}, "_meta": {"anthropic/alwaysLoad": true}})
 }
 /// What a turn is told about handing over, on top of the tool itself.
-pub(crate) const HINT: &str = "Cuando el usuario quiera un archivo, audio, vídeo, imagen o documento, o lo encuentres, entrégalo con show_files: se ve y se reproduce dentro del chat. No pegues rutas largas ni listas de rutas. Si está en Drive o en un correo, da su enlace.";
+pub(crate) const HINT: &str = "Cuando el usuario quiera un archivo, audio, vídeo, imagen o documento, o lo encuentres, entrégalo con show_files: se ve y se reproduce dentro del chat. No pegues rutas largas ni listas de rutas. Si está en Drive o en un correo, da su enlace. Si editas o mejoras un archivo que ya entregaste, guarda el resultado al lado con el mismo nombre y su versión (portada-v2.png) y entrégalo: Bruh reúne las versiones.";
 /// What every model is told about the pages it makes.
 pub(crate) const ARTIFACT: &str = "Regla de Bruh para HTML: cuando hagas algo que se ve o se usa en HTML (una página, un panel, una demo, un juego, una visualización, un informe interactivo), entrégalo como artifact. Es un solo archivo .html completo, con su CSS, su JavaScript, sus imágenes y sus datos dentro, sin nada de la red, legible en claro y en oscuro y en anchos estrechos. Guárdalo con un nombre claro y entrégalo con show_files: Bruh lo abre en marcha junto al chat, con su código al lado. No pegues ese código en la respuesta; solo si aquí no puedes crear archivos, da el documento completo en un bloque ```html, que el usuario pone en marcha desde el chat. Para corregirlo cambia el mismo archivo: la vista se recarga sola. En un proyecto web respeta sus archivos y su estructura. Lo que sea para el lienzo sigue siendo add_design.";
 /// Whether what is asked is about a page, so that a session from before the rule learns it.
@@ -24,6 +24,8 @@ pub(super) fn near(file: &Path, home: &Path) -> bool {
     let Ok(about) = std::fs::metadata(file) else { return true };
     about.is_file() && about.len() <= 24 << 20 && !away(&about) && same_disk(&about, home)
 }
+/// Whether it is on the disk of Bruh and here, where a copy costs next to nothing.
+pub(super) fn beside(file: &Path, home: &Path) -> bool { std::fs::metadata(file).is_ok_and(|about| !away(&about) && same_disk(&about, home)) }
 /// Its name is here and what it holds is in the cloud.
 #[cfg(target_os = "macos")]
 fn away(about: &std::fs::Metadata) -> bool { use std::os::darwin::fs::MetadataExt; about.st_flags() & 0x4000_0000 != 0 }

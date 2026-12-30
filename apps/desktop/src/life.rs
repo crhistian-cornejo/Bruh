@@ -22,7 +22,7 @@ pub use notices::{announce, native as native_notices};
 #[derive(Default)]
 pub struct State { company: company::State, aloud: aloud::State, projects: projects::State, copies: copies::State, named: std::collections::HashMap<String, usize> }
 pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { company::start(room, window, cx); projects::look(room, false, cx); titles::old(room, cx); copies::start(cx); }
-pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { aloud::changed(room, cx); projects::changed(room, window, cx); titles::changed(room, cx); }
+pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { aloud::changed(room, cx); projects::changed(room, window, cx); titles::changed(room, cx); crate::clients::learn_perplexity(room, cx); }
 /// The window in front goes with the next message.
 pub fn attach_window(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     // The script that looks at the window never takes a picture of the user's screen.

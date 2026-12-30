@@ -1,12 +1,12 @@
 //! Making (`Atelier+Making.swift`): what the box sends to the models and what is done with what they answer. Each one runs in a
 //! client of its own that can only read, on a thread of its own, and is stopped with its hand.
-use super::{refs, studio::{Aim, Pick, Plan, Studio, Work}};
+use super::{refs, studio::{Studio, Work}};
 use crate::room::Room;
-use bruh_core::{board::{Board, Kind, Piece, Role, Wire, design, make::{self, Cast, Maker}, design::Format, store as boards}, clients::{self, Ask, Heard}, hand::Hand, model::{Access, Client, Engine}};
+use bruh_core::{board::{Board, Kind, Piece, Role, design, make::{self, Cast, Maker}, store as boards}, clients::{self, Ask}, hand::Hand, model::{Access, Client, Engine}};
 use bruh_system::chime::Chime;
 use futures::{StreamExt, channel::mpsc};
 use gpui::{Context, Window};
-use std::{path::{Path, PathBuf}, sync::{Arc, OnceLock}, time::{Duration, Instant}};
+use std::{path::{Path, PathBuf}, sync::{Arc, OnceLock}, time::Duration};
 
 /// Which clients are in this machine, looked for once off the thread of the window.
 static CLIENTS: OnceLock<Vec<Client>> = OnceLock::new();
@@ -43,16 +43,7 @@ pub fn settle(room: &mut Room) {
     s.engines = kept;
 }
 pub fn name(engine: &Engine, lists: &bruh_core::catalog::Lists) -> String { if engine.model.is_empty() { crate::typing::catalog::title(engine.client).into() } else { crate::typing::catalog::short(&engine.model, engine.client, lists) } }
-/// Says so when no model can draw, before what was written is taken from the box.
-pub fn lacks_model(room: &mut Room) -> bool {
-    settle(room);
-    let Some(s) = &mut room.parts.canvas.studio else { return true };
-    if !s.engines.is_empty() { return false; }
-    s.notice = t!("Conecta Claude, ChatGPT o Gemini en Ajustes para diseñar.").into();
-    true
-}
-
-/// What the box sends: a new design, a change or the making of a picture.
+/// What the box sends: the words of a note, or the making of a picture or a clip.
 pub fn send(room: &mut Room, text: String, window: &mut Window, cx: &mut Context<Room>) {
     let Some(s) = &mut room.parts.canvas.studio else { return };
     s.notice.clear();
@@ -66,15 +57,7 @@ pub fn resume(room: &mut Room, cx: &mut Context<Room>) {
     if s.refs.iter().all(refs::Reference::ready) { if let Some(text) = s.held.take() { s.notice.clear(); go(room, text, cx); } }
 }
 
-/// What the references give a request: the pictures to attach and the words to add.
-#[derive(Clone, Default)]
-struct Look { files: Vec<PathBuf>, words: String }
-fn look(s: &Studio) -> Look {
-    let pages: Vec<String> = s.refs.iter().filter(|r| r.link.is_some() && !r.notes.is_empty()).map(|r| r.notes.clone()).collect();
-    Look { files: s.refs.iter().filter_map(|r| r.file.clone()).collect(), words: design::look(s.refs.iter().filter(|r| r.link.is_none() && r.file.is_some()).count(), &pages) }
-}
 fn notes(b: &Board, id: &str) -> Vec<String> { b.sources(id).iter().filter(|p| p.kind == Kind::Text && !p.prompt.is_empty()).map(|p| p.prompt.clone()).collect() }
-fn pictures(b: &Board, id: &str) -> Vec<(String, String)> { b.sources(id).iter().filter(|p| matches!(p.kind, Kind::Image | Kind::Character)).filter_map(|p| p.file.as_ref().map(|f| (p.name.clone(), boards::address(f, &b.id)))).collect() }
 
 fn go(room: &mut Room, text: String, cx: &mut Context<Room>) {
     let Some(s) = &mut room.parts.canvas.studio else { return };
@@ -83,101 +66,22 @@ fn go(room: &mut Room, text: String, cx: &mut Context<Room>) {
         s.held = Some(text);
         return cx.notify();
     }
-    let look = look(s);
-    if s.pick.is_none() { if let Some(plan) = s.asked() {
-        if text.is_empty() { return; }
-        s.plan = None;
-        s.refs.clear();
-        // The workshop of pictures: the piece is put down with what was asked, and made.
-        if plan.kind != Kind::Page {
-            s.add(plan.kind, Format::Page, None, None);
-            let Some(id) = s.pick.as_ref().map(|p| p.piece.clone()) else { return };
-            s.update(&id, None, |p| p.prompt = text.clone());
-            paint(room, &id, text, look.files, cx);
-            return cx.notify();
-        }
-        return draw(room, text, plan, look, cx);
-    } }
+    let files: Vec<PathBuf> = s.refs.iter().filter_map(|r| r.file.clone()).collect();
     let Some(pick) = s.pick.clone() else { return };
     let Some(piece) = s.board.piece(&pick.piece).cloned() else { return };
     if s.works.get(&piece.id).is_some_and(|w| !w.bad) { return; }
     if !matches!(piece.kind, Kind::Text | Kind::Film) { s.refs.clear(); }
     match piece.kind {
         Kind::Text => s.update(&piece.id, Some(t!("Escribir la nota")), |p| p.prompt = text),
-        Kind::Film => {}
-        Kind::Page => {
-            if text.is_empty() { return; }
-            if piece.html.is_empty() {
-                let prompt = design::create(&text, piece.w, piece.h, &notes(&s.board, &piece.id), &pictures(&s.board, &piece.id)) + &look.words;
-                let engine = s.engines.first().cloned();
-                write(room, Write { id: piece.id, prompt, engine, element: None, again: false, said: String::new(), files: look.files }, cx);
-            } else { change(room, piece, pick, text, look, cx); }
-        }
-        _ => paint(room, &piece.id, text, look.files, cx),
+        // A design is made by the conversation, in sight and by parts.
+        Kind::Film | Kind::Page => {}
+        _ => paint(room, &piece.id, text, files, cx),
     }
     cx.notify();
 }
 
-fn draw(room: &mut Room, want: String, plan: Plan, look: Look, cx: &mut Context<Room>) {
-    settle(room);
-    let Some(s) = &mut room.parts.canvas.studio else { return };
-    let engines = s.engines.clone();
-    let mut made: Vec<(String, Engine)> = vec![];
-    let (fx, fy, fw, fh) = plan.frame;
-    s.edit(&tf!("Diseñar «{name}»", name = want.chars().take(30).collect::<String>()), |b| {
-        for (i, engine) in engines.iter().enumerate() {
-            let mut piece = Piece::new(Kind::Page, t!("Diseño nuevo"), fx + i as f64 * (fw + 90.0), fy, fw, fh);
-            if i > 0 || b.pieces.iter().any(|p| p.x < fx + fw && p.x + p.w > fx && p.y < fy + fh && p.y + p.h > fy) { (piece.x, piece.y) = b.place(fw, fh, made.last().map(|m| m.0.as_str()), false); }
-            (piece.prompt, piece.client, piece.model) = (want.clone(), Some(engine.client), Some(engine.model.clone()));
-            let id = piece.id.clone();
-            b.pieces.push(piece);
-            if let Some(from) = &plan.from { if b.allows(from, &id) { b.links.push(Wire::of(from, &id)); } }
-            made.push((id, engine.clone()));
-        }
-    });
-    for (id, engine) in made {
-        let Some(s) = &room.parts.canvas.studio else { return };
-        let prompt = design::create(&want, fw, fh, &notes(&s.board, &id), &pictures(&s.board, &id)) + &look.words;
-        write(room, Write { id, prompt, engine: Some(engine), element: None, again: false, said: String::new(), files: look.files.clone() }, cx);
-    }
-    if let Some(s) = &mut room.parts.canvas.studio { s.aim = Some(Aim::Fit(false)); }
-}
-
-fn change(room: &mut Room, piece: Piece, pick: Pick, want: String, look: Look, cx: &mut Context<Room>) {
-    settle(room);
-    let Some(s) = &mut room.parts.canvas.studio else { return };
-    let engines = s.engines.clone();
-    // With several models chosen, the others try it on copies beside it.
-    for (i, engine) in engines.into_iter().enumerate() {
-        let Some(s) = &mut room.parts.canvas.studio else { return };
-        let mut target = piece.clone();
-        if i > 0 {
-            target.id = bruh_core::model::id();
-            (target.x, target.y) = s.board.place(piece.w, piece.h, Some(&piece.id), false);
-            let copy = target.clone();
-            s.edit(&tf!("Otra versión de «{name}»", name = piece.name), |b| b.pieces.push(copy));
-        }
-        match pick.n {
-            Some(n) => {
-                let (id, source, want, look) = (target.id.clone(), piece.html.clone(), want.clone(), look.clone());
-                let script = format!("(()=>{{source.x={};return piece('x',{n})}})()", serde_json::json!(source));
-                super::shot::call(room, script, cx, move |room, part, cx| {
-                    if part.is_empty() { if let Some(s) = &mut room.parts.canvas.studio { s.notice = t!("Ese elemento ya no está en el diseño").into(); } return cx.notify(); }
-                    let prompt = design::element(&want, &source, &part) + &look.words;
-                    write(room, Write { id, prompt, engine: Some(engine), element: Some(n), again: false, said: want, files: look.files }, cx);
-                });
-            }
-            None => {
-                let prompt = design::change(&want, &piece.html, &notes(&s.board, &piece.id), &pictures(&s.board, &piece.id)) + &look.words;
-                write(room, Write { id: target.id, prompt, engine: Some(engine), element: None, again: false, said: want.clone(), files: look.files.clone() }, cx);
-            }
-        }
-    }
-    if let Some(s) = &mut room.parts.canvas.studio { s.pick = Some(Pick::of(&piece.id)); }
-}
-
-/// One job of a client, heard as it goes.
-enum Said { Draft(String), End(clients::End), Late }
+/// How one job of a client ends.
+enum Said { End(clients::End), Late }
 fn job(engine: Engine, prompt: String, files: Vec<PathBuf>, folder: PathBuf, limit: u64, draws: bool, cx: &mut Context<Room>) -> (Arc<Hand>, mpsc::UnboundedReceiver<Said>) {
     let hand = Arc::new(Hand::default());
     let (tell, told) = mpsc::unbounded::<Said>();
@@ -188,7 +92,7 @@ fn job(engine: Engine, prompt: String, files: Vec<PathBuf>, folder: PathBuf, lim
     let working = hand.clone();
     std::thread::spawn(move || {
         let _ = std::fs::create_dir_all(&ask.folder);
-        let end = clients::run(&ask, &working, &mut |heard| if let Heard::Draft(text) = heard { let _ = tell.unbounded_send(Said::Draft(text)); });
+        let end = clients::run(&ask, &working, &mut |_| {});
         let _ = tell.unbounded_send(Said::End(end));
         // The clock goes with the job.
         drop(watch);
@@ -196,80 +100,6 @@ fn job(engine: Engine, prompt: String, files: Vec<PathBuf>, folder: PathBuf, lim
     (hand, told)
 }
 
-struct Write { id: String, prompt: String, engine: Option<Engine>, element: Option<usize>, again: bool, said: String, files: Vec<PathBuf> }
-fn write(room: &mut Room, w: Write, cx: &mut Context<Room>) {
-    let Some(s) = &mut room.parts.canvas.studio else { return };
-    let Some(engine) = w.engine.clone().or_else(|| s.engines.first().cloned()) else { s.notice = t!("Conecta Claude, ChatGPT o Gemini en Ajustes para diseñar").into(); return };
-    let board = s.board.id.clone();
-    let folder = boards::folder(&s.home, &board);
-    let before = s.board.piece(&w.id).map(|p| p.html.clone()).unwrap_or_default();
-    let (hand, mut told) = job(engine.clone(), w.prompt.clone(), w.files.clone(), folder, 900, false, cx);
-    s.works.insert(w.id.clone(), Work { engine: Some(engine.clone()), status: if w.again { t!("Repasando") } else { t!("Pensando") }.into(), bad: false, hand: Some(hand.clone()), makes: false });
-    cx.spawn(async move |this, cx| {
-        let (mut shown, mut size, mut late) = (Instant::now() - Duration::from_secs(5), 0, false);
-        while let Some(said) = told.next().await {
-            let alive = this.update(cx, |room, cx| {
-                // Stopped, or another canvas: nobody is waiting for it.
-                let Some(s) = room.parts.canvas.studio.as_mut().filter(|s| s.board.id == board && s.works.get(&w.id).is_some_and(|x| x.hand.as_ref().is_some_and(|h| Arc::ptr_eq(h, &hand)))) else { return false };
-                match said {
-                    Said::Draft(text) => {
-                        if text.is_empty() { return true; }
-                        let status = if w.element.is_none() && before.is_empty() { t!("Dibujando") } else { t!("Cambiando") };
-                        let fresh = s.works.get_mut(&w.id).is_some_and(|x| { let new = x.status != status; x.status = status.into(); new });
-                        // A new design is seen while it is being drawn.
-                        if before.is_empty() && w.element.is_none() && text.len() > size + 900 && shown.elapsed() > Duration::from_millis(1100) {
-                            if let Some(draft) = design::page(&text, false) { (shown, size) = (Instant::now(), text.len()); room.parts.canvas.ui.shots.drafts.insert(w.id.clone(), draft); }
-                        }
-                        if fresh { cx.notify(); }
-                    }
-                    Said::Late => late = true,
-                    Said::End(end) => {
-                        let why = if late { Some(t!("Tardó demasiado").to_owned()) } else if end.stopped { Some(t!("Cancelado").into()) } else if !end.ok { Some(end.text.clone()) } else { None };
-                        match why {
-                            Some(why) => fail(room, &w.id, Some(engine.clone()), &why, cx),
-                            None => answered(room, &w, &engine, &before, end.text, cx),
-                        }
-                        return false;
-                    }
-                }
-                true
-            });
-            if !matches!(alive, Ok(true)) { break; }
-        }
-    }).detach();
-}
-fn answered(room: &mut Room, w: &Write, engine: &Engine, before: &str, reply: String, cx: &mut Context<Room>) {
-    if let Some(element) = w.element {
-        let Some(part) = design::fragment(&reply) else { return fail(room, &w.id, Some(engine.clone()), t!("No devolvió el elemento"), cx) };
-        let script = format!("swap({},{element},{})", serde_json::json!(before), serde_json::json!(part));
-        let (id, engine, said) = (w.id.clone(), engine.clone(), w.said.clone());
-        let was = before.is_empty();
-        return super::shot::call(room, script, cx, move |room, html, cx| {
-            if html.is_empty() { fail(room, &id, Some(engine), t!("El elemento cambió mientras tanto"), cx) } else { keep(room, &id, &engine, was, &said, html, cx) }
-        });
-    }
-    if let Some(whole) = design::page(&reply, true) { keep(room, &w.id, engine, before.is_empty(), &w.said, whole, cx) }
-    else if let Some(patched) = (!before.is_empty()).then(|| design::patched(before, &reply)).flatten() { keep(room, &w.id, engine, false, &w.said, patched, cx) }
-    // A change that does not fit in the page is asked for again, this time whole.
-    else if !before.is_empty() && !w.again {
-        let again = Write { id: w.id.clone(), prompt: w.prompt.clone() + "\n\nResponde con el documento completo: los bloques no coincidieron con el texto original.", engine: Some(engine.clone()), element: None, again: true, said: w.said.clone(), files: w.files.clone() };
-        write(room, again, cx)
-    } else { fail(room, &w.id, Some(engine.clone()), t!("No devolvió un diseño"), cx) }
-}
-fn keep(room: &mut Room, id: &str, engine: &Engine, new: bool, said: &str, html: String, cx: &mut Context<Room>) {
-    room.parts.canvas.ui.shots.drafts.remove(id);
-    let Some(s) = &mut room.parts.canvas.studio else { return };
-    let Some(name) = s.board.piece(id).map(|p| p.name.clone()) else { return };
-    s.works.remove(id);
-    let title = design::title(&html);
-    let what = if new { tf!("Diseñar «{name}»", name = title.clone().unwrap_or(name)) } else { tf!("Cambiar «{name}»", name = name) };
-    s.update(id, Some(&what), |p| {
-        p.renew(said, |p| { p.html = html; p.swift = None; p.client = Some(engine.client); p.model = Some(engine.model.clone()); });
-        if new { if let Some(title) = title { p.name = title; } }
-    });
-    room.body.chimes.play(Chime::Made);
-    cx.notify();
-}
 fn fail(room: &mut Room, id: &str, engine: Option<Engine>, why: &str, cx: &mut Context<Room>) {
     room.parts.canvas.ui.shots.drafts.remove(id);
     let Some(s) = &mut room.parts.canvas.studio else { return };
@@ -315,7 +145,7 @@ fn mine(room: &Room, board: &str, id: &str, hand: &Arc<Hand>) -> bool {
     room.parts.canvas.studio.as_ref().is_some_and(|s| s.board.id == board && s.works.get(id).is_some_and(|x| x.hand.as_ref().is_some_and(|h| Arc::ptr_eq(h, hand))))
 }
 
-fn paint(room: &mut Room, id: &str, text: String, extra: Vec<PathBuf>, cx: &mut Context<Room>) {
+pub(super) fn paint(room: &mut Room, id: &str, text: String, extra: Vec<PathBuf>, cx: &mut Context<Room>) {
     settle(room);
     let writer = writer(room);
     let Some(kind) = room.parts.canvas.studio.as_ref().and_then(|s| s.board.piece(id)).map(|p| p.kind) else { return };
@@ -358,8 +188,8 @@ fn write_prompt(room: &mut Room, piece: Piece, notes: &[String], cast: &[Cast], 
     let id = piece.id;
     cx.spawn(async move |this, cx| {
         let mut late = false;
-        let end = loop { match told.next().await { Some(Said::End(end)) => break end, Some(Said::Late) => late = true, Some(_) => {} None => return } };
-        let _ = this.update(cx, |room, cx| {
+        let end = loop { match told.next().await { Some(Said::End(end)) => break end, Some(Said::Late) => late = true, None => return } };
+        super::within(&this, cx, &board, |room, cx| {
             if !mine(room, &board, &id, &hand) { return; }
             let detail = if end.ok { make::clean(&end.text) } else { String::new() };
             if detail.is_empty() {
@@ -422,7 +252,7 @@ fn create(room: &mut Room, id: &str, text: String, extra: Vec<PathBuf>, cx: &mut
                 Some((c, path.to_string_lossy().into_owned()))
             }).collect::<Option<Vec<_>>>()
         } }).await;
-        let started = this.update(cx, |room, cx| {
+        let started = super::within(&this, cx, &board, |room, cx| {
             if !mine(room, &board, &id, &waiting) { return None; }
             let Some(given) = ready else { fail(room, &id, Some(engine.clone()), t!("No pude leer uno de los vídeos conectados"), cx); return None };
             let extra: Vec<String> = extra.iter().map(|f| f.to_string_lossy().into_owned()).collect();
@@ -438,12 +268,12 @@ fn create(room: &mut Room, id: &str, text: String, extra: Vec<PathBuf>, cx: &mut
             if let Some(s) = &mut room.parts.canvas.studio { s.works.insert(id.clone(), Work { hand: Some(hand.clone()), ..began }); }
             Some((hand, told, used))
         });
-        let Ok(Some((hand, mut told, used))) = started else { return };
+        let Some(Some((hand, mut told, used))) = started else { return };
         let mut late = false;
-        let end = loop { match told.next().await { Some(Said::End(end)) => break end, Some(Said::Late) => late = true, Some(_) => {} None => return } };
+        let end = loop { match told.next().await { Some(Said::End(end)) => break end, Some(Said::Late) => late = true, None => return } };
         // The last file it speaks of that is really there, and is not one of those it was given.
         let made = if end.ok { let text = end.text.clone(); cx.background_executor().spawn(async move { make::found(&text, video).into_iter().rfind(|f| !used.contains(f) && Path::new(f).is_file()) }).await } else { None };
-        let _ = this.update(cx, |room, cx| {
+        super::within(&this, cx, &board, |room, cx| {
             if !mine(room, &board, &id, &hand) { return; }
             if let Some(made) = made { return arrive(room, &id, PathBuf::from(made), maker, cx); }
             let why: String = if late { t!("Tardó demasiado").into() } else if end.stopped { t!("Cancelado").into() }
@@ -464,7 +294,7 @@ fn flow(id: String, board: String, scene: bruh_core::flow::Scene, hand: Arc<Hand
         // On a thread of its own: it waits for minutes, and those of the app are few.
         std::thread::spawn(move || { let _ = tell.send(match bruh_core::flow::Server::own() { Some(server) => bruh_core::flow::make(&scene, &server, &work), None => Err(t!("Falta el conector de Flow o Node en este equipo.").into()) }); });
         let Ok(made) = told.await else { return };
-        let _ = this.update(cx, |room, cx| if mine(room, &board, &id, &hand) { match made { Ok(file) => arrive(room, &id, file, Maker::Flow, cx), Err(why) => fail(room, &id, None, &why, cx) } });
+        super::within(&this, cx, &board, |room, cx| if mine(room, &board, &id, &hand) { match made { Ok(file) => arrive(room, &id, file, Maker::Flow, cx), Err(why) => fail(room, &id, None, &why, cx) } });
     }).detach();
 }
 /// Asks it how it is, for the settings: it opens its window if it was closed.
@@ -491,7 +321,7 @@ fn arrive(room: &mut Room, id: &str, made: PathBuf, maker: Maker, cx: &mut Conte
             let (poster, size) = if video { still_of(&folder, &file).map_or((None, None), |(p, s)| (Some(p), Some(s))) } else { (None, image::image_dimensions(folder.join(&file)).ok()) };
             Some((file, poster, size))
         } }).await;
-        let _ = this.update(cx, |room, cx| {
+        super::within(&this, cx, &board, |room, cx| {
             if !room.parts.canvas.studio.as_ref().is_some_and(|s| s.board.id == board && s.works.contains_key(&id)) { return; }
             let Some((file, poster, size)) = kept else { return fail(room, &id, None, t!("No se pudo guardar el archivo"), cx) };
             let Some(s) = &mut room.parts.canvas.studio else { return };
@@ -513,7 +343,7 @@ fn arrive(room: &mut Room, id: &str, made: PathBuf, maker: Maker, cx: &mut Conte
                 let mut letters = name.chars();
                 if let Some(first) = letters.next() { piece.name = first.to_uppercase().chain(letters).collect(); }
             }
-            s.edit(&tf!("Crear «{name}»", name = piece.name), |b| if let Some(p) = b.piece_mut(&id) { let at = (p.x, p.y); *p = piece; (p.x, p.y) = at; });
+            s.edit(&tf!("Crear «{name}»", name = piece.name), |b| if let Some(p) = b.piece_mut(&id) { let at = (p.x, p.y); *p = piece; (p.x, p.y) = at; boards::arrived(&home, b); });
             room.body.chimes.play(Chime::Made);
             cx.notify();
         });
@@ -543,17 +373,17 @@ fn translate(room: &mut Room, piece: Piece, engine: Engine, prompt: String, agai
     s.works.insert(id.clone(), Work { engine: Some(engine.clone()), status: if again { t!("Corrigiendo lo que no compiló") } else { t!("Escribiendo SwiftUI") }.into(), bad: false, hand: Some(hand.clone()), makes: false });
     cx.notify();
     cx.spawn(async move |this, cx| {
-        let end = loop { match told.next().await { Some(Said::End(end)) => break end, Some(_) => {}, None => return } };
+        let end = loop { match told.next().await { Some(Said::End(end)) => break end, Some(Said::Late) => {} None => return } };
         // It may have been stopped, or the canvas changed for another, at any time.
         let mine = |room: &Room| room.parts.canvas.studio.as_ref().is_some_and(|s| s.board.id == board && s.works.get(&id).is_some_and(|x| x.hand.as_ref().is_some_and(|h| Arc::ptr_eq(h, &hand))));
         let Some(code) = end.ok.then(|| design::swift_code(&end.text)).flatten() else {
             let why = if end.stopped { t!("Cancelado").into() } else if end.ok { t!("No devolvió código Swift").into() } else { end.text };
-            let _ = this.update(cx, |room, cx| if mine(room) { fail(room, &id, Some(engine), &why, cx) });
+            super::within(&this, cx, &board, |room, cx| if mine(room) { fail(room, &id, Some(engine), &why, cx) });
             return;
         };
-        let _ = this.update(cx, |room, cx| if mine(room) { if let Some(w) = room.parts.canvas.studio.as_mut().and_then(|s| s.works.get_mut(&id)) { w.status = t!("Comprobando que compila").into(); } cx.notify(); });
+        super::within(&this, cx, &board, |room, cx| if mine(room) { if let Some(w) = room.parts.canvas.studio.as_mut().and_then(|s| s.works.get_mut(&id)) { w.status = t!("Comprobando que compila").into(); } cx.notify(); });
         let errors = cx.background_executor().spawn({ let code = code.clone(); async move { design::compiles(&code) } }).await;
-        let _ = this.update(cx, |room, cx| {
+        super::within(&this, cx, &board, |room, cx| {
             if !mine(room) { return; }
             let wrong = errors.as_deref().filter(|e| !e.is_empty());
             if let Some(errors) = wrong.filter(|_| !again) {

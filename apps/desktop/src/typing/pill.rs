@@ -150,10 +150,9 @@ fn projects(room: &Entity<Room>, now: Option<&str>, cx: &App) -> Vec<Entry> {
         let chosen = now == Some(path.as_str());
         rows.push(to(crate::remote::name_of(&path), Some(path)).art("folder").on(chosen));
     }
-    let new = |title: &'static str, github: bool| { let weak = weak.clone(); Entry::row(title, move |window, cx| { let _ = weak.update(cx, |room, cx| crate::newproject::open(room, github, window, cx)); }) };
     // With no projects the line under «Sin proyecto» already parts them.
     if any { rows.push(Entry::line()); }
-    rows.extend([new(t!("Proyecto en blanco…"), false).icon("plus"), new(t!("Clonar de GitHub…"), true).icon("git-branch-plus")]);
+    rows.extend(crate::newproject::entries(&weak));
     rows
 }
 

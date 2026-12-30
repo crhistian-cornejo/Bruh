@@ -7,7 +7,7 @@ use bruh_core::goal::State as GoalState;
 use gpui_component::input::{Input, InputState};
 
 /// The widest the column gets in the big window (`readable()` in `Room.swift`).
-const READABLE: f32 = 660.0;
+pub(crate) const READABLE: f32 = 660.0;
 /// How the field is called while a conversation is carried over it.
 pub(super) const FIELD: &str = "field";
 
@@ -30,7 +30,9 @@ impl Room {
         let tight = wide > 0.0 && wide < 356.0;
         let (access, project) = chat.map(|c| (c.access, c.project.clone())).unwrap_or((self.new.access, self.new.project.clone()));
         let written = !self.fields.text.read(cx).value().trim().is_empty() || !self.files.is_empty() || !self.parts.typing.coming.is_empty() || self.parts.social.has_pending();
-        let ready = written || crate::canvas::pointed(self).is_some() || (self.goal && !self.fields.aim.read(cx).value().trim().is_empty());
+        // With a place of the canvas to fill, the button makes it.
+        let makes = crate::canvas::asking(self).is_some();
+        let ready = written || crate::canvas::pointed(self).is_some() && !makes || (self.goal && !self.fields.aim.read(cx).value().trim().is_empty());
         let begun = chat.is_some_and(|c| !c.items.is_empty());
         let middle = !begun && !live && self.parts.stage.roomy();
         crate::scenery::over_land(crate::feel::follow("field-plate", if middle { 1.0 } else { 0.0 }, smooth(0.42), window, cx));
@@ -49,18 +51,23 @@ impl Room {
         let aimed = self.aimed(FIELD, cx);
         let quote = self.parts.speech.quote.clone().map(|q| self.quote_chip(q, cx));
         let pointed = self.parts.speech.quote.is_none().then(|| crate::canvas::pointed_chip(self, cx)).flatten();
-        let helpers = crate::crew::helpers::dock(self, cx);
+        let helpers = crate::crew::team::dock(self, window, cx);
         let tasks = typing::tasks::view(self, tab.is_some(), window, cx);
         let files = self.files.clone();
-        let tray = files.iter().any(|f| tray::is_image(f) || crate::sound::is_audio(f)).then(|| tray::view(&files, cx));
+        let apart = crate::outputs::asking(self).map(str::to_owned);
+        let tray = files.iter().any(|f| Some(f) != apart.as_ref() && (tray::is_image(f) || crate::sound::is_audio(f))).then(|| tray::view(&files, apart.as_deref(), cx));
+        let asked = crate::outputs::chip(self, cx).map(|c| rise("asked-rise", c, cx));
         let socials = crate::social::composer_tray(self, cx);
         // While they talk, or while one dictates, something else takes the place of the field and its buttons.
-        let speaking = if calling { Some(voice::live(self, window, cx)) } else { self.dictated.clone().map(|words| voice::dictation(self, words, window, cx)) };
+        // What is dictated to the box of the canvas is seen there.
+        let aside = crate::canvas::dictating(self).is_some();
+        let speaking = if calling { Some(voice::live(self, window, cx)) } else { self.dictated.clone().filter(|_| !aside).map(|words| voice::dictation(self, words, window, cx)) };
+        if speaking.is_some() { typing::prompts::restore_placeholder(self, window, cx); }
         // The apps come out from behind its foot; as the tray closes, the field comes down over it.
         let apps = crate::links::tray(self, begun, speaking.is_some(), window, cx);
         let foot = apps.as_ref().map(|t| t.tall);
         let active_voice = speaking.is_some();
-        let swelling = voice::swelling(self, cx);
+        let swelling = !self.parts.canvas.ui.dictates && voice::swelling(self, cx);
         let inner_glow = (active_voice || swelling).then(|| voice::inner_glow(self, active_voice, window, cx));
         let glow = (active_voice || swelling).then(|| voice::glow(self, active_voice, window, cx));
         let writing = speaking.is_none().then(|| {
@@ -70,20 +77,21 @@ impl Room {
                 let _ = me.update(cx, |room, _| room.parts.typing.rage.note_paste());
                 crate::pulls::field::paste(item, &me, window, cx) || crate::social::paste(item, &me, window, cx) || tray::paste(item, &me, cx)
             }).aria_label(t!("Mensaje para Bruh")));
-            let field = self.parts.typing.grow.around(div().min_h(px(29.0)).flex().flex_col().justify_center().child(field), window, cx);
+            let field = typing::prompts::wrap_field(self, field, wide, written, window, cx);
+            let field = self.parts.typing.grow.around(field, window, cx);
             let memory = additions::memory(self, tight, window, cx);
-            let taken = if memory.is_some() { 33.0 } else { 0.0 } + additions::access_extra(access, self.level(), tight, window, cx);
+            let taken = 33.0 + if memory.is_some() { 33.0 } else { 0.0 } + additions::access_extra(access, self.level(), tight, window, cx);
             let model = typing::picker::button(self, wide, taken, window, cx);
             // One button: with a task at work and nothing to add, it stops it.
             let stop = live && !ready;
-            let (words, keys) = if stop { (t!("Detener"), crate::hotkeys::label(crate::hotkeys::Act::Stop)) } else if live { (crate::aside::sending(self, self.chat.as_deref(), &self.fields.text.read(cx).value(), self.parts.links.chosen.clone()), "↩".to_owned()) } else { (t!("Enviar"), "↩".to_owned()) };
+            let (words, keys) = if stop { (t!("Detener"), crate::hotkeys::label(crate::hotkeys::Act::Stop)) } else if makes { (t!("Crear"), "↩".to_owned()) } else if live { (crate::aside::sending(self, self.chat.as_deref(), &self.fields.text.read(cx).value(), self.parts.links.chosen.clone()), "↩".to_owned()) } else { (t!("Enviar"), "↩".to_owned()) };
             let keys = if !ready && !stop { String::new() } else if cfg!(windows) && keys == "↩" { t!("Intro").to_owned() } else { keys };
             let talk = if crate::callcard::above(self) { t!("Terminar la charla") } else { t!("Hablar en vivo") };
             let send = self.parts.typing.send.button(ready, stop, words.into(), keys, window, cx)
                 .on_click(cx.listener(move |room, _, window, cx| if stop { room.stop(cx) } else { room.send(window, cx) }));
             // Adjacent composer icons share identical 18px size, weight, color, and spacing (design rule 7.4).
             let row = div().flex().items_center().gap(px(5.0))
-                .child(additions::add(cx)).child(additions::access(access, self.level(), tight, cx))
+                .child(additions::add(cx)).child(additions::access(access, self.level(), tight, cx)).child(additions::draws(crate::canvas::wanted(self).is_some(), cx))
                 .child(div().flex_1())
                 .children(memory).child(model)
                 .child(controls::hover("dictate", 28.0, transparent_black(), move |p| { controls::sym("mic", 18.0 * p.scale, l.ink) }, cx).says(t!("Dictar"), "").aria_label(t!("Dictar")).on_click(cx.listener(|room, _, _, cx| room.dictate(cx))))
@@ -111,6 +119,7 @@ impl Room {
             .children(quote)
             .children(pointed)
             .children(socials)
+            .children(asked)
             .children(tray)
             .children(chips)
             .children(linked)
@@ -125,8 +134,8 @@ impl Room {
         let offered = suggestions.map(|list| deferred(div().absolute().left_0().bottom(relative(1.0)).pb(px(10.0)).w_full().occlude().child(rise("suggestions", div().child(list), cx))).with_priority(1));
         div().flex_none().w_full().relative().flex().justify_center().px(px(14.0)).pb(px(14.0)).pt(px(10.0))
             .child(div().w_full().max_w(px(READABLE)).flex().flex_col().gap(px(10.0)).children(notice).children(told)
-                .child(div().relative().flex().flex_col().gap(px(6.0)).children(sheets).children(self.full_warning(cx)).children(self.phone_card(wide, cx).or_else(|| crate::spaces::card(self, wide, cx)).or_else(|| crate::science::offer(self, wide, cx))).children(goal).children(helpers).child(div().relative().flex().flex_col().children(offered).children(tasks).children(tab)
-                    .child(div().relative().flex().flex_col().children(apps.map(|t| t.view)).child(card).children(foot.map(|tall| div().flex_none().h(px(tall))))))))
+                .child(div().relative().flex().flex_col().gap(px(6.0)).children(sheets).children(self.full_warning(cx)).children(self.phone_card(wide, cx).or_else(|| crate::spaces::card(self, wide, cx)).or_else(|| crate::science::offer(self, wide, cx))).children(goal).child(div().flex().flex_col().children(helpers).child(div().relative().flex().flex_col().children(offered).children(tasks).children(tab)
+                    .child(div().relative().flex().flex_col().children(apps.map(|t| t.view)).child(card).children(foot.map(|tall| div().flex_none().h(px(tall)))))))))
             .into_any_element()
     }
     /// The composer of the half of a divided chat that does not have the keyboard: the same buttons, saying what they say of its own
@@ -149,13 +158,13 @@ impl Room {
         let begun = chat.as_ref().is_some_and(|c| !c.items.is_empty());
         let tab = (project.is_some() || !begun).then(|| pill::view(self, project.as_deref(), begun, window, cx));
         let memory = additions::memory(self, tight, window, cx);
-        let level = self.level();
-        let taken = if memory.is_some() { 33.0 } else { 0.0 } + additions::access_extra(access, level, tight, window, cx);
+        let (level, on_canvas) = (self.level(), crate::canvas::wanted(self).is_some());
+        let taken = 33.0 + if memory.is_some() { 33.0 } else { 0.0 } + additions::access_extra(access, level, tight, window, cx);
         let model = typing::picker::button(self, wide, taken, window, cx);
         let round = |id: &'static str, art: &'static str, cx: &mut Context<Self>| controls::hover(id, 28.0, transparent_black(), move |p| controls::sym(art, 18.0 * p.scale, l.ink), cx);
         let row = div().relative().flex().items_center().gap(px(5.0))
             .child(canvas(move |b, _, _| tools.set(b), |_, _, _, _| {}).absolute().inset_0())
-            .child(additions::add(cx)).child(additions::access(access, level, tight, cx)).child(div().flex_1())
+            .child(additions::add(cx)).child(additions::access(access, level, tight, cx)).child(additions::draws(on_canvas, cx)).child(div().flex_1())
             .children(memory).child(model).child(round("dictate", "mic", cx)).child(round("call", "audio-lines", cx))
             .child(typing::send::Send::default().button(ready, stop, String::new(), "", window, cx));
         self.parts.typing.composer_at.set(measured);
@@ -174,15 +183,17 @@ impl Room {
         let l = Look::of(cx);
         let goal = self.goal;
         let comparing = self.comparing && self.chat.is_none();
-        if !goal && !comparing { return None; }
+        let dig = self.dig;
+        if !goal && !comparing && !dig { return None; }
         let chip = |id: &'static str, art: &'static str, words: &'static str, cx: &mut Context<Self>| {
             let off = SharedString::from(tf!("Quitar {words}", words = words));
             crate::feel::stir(id, div().id(id).flex().items_center().gap(px(4.0)).py(px(4.0)).px(px(7.0)).rounded_full().bg(l.ink.opacity(0.08)).text_size(text::TINY).font_weight(FontWeight::MEDIUM).cursor_pointer().active(|s| s.opacity(0.82))
                 .child(icon(art).size(px(14.0))).child(words).child(controls::sym("x", 12.0, l.soft))
                 .says(off.clone(), "").aria_label(off)
-                .on_click(cx.listener(move |room, _, _, cx| { if id == "goal-chip" { room.goal = false; } else { room.comparing = false; } cx.notify(); })))
+                .on_click(cx.listener(move |room, _, _, cx| { match id { "goal-chip" => room.goal = false, "dig-chip" => room.dig = false, _ => room.comparing = false } cx.notify(); })))
         };
         Some(div().flex().gap(px(4.0))
+            .when(dig, |d| d.child(chip("dig-chip", "binoculars", t!("Investigar a fondo"), cx)))
             .when(goal, |d| d.child(chip("goal-chip", "target", t!("Objetivo"), cx)))
             .when(comparing, |d| d.child(chip("compare-chip", "scales", t!("Comparar"), cx))))
     }
@@ -203,7 +214,7 @@ impl Room {
 }
 /// The colour of the edge of the field, and where to say whether the pointer is over it: 0.15 s for the pointer, a soft
 /// 0.3 s for what is written. While one dictates or talks the light takes its place.
-fn rim(full: bool, speaking: bool, window: &mut Window, cx: &mut Context<Room>) -> (Hsla, Entity<bool>) {
+pub(crate) fn rim(full: bool, speaking: bool, window: &mut Window, cx: &mut Context<Room>) -> (Hsla, Entity<bool>) {
     let near = window.use_keyed_state("composer-near", cx, |_, _| false);
     let kept = window.use_keyed_state("composer-line", cx, |_, _| (Moving::new(0.0), Moving::new(if full { 1.0 } else { 0.0 })));
     let (over, filled, still) = (if *near.read(cx) { 1.0 } else { 0.0 }, if full { 1.0 } else { 0.0 }, cx.reduce_motion());

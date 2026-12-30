@@ -101,7 +101,8 @@ pub struct State {
     pub dragging: Option<f32>,
     /// How far past its limit the edge of the panel is being pushed, and at what height the pointer is.
     pub past: f32, pub past_at: f32,
-    pub floating: bool,
+    pub floating: bool, /// The canvas has the whole window, and the bar is away.
+    whole: bool,
     /// What was beside the chat when the music or the inbox took the window.
     pub hushed: Option<Option<Side>>,
     /// The language its fields were last written in: they are made once and have to follow.
@@ -157,7 +158,7 @@ pub struct State {
 }
 impl Default for State {
     fn default() -> State {
-        State { peek: None, said: None, slide: Slide::default(), marks: Default::default(), saver: None, rail: Moving::new(1.0), panel: Moving::new(0.0), place_in: Moving::new(0.0), lantern: Default::default(), width: Moving::new(372.0), drawn: None, seen: None, dragging: None, past: 0.0, past_at: 0.0, floating: false,
+        State { whole: false, peek: None, said: None, slide: Slide::default(), marks: Default::default(), saver: None, rail: Moving::new(1.0), panel: Moving::new(0.0), place_in: Moving::new(0.0), lantern: Default::default(), width: Moving::new(372.0), drawn: None, seen: None, dragging: None, past: 0.0, past_at: 0.0, floating: false,
             hot: None, searching: false, search: None, rename: None, renaming: None, heading: false, unread: None, erasing: None, gone: vec![], nav: Default::default(), covered: false, freed: None, wide: HashSet::new(), tucked: HashSet::new(), lately: Default::default(), ready: None, drawing: None, asking: None, target: None, slim_width: Default::default(), page_width: Default::default(), ash: Default::default(), page_search: None, paged: Default::default(), rail_cache: Default::default(), lights: HashMap::new(), logos: HashMap::new(),
             counts: None, counting: None, place: None, hushed: None, jobs: Default::default(), panels: HashMap::new(), agent: None, shut: HashSet::new(), plus: PlusMenu::default(), context_ui: ContextUi::default(), fake: HashMap::new(), carried: None }
     }
@@ -167,7 +168,7 @@ impl State {
     /// This conversation is in use: its hour begins again.
     pub fn touch(&mut self, id: &str) { self.marks.touch(id, bruh_core::model::now()); self.keep(); }
     /// Whether the bar is out. Over the chat it only comes when it is called, and that is not what the user chose for a wide window.
-    pub fn rail_on(&self) -> bool { if self.floating { self.peek.is_some() } else { self.marks.rail } }
+    pub fn rail_on(&self) -> bool { !self.whole && if self.floating { self.peek.is_some() } else { self.marks.rail } }
     pub fn close_plus(&mut self) -> bool {
         let was = self.plus.open || self.plus.pinned;
         self.plus.open = false;
@@ -429,6 +430,12 @@ pub fn toggle_place(room: &mut Room, cx: &mut Context<Room>) {
     cx.notify();
 }
 pub fn toggle_rail(room: &mut Room, cx: &mut Context<Room>) {
+    // Over a canvas that has the whole window there is no bar: asking for it puts the chat beside the canvas, with the bar out.
+    if crate::canvas::hosts(room) {
+        crate::canvas::turn_lone(room, false, cx);
+        room.parts.sides.whole = false;
+        if room.parts.sides.rail_on() { return; }
+    }
     let here = (room.chat.clone(), room.parts.stage.page);
     let s = &mut room.parts.sides;
     if s.floating { s.peek = if s.peek.is_some() { None } else { Some(here) } } else { s.marks.rail = !s.marks.rail; s.keep(); }
@@ -462,10 +469,12 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     }
     let music = alone(room);
     let side = if covered { room.parts.sides.seen } else if music { None } else { room.side };
+    // Before its width is asked for: with the bar away, what it took is of the canvas.
+    room.parts.sides.whole = crate::canvas::hosts(room);
     let target = side.map(|side| room.side_width(side, window));
     let chatting = room.parts.stage.page == crate::stage::Page::Chat;
     let mut opened = false;
-    let (divided, under) = (room.divided(), room.panel_under(window));
+    let (divided, under, lone, whole) = (room.divided(), room.panel_under(window), crate::canvas::lone(room), room.parts.sides.whole);
     let s = &mut room.parts.sides;
     if side != s.seen {
         s.close_plus();
@@ -483,9 +492,11 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     // What is opened in the panel takes the place of the surroundings; closing it brings them back if they were still on.
     let place = s.marks.place && !loose && !divided && side.is_none() && !covered && chatting && geometry::place_fits(total);
     s.floating = !geometry::roomy(total, side.is_some() && !under || place);
-    if side == Some(Side::Canvas) { s.floating = crate::canvas::floating(total, room.parts.canvas.lone); }
+    if side == Some(Side::Canvas) { s.floating = crate::canvas::floating(total, lone); }
     // Without room for both, the bar goes away by itself and leaves the chat in sight; called over it, it goes once something is chosen.
     if !s.floating || s.peek.as_ref().is_some_and(|from| *from != (room.chat.clone(), room.parts.stage.page)) { s.peek = None; }
+    // A canvas with the whole window has it whole: the bar waits, as the user left it, for the chat to be beside it again.
+    if whole { s.peek = None; }
     let (panel, rail) = (if side.is_some() { 1.0 } else { 0.0 }, if s.rail_on() { 1.0 } else { 0.0 });
     if still { s.panel.jump(panel); s.rail.jump(rail); }
     else { s.panel.ease(panel, geometry::TRIP, geometry::glide); s.rail.ease(rail, geometry::TRIP, geometry::glide); }
@@ -609,7 +620,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     }
     // A divided chat has it in the header of the thread it is of, while the panel is not over this corner.
     let own = room.divided() && (room.side.is_none() || room.panel_under(window));
-    all = all.when(!covered && !alone(room) && !own && has_panel(room), |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
+    all = all.when(!covered && !alone(room) && !own && has_panel(room) && !crate::canvas::hosts(room), |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
     if let Some(offset) = dragging {
         let me = cx.entity().downgrade();
         all = all.child(canvas(|_, _, _| {}, move |_, _, window, _| {
@@ -625,7 +636,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     }
     // Floating launcher menu under the `+` button in the right panel capsule.
     all = all.children(room.plus_popover(window, cx));
-    all = all.children(room.lantern(cx));
+    all = all.children(room.lantern(window, cx));
     // The settings take the whole window, and the buttons of the window are over everything.
     all = all.children(room.settings_view(window, cx));
     Some(all.into_any_element())
@@ -641,13 +652,13 @@ pub fn own_corner(room: &Room, window: &Window, cx: &mut Context<Room>) -> AnyEl
     div().flex_none().flex().items_center().gap(px(2.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).children(place).children(panel).into_any_element()
 }
 /// Which width is remembered for what is in the panel.
-pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Helper => "helper", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
-pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Helper => 420.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
+pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
+pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
 pub fn pull_to(room: &mut Room, wanted: f32, total: f32, cx: &mut Context<Room>) {
     let Some(side) = room.side else { return };
     let rail = room.parts.sides.rail_on();
     // Of the canvas what is kept is the chat beside it.
-    let kept = if side == Side::Canvas { room.parts.canvas.lone = false; crate::canvas::pulled(wanted, total, rail) } else { geometry::pull(wanted, total, rail) };
+    let kept = if side == Side::Canvas { crate::canvas::turn_lone(room, false, cx); crate::canvas::pulled(wanted, total, rail) } else { geometry::pull(wanted, total, rail) };
     // Of the canvas the pointer pushes the chat, not the panel.
     let free = if side == Side::Canvas { total - if rail { geometry::bar_takes(total, false) } else { 0.0 } - wanted } else { wanted };
     room.parts.sides.past = free - kept;

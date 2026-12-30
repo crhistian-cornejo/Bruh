@@ -27,6 +27,8 @@ struct State {
     here: bool,
     /// Google Flow: whether the user turned it on, and how it is started when it is on this computer.
     wants_flow: bool, flow: Option<crate::flow::Server>,
+    /// Who talks to Perplexity, signed in or not.
+    perplexity: Option<Arc<dyn Perplexity>>,
 }
 type Bell = Arc<dyn Fn() + Send + Sync>;
 #[derive(Default)]
@@ -58,7 +60,14 @@ impl Connections {
     pub fn said(&self) -> Said {
         let s = self.0.state.lock().unwrap();
         let connectors = merge(&s);
-        let offers = offers(&s.claude.1, &s.servers.1, &connectors, s.here);
+        let mut offers = offers(&s.claude.1, &s.servers.1, &connectors, s.here);
+        if let Some(own) = s.perplexity.as_ref().filter(|p| !p.connected()) {
+            // Before any other way there is to it, which would spend the plan of a client too.
+            offers.retain(|o| o.id() != "perplexity");
+            offers.insert(0, Offer { name: "Perplexity".into(), line: t!("Investiga y crea con tu plan").into(), way: Way::Own });
+            if own.waiting() { return Said { connectors, offers, loading: s.loading, error: s.error.clone(), link: Link { current: Some("perplexity".into()), step: t!("Termina en el navegador").into(), problem: String::new() } }; }
+            if s.link == Link::default() && !own.problem().is_empty() { return Said { connectors, offers, loading: s.loading, error: s.error.clone(), link: Link { problem: own.problem(), ..Link::default() } }; }
+        }
         Said { connectors, offers, loading: s.loading, error: s.error.clone(), link: s.link.clone() }
     }
 
@@ -123,14 +132,23 @@ impl Connections {
     pub fn flow_with(&self, server: crate::flow::Server) { self.change(|s| { s.wants_flow = true; s.flow = Some(server); }); }
     pub(super) fn flow_server(&self) -> Option<crate::flow::Server> { self.0.state.lock().unwrap().flow.clone() }
 
+    // MARK: Perplexity
+
+    pub fn perplexity_with(&self, line: Arc<dyn Perplexity>) { self.change(|s| s.perplexity = Some(line)); }
+    pub(crate) fn perplexity_line(&self) -> Option<Arc<dyn Perplexity>> { self.0.state.lock().unwrap().perplexity.clone() }
+    /// Something changed in a connector of Bruh's own.
+    pub fn ring(&self) { self.change(|_| {}); }
+
     // MARK: Connecting one
 
     pub fn cancel(&self) {
+        if let Some(own) = self.perplexity_line() { own.cancel(); }
         self.change(|s| { s.stop.store(true, Ordering::SeqCst); s.link.current = None; s.link.step.clear(); });
     }
     /// Signs in to an app, or adds it. It ends in the browser, with the same sign-in Claude or Codex would show.
     pub fn connect(&self, offer: Offer) {
         self.cancel();
+        if offer.way == Way::Own { if let Some(own) = self.perplexity_line() { own.sign_in(); } return self.ring(); }
         let client = offer.client();
         let stop = Arc::new(AtomicBool::new(false));
         let installed = process::find(client.program()).is_some();
@@ -170,6 +188,7 @@ impl Connections {
     /// Starts the sign-in. What keeps running is given back to end it later.
     fn begin(&self, offer: &Offer) -> Done<Option<Child>> {
         match &offer.way {
+            Way::Own => Ok(None),
             Way::Plugin(plugin) => {
                 let result = ask_codex("plugin/install", json!({"pluginName": plugin, "remoteMarketplaceName": "openai-curated-remote"}), 60)?;
                 for app in result["appsNeedingAuth"].as_array().into_iter().flatten() {
@@ -199,7 +218,9 @@ fn merge(s: &State) -> Vec<Connector> {
     only.sort();
     // First, as it is Bruh's own.
     let mut all: Vec<Connector> = s.flow.iter().map(|_| Connector::flow()).collect();
-    all.extend(s.apps.iter().filter(|c| key(&c.name) != "google flow").cloned());
+    let own = s.perplexity.as_ref().is_some_and(|p| p.connected());
+    if own { all.push(Connector::perplexity()); }
+    all.extend(s.apps.iter().filter(|c| key(&c.name) != "google flow" && !(own && key(&c.name) == "perplexity")).cloned());
     all.extend(only.into_iter().map(|c| Connector::new(format!("claude.{c}"), c)));
     // Servers of their own often repeat an app that is already there.
     let mut keys: Vec<String> = all.iter().map(|c| key(&c.name)).collect();
@@ -276,6 +297,7 @@ fn ask_codex(method: &str, params: serde_json::Value, seconds: u64) -> Done<serd
 }
 fn ready(offer: &Offer) -> bool {
     match &offer.way {
+        Way::Own => true,
         Way::Claude(server) => output("claude", &["mcp", "get", &claude_server(server)], 30, None).is_some_and(|t| t.contains('✔')),
         Way::Remote(_) => output("claude", &["mcp", "get", &offer.id()], 30, None).is_some_and(|t| t.contains('✔')),
         Way::Server(name) => output("codex", &["mcp", "list", "--json"], 30, None).is_some_and(|t| codex_servers(&t).0.contains(name)),
@@ -304,7 +326,7 @@ fn sign_in_claude(server: &str) -> Done<Option<Child>> {
     order.spawn().map(Some).map_err(|e| tf!("No pude abrir claude: {e}", e = e))
 }
 /// A page in the browser of the user.
-fn open(url: &str) {
+pub fn open(url: &str) {
     #[cfg(target_os = "macos")]
     let child = Command::new("/usr/bin/open").arg(url).spawn();
     #[cfg(windows)]

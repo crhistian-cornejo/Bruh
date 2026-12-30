@@ -1,4 +1,48 @@
 {
+  "Elige el modelo por ti": [
+    "Picks the model for you",
+    "自动为你选择模型"
+  ],
+  "No se pudo actualizar la lista": [
+    "Couldn’t refresh the list",
+    "无法刷新列表"
+  ],
+  "Proyecto en blanco": [
+    "Blank project",
+    "空白项目"
+  ],
+  "Clonar de GitHub": [
+    "Clone from GitHub",
+    "从 GitHub 克隆"
+  ],
+  "Busca o pega una dirección": [
+    "Search or paste an address",
+    "搜索或粘贴地址"
+  ],
+  "Crear «{name}»": [
+    "Create “{name}”",
+    "创建“{name}”"
+  ],
+  "Clonando… {part} %": [
+    "Cloning… {part}%",
+    "正在克隆… {part}%"
+  ],
+  "Actualizar lista": [
+    "Refresh list",
+    "刷新列表"
+  ],
+  "También puedes pegar una dirección.": [
+    "You can also paste an address.",
+    "你也可以粘贴地址。"
+  ],
+  "Aún no tienes repositorios": [
+    "You don’t have repositories yet",
+    "你还没有仓库"
+  ],
+  "Escribe dueño/repositorio para traer otro.": [
+    "Type owner/repository to bring another one.",
+    "输入 所有者/仓库 以获取其他仓库。"
+  ],
   "Buscar modelo": [
     "Search models",
     "搜索模型"
@@ -1255,14 +1299,6 @@
     "Give access",
     "授予访问权限"
   ],
-  "Mostrar los agentes: {}": [
-    "Show agents: {}",
-    "显示智能体：{}"
-  ],
-  "Plegar los agentes": [
-    "Collapse agents",
-    "收起智能体"
-  ],
   "Terminó en {}": [
     "Finished in {}",
     "用时 {} 完成"
@@ -1274,22 +1310,6 @@
   "Detenido": [
     "Stopped",
     "已停止"
-  ],
-  "Ver lo que hace": [
-    "See what it’s doing",
-    "查看它在做什么"
-  ],
-  "Ver lo que hace: {}": [
-    "See what it’s doing: {}",
-    "查看它在做什么：{}"
-  ],
-  "{} agentes listos": [
-    "{} agents done",
-    "{} 个智能体已完成"
-  ],
-  "{left} agentes trabajando": [
-    "{left} agents working",
-    "{left} 个智能体工作中"
   ],
   "{} de {} listos": [
     "{} of {} done",
@@ -1382,10 +1402,6 @@
   "Agentes y aplicaciones": [
     "Agents and apps",
     "智能体与应用"
-  ],
-  "Aquí verás lo que hace cada subagente mientras trabaja.": [
-    "Here you’ll see what each subagent does while it works.",
-    "这里会显示每个子智能体工作时的动态。"
   ],
   "Este subagente terminó con su tarea.": [
     "This subagent finished along with its task.",
@@ -1691,45 +1707,13 @@
     "Fixed for this chat",
     "本对话固定"
   ],
-  "Nuevo proyecto": [
-    "New project",
-    "新建项目"
-  ],
   "Nombre del proyecto": [
     "Project name",
     "项目名称"
   ],
-  "Busca en tus repositorios o pega una dirección": [
-    "Search your repositories or paste an address",
-    "搜索你的仓库或粘贴地址"
-  ],
-  "En blanco": [
-    "Blank",
-    "空白"
-  ],
-  "Desde GitHub": [
-    "From GitHub",
-    "从 GitHub"
-  ],
-  "Buscando tus repositorios…": [
-    "Looking for your repositories…",
-    "正在查找你的仓库…"
-  ],
-  "Se clonará la dirección escrita.": [
-    "The address you wrote will be cloned.",
-    "将克隆你输入的地址。"
-  ],
-  "Se guardará en {path}": [
-    "It will be saved in {path}",
-    "将保存到 {path}"
-  ],
   "Clonar": [
     "Clone",
     "克隆"
-  ],
-  "Clonando…": [
-    "Cloning…",
-    "正在克隆…"
   ],
   "Crear proyecto": [
     "Create project",
@@ -1746,14 +1730,6 @@
   "No pude clonar {name}: {why}": [
     "Couldn’t clone {name}: {why}",
     "无法克隆 {name}：{why}"
-  ],
-  "Proyecto en blanco…": [
-    "Blank project…",
-    "空白项目…"
-  ],
-  "Clonar de GitHub…": [
-    "Clone from GitHub…",
-    "从 GitHub 克隆…"
   ],
   "Bruh Ciencia…": [
     "Bruh Science…",
@@ -1927,13 +1903,9 @@
     "Presentation",
     "演示文稿"
   ],
-  "Conectar apps": [
-    "Connect apps",
-    "连接应用"
-  ],
-  "Usar tus apps": [
-    "Use your apps",
-    "使用你的应用"
+  "Conecta tus apps a Bruh": [
+    "Connect your apps to Bruh",
+    "将你的应用连接到 Bruh"
   ],
   "1 app conectada": [
     "1 app connected",
@@ -2007,25 +1979,236 @@
     "Its conversations",
     "它的对话"
   ],
-  "De «{name}»": ["From “{name}”", "来自“{name}”"],
-  "Esperar a que termine": ["Wait until it finishes", "等它完成"],
-  "Esperar": ["Wait", "等待"],
-  "Hilo · {state}": ["Thread · {state}", "对话 · {state}"],
-  "Se detuvo": ["Stopped", "已停止"],
-  "Se lee": ["Will be read", "将被读取"],
-  "Solo leerlo": ["Only read it", "仅读取"],
-  "Terminó": ["Finished", "已完成"],
-  "Tiene algo pendiente": ["Has something pending", "有待处理的事"],
-  "Ya no está": ["No longer there", "已不存在"],
-  "Decide si sigue o si continúas sin él.": ["Decide whether it goes on or you continue without it.", "决定让它继续，还是不等它。"],
-  "Espera a «{name}»": ["Waiting for “{name}”", "正在等待“{name}”"],
-  "No esperar": ["Don’t wait", "不等待"],
-  "Pedirle que siga": ["Ask it to go on", "让它继续"],
-  "Seguir sin él": ["Continue without it", "不等它，继续"],
-  "Seguir ya": ["Continue now", "立即继续"],
-  "Sigue sin esperar a «{name}»": ["Continues without waiting for “{name}”", "不等“{name}”，继续"],
-  "«{name}» no pudo terminar": ["“{name}” couldn’t finish", "“{name}”未能完成"],
-  "«{name}» se detuvo sin terminar": ["“{name}” stopped before finishing", "“{name}”未完成就停止了"],
-  "«{name}» ya no está": ["“{name}” is no longer there", "“{name}”已不存在"],
-  "Agentes, hilos y aplicaciones": ["Agents, threads and apps", "智能体、对话和应用"]
+  "De «{name}»": [
+    "From “{name}”",
+    "来自“{name}”"
+  ],
+  "Esperar a que termine": [
+    "Wait until it finishes",
+    "等它完成"
+  ],
+  "Esperar": [
+    "Wait",
+    "等待"
+  ],
+  "Hilo · {state}": [
+    "Thread · {state}",
+    "对话 · {state}"
+  ],
+  "Se detuvo": [
+    "Stopped",
+    "已停止"
+  ],
+  "Se lee": [
+    "Will be read",
+    "将被读取"
+  ],
+  "Solo leerlo": [
+    "Only read it",
+    "仅读取"
+  ],
+  "Terminó": [
+    "Finished",
+    "已完成"
+  ],
+  "Tiene algo pendiente": [
+    "Has something pending",
+    "有待处理的事"
+  ],
+  "Ya no está": [
+    "No longer there",
+    "已不存在"
+  ],
+  "Decide si sigue o si continúas sin él.": [
+    "Decide whether it goes on or you continue without it.",
+    "决定让它继续，还是不等它。"
+  ],
+  "Espera a «{name}»": [
+    "Waiting for “{name}”",
+    "正在等待“{name}”"
+  ],
+  "No esperar": [
+    "Don’t wait",
+    "不等待"
+  ],
+  "Pedirle que siga": [
+    "Ask it to go on",
+    "让它继续"
+  ],
+  "Seguir sin él": [
+    "Continue without it",
+    "不等它，继续"
+  ],
+  "Seguir ya": [
+    "Continue now",
+    "立即继续"
+  ],
+  "Sigue sin esperar a «{name}»": [
+    "Continues without waiting for “{name}”",
+    "不等“{name}”，继续"
+  ],
+  "«{name}» no pudo terminar": [
+    "“{name}” couldn’t finish",
+    "“{name}”未能完成"
+  ],
+  "«{name}» se detuvo sin terminar": [
+    "“{name}” stopped before finishing",
+    "“{name}”未完成就停止了"
+  ],
+  "«{name}» ya no está": [
+    "“{name}” is no longer there",
+    "“{name}”已不存在"
+  ],
+  "Agentes, hilos y aplicaciones": [
+    "Agents, threads and apps",
+    "智能体、对话和应用"
+  ],
+  "Aceptar sugerencia": [
+    "Accept suggestion",
+    "接受建议"
+  ],
+  "Aceptar sugerencia · ⌘Z quitar": [
+    "Accept suggestion · ⌘Z dismiss",
+    "接受建议 · ⌘Z 移除"
+  ],
+  "Aceptar sugerencia · Ctrl+Z quitar": [
+    "Accept suggestion · Ctrl+Z dismiss",
+    "接受建议 · Ctrl+Z 移除"
+  ],
+  "Investigar a fondo": [
+    "Research in depth",
+    "深入研究"
+  ],
+  "Este modelo no puede investigar a fondo. Elige otro, como Claude o Codex.": [
+    "This model can’t research in depth. Choose another, such as Claude or Codex.",
+    "此模型无法深入研究。请选择其他模型，例如 Claude 或 Codex。"
+  ],
+  "Para investigar a fondo, inicia sesión en Perplexity con su programa.": [
+    "To research in depth, sign in to Perplexity with its program.",
+    "要深入研究，请使用 Perplexity 程序登录。"
+  ],
+  "{name} no avanza": [
+    "{name} is stuck",
+    "{name} 没有进展"
+  ],
+  "Ya está": [
+    "All done",
+    "完成了"
+  ],
+  "Dirige a 1 subagente": [
+    "Leading 1 subagent",
+    "正在带领 1 个子智能体"
+  ],
+  "Dirige a {n} subagentes": [
+    "Leading {n} subagents",
+    "正在带领 {n} 个子智能体"
+  ],
+  "1 hecho": [
+    "1 done",
+    "1 个已完成"
+  ],
+  "{n} hechos": [
+    "{n} done",
+    "已完成 {n} 项"
+  ],
+  "{n} trabajando": [
+    "{n} working",
+    "{n} 个正在工作"
+  ],
+  "{n} sin avanzar": [
+    "{n} stuck",
+    "{n} 个没有进展"
+  ],
+  "{n} con fallo": [
+    "{n} failed",
+    "{n} 个失败"
+  ],
+  "1 detenido": [
+    "1 stopped",
+    "1 个已停止"
+  ],
+  "{n} detenidos": [
+    "{n} stopped",
+    "{n} 个已停止"
+  ],
+  "{name} no pudo terminar": [
+    "{name} could not finish",
+    "{name} 未能完成"
+  ],
+  "{n} subagentes no pudieron terminar": [
+    "{n} subagents could not finish",
+    "{n} 个子智能体未能完成"
+  ],
+  "{n} subagentes no avanzan": [
+    "{n} subagents are stuck",
+    "{n} 个子智能体没有进展"
+  ],
+  "1 subagente trabajando": [
+    "1 subagent working",
+    "1 个子智能体正在工作"
+  ],
+  "{n} subagentes trabajando": [
+    "{n} subagents working",
+    "{n} 个子智能体正在工作"
+  ],
+  "{done} de {n} han terminado": [
+    "{done} of {n} have finished",
+    "{done}/{n} 已结束"
+  ],
+  "El subagente ha terminado": [
+    "The subagent has finished",
+    "子智能体已完成"
+  ],
+  "{n} subagentes han terminado": [
+    "{n} subagents have finished",
+    "{n} 个子智能体已完成"
+  ],
+  "Sin avanzar {time}": [
+    "No progress for {time}",
+    "{time} 没有进展"
+  ],
+  "Abrir su chat": [
+    "Open its chat",
+    "打开它的聊天"
+  ],
+  "{n} terminados": [
+    "{n} finished",
+    "{n} 个已结束"
+  ],
+  "Subagentes": [
+    "Subagents",
+    "子智能体"
+  ],
+  "{done} de 1 hecho": [
+    "{done} of 1 done",
+    "{done}/1 已完成"
+  ],
+  "{done} de {n} hechos": [
+    "{done} of {n} done",
+    "{done}/{n} 已完成"
+  ],
+  "Tardó {time}": [
+    "Took {time}",
+    "用时 {time}"
+  ],
+  "El más largo tardó {time}": [
+    "The longest took {time}",
+    "最长用时 {time}"
+  ],
+  "Todos listos": [
+    "All ready",
+    "全部就绪"
+  ],
+  "1 falló": [
+    "1 failed",
+    "1 个失败"
+  ],
+  "{n} fallaron": [
+    "{n} failed",
+    "{n} 个失败"
+  ],
+  "Volver a {title}": [
+    "Back to {title}",
+    "返回 {title}"
+  ]
 }

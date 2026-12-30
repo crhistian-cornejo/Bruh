@@ -4735,34 +4735,256 @@
     "No messages yet",
     "暂无消息"
   ],
-  "Buscar en los documentos": ["Search in the documents", "在文档中搜索"],
-  "Elige una carpeta para la conversación y aquí verás sus documentos.": ["Choose a folder for the conversation and you’ll see its documents here.", "为对话选择一个文件夹，即可在此查看其中的文档。"],
-  "1 hoja": ["1 sheet", "1 个工作表"],
-  "{} hojas": ["{} sheets", "{} 个工作表"],
-  "1 diapositiva": ["1 slide", "1 张幻灯片"],
-  "{} diapositivas": ["{} slides", "{} 张幻灯片"],
-  "1 página": ["1 page", "1 页"],
-  "{} páginas": ["{} pages", "{} 页"],
-  "Leyendo, {done} de {total}": ["Reading, {done} of {total}", "正在读取，{done}/{total}"],
-  "Leyendo, {done} de {total} documentos": ["Reading, {done} of {total} documents", "正在读取，{done}/{total} 个文档"],
-  "{pages}, {blank} sin texto": ["{pages}, {blank} without text", "{pages}，{blank} 页无文字"],
-  "{pages}, leídas de su imagen": ["{pages}, read from their image", "{pages}，由图像识别"],
-  "Escaneado, sin texto": ["Scanned, no text", "扫描件，无文字"],
-  "Tiene contraseña": ["Has a password", "有密码保护"],
-  "Sin texto": ["No text", "无文字"],
-  "Demasiado grande para leerlo aquí": ["Too big to read here", "文件过大，无法在此读取"],
-  "En la nube, sin descargar": ["In the cloud, not downloaded", "在云端，尚未下载"],
-  "diap. {}": ["slide {}", "幻灯片 {}"],
-  "parte {}": ["part {}", "第 {} 部分"],
-  "1 documento": ["1 document", "1 个文档"],
-  "{} documentos": ["{} documents", "{} 个文档"],
-  "faltan {} por leer": ["{} still to read", "还有 {} 个待读取"],
-  "Buscando documentos": ["Looking for documents", "正在查找文档"],
-  "hay más de los que se leen": ["there are more than are read", "还有更多未读取的文档"],
-  "Volver a mirar la carpeta": ["Look at the folder again", "重新检查文件夹"],
-  "Sin resultados": ["No results", "没有结果"],
-  "Prueba con menos palabras o con otra forma de decirlo.": ["Try fewer words or another way of saying it.", "请减少关键词或换一种说法。"],
-  "No hay documentos en esta carpeta": ["There are no documents in this folder", "此文件夹中没有文档"],
-  "Aquí salen los PDF, hojas de cálculo, Word, presentaciones, libros y textos.": ["PDFs, spreadsheets, Word files, presentations, books and texts show up here.", "PDF、电子表格、Word、演示文稿、电子书和文本会显示在这里。"],
-  "{} resultados": ["{} results", "{} 个结果"]
+  "Buscar en los documentos": [
+    "Search in the documents",
+    "在文档中搜索"
+  ],
+  "Elige una carpeta para la conversación y aquí verás sus documentos.": [
+    "Choose a folder for the conversation and you’ll see its documents here.",
+    "为对话选择一个文件夹，即可在此查看其中的文档。"
+  ],
+  "1 hoja": [
+    "1 sheet",
+    "1 个工作表"
+  ],
+  "{} hojas": [
+    "{} sheets",
+    "{} 个工作表"
+  ],
+  "1 diapositiva": [
+    "1 slide",
+    "1 张幻灯片"
+  ],
+  "{} diapositivas": [
+    "{} slides",
+    "{} 张幻灯片"
+  ],
+  "1 página": [
+    "1 page",
+    "1 页"
+  ],
+  "{} páginas": [
+    "{} pages",
+    "{} 页"
+  ],
+  "Leyendo, {done} de {total}": [
+    "Reading, {done} of {total}",
+    "正在读取，{done}/{total}"
+  ],
+  "Leyendo, {done} de {total} documentos": [
+    "Reading, {done} of {total} documents",
+    "正在读取，{done}/{total} 个文档"
+  ],
+  "{pages}, {blank} sin texto": [
+    "{pages}, {blank} without text",
+    "{pages}，{blank} 页无文字"
+  ],
+  "{pages}, leídas de su imagen": [
+    "{pages}, read from their image",
+    "{pages}，由图像识别"
+  ],
+  "Escaneado, sin texto": [
+    "Scanned, no text",
+    "扫描件，无文字"
+  ],
+  "Tiene contraseña": [
+    "Has a password",
+    "有密码保护"
+  ],
+  "Sin texto": [
+    "No text",
+    "无文字"
+  ],
+  "Demasiado grande para leerlo aquí": [
+    "Too big to read here",
+    "文件过大，无法在此读取"
+  ],
+  "En la nube, sin descargar": [
+    "In the cloud, not downloaded",
+    "在云端，尚未下载"
+  ],
+  "diap. {}": [
+    "slide {}",
+    "幻灯片 {}"
+  ],
+  "parte {}": [
+    "part {}",
+    "第 {} 部分"
+  ],
+  "1 documento": [
+    "1 document",
+    "1 个文档"
+  ],
+  "{} documentos": [
+    "{} documents",
+    "{} 个文档"
+  ],
+  "faltan {} por leer": [
+    "{} still to read",
+    "还有 {} 个待读取"
+  ],
+  "Buscando documentos": [
+    "Looking for documents",
+    "正在查找文档"
+  ],
+  "hay más de los que se leen": [
+    "there are more than are read",
+    "还有更多未读取的文档"
+  ],
+  "Volver a mirar la carpeta": [
+    "Look at the folder again",
+    "重新检查文件夹"
+  ],
+  "Sin resultados": [
+    "No results",
+    "没有结果"
+  ],
+  "Prueba con menos palabras o con otra forma de decirlo.": [
+    "Try fewer words or another way of saying it.",
+    "请减少关键词或换一种说法。"
+  ],
+  "No hay documentos en esta carpeta": [
+    "There are no documents in this folder",
+    "此文件夹中没有文档"
+  ],
+  "Aquí salen los PDF, hojas de cálculo, Word, presentaciones, libros y textos.": [
+    "PDFs, spreadsheets, Word files, presentations, books and texts show up here.",
+    "PDF、电子表格、Word、演示文稿、电子书和文本会显示在这里。"
+  ],
+  "{} resultados": [
+    "{} results",
+    "{} 个结果"
+  ],
+  "Sugerencias de respuesta": [
+    "Prompt suggestions",
+    "回复建议"
+  ],
+  "Propone el siguiente mensaje dentro del campo, en el idioma del hilo.": [
+    "Suggests the next prompt inline inside the input, in the thread’s language.",
+    "在输入框内用对话相同语言联想下一条提示。"
+  ],
+  "Propone siguientes mensajes según el hilo, en su mismo idioma.": [
+    "Suggests follow-up prompts from the thread, in its language.",
+    "根据对话上下文，用相同语言推荐接下来的提问。"
+  ],
+  "sugerencias prompt siguientes mensajes ideas contexto tab": [
+    "suggestions prompts follow-up next messages ideas context tab",
+    "建议 提示 后续 消息 上下文 tab"
+  ],
+  "Aún no hay resultados": [
+    "No results yet",
+    "还没有结果"
+  ],
+  "Pedir un cambio": [
+    "Ask for a change",
+    "请求修改"
+  ],
+  "Ir al mensaje": [
+    "Go to message",
+    "转到消息"
+  ],
+  "Volver a esta versión": [
+    "Go back to this version",
+    "恢复到此版本"
+  ],
+  "Volver a esta": [
+    "Go back to this",
+    "恢复此版本"
+  ],
+  "Separar esta versión": [
+    "Split off this version",
+    "拆分此版本"
+  ],
+  "Unir con sus versiones": [
+    "Join with its versions",
+    "合并回原版本"
+  ],
+  "Vuelta a la v{n}": [
+    "Back to v{n}",
+    "恢复到 v{n}"
+  ],
+  "Primera versión": [
+    "First version",
+    "第一版"
+  ],
+  "Versión {n}": [
+    "Version {n}",
+    "版本 {n}"
+  ],
+  "Volver a los resultados": [
+    "Back to results",
+    "返回结果"
+  ],
+  "v{n}, {when}, la actual": [
+    "v{n}, {when}, current",
+    "v{n}，{when}，当前"
+  ],
+  "Esa versión ya no está.": [
+    "That version is no longer there.",
+    "该版本已不存在。"
+  ],
+  "Con tu cuenta y tu plan, sin claves.": [
+    "With your account and your plan, no keys.",
+    "使用你的账户和套餐，无需密钥。"
+  ],
+  "Créditos": [
+    "Credits",
+    "额度"
+  ],
+  "Estándar": [
+    "Standard",
+    "标准"
+  ],
+  "Investiga con fuentes y hace tareas en su nube. Cada encargo gasta de tu plan.": [
+    "It researches with sources and does tasks in its cloud. Each task spends from your plan.",
+    "带来源地调研，并在其云端执行任务。每个任务都会消耗你的套餐。"
+  ],
+  "Ligero": [
+    "Light",
+    "轻量"
+  ],
+  "Uso incluido": [
+    "Included use",
+    "包含的用量"
+  ],
+  "{n} % usado": [
+    "{n}% used",
+    "已用 {n}%"
+  ],
+  "Sin datos de uso": [
+    "No usage data",
+    "没有用量数据"
+  ],
+  "Perplexity": [
+    "Perplexity",
+    "Perplexity"
+  ],
+  "investigar créditos modelos suscripción": [
+    "research credits models subscription",
+    "调研 额度 模型 订阅"
+  ],
+  "Créditos de Perplexity": [
+    "Perplexity credits",
+    "Perplexity 额度"
+  ],
+  "Modelo de Perplexity": [
+    "Perplexity model",
+    "Perplexity 模型"
+  ],
+  "El que usan los demás modelos cuando le encargan algo.": [
+    "The one other models use when they send it a task.",
+    "其他模型给它派任务时使用的模型。"
+  ],
+  "Créditos para programas": [
+    "Credits for programs",
+    "程序专用积分"
+  ],
+  "{a} de {b}": [
+    "{a} of {b}",
+    "{a} / {b}"
+  ],
+  "Valen desde programas, como Bruh, y no en su web.": [
+    "They work from programs like Bruh, not on its website.",
+    "可在 Bruh 等程序中使用，网页版不可用。"
+  ]
 }

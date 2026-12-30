@@ -20,6 +20,8 @@ impl RenderOnce for Drawer {
         // How tall it all is, as last seen. Kept from one frame to the next: it cannot be asked while the window lays out.
         let tall = window.use_keyed_state(ElementId::Name(format!("tall {:?}", self.id).into()), cx, |_, _| Rc::new(Cell::new(0.0f32))).read(cx).clone();
         if value >= 0.999 && !moving { return div().w_full().flex_none().on_children_prepainted(move |all, _, _| if let Some(b) = all.first() { tall.set(f32::from(b.size.height)) }).child(inside).into_any_element(); }
+        // It is laid out by itself while it moves: without this, a column takes only what its words need and widens all at once at the end.
+        let inside = div().w_full().child(inside).into_any_element();
         div().w_full().flex_none().opacity((value * 1.25 - 0.1).clamp(0.0, 1.0)).child(Cut { share: value.max(0.0), inside, tall }).into_any_element()
     }
 }

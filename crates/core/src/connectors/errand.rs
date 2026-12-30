@@ -27,8 +27,8 @@ pub fn hint(connectors: &[Connector], full: bool) -> String {
 pub fn tool() -> Value {
     json!({
         "name": "use_connector",
-        "description": "Usa cualquier conector o servidor MCP del usuario (ElevenLabs, Gmail, Drive, Notion, Calendar, Recraft, Cloudflare, Splice, Figma u otros MCPs de Claude Code o Codex) desde cualquier chat, sin que el usuario tenga que mencionarlos ni elegirlos con +. Con «Google Flow» crea una imagen o un vídeo (tarda minutos). Consultar va solo; lo que crea, envía o gasta lo aprueba el usuario (salvo en «Acceso total»). Sin connector, enumera los conectores y MCPs disponibles. Tarda de 10 a 60 segundos.",
-        "inputSchema": {"type": "object", "properties": {"connector": {"type": "string", "description": "Su nombre, como ElevenLabs, Gmail, Cloudflare o Figma"}, "task": {"type": "string", "description": "La tarea completa, con todos los datos que hagan falta"}, "flow": super::film::fields()}},
+        "description": "Usa cualquier conector o servidor MCP del usuario (ElevenLabs, Gmail, Drive, Notion, Calendar, Recraft, Cloudflare, Splice, Figma u otros MCPs de Claude Code o Codex) desde cualquier chat, sin que el usuario tenga que mencionarlos ni elegirlos con +. Con «Google Flow» crea una imagen o un vídeo (tarda minutos). Con «Perplexity» investiga en la web con fuentes o le encarga una tarea a su agente (tarda minutos). Consultar va solo; lo que crea, envía o gasta lo aprueba el usuario (salvo en «Acceso total»). Sin connector, enumera los conectores y MCPs disponibles. Tarda de 10 a 60 segundos.",
+        "inputSchema": {"type": "object", "properties": {"connector": {"type": "string", "description": "Su nombre, como ElevenLabs, Gmail, Cloudflare o Figma"}, "task": {"type": "string", "description": "La tarea completa, con todos los datos que hagan falta"}, "flow": super::film::fields(), "perplexity": super::perplexity::fields()}},
         "_meta": {"anthropic/alwaysLoad": true},
     })
 }
@@ -65,8 +65,8 @@ impl Desk {
         let (cards, parent) = match call { Some((start, hand)) => (start.to_owned(), hand), None => (String::new(), hand.ok_or("Esa tarea ya terminó.")?) };
         let mut all = self.connections.connectors();
         if all.is_empty() { self.connections.refresh(false); }
-        // An agent of the user has no say over his Google account.
-        if agent.is_some() { all.retain(|c| !c.is_flow()); }
+        // An agent of the user has no say over his Google account, nor spends his credits.
+        if agent.is_some() { all.retain(|c| !c.is_own()); }
         if all.is_empty() { return Err("El usuario no tiene conectores ni servidores MCP detectados todavía. Se conectan en claude.ai → Ajustes → Conectores, en Codex o en la configuración MCP de cada cliente.".into()); }
         // An agent reaches what its card restricts; if the user did not restrict it, interactive tasks may use any connected app/MCP.
         if let Some(profile) = &agent {
@@ -75,6 +75,8 @@ impl Desk {
             if all.is_empty() { return Err("Ese agente no tiene permitida ninguna de las apps conectadas. El usuario las elige en «Apps», al editarlo. No busques otra vía.".into()); }
         }
         let task = input["task"].as_str().unwrap_or("").trim().to_owned();
+        // It has something to say with no task: its credits, its models and how a thread goes.
+        if find(&all, input["connector"].as_str().unwrap_or("")).is_some_and(Connector::is_perplexity) { return self.perplexity(chat, &task, &input["perplexity"], access, alone, &parent, &cards); }
         let Some(found) = find(&all, input["connector"].as_str().unwrap_or("")).filter(|_| !task.is_empty()).cloned() else {
             return Ok(format!("Conectores del usuario: {}. Llama otra vez con connector y task.", all.iter().map(|c| c.name.as_str()).collect::<Vec<_>>().join(", ")));
         };

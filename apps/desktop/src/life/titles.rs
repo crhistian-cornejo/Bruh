@@ -16,7 +16,7 @@ fn ask(client: Client, model: &str, brief: &str) -> Option<String> {
         Client::Grok => planners::grok(&client.find()?, titles::RULES, &schema.to_string(), brief, 40).and_then(|r| r["titulo"].as_str().map(str::to_owned)),
         Client::Opencode => planners::opencode(&client.find()?, model, &alone(&schema.to_string(), brief), 40).and_then(|r| r["titulo"].as_str().map(str::to_owned)),
         Client::Antigravity => planners::antigravity(&client.find()?, &alone(&schema.to_string(), brief), 40).and_then(|r| r["titulo"].as_str().map(str::to_owned)),
-        Client::Devin | Client::Cursor => None,
+        Client::Devin | Client::Cursor | Client::Perplexity => None,
     };
     titles::clean(&said?)
 }
@@ -41,7 +41,7 @@ fn name(room: &mut Room, id: String, cx: &mut Context<Room>) {
     let due = room.desk.read(|s| {
         let c = s.chat(&id).filter(|c| !c.named && c.automation.is_none() && c.aside.is_none())?;
         let client = titles::client(c);
-        let step = titles::step(&c.items, tried).filter(|_| !matches!(client, Client::Devin | Client::Cursor))?;
+        let step = titles::step(&c.items, tried).filter(|_| !matches!(client, Client::Devin | Client::Cursor | Client::Perplexity))?;
         let model = if c.engine.client == client { c.engine.model.clone() } else { String::new() };
         Some((step, client, model, titles::brief(&c.items, tried.is_some())?))
     });

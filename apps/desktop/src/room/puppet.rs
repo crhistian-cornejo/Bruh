@@ -107,9 +107,16 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                     "title" => if let Some(id) = room.chat.clone() { room.desk.edit(&id, |c| { crate::decode::from(&id, &c.title); c.title = rest.into(); }); }
                     "stop" => room.stop(cx),
                     "goal" => { room.goal = true; room.fields.aim.update(cx, |f, cx| f.set_value(rest.to_owned(), window, cx)); }
+                    // «dig on» without the program, which the photos never open.
+                    "dig" => if rest == "on" { room.dig = true; cx.notify(); } else { crate::typing::dig::toggle(room, window, cx) },
+                    // The card that asks how much it may spend, with those questions.
+                    "dig-card" => { let (desk, chat) = (room.desk.clone(), room.chat.clone().unwrap_or_else(|| room.desk.start(room.new.clone())));
+                        // An empty conversation shows its beginning, and not what it asks.
+                        room.desk.edit(&chat, |c| if c.items.is_empty() { c.items.push(bruh_core::model::Item { id: "encargo".into(), mine: true, text: "¿Qué baterías de sodio se venden ya en 2026 y cuánto duran de verdad?".into(), ..Default::default() }) });
+                        room.show(Some(chat.clone()), window, cx); let asked: Vec<String> = rest.split('|').map(|q| q.trim().to_owned()).collect(); std::thread::spawn(move || { let _ = desk.ask(bruh_core::crew::deep::card(&chat, &asked, 104_966.43)); }); }
                     "compare" => { room.comparing = true; room.compare = rest.split(' ').filter(|m| !m.is_empty()).map(|m| Engine::new(if m.starts_with("gpt") { Client::Codex } else { Client::Claude }, m, "low")).collect(); }
                     "project" => { room.desk.add_project(std::path::Path::new(rest)); room.new.project = Some(rest.into()); }
-                    "model" => { let e = Engine::new(if rest.starts_with("gpt") { Client::Codex } else if rest.starts_with("grok") { Client::Grok } else { Client::Claude }, rest, "medium"); room.new.engine = e; }
+                    "model" => { let e = Engine::new(if rest.starts_with("gpt") { Client::Codex } else if rest.starts_with("grok") { Client::Grok } else if ["dos", "standard"].contains(&rest) { Client::Perplexity } else { Client::Claude }, rest, "medium"); room.new.engine = e; }
                     "access" => room.new.access = match rest { "auto" => Access::Auto, "read" => Access::Read, "plan" => Access::Plan, _ => Access::Ask },
                     "apart" => room.new.apart = rest != "no",
                     "steps" => { if let Some(c) = room.current() { room.open.extend(c.items.iter().map(|i| i.id.clone())); room.list.remeasure(); } }

@@ -11,14 +11,14 @@ static EMBLEM: LazyLock<Arc<Image>> = LazyLock::new(|| picture(ImageFormat::Png,
 macro_rules! provider { ($n:literal) => { include_bytes!(concat!("../../assets/services/", $n, ".svg")) as &[u8] } }
 /// The drawing of each client, the ones of the Swift app.
 pub fn drawing(client: Client) -> &'static [u8] {
-    match client { Client::Claude => provider!("claude"), Client::Codex => provider!("codex"), Client::Devin => provider!("devin"), Client::Cursor => provider!("cursor"), Client::Grok => provider!("grok"), Client::Antigravity => provider!("antigravity"), Client::Opencode => provider!("opencode") }
+    match client { Client::Claude => provider!("claude"), Client::Codex => provider!("codex"), Client::Devin => provider!("devin"), Client::Cursor => provider!("cursor"), Client::Grok => provider!("grok"), Client::Antigravity => provider!("antigravity"), Client::Opencode => provider!("opencode"), Client::Perplexity => include_bytes!("../../assets/services/Perplexity.png") }
 }
 /// The ones of a single ink take the ink of the text (`Client.drawnInInk`).
 pub fn mono(client: Client) -> bool { matches!(client, Client::Cursor | Client::Devin | Client::Grok | Client::Opencode) }
 /// The drawing as a picture, made once.
 pub fn image(client: Client) -> Arc<Image> {
     static IMAGES: LazyLock<Mutex<HashMap<Client, Arc<Image>>>> = LazyLock::new(Default::default);
-    IMAGES.lock().unwrap().entry(client).or_insert_with(|| picture(ImageFormat::Svg, drawing(client))).clone()
+    IMAGES.lock().unwrap().entry(client).or_insert_with(|| picture(if client == Client::Perplexity { ImageFormat::Png } else { ImageFormat::Svg }, drawing(client))).clone()
 }
 #[derive(IntoElement)]
 struct Mark { client: Client, size: f32 }
@@ -28,7 +28,9 @@ impl RenderOnce for Mark {
         let drawn = self.size * if matches!(self.client, Client::Codex | Client::Cursor | Client::Claude) { 1.22 } else { 0.96 };
         let at = px((self.size - drawn) / 2.0);
         if mono(self.client) { return svg().data(drawing(self.client)).absolute().left(at).top(at).size(px(drawn)).text_color(Look::of(cx).ink).into_any_element(); }
-        img(ImageSource::Image(image(self.client))).absolute().left(at).top(at).size(px(drawn)).into_any_element()
+        img(ImageSource::Image(image(self.client))).absolute().left(at).top(at).size(px(drawn))
+            // Its picture is a whole square: it keeps the round corners of a tile.
+            .when(self.client == Client::Perplexity, |i| i.rounded(px(drawn * 0.24))).into_any_element()
     }
 }
 /// The logo of the provider in a box of so many points, or the emblem of Bruh when nobody's model spoke.

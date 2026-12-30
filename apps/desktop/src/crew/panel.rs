@@ -1,49 +1,13 @@
 //! All that one of the helpers does, as it does it (`HelperView`): what it was asked, its steps, its words and its answer.
-//! Beside the big chat it is a panel; in the small one, a page of the agents.
+//! In the big window it takes the place of its conversation; in the small one it is a page of the agents.
 use super::{At, bits, chat, go, helpers};
-use crate::{feel::tap, look::*, room::Room, sides::{back as back_tool, bare, geometry::CORNER}, speech::{List, brand, split, Passage, tip::{Edge, tip}}, stage, typing::{catalog, menu::{self, Entry}}};
+use crate::{feel::tap, look::*, room::Room, sides::{back as back_tool, bare}, speech::{List, brand, split, Passage, tip::{Edge, tip}}, stage, typing::{catalog, menu::{self, Entry}}};
 use bruh_core::{crew::helpers::{State as Work, effort_name}, model::{Engine, Step}};
 use gpui::{prelude::*, *};
 
-/// The panel of the right: the others of the same task over it, to go from one to another.
-pub fn panel(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
-    let chosen = room.parts.crew.helper.clone().map(|id| (helpers::crew_with(room, &id), id)).filter(|(all, id)| all.iter().any(|h| &h.id == id));
-    // Only show helpers belonging to the active conversation: live first, then its latest answer's helpers.
-    let (all, on) = match chosen {
-        Some((all, id)) => (all, Some(id)),
-        None => {
-            let all = helpers::latest_of_chat(room);
-            let first = all.first().map(|h| h.id.clone());
-            (all, first)
-        }
-    };
-    let l = Look::of(cx);
-    let Some(on) = on else {
-        return div().size_full().flex().flex_col().items_center().px(px(22.0)).text_center()
-            .child(div().flex_grow(1.0))
-            .child(crate::scenery::Illustration::Agents.draw(78.0, l.ink))
-            .child(div().mt(px(14.0)).max_w(px(240.0)).text_size(text::BODY).line_height(px(18.0)).text_color(l.soft)
-                .child(t!("Aquí verás lo que hace cada subagente mientras trabaja.")))
-            .child(div().flex_grow(2.5)).into_any_element();
-    };
-    let tabs = (all.len() > 1).then(|| div().id("helper-tabs").h(px(30.0)).flex_none().flex().gap(px(5.0)).px(px(14.0)).overflow_x_scroll().children(all.iter().map(|h| {
-        let current = h.id == on;
-        let id = h.id.clone();
-        let state = helpers::mark_shape(&h.id, &h.state, h.asking, crate::speech::matrix::Shape::from_doing(&h.doing), cx);
-        let (name, client) = (h.name.clone(), h.engine.client);
-        let pill = tap(SharedString::from(format!("helper-tab-{}", h.id)), move |p, _, _| div().h(px(27.0)).flex_none().pl(px(8.0)).pr(px(7.0)).flex().items_center().gap(px(6.0)).rounded_full()
-            .bg(l.ink.opacity(if current { 0.1 } else { 0.06 * p.light })).text_size(px(12.0 * p.scale)).line_height(px(15.0)).font_weight(if current { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM })
-            .child(brand::logo(Some(client), 13.0)).child(name).child(state)).h(px(27.0)).flex_none()
-            .on_click(cx.listener(move |room, _, _, cx| { room.parts.crew.helper = Some(id.clone()); cx.notify(); }));
-        tip(SharedString::from(format!("tip tab {}", h.id)), helpers::profile(&h.engine)).child(pill)
-    })));
-    let body = view(room, &on, false, window, cx);
-    div().size_full().flex().flex_col().gap(px(8.0)).children(tabs).child(div().flex_1().min_h_0().child(body)).into_any_element()
-}
-
-/// The same in the small chat, with the way back.
+/// In the place of the conversation, or in the page of the agents, always with the way back.
 pub fn page(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
-    div().size_full().flex().flex_col().p(px(14.0)).when(room.parts.stage.roomy(), |d| d.pt(px(crate::sides::geometry::TOP))).child(view(room, id, true, window, cx)).into_any_element()
+    div().when_some(room.parts.crew.seat.clone(), |d, seat| d.track_focus(&seat)).size_full().flex().flex_col().p(px(14.0)).when(room.parts.stage.roomy(), |d| d.pt(px(crate::sides::geometry::TOP))).child(view(room, id, window, cx)).into_any_element()
 }
 
 struct Now {
@@ -60,11 +24,11 @@ fn read(room: &Room, id: &str) -> Option<Now> {
     })))
 }
 
-fn view(room: &mut Room, id: &str, back: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+fn view(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let Some(now) = read(room, id) else {
         let lost = div().size_full().flex().flex_col().gap(px(10.0)).child(div().text_size(px(12.0)).text_color(l.soft).child(t!("Este subagente terminó con su tarea.")));
-        return if back { lost.child(bits::button("helper-gone", t!("Volver al chat"), l.ink, cx).on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))).into_any_element() } else { lost.p(px(16.0)).into_any_element() };
+        return lost.child(bits::button("helper-gone", t!("Volver al chat"), l.ink, cx).on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))).into_any_element();
     };
     let working = now.state == Work::Working;
     let (parts, rest) = split(&now.steps, if working { &now.draft } else { &now.answer }, working);
@@ -115,7 +79,22 @@ fn view(room: &mut Room, id: &str, back: bool, window: &mut Window, cx: &mut Con
     let list = div().id(SharedString::from(key.clone())).size_full().overflow_y_scroll().track_scroll(&scroll).flex().flex_col().items_center()
         .child(div().w_full().max_w(px(720.0)).flex_none().flex().flex_col().gap(px(12.0)).px(px(16.0)).pt(px(chat::HEAD)).pb(px(12.0)).children(all));
 
-    let leading = back.then(|| tip("tip helper-back", t!("Volver al chat")).edge(Edge::Leading).below().child(back_tool("helper-back", t!("Volver al chat"), cx).on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))).into_any_element());
+    let inside = room.parts.crew.inside.as_deref() == Some(id);
+    // In the place of the conversation, what goes back says its name.
+    let leading = if inside {
+        let title = room.front().map(|c| c.title.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| t!("Conversación").into());
+        let words = title.clone();
+        let wide = room.parts.crew.wide.get();
+        let body = tap("helper-back", move |p, _, _| div().h(px(28.0)).pl(px(6.0)).pr(px(9.0)).flex().items_center().gap(px(5.0)).rounded(px(8.0)).bg(l.ink.opacity(0.07 * p.light)).text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).text_color(l.ink.opacity(0.62 + 0.38 * p.light))
+            .child(glyph("chevron-left", 14.0, l.ink.opacity(0.62 + 0.38 * p.light)))
+            // With no room beside the face only the arrow is left.
+            .when(wide > 520.0, |d| d.child(div().max_w(px((wide / 2.0 - 190.0).clamp(60.0, 260.0))).truncate().child(words.clone())))).h(px(28.0));
+        tip("tip helper-back", tf!("Volver a {title}", title = title)).keys("esc").edge(Edge::Leading).below().child(body.on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))).into_any_element()
+    } else {
+        tip("tip helper-back", t!("Volver al chat")).edge(Edge::Leading).below().child(back_tool("helper-back", t!("Volver al chat"), cx).on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))).into_any_element()
+    };
+    let width = room.parts.crew.wide.clone();
+    let measure = canvas(move |b, window, _| { let now = f32::from(b.size.width); if (width.replace(now) - now).abs() > 0.5 { window.request_animation_frame(); } }, |_, _, _, _| {}).absolute().inset_0();
     let mut trailing: Vec<AnyElement> = vec![];
     if working && !now.agent {
         trailing.push(swap(room, id, &now.engine, cx));
@@ -128,18 +107,27 @@ fn view(room: &mut Room, id: &str, back: bool, window: &mut Window, cx: &mut Con
         let answer = now.answer.clone();
         trailing.push(tip("tip helper-copy", says).edge(Edge::Trailing).below().child(bare("helper-copy", if copied { "check" } else { "copy" }, says, false, cx).on_click(cx.listener(move |room, _, _, cx| room.copy(&mark, &answer, cx)))).into_any_element());
     }
-    let picture = brand::maker(Some(now.engine.client), &now.engine.model, 25.0).into_any_element();
+    let picture = super::team::alone(room, id, 37.0, window, cx).unwrap_or_else(|| brand::maker(Some(now.engine.client), &now.engine.model, 25.0).into_any_element());
     // In the big window its page leaves its corners to the buttons of the window, past its own padding of 14.
-    let margins = if back { let (left, right) = super::margins(room, room.parts.stage.roomy()); ((left - 14.0).max(0.0), (right - 14.0).max(0.0)) } else { (14.0, CORNER) };
-    let head = chat::head(picture, now.name.clone(), helpers::profile(&now.engine), working.then(|| l.ink.opacity(0.7)), leading, trailing, margins, cx);
+    let (left, right) = super::margins(room, room.parts.stage.roomy());
+    let right = if inside { room.corner() } else { right };
+    let margins = ((left - 14.0).max(0.0), (right - 14.0).max(0.0));
+    let head = chat::head(picture, now.name.clone(), helpers::profile(&now.engine), working.then(|| l.ink.opacity(0.7)), Some(leading), trailing, margins, cx);
+    let others = inside.then(|| super::team::aside(room, id, cx)).flatten();
     let field = (working && now.hears).then(|| field(room, &now.name, window, cx)).flatten();
-    div().size_full().flex().flex_col().gap(px(8.0))
+    div().size_full().flex().flex_col().gap(px(8.0)).child(measure)
         .child(div().flex_1().min_h_0().relative().child(chat::under(list)).child(div().absolute().top_0().left_0().right_0().child(head)))
-        .children(field.map(|f| div().flex_none().when(!back, |d| d.px(px(14.0)).pb(px(12.0))).child(f)))
+        .children(others).children(field.map(|f| div().flex_none().child(f)))
         .into_any_element()
 }
 
-fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+/// Back to where it was opened from.
+pub fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    if room.parts.crew.inside.take().is_some() {
+        room.fields.text.update(cx, |f, cx| f.focus(window, cx));
+        return cx.notify();
+    }
+    if let Some(at) = room.parts.crew.behind.take() { return go(room, at, window, cx); }
     go(room, At::List, window, cx);
     stage::open(room, stage::Page::Chat, window, cx);
 }
@@ -187,8 +175,7 @@ fn field(room: &mut Room, name: &str, window: &mut Window, cx: &mut Context<Room
 }
 
 pub fn tell(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
-    let id = if let At::Helper(id) = &room.parts.crew.at { Some(id.clone()) } else { None };
-    let id = id.filter(|_| !room.parts.stage.roomy()).or_else(|| room.parts.crew.helper.clone());
+    let id = helpers::inside(room).or_else(|| if let At::Helper(id) = &room.parts.crew.at { Some(id.clone()) } else { None });
     let (Some(id), Some(field)) = (id, room.parts.crew.fields().map(|f| f.word.clone())) else { return };
     let text = field.read(cx).value().to_string();
     if room.desk.tell_helper(&id, &text) { field.update(cx, |f, cx| f.set_value("", window, cx)); }

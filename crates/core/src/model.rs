@@ -8,24 +8,25 @@ pub fn now() -> f64 { std::time::SystemTime::now().duration_since(std::time::UNI
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Client { #[default] Claude, Codex, Devin, Cursor, Grok, Antigravity, Opencode }
+pub enum Client { #[default] Claude, Codex, Devin, Cursor, Grok, Antigravity, Opencode, /** It has no program: Bruh talks to it with the session of the user (`connectors::perplexity`). */ Perplexity }
 impl Client {
+    /// The ones with a program on this computer.
     pub const ALL: [Client; 7] = [Client::Codex, Client::Claude, Client::Devin, Client::Cursor, Client::Grok, Client::Antigravity, Client::Opencode];
     /// The ones the model picker offers, in its order.
-    pub const PICKER: [Client; 6] = [Client::Claude, Client::Codex, Client::Antigravity, Client::Grok, Client::Devin, Client::Opencode];
-    pub fn name(self) -> &'static str { match self { Client::Claude => "Claude", Client::Codex => "ChatGPT", Client::Devin => "Devin", Client::Cursor => "Cursor", Client::Grok => "Grok", Client::Antigravity => "Antigravity", Client::Opencode => "OpenCode" } }
+    pub const PICKER: [Client; 7] = [Client::Claude, Client::Codex, Client::Antigravity, Client::Grok, Client::Devin, Client::Perplexity, Client::Opencode];
+    pub fn name(self) -> &'static str { match self { Client::Claude => "Claude", Client::Codex => "ChatGPT", Client::Devin => "Devin", Client::Cursor => "Cursor", Client::Grok => "Grok", Client::Antigravity => "Antigravity", Client::Opencode => "OpenCode", Client::Perplexity => "Perplexity" } }
     /// What the user knows its models as.
     pub fn brand(self) -> &'static str { if self == Client::Antigravity { "Gemini" } else { self.name() } }
     /// «/claude», to choose it from the field, and the name of its logo.
-    pub fn command(self) -> &'static str { match self { Client::Claude => "claude", Client::Codex => "codex", Client::Devin => "devin", Client::Cursor => "cursor", Client::Grok => "grok", Client::Antigravity => "antigravity", Client::Opencode => "opencode" } }
+    pub fn command(self) -> &'static str { match self { Client::Claude => "claude", Client::Codex => "codex", Client::Devin => "devin", Client::Cursor => "cursor", Client::Grok => "grok", Client::Antigravity => "antigravity", Client::Opencode => "opencode", Client::Perplexity => "perplexity" } }
     pub fn program(self) -> &'static str { match self { Client::Cursor => "cursor-agent", Client::Antigravity => "agy", _ => self.command() } }
     /// Its program, where it is. Cursor also answers to «agent».
-    pub fn find(self) -> Option<std::path::PathBuf> { crate::process::find(self.program()).or_else(|| (self == Client::Cursor).then(|| crate::process::find("agent")).flatten()) }
+    pub fn find(self) -> Option<std::path::PathBuf> { if self == Client::Perplexity { return None; } crate::process::find(self.program()).or_else(|| (self == Client::Cursor).then(|| crate::process::find("agent")).flatten()) }
     /// The official instructions to install it.
     pub fn website(self) -> &'static str {
         match self {
             Client::Opencode => "https://opencode.ai/docs/cli/", Client::Codex => "https://developers.openai.com/codex/cli/", Client::Claude => "https://code.claude.com/docs/en/setup",
-            Client::Devin => "https://cli.devin.ai/", Client::Cursor => "https://cursor.com/docs/cli/installation", Client::Antigravity => "https://antigravity.google/docs/install/?tab=cli", Client::Grok => "https://docs.grok.com/build/cli/reference",
+            Client::Devin => "https://cli.devin.ai/", Client::Cursor => "https://cursor.com/docs/cli/installation", Client::Antigravity => "https://antigravity.google/docs/install/?tab=cli", Client::Grok => "https://docs.grok.com/build/cli/reference", Client::Perplexity => "https://www.perplexity.ai/",
         }
     }
     fn auth(self) -> &'static [&'static str] { if matches!(self, Client::Claude | Client::Devin) { &["auth"] } else { &[] } }
@@ -40,10 +41,10 @@ impl Client {
     }
     /// What it may do in a project.
     pub fn editing(self) -> &'static str {
-        match self { Client::Codex | Client::Claude | Client::Antigravity => t!("Edita y ejecuta comandos en su carpeta"), Client::Grok => t!("Edita archivos, sin ejecutar comandos"), Client::Devin => t!("Edita archivos"), Client::Opencode => t!("Edita archivos; solo comandos de consulta"), Client::Cursor => t!("Cursor solo funciona en modo lectura") }
+        match self { Client::Codex | Client::Claude | Client::Antigravity => t!("Edita y ejecuta comandos en su carpeta"), Client::Grok => t!("Edita archivos, sin ejecutar comandos"), Client::Devin => t!("Edita archivos"), Client::Opencode => t!("Edita archivos; solo comandos de consulta"), Client::Cursor => t!("Cursor solo funciona en modo lectura"), Client::Perplexity => t!("Trabaja en su nube: no ve ni cambia tu carpeta") }
     }
     /// It takes what is written while it works, through the unified global steering layer.
-    pub fn steers(self) -> bool { true }
+    pub fn steers(self) -> bool { self != Client::Perplexity }
     /// It keeps a session of its own to go on with.
     pub fn resumes(self) -> bool { matches!(self, Client::Claude | Client::Codex) }
 }
@@ -146,7 +147,7 @@ impl Step {
     /// Whether it may leave files behind. The ones that only look name files of anyone.
     pub fn makes(&self) -> bool {
         !matches!(self.kind, Kind::Thinking | Kind::Note) && !matches!(self.tool.as_str(), "read" | "view_file" | "read_file" | "ls" | "list_dir" | "list_directory" | "list_files" | "imageview" | "show_files"
-            | "grep" | "glob" | "grep_search" | "find_by_name" | "search_files" | "websearch" | "webfetch" | "doc_search" | "doc_read" | "doc_page" | "sheet_fill" | "ask_user" | "look_at_screen" | "read_screen" | "read_canvas" | "look_design" | "read_page")
+            | "grep" | "glob" | "grep_search" | "find_by_name" | "search_files" | "websearch" | "webfetch" | "doc_search" | "doc_read" | "doc_page" | "sheet_fill" | "ask_user" | "deep_research" | "look_at_screen" | "read_screen" | "read_canvas" | "look_design" | "read_page")
     }
     /// What he is doing with it, in the words of Swift's `Activity`.
     pub fn doing(&self) -> &'static str {
@@ -233,6 +234,9 @@ pub struct Item {
     /// Copies of what the user attached, in the folder of Bruh.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub files: Vec<String>,
+    /// How each file it handed over was then, with a copy: a later answer may write over it (`versions`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub kept: Vec<crate::versions::Kept>,
     /// Social posts (X, Instagram, Facebook) attached by the user.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub posts: Vec<crate::social::Post>,
@@ -403,7 +407,18 @@ pub struct Chat {
     /// The conversations it waits for: it goes on by itself once all of them are over.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub awaits: Vec<Linked>,
+    /// Its canvas, once it has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub canvas: Option<Canvas>,
+    /// What the user did with the versions of what it made.
+    #[serde(skip_serializing_if = "crate::versions::Notes::is_empty")]
+    pub versions: crate::versions::Notes,
 }
+/// The canvas of a conversation, since when it is turned on in it and whether it is.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Canvas { pub board: String, pub since: f64, pub on: bool }
+impl Canvas { pub fn new(board: String, on: bool) -> Canvas { Canvas { board, since: now(), on } } }
 /// Another conversation seen from this one. Its name is kept: it may be gone by the time this is read.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]

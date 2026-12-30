@@ -1,6 +1,6 @@
 //! The measures of what is chosen, at the right of the canvas: where it is, how big, lining up and sharing out, and for one piece
 //! its shape and its versions, which the box under it then leaves out.
-use super::{menus, studio::Studio, view::{self, Panel, hover, menu_button, paint}, *};
+use super::{hand, machines, menus, parts, studio::Studio, view::{self, Panel, hover, menu_button, paint}, *};
 use crate::{look::*, room::Room, speech::Edge, typing::menu::Entry};
 use bruh_core::board::{Kind, Piece, arrange::{self, Align, Axis, Handle}, design};
 
@@ -36,6 +36,7 @@ fn sync(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 
 /// Applies what was typed, each field that changed as one step.
 pub fn commit(room: &mut Room, cx: &mut Context<Room>) {
+    hand::commit(room, cx);
     let Some(fields) = room.parts.canvas.ui.fields.as_ref().map(|f| f.frame.clone()) else { return };
     for (i, field) in fields.iter().enumerate() {
         let said = field.read(cx).value().to_string();
@@ -66,6 +67,7 @@ fn set(s: &mut Studio, of: &[String], field: usize, v: f64) {
 /// The arrows in one of the fields add one, or ten with Shift. `false` when none of them has the keyboard.
 pub fn arrows(room: &mut Room, key: &str, shift: bool, window: &mut Window, cx: &mut Context<Room>) -> bool {
     let by = match key { "up" => 1.0, "down" => -1.0, _ => return false } * if shift { 10.0 } else { 1.0 };
+    if hand::arrows(room, by, window, cx) { return true; }
     let Some(field) = room.parts.canvas.ui.fields.as_ref().and_then(|f| f.frame.iter().find(|x| x.read(cx).focus_handle(cx).is_focused(window)).cloned()) else { return false };
     let Some(v) = number(&field.read(cx).value()) else { return true };
     field.update(cx, |f, cx| f.set_value(format!("{}", (v + by) as i64), window, cx));
@@ -73,7 +75,7 @@ pub fn arrows(room: &mut Room, key: &str, shift: bool, window: &mut Window, cx: 
     true
 }
 
-fn label(words: &'static str, l: &Look) -> Div { div().pt(px(12.0)).pb(px(6.0)).text_size(text::SMALL).font_weight(FontWeight::SEMIBOLD).text_color(l.soft).child(words) }
+pub fn label(words: &'static str, l: &Look) -> Div { div().pt(px(12.0)).pb(px(6.0)).text_size(text::SMALL).font_weight(FontWeight::SEMIBOLD).text_color(l.soft).child(words) }
 
 /// One of the buttons that line up or share out.
 fn tool(id: &'static str, icon: &'static str, name: &'static str, cx: &mut Context<Room>, run: fn(&mut Studio)) -> AnyElement {
@@ -83,7 +85,7 @@ fn tool(id: &'static str, icon: &'static str, name: &'static str, cx: &mut Conte
 }
 
 /// A value with a menu to change it.
-fn choice(id: &'static str, name: &'static str, words: String, cx: &mut Context<Room>, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static) -> AnyElement {
+pub fn choice(id: &'static str, name: &'static str, words: String, cx: &mut Context<Room>, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static) -> AnyElement {
     let l = Look::of(cx);
     div().flex().child(menu_button(id, name, Edge::Leading, false, cx, entries, div().h(px(26.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(l.ink.opacity(0.06)).text_size(px(11.5)).font_weight(FontWeight::MEDIUM).whitespace_nowrap()
         .child(words).child(glyph("chevron.down", 10.0, l.soft).bold(true)))).into_any_element()
@@ -95,9 +97,10 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
     let Some(s) = &room.parts.canvas.studio else { return div() };
     let ids = s.chosen();
     let one = (ids.len() == 1).then(|| s.board.piece(&ids[0])).flatten().cloned();
+    let pick = s.pick.clone().filter(|p| p.n.is_some() && one.as_ref().is_some_and(|x| x.id == p.piece && x.kind == Kind::Page && !x.empty()));
     let free = s.loose(&ids);
     let locked = ids.iter().filter(|id| s.board.piece(id).is_some_and(|p| p.locked)).count();
-    let (title, icon) = match &one { Some(x) => (x.name.clone(), x.kind.symbol()), None => (tf!("{n} elegidas", n = ids.len()), "layers") };
+    let (title, icon) = match &one { Some(_) if pick.is_some() => { let p = pick.as_ref().unwrap(); (if p.name.is_empty() { format!("<{}>", p.tag) } else { p.name.clone() }, "cursorarrow.rays") } Some(x) => (x.name.clone(), x.kind.symbol()), None => (tf!("{n} elegidas", n = ids.len()), "layers") };
     let close = hover("canvas-inspector-close", t!("Ocultar el inspector"), "", Edge::Trailing, cx, move |s| div().size(px(24.0 * s)).flex().items_center().justify_center().child(glyph("panel-right", 15.0 * s, p.ink)))
         .click(cx.listener(|room, _, _, cx| view::toggle(room, Panel::Inspector, cx))).done();
     let head = div().h(px(36.0)).flex_none().pl(px(12.0)).pr(px(8.0)).flex().items_center().gap(px(7.0))
@@ -108,6 +111,12 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
         body = body.child(div().pt(px(4.0)).flex().items_center().gap(px(8.0)).text_size(text::NOTE).text_color(l.soft)
             .child(glyph("lock", 13.0, l.soft).flex_none()).child(div().flex_1().min_w_0().child(t!("Está bloqueada")))
             .child(button("canvas-unlock", t!("Desbloquear"), false, cx).on_click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.lock(&all, false); } cx.notify(); }))));
+    }
+    // An element of a design has its own page here: where the design is on the canvas is not about it.
+    if let (Some(pick), Some(piece)) = (&pick, &one) {
+        let of = piece.clone();
+        body = hand::element(room, pick, body, window, cx);
+        return panel(head, parts::draw(room, &of, pick.n, body, cx));
     }
     if let Some(fields) = room.parts.canvas.ui.fields.as_ref().map(|f| f.frame.clone()) {
         let cell = |i: usize, name: &'static str, said: &'static str| TextField::new(&fields[i], cx).words(12.0).disabled(free.is_empty()).label(said).flex_1().min_w_0().pr(px(4.0)).gap(px(4.0)).rounded(corner::SMALL).bg(l.ink.opacity(0.055))
@@ -140,6 +149,10 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
             .child(tool("distribute-y", "distribute-vertical", t!("Distribuir en vertical"), cx, |s| s.distribute(Axis::Y))));
     }
     let Some(piece) = one else { return panel(head, body) };
+    if piece.kind == Kind::Page && !piece.empty() && design::Format::of(piece.w) != design::Format::Component && piece.part.is_none() {
+        let (me, of) = (cx.entity().downgrade(), piece.clone());
+        body = body.child(label(t!("Pantalla"), &l)).child(choice("canvas-screen", t!("Pantalla"), machines::called(&piece), cx, move |_, _| machines::sizes(&me, &of)));
+    }
     if piece.made() || piece.kind == Kind::Film {
         let list: &'static [&'static str] = match piece.kind { Kind::Video => &design::CLIPS, Kind::Film => &design::FILMS, _ => &design::RATIOS };
         let (me, id, now) = (cx.entity().downgrade(), piece.id.clone(), piece.ratio.clone());
@@ -152,6 +165,11 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
         let (me, id) = (cx.entity().downgrade(), piece.id.clone());
         body = body.child(label(t!("Versión"), &l)).child(choice("canvas-inspector-version", t!("Volver a otra versión o compararlas"), piece.label(), cx,
             move |_, cx| me.update(cx, |room, cx| menus::versions(room, &id, cx)).unwrap_or_default()));
+    }
+    if piece.kind == Kind::Page && !piece.empty() {
+        body = parts::draw(room, &piece, None, body, cx);
+        body = hand::variables(room, &piece, body, window, cx);
+        body = parts::review(room, &piece, body, cx);
     }
     panel(head, body)
 }

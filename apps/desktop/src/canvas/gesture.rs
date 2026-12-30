@@ -1,8 +1,8 @@
 //! What the hand does on the surface (`CanvasPage.swift`): choose, move and resize pieces, move the view, draw a new place, pull a
 //! connection, pick an element of a design, zoom, and the keys. The geometry is in `bruh_core::board::arrange`.
-use super::{bar, clipboard, handles, inspector, menus, studio::{Pick, Plan}, surface::{self, Area}, *};
+use super::{bar, clipboard, handles, inspector, menus, studio::Pick, surface::{self, Area}, *};
 use crate::room::Room;
-use bruh_core::board::{Area as Workshop, Kind, Piece, arrange::{self, Guide, Handle, Rect, Step}, design::Format};
+use bruh_core::board::{Kind, Piece, arrange::{self, Guide, Handle, Rect, Step}};
 
 /// What a press on empty ground does.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -92,7 +92,7 @@ fn down(room: &mut Room, e: &MouseDownEvent, window: &mut Window, cx: &mut Conte
             let ids = s.loose(&s.chosen());
             Drag::Move { id, ids, from: at, dx: 0.0, dy: 0.0, copy: e.modifiers.alt, moved: false, selected, guides: vec![] }
         } else {
-            let had = if e.modifiers.shift { s.chosen() } else { s.select(None); s.plan = None; vec![] };
+            let had = if e.modifiers.shift { s.chosen() } else { s.select(None); vec![] };
             Drag::Around { from: at, to: at, moved: false, had }
         };
     room.parts.canvas.ui.drag = Some(drag);
@@ -186,12 +186,10 @@ fn up(room: &mut Room, e: &MouseUpEvent, window: &mut Window, cx: &mut Context<R
             let Some(s) = &mut room.parts.canvas.studio else { return };
             let (x, y, w, h) = arrange::between(from, to);
             if moved && w > 60.0 && h > 40.0 {
-                s.select(None);
-                s.format = Format::of(w);
-                s.plan = Some(Plan { kind: Kind::Page, frame: (x.round(), y.round(), w.round(), h.round()), from: None });
+                s.frame(x, y, w, h);
                 // One frame and back to choosing.
                 room.parts.canvas.ui.tool = Tool::Select;
-            } else { s.select(None); s.plan = None; }
+            } else { s.select(None); }
         }
     }
     cx.notify();
@@ -263,7 +261,6 @@ fn key(room: &mut Room, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<
     if !command && k.key == "escape" {
         if cancel(room) || std::mem::take(&mut room.parts.canvas.ui.tool) != Tool::Select { cx.stop_propagation(); return cx.notify(); }
     }
-    let design = room.parts.canvas.studio.as_ref().is_some_and(|s| s.board.area() == Workshop::Design);
     // A key that is not held for the hand waits while it is on a piece.
     if room.parts.canvas.ui.drag.is_some() && k.key != "space" { return; }
     // Some keyboards give the sign of a shifted number and not the number: «!» for 1, «@» or «"» for 2.
@@ -291,7 +288,7 @@ fn key(room: &mut Room, e: &KeyDownEvent, window: &mut Window, cx: &mut Context<
             (false, "enter") => match &picked { Some(p) if s.board.piece(&p.piece).is_some_and(|x| x.kind == Kind::Film) => { s.enter(&p.piece); true } _ => false },
             (false, "v") => { room.parts.canvas.ui.tool = Tool::Select; true }
             (false, "h") => { room.parts.canvas.ui.tool = Tool::Hand; true }
-            (false, "f") if design => { room.parts.canvas.ui.tool = Tool::Frame; true }
+            (false, "f") => { room.parts.canvas.ui.tool = Tool::Frame; true }
             (false, "]") => { s.restack(Step::Forward); true }
             (false, "[") => { s.restack(Step::Backward); true }
             (true, "]") => { s.restack(Step::Front); true }

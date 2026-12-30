@@ -1,7 +1,7 @@
 //! The menus that Bruh draws: what goes in them, where each row and each card goes and how they move. Anyone may open one:
 //! `menu::open(entries, button, down, window, cx)`, or `menu::trigger` around a button.
 use crate::motion::{ease_out, mix, spring};
-use gpui::{AnyElement, App, SharedString, SpringState, Window};
+use gpui::{AnyElement, AnyView, App, Context, Entity, FocusHandle, Focusable, Keystroke, Render, SharedString, SpringState, Window};
 use std::rc::Rc;
 
 mod view;
@@ -28,6 +28,33 @@ pub type Run = Rc<dyn Fn(&mut Window, &mut App)>;
 pub type Picture = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
 /// The same for a logo in its own colours, told how tall to be: it grows with the card.
 pub type Logo = Rc<dyn Fn(f32, &mut Window, &mut App) -> AnyElement>;
+/// What opens the card at the side of a row. It is made as it opens.
+pub type Opens = Rc<dyn Fn(&mut Window, &mut App) -> Panel>;
+
+/// What a card does with a key.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Heard { /// It was for it, and it goes no further.
+    Kept, /// It is for the field that is being written in.
+    Pass, /// It goes back to the menu it came from.
+    Back }
+/// A card at the side of a row that is not a list of rows: one with a field, or whose rows change while it is open. The menu gives
+/// it its ground, its place and its movement, and it draws what is inside.
+pub trait Inside: Render + Focusable {
+    const WIDE: f32;
+    fn tall(&self, cx: &App) -> f32;
+    fn key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> Heard;
+    /// Something would be lost if it went away because the pointer rests on another row.
+    fn held(&self, cx: &App) -> bool;
+}
+#[derive(Clone)]
+pub struct Panel { view: AnyView, focus: FocusHandle, wide: f32, tall: Rc<dyn Fn(&App) -> f32>, key: Rc<dyn Fn(&Keystroke, &mut Window, &mut App) -> Heard>, held: Rc<dyn Fn(&App) -> bool> }
+impl Panel {
+    pub fn new<T: Inside>(inside: Entity<T>, cx: &App) -> Panel {
+        let (tall, key, held) = (inside.clone(), inside.clone(), inside.clone());
+        Panel { focus: inside.focus_handle(cx), wide: T::WIDE, view: inside.into(), tall: Rc::new(move |cx| tall.read(cx).tall(cx)), key: Rc::new(move |stroke, window, cx| key.update(cx, |k, cx| k.key(stroke, window, cx))), held: Rc::new(move |cx| held.read(cx).held(cx)) }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Kind { #[default] Row, Header, Line }
 
@@ -50,6 +77,8 @@ pub struct Entry {
     pub off: bool,
     pub danger: bool,
     pub children: Vec<Entry>,
+    /// A card of its own, in the place of a list of children.
+    pub opens: Option<Opens>,
     pub run: Option<Run>,
     /// The letter that does the same with ⌘ (Ctrl on Windows), shown at the right.
     pub key: &'static str,
@@ -61,6 +90,9 @@ impl Entry {
     pub fn header(title: impl Into<SharedString>) -> Entry { Entry { kind: Kind::Header, title: title.into(), ..Entry::default() } }
     pub fn line() -> Entry { Entry { kind: Kind::Line, ..Entry::default() } }
     pub fn more(title: impl Into<SharedString>, children: Vec<Entry>) -> Entry { Entry { title: title.into(), children, ..Entry::default() } }
+    pub fn panel(title: impl Into<SharedString>, opens: impl Fn(&mut Window, &mut App) -> Panel + 'static) -> Entry { Entry { title: title.into(), opens: Some(Rc::new(opens)), ..Entry::default() } }
+    /// It has something that comes out at its side.
+    pub fn unfolds(&self) -> bool { !self.children.is_empty() || self.opens.is_some() }
     /// All menu icons resolve through the unified Phosphor icon set so every row shares the same size and style.
     pub fn art(mut self, name: &str) -> Entry { self.art = Some(name.to_owned().into()); self }
     pub fn icon(mut self, name: &str) -> Entry { self.art = Some(name.to_owned().into()); self }
@@ -89,7 +121,7 @@ pub fn plain(text: &str) -> String {
 
 /// Where each row goes. Every one has a known height, so the pointer needs no view to know what is under it.
 #[derive(Clone, Debug)]
-pub struct Plan { pub tops: Vec<f32>, pub wide: f32, pub tall: f32, /// Some row has a picture, so all of them leave its place.
+pub struct Plan { pub tops: Vec<f32>, pub wide: f32, whole: f32, pub tall: f32, /// Some row has a picture, so all of them leave its place.
     pub pictures: bool,
     /// The column of the names of the groups, as wide as the longest: so their hairlines start and end at the same places.
     pub names: f32 }
@@ -109,15 +141,18 @@ impl Plan {
         if names > 0.0 { text = text.max(names + 16.0); }
         // The margins, the picture and what goes at the right: the check, the keys or the arrow.
         // A letter in its key and the air before it take more than an arrow does.
-        let right = if entries.iter().any(|e| e.tail.is_some()) { 60.0 } else if entries.iter().any(|e| !e.letter.is_empty()) { 48.0 } else if entries.iter().any(|e| e.on) { CHECK } else { 36.0 };
-        Plan { names, tops, wide: (text.ceil() + 24.0 + if pictures { 26.0 } else { 0.0 } + right).clamp(150.0, 340.0), tall: y + PAD, pictures }
+        let right = if entries.iter().any(|e| e.tail.is_some()) { 80.0 } else if entries.iter().any(|e| !e.letter.is_empty()) { 48.0 } else if entries.iter().any(|e| e.on) { CHECK } else { 36.0 };
+        let wide = (text.ceil() + 24.0 + if pictures { 26.0 } else { 0.0 } + right).clamp(150.0, 340.0);
+        Plan { names, tops, wide, whole: wide, tall: y + PAD, pictures }
     }
+    /// The one of a card that has no rows of a menu.
+    pub fn bare(wide: f32, tall: f32) -> Plan { Plan { tops: vec![], wide, whole: wide, tall, pictures: false, names: 0.0 } }
     /// Never wider than the window it opens in: what does not fit ends in three dots.
     pub fn within(mut self, screen: Rect) -> Plan { self.wide = self.wide.min(screen.w - 2.0 * EDGE).max(0.0); self }
     /// A list that comes out beside what is being read leaves part of it in sight: never more than this share of the window.
     pub fn beside_chat(mut self, screen: Rect) -> Plan { self.wide = self.wide.min((screen.w * SHARE).max(SLIMMEST)).min(screen.w - 2.0 * EDGE).max(0.0); self }
-    /// Too narrow for a clock on every row: the words need the room more.
-    pub fn tight(&self) -> bool { self.wide < 232.0 }
+    /// Made too narrow for a clock on every row: the words need the room more. One that is small because its words are short has it.
+    pub fn tight(&self) -> bool { self.wide < 232.0 && self.wide < self.whole }
     /// The column of the group names: the longest, while the hairlines after them keep most of what is left.
     pub fn column(&self) -> f32 { self.names.min((self.wide - 50.0).max(0.0) * 0.55) }
     pub fn usable(entries: &[Entry], i: usize) -> bool { entries.get(i).is_some_and(|e| e.kind == Kind::Row && !e.off) }
@@ -169,6 +204,9 @@ pub fn beside(w: f32, h: f32, row_top: f32, parent: Rect, screen: Rect) -> (Rect
     (Rect { x: if right { parent.x + parent.w + 2.0 } else { (parent.x - w - 2.0).max(screen.x + EDGE) }, y: top, w, h: height }, right)
 }
 
+/// Whether another card fits whole at one side of this one, without lying over it.
+pub fn room_beside(w: f32, parent: Rect, screen: Rect) -> bool { parent.x + parent.w + w + EDGE <= screen.x + screen.w || parent.x - w - 2.0 >= screen.x + EDGE }
+
 // MARK: How it moves, as a function of the time since it opened or began to leave
 
 fn step(t: f32) -> f32 { let t = t.clamp(0.0, 1.0); t * t * (3.0 - 2.0 * t) }
@@ -215,7 +253,7 @@ pub fn arrival(i: usize, count: usize, from_below: bool, t: f32, reduced: bool) 
 
 #[cfg(test)]
 mod tests {
-    use super::{arrival, beside, entrance, exit, place, tall, Entry, Lamp, Plan, Rect};
+    use super::{arrival, beside, entrance, exit, place, room_beside, tall, Entry, Lamp, Plan, Rect};
     fn entries() -> Vec<Entry> {
         vec![Entry::header("Adjuntar"), Entry::row("Archivos…", |_, _| {}).note("PDF, Word").icon("paperclip"), Entry::line(), Entry::row("Ábaco", |_, _| {}).enabled(false), Entry::row("Skill", |_, _| {})]
     }
@@ -316,6 +354,8 @@ mod tests {
         assert!(right && card.x == 302.0 && card.y == 395.0);
         let (card, right) = beside(180.0, 200.0, 650.0, Rect { x: 790.0, ..parent }, screen);
         assert!(!right && card.x == 608.0 && card.y == 494.0);
+        // In a narrow window there is none at either side, and it takes the place of the menu.
+        assert!(room_beside(340.0, parent, screen) && !room_beside(340.0, parent, Rect { w: 600.0, ..screen }));
     }
     #[test]
     fn it_grows_out_and_shrinks_back() {

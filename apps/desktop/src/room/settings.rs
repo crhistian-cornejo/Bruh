@@ -39,7 +39,7 @@ impl Page {
 }
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 118 + cfg!(target_os = "macos") as usize] = [
+const SETTINGS: [(&str, Page, &str); 120 + cfg!(target_os = "macos") as usize] = [
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
     (mark!("Preparar las copias"), Page::Projects, mark!("worktree script instalar dependencias npm setup copia apartada")),
@@ -59,6 +59,7 @@ const SETTINGS: [(&str, Page, &str); 118 + cfg!(target_os = "macos") as usize] =
     (mark!("Avisarme cuando termine"), Page::General, mark!("notificaciones aviso")),
     (mark!("Retomar al abrir"), Page::General, mark!("reanudar continuar seguir tareas interrumpidas cierre fallo reinicio")),
     (mark!("Mostrar el proceso"), Page::General, mark!("razonamiento comandos cambios detalle pensamiento")),
+    (mark!("Sugerencias de respuesta"), Page::General, mark!("sugerencias prompt siguientes mensajes ideas contexto tab")),
     (mark!("Compactar el contexto"), Page::General, mark!("autocompactar compactación automática resumir tokens ventana memoria porcentaje límite")),
     (mark!("Archivar por inactividad"), Page::General, mark!("archivar autoarchivar inactividad horas tiempo automatico conversaciones comprimidas")),
     (mark!("Archivar también los chats"), Page::General, mark!("archivar autoarchivar chats sueltos sin carpeta manual automatico")),
@@ -125,6 +126,7 @@ const SETTINGS: [(&str, Page, &str); 118 + cfg!(target_os = "macos") as usize] =
     (mark!("Leer avisos en voz alta"), Page::Companion, mark!("voz")),
     (mark!("Ventana activa"), Page::Companion, mark!("revisar ahora")),
     (mark!("Google Flow"), Page::Connectors, mark!("imágenes vídeos google")),
+    (mark!("Perplexity"), Page::Connectors, mark!("investigar créditos modelos suscripción")),
     (mark!("Conectados"), Page::Connectors, mark!("apps gmail drive mcp servidores")),
     (mark!("Skills"), Page::Connectors, mark!("habilidades instaladas")),
     (mark!("Importar contraseñas"), Page::Vault, mark!("contraseñas claves csv llavero apple 1password nordpass chrome bitwarden")),

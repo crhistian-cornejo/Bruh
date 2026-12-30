@@ -234,14 +234,14 @@ mod system {
     pub fn now(n: Native) -> Rect { let f: Frame = unsafe { msg_send![of(n), frame] }; Rect { x: f.at.x as f32, y: (floor() - f.at.y - f.size.h) as f32, w: f.size.w as f32, h: f.size.h as f32 } }
     pub fn fade(n: Native, alpha: f32) { unsafe { let _: () = msg_send![of(n), setAlphaValue: alpha as f64]; } }
     /// In sight. `quiet` leaves the keyboard to who has it.
-    pub fn show(n: Native, quiet: bool) { unsafe { if quiet { let over: *mut AnyObject = msg_send![of(n), parentWindow]; if over.is_null() { let _: () = msg_send![of(n), orderBack: NIL]; } } else { let _: () = msg_send![of(n), makeKeyAndOrderFront: NIL]; } } }
+    pub fn show(n: Native, quiet: bool) { unsafe { if crate::notch::scripted() { let _: () = msg_send![of(n), setIgnoresMouseEvents: true]; } if quiet { let over: *mut AnyObject = msg_send![of(n), parentWindow]; if over.is_null() { let _: () = msg_send![of(n), orderBack: NIL]; } } else { let _: () = msg_send![of(n), makeKeyAndOrderFront: NIL]; } } }
     /// Brings the main window to the front of regular windows without stealing keyboard focus
     /// from the `level = 1000` splash overlay currently covering the display.
     pub fn show_behind_splash(n: Native) { unsafe { let _: () = msg_send![of(n), orderFrontRegardless]; } }
     pub fn key(n: Native) { unsafe { let _: () = msg_send![of(n), makeKeyWindow]; } }
     pub fn out(n: Native) { under::close(n); unsafe { let _: () = msg_send![of(n), orderOut: NIL]; } }
     /// With the big chat open Bruh is one more app, in the Dock and in ⌘ Tab. Else he is only the one on the desktop.
-    pub fn dock(on: bool) { unsafe { let _: bool = msg_send![app(), setActivationPolicy: if on { 0isize } else { 1 }]; if on { front(); } } }
+    pub fn dock(on: bool) { let on = on && !crate::notch::scripted(); unsafe { let _: bool = msg_send![app(), setActivationPolicy: if on { 0isize } else { 1 }]; if on { front(); } } }
     /// Out of the Dock without leaving this desktop. An app in front that stops being one of the Dock hands the front to whichever the
     /// system picks, and if that one has its windows in another desktop the screen goes there. So it is given first to the one just
     /// behind, in this same desktop. `false` with nobody here to take it: it has to wait until the user goes elsewhere.
@@ -303,8 +303,9 @@ mod system {
     pub fn has(n: Native) -> bool { unsafe { let active: bool = msg_send![app(), isActive]; let key: bool = msg_send![of(n), isKeyWindow]; active && key } }
     /// A click in the big window. It was born as a panel that leaves the app in use in front, and the system goes on treating it
     /// so: its first click brings Bruh forward here, or the keys would go on to the other app.
-    pub fn touched(n: Native) { unsafe { let active: bool = msg_send![app(), isActive]; let key: bool = msg_send![of(n), isKeyWindow]; if !active { front(); } if !active || !key { let _: () = msg_send![of(n), makeKeyAndOrderFront: NIL]; } } }
-    pub fn front() { unsafe { let active: bool = msg_send![app(), isActive]; if !active { let _: () = msg_send![app(), activateIgnoringOtherApps: true]; } } }
+    pub fn touched(n: Native) { if crate::notch::scripted() { return; } unsafe { let active: bool = msg_send![app(), isActive]; let key: bool = msg_send![of(n), isKeyWindow]; if !active { front(); } if !active || !key { let _: () = msg_send![of(n), makeKeyAndOrderFront: NIL]; } } }
+    /// A script never comes to the front: what the user types in their own app would land in it.
+    pub fn front() { if crate::notch::scripted() { return; } unsafe { let active: bool = msg_send![app(), isActive]; if !active { let _: () = msg_send![app(), activateIgnoringOtherApps: true]; } } }
 }
 
 #[cfg(windows)]

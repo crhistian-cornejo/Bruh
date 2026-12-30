@@ -49,7 +49,7 @@ pub fn paste(room: &mut Room, cx: &mut Context<Room>) -> bool {
             }
             pieces
         }).await;
-        let _ = this.update(cx, |room, cx| {
+        super::desks::within(&this, cx, &target, |room, cx| {
             if let Some(s) = room.parts.canvas.studio.as_mut().filter(|s| s.board.id == target) { s.graft(what, pieces, wires, delta, ""); }
             cx.notify();
         });

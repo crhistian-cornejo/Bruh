@@ -87,7 +87,7 @@ impl Room {
         if self.parts.sides.freed.is_some() && self.parts.sides.freed != here { self.parts.sides.freed = None; }
         let free = self.parts.sides.freed.is_some();
         let (files, added, removed) = self.parts.sides.counts.as_ref().map(|c| (c.1, c.2, c.3)).unwrap_or_default();
-        let results = self.parts.outputs.all.len();
+        let results = self.parts.outputs.pieces.len();
         let beside = crate::aside::many(self);
         let figures = || div().flex().flex_none().gap(px(5.0)).text_size(px(12.0)).whitespace_nowrap().font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])));
         let counts = (files > 0).then(|| figures()
@@ -111,14 +111,13 @@ impl Room {
         }));
         let keys = |act| crate::hotkeys::of(act).filter(|_| wide >= 286.0).map(|k| k.caps().split(' ').map(|k| SharedString::from(k.to_owned())).collect::<Vec<_>>()).unwrap_or_default();
         let changes = here.as_ref().is_some_and(|p| Album::suits(std::path::Path::new(p)));
-        let helpers = !crate::crew::helpers::latest_of_chat(self).is_empty();
         // Show only the host, never the query or path of a page.
         let site = url::Url::parse(&self.web.address).ok().and_then(|url| url.host_str().map(|host| {
             div().min_w_0().truncate().text_size(px(12.0)).text_color(l.soft).child(host.to_owned()).into_any_element()
         }));
         // With an agent in front, nothing of the conversation behind it.
         let agent = self.parts.sides.agent.is_some();
-        let (changes, results, helpers) = (changes && !agent, if agent { 0 } else { results }, helpers && !agent);
+        let (changes, results) = (changes && !agent, if agent { 0 } else { results });
         let threads = super::threads::count(self);
         crate::library::follow(self, cx);
         let documents = crate::library::count(self);
@@ -132,7 +131,6 @@ impl Room {
             Some((Side::Web, "globe", t!("Navegador"), vec![], site)),
             Some((Side::Terminal, "square-terminal", t!("Terminal"), keys(Act::Terminal), None)),
             Some((Side::Canvas, "shapes", t!("Lienzo"), keys(Act::Canvas), tied)),
-            (helpers || active_side == Some(Side::Helper)).then_some((Side::Helper, "users", t!("Agentes"), vec![], None)),
             (!agent && super::jobs::any(self) || active_side == Some(Side::Tasks)).then_some((Side::Tasks, "activity", t!("Tareas"), vec![], None)),
             (!agent && crate::aside::can(self)).then(|| (Side::Aside, "messages-square", t!("Al margen"), vec![], (beside > 0).then(|| figures().text_color(l.soft).child(beside.to_string()).into_any_element()))),
             (!agent && crate::simulator::allowed(self)).then_some((Side::Simulator, "smartphone", t!("Simulador"), vec![], None)),
@@ -162,9 +160,9 @@ impl Room {
                         Side::Aside => crate::aside::open(room, window, cx),
                         Side::Changes => crate::review::open_project(room, cx),
                         Side::Library => crate::library::open(room, cx),
-                        Side::File => { crate::outputs::first(room, cx); }
+                        Side::File => crate::outputs::list(room, cx),
                         Side::Terminal => room.open_terminal(cx),
-                        Side::Canvas => { let here = if free { None } else { crate::canvas::project(room) }; crate::canvas::belong(room, here, cx) }
+                        Side::Canvas => room.open_canvas(cx),
                         Side::Computer => room.open_computer(cx),
                         Side::Web => room.open_web(window, cx),
                         Side::Simulator => room.open_simulator(cx),

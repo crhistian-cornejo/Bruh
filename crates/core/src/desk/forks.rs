@@ -27,7 +27,7 @@ impl Desk {
         // Undoing files may have taken a while, and something could have been said meanwhile: that is not thrown away.
         let mut same = true;
         self.edit(chat, |cur| { same = cur.items.len() == c.items.len(); if same { cur.items.truncate(at); cur.awaits.clear(); cur.sessions.clear(); (cur.context, cur.makeup) = (None, None); cur.news = false; cur.updated = now(); } });
-        if same { clients::forget(&c.sessions); }
+        if same { clients::forget(&c.sessions); self.clear_prompts(chat); }
         if !same { return Err(t!("Llegó un mensaje mientras volvía. Los archivos ya están como antes; la conversación no la toqué.").into()); }
         Ok((words, undone))
     }
@@ -147,7 +147,7 @@ impl Desk {
         let phase = if auto { t!("Compactando el contexto automáticamente…") } else { t!("Compactando el contexto…") };
         self.change(|s| {
             if !auto { s.compact_fails.remove(chat); }
-            s.live.insert(chat.into(), Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], phase: phase.into(), hand: hand.clone(), folder: folder.clone(), writes: false, writable: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: true, summed: None, flown: Default::default() });
+            s.live.insert(chat.into(), Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: phase.into(), hand: hand.clone(), folder: folder.clone(), writes: false, writable: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: true, summed: None, flown: Default::default() });
         });
         self.unpeek(chat);
         let (desk, chat) = (self.clone(), chat.to_owned());

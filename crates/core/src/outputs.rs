@@ -1,5 +1,5 @@
-//! What a conversation produced, to look at beside it (`Outputs.swift`, `Sheet.swift`). What the chat already shows, as
-//! pictures, sound and video, is not listed here.
+//! What a conversation produced, to look at beside it (`Outputs.swift`, `Sheet.swift`). Which of it is the same thing made again
+//! is told in `versions`.
 use crate::model::{Changed, Item, Step};
 use std::{io::Read, path::{Path, PathBuf}};
 
@@ -116,15 +116,23 @@ pub fn produced(item: &Item) -> Vec<String> {
     all
 }
 
+/// The results that were there and it wrote over. Only what it names, when others were working in the same folder.
+pub(crate) fn edited(item: &Item) -> Vec<String> {
+    let Some(c) = item.changes.as_ref().filter(|c| !item.mine && !c.undone) else { return vec![] };
+    let shared = c.mixed || c.made.is_some();
+    c.files.iter().filter(|f| f.kind == "M" && !c.back.contains(&f.path)).map(|f| Path::new(&c.folder).join(&f.path))
+        .filter(|p| is_result(p) && (!shared || names(&item.text, p) || item.steps.iter().any(|s| s.makes() && told(s, p)))).map(|p| p.to_string_lossy().into_owned()).collect()
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Output { File(PathBuf), Changes(String) }
-/// The newest first, and each file once. An answer that only made pictures leaves nothing here.
+/// The newest first, and each file once.
 pub fn all(items: &[Item]) -> Vec<Output> {
     let mut seen = std::collections::HashSet::new();
     let mut out = vec![];
     let mut add = |o: Output| if seen.insert(o.clone()) { out.push(o) };
     for item in items.iter().rev().filter(|i| !i.mine) {
-        for f in produced(item) { if !in_chat(Path::new(&f)) { add(Output::File(f.into())); } }
+        for f in produced(item) { add(Output::File(f.into())); }
         if item.changes.as_ref().is_some_and(|c| c.files.iter().any(|f| f.kind == "D" || !in_chat(Path::new(&f.path)))) { add(Output::Changes(item.id.clone())); }
     }
     out
@@ -196,17 +204,16 @@ mod tests {
         Item { changes: Some(Changes { folder: "/p".into(), files, ..Default::default() }), ..Item::note("", false) }
     }
     #[test]
-    fn an_answer_with_only_pictures_leaves_nothing_beside() {
+    fn pictures_are_results_and_not_changes() {
         let item = answer(&[("a.png", "A"), ("img/b.jpg", "A")]);
-        assert_eq!(all(std::slice::from_ref(&item)), vec![]);
-        assert_eq!(produced(&item).len(), 2, "the chat still shows them");
+        assert_eq!(all(std::slice::from_ref(&item)), ["a.png", "img/b.jpg"].map(|f| Output::File(Path::new("/p").join(f))));
     }
     #[test]
     fn documents_are_listed_newest_first_and_code_stays_in_its_changes() {
         let first = answer(&[("informe.md", "A"), ("main.rs", "M")]);
         let second = answer(&[("cifras.csv", "A"), ("foto.png", "A"), (".env", "A"), ("lib.rs", "A")]);
         let found = all(&[first.clone(), Item::mine("y ahora"), second.clone()]);
-        assert_eq!(found, vec![Output::File(Path::new("/p").join("cifras.csv")), Output::Changes(second.id.clone()), Output::File(Path::new("/p").join("informe.md")), Output::Changes(first.id.clone())]);
+        assert_eq!(found, vec![Output::File(Path::new("/p").join("cifras.csv")), Output::File(Path::new("/p").join("foto.png")), Output::Changes(second.id.clone()), Output::File(Path::new("/p").join("informe.md")), Output::Changes(first.id.clone())]);
     }
     fn step(kind: Kind, tool: &str, detail: &str, output: &str, began: f64, ended: f64) -> Step { Step { kind, tool: tool.into(), detail: detail.into(), output: output.into(), began, ended, ..Step::default() } }
     #[test]
@@ -241,7 +248,7 @@ mod tests {
         let paths = |item: &Item| produced(item);
         item.changes.as_mut().unwrap().made = Some(vec!["mia.png".into()]);
         assert_eq!(paths(&item), [Path::new("/p").join("mia.png").to_string_lossy()]);
-        assert_eq!(all(std::slice::from_ref(&item)), vec![Output::Changes(item.id.clone())], "every change is still there");
+        assert_eq!(all(std::slice::from_ref(&item)), vec![Output::File(Path::new("/p").join("mia.png")), Output::Changes(item.id.clone())], "every change is still there");
         item.files = vec!["/p/suya.wav".into()];
         assert_eq!(paths(&item).len(), 2, "what it hands over is always shown");
         // An answer saved before: by what it says.

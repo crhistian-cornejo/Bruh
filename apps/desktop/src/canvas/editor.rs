@@ -393,8 +393,8 @@ pub fn score(room: &mut Room, path: PathBuf, cx: &mut Context<Room>) {
     let (home, board) = (s.home.clone(), s.board.id.clone());
     let song = path.file_stem().map(|f| f.to_string_lossy().into_owned()).unwrap_or(name);
     cx.spawn(async move |this, cx| {
-        let kept = cx.background_executor().spawn(async move { boards::keep(&home, &board, &path) }).await;
-        let _ = this.update(cx, |room, cx| {
+        let kept = cx.background_executor().spawn({ let board = board.clone(); async move { boards::keep(&home, &board, &path) } }).await;
+        super::desks::within(&this, cx, &board, |room, cx| {
             let Some(s) = &mut room.parts.canvas.studio else { return };
             match kept { Ok(file) => s.update(&film, Some(t!("Añadir música")), |p| { p.music = Some(file); p.song = Some(song); }), Err(why) => s.notice = why }
             cx.notify();

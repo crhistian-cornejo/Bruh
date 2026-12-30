@@ -6,9 +6,12 @@ use bruh_core::board::{Kind, say, store};
 pub struct Pointed { pub title: String, pub element: String, pub symbol: &'static str }
 
 pub fn get(room: &Room) -> Option<Pointed> {
-    if room.side != Some(Side::Canvas) || room.parts.canvas.lone { return None; }
+    if room.side != Some(Side::Canvas) { return None; }
     let s = room.parts.canvas.studio.as_ref()?;
     let pick = s.pick.as_ref()?;
+    if let Some(piece) = super::composer::asks(room) {
+        return Some(Pointed { title: if piece.empty() { piece.name.clone() } else { tf!("Otra versión de {name}", name = piece.name) }, element: String::new(), symbol: piece.kind.symbol() });
+    }
     let piece = s.board.piece(&pick.piece).filter(|p| !p.empty() || p.kind == Kind::Page)?;
     let label = piece.label();
     let title = if label.is_empty() { piece.name.clone() } else { format!("{} · {label}", piece.name) };
@@ -54,7 +57,7 @@ pub fn chip(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let words = if p.element.is_empty() { p.title.clone() } else { p.element.clone() };
     let close = crate::feel::stir("unpoint", div().id("unpoint").size(px(18.0)).flex().items_center().justify_center().rounded_full().cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.10)))
         .child(glyph("xmark", 10.0, l.soft)).aria_label(t!("Quitar la referencia"))
-        .on_click(cx.listener(|room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.select(None); } cx.notify(); })));
+        .on_click(cx.listener(|room, _, _, cx| { if room.parts.canvas.ui.again.take().is_some() { return cx.notify(); } if let Some(s) = &mut room.parts.canvas.studio { s.select(None); } cx.notify(); })));
     let chip = div().flex().flex_none().max_w_full().items_center().gap(px(7.0)).pl(px(10.0)).pr(px(5.0)).h(px(28.0)).rounded_full().bg(l.ink.opacity(0.08))
         .child(glyph(p.symbol, 14.0, l.ink))
         .child(div().flex_none().max_w(px(220.0)).truncate().text_size(px(12.5)).font_weight(FontWeight::MEDIUM).child(words))

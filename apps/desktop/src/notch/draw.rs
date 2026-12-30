@@ -53,8 +53,8 @@ impl Notch {
         let who = if tune.song.artist.trim().is_empty() { tune.song.album.clone() } else { tune.song.artist.clone() };
         let edge = px(INSET + GLYPH + 9.0);
         div().absolute().size_full().top_0().left_0()
-            .child(room(div()).left(px(INSET + self.head(GLYPH) * HEAD_INK + 9.0)).child(glide(who, 11.5, FontWeight::MEDIUM, ink(0.55), TextAlign::Left)))
-            .child(room(div()).right(edge).child(lyric_flow(self, tune).unwrap_or_else(|| glide(tune.song.title.clone(), 11.5, FontWeight::MEDIUM, ink(0.95), TextAlign::Right).into_any_element())))
+            .child(room(div()).left(px(INSET + self.head(GLYPH) * HEAD_INK + 9.0)).child(glide(who, 11.5, FontWeight::MEDIUM, ink(0.72), TextAlign::Left)))
+            .child(room(div()).right(edge).child(lyric_flow(self, tune).unwrap_or_else(|| glide(tune.song.title.clone(), 11.5, FontWeight::SEMIBOLD, ink(0.95), TextAlign::Right).into_any_element())))
             .opacity(wings_ink(s.spread, s.open))
     }
 }

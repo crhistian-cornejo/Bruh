@@ -171,6 +171,15 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             room.fields.text.update(cx, |f, cx| { f.set_value(words.clone(), window, cx); f.focus(window, cx); });
             room.parts.typing.rage.trigger_for_puppet(&words);
         }
+        // Inline ghost prompt suggestion inside the composer: `prompts <text>` or `prompts clear`.
+        "prompts" => if let Some(id) = room.chat.clone() {
+            let last_id = room.desk.read(|s| s.chat(&id).and_then(|c| c.items.last()).map(|i| i.id.clone())).unwrap_or_default();
+            if rest == "clear" || rest.is_empty() {
+                room.desk.dismiss_prompts(&id);
+            } else {
+                room.desk.set_prompt(&id, last_id, Some(rest.to_owned()));
+            }
+        }
         _ => return false,
     }
     true

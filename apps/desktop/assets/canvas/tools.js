@@ -22,6 +22,36 @@ function component(id,n){const d=parse(source[id]||''),e=nth(d,n);if(!e)return''
  // Its ancestors stay as empty shells, for the rules that go through them.
  for(const a of up.filter(a=>a!==d.body).reverse()){const s=a.cloneNode(false);s.style.cssText='display:contents';s.removeAttribute('id');spot.append(s);spot=s}spot.append(e.cloneNode(true));return whole(o)}
 
+// ---------- components and where they are used
+const twin=(name,variant)=>`[data-component="${CSS.escape(name)}"][data-variant="${CSS.escape(variant)}"]`;
+// The commas that part two selectors, and not the ones inside a parenthesis.
+const each=s=>{const out=[''];let deep=0;for(const c of s){if('([' .includes(c))deep++;if(')]'.includes(c))deep--;if(c===','&&!deep)out.push('');else out[out.length-1]+=c}return out.map(x=>x.trim()).filter(Boolean)};
+// The styles of a component, kept to where it is put: two looks of the same thing share their class names. What it says of the page goes,
+// and the variables only stay when the design has none with that name, so its colours go on being those of the design.
+function within(text,name,variant,has){let s;try{s=new CSSStyleSheet();s.replaceSync(text)}catch(x){return''}const apart=[];
+ const turn=rules=>[...rules].map(r=>{if(r.selectorText!==undefined){const picks=each(r.selectorText);if(picks.some(p=>p===':root')){const own=[...r.style].filter(k=>k.startsWith('--')&&!has.has(k)).map(k=>k+':'+r.style.getPropertyValue(k).trim());return own.length?':scope{'+own.join(';')+'}':''}
+   const rest=picks.filter(p=>!/^(html|body|:root)\b/.test(p));return rest.length?rest.join(',')+r.cssText.slice(r.cssText.indexOf('{')):''}
+  if(/^@(-webkit-)?(keyframes|font-face|property)/i.test(r.cssText)){apart.push(r.cssText);return''}
+  if(r.cssRules){const inner=turn(r.cssRules);return inner?r.cssText.slice(0,r.cssText.indexOf('{')+1)+'\n'+inner+'\n}':''}return''}).filter(Boolean).join('\n');
+ const inner=turn(s.cssRules);return(inner?`@scope (${twin(name,variant)}) {\n${inner}\n}`:'')+(apart.length?'\n'+apart.join('\n'):'')}
+// The words and the pictures of each use are its own: a card goes on saying what it said.
+function keepWords(old,next){const key=e=>e.tagName+'.'+(e.getAttribute('class')||''),runs=r=>{const out=[],w=r.ownerDocument.createTreeWalker(r,4);for(let n;n=w.nextNode();)if(n.data.trim()&&!/^(STYLE|SCRIPT)$/.test(n.parentNode.tagName))out.push(n);return out};
+ const a=runs(old),b=runs(next);if(a.length===b.length)a.forEach((n,i)=>b[i].data=n.data);else{const had=new Map();for(const n of a){const k=key(n.parentNode);if(!had.has(k))had.set(k,[]);had.get(k).push(n.data)}for(const n of b){const l=had.get(key(n.parentNode));if(l&&l.length)n.data=l.shift()}}
+ const links=r=>[...(r.matches('img,a')?[r]:[]),...r.querySelectorAll('img,a')],x=links(old),y=links(next);if(x.length===y.length)x.forEach((e,i)=>{if(e.tagName===y[i].tagName)for(const k of['src','alt','href'])if(e.hasAttribute(k))y[i].setAttribute(k,e.getAttribute(k))})}
+// Puts a component in a design: in place of an element ('over'), after it ('after'), at the end ('end') or wherever that look of it already is ('all').
+function put(text,n,how,part,name,variant){const d=parse(text),from=parse(part),body=from.body.firstElementChild;if(!body)return'';
+ const has=new Set((css(d).match(/--[\w-]+(?=\s*:)/g)||[])),style=within(css(from).replace(/\nbody\{margin:0;min-height:0;padding:32px;display:block\}\s*$/,''),name,variant,has);
+ const fresh=old=>{const e=d.importNode(body,true);e.setAttribute('data-component',name);e.setAttribute('data-variant',variant);if(old){keepWords(old,e);if(old.id)e.id=old.id}
+  for(const x of[e,...e.querySelectorAll('[id]')])if(x.id){const same=d.getElementById(x.id);if(same&&!(old&&old.contains(same)))x.removeAttribute('id')}return e};
+ let done=0;const swapIn=o=>{o.replaceWith(fresh(o));done++};
+ if(how==='all')[...d.querySelectorAll(twin(name,variant))].forEach(swapIn);
+ else{const at=how==='end'?null:nth(d,n);if(how==='over'){if(!at)return'';swapIn(at)}else{const e=fresh(null);if(at)at.after(e);else{const last=[...d.body.children].filter(x=>!/^(SCRIPT|STYLE)$/.test(x.tagName)).pop();last?last.after(e):d.body.prepend(e)}done++}}
+ if(!done)return'';
+ // One sheet for each look, and none for the ones nobody uses any more.
+ d.querySelectorAll('style[data-for]').forEach(s=>{const[a,b]=s.dataset.for.split(' / ');if(a===name&&b===variant||!d.querySelector(twin(a,b||'')))s.remove()});
+ if(style){const s=d.createElement('style');s.dataset.for=name+' / '+variant;s.textContent='\n'+style+'\n';d.head.append(s)}
+ return whole(d)}
+
 const names={class:'className',for:'htmlFor',tabindex:'tabIndex',readonly:'readOnly',maxlength:'maxLength',minlength:'minLength',colspan:'colSpan',rowspan:'rowSpan',autocomplete:'autoComplete',autofocus:'autoFocus',autoplay:'autoPlay',srcset:'srcSet',crossorigin:'crossOrigin',contenteditable:'contentEditable',enctype:'encType',novalidate:'noValidate',allowfullscreen:'allowFullScreen',playsinline:'playsInline',datetime:'dateTime',spellcheck:'spellCheck',inputmode:'inputMode',enterkeyhint:'enterKeyHint',fetchpriority:'fetchPriority',referrerpolicy:'referrerPolicy',usemap:'useMap',ismap:'isMap',formaction:'formAction',hreflang:'hrefLang',accesskey:'accessKey',autocapitalize:'autoCapitalize',popovertarget:'popoverTarget'};
 const flags=new Set(['disabled','checked','multiple','required','hidden','open','controls','muted','loop','autoplay','readonly','autofocus','novalidate','playsinline','allowfullscreen','default','reversed','selected','ismap','inert']);
 const counts=new Set(['tabindex','maxlength','minlength','colspan','rowspan','rows','cols','size','span','start']);
@@ -33,6 +63,7 @@ function styled(text){const probe=document.createElement('i').style,out=[];let o
  return`{{ ${out.join(', ')} }`+(own?' as CSSProperties}':'}')}
 function props(e){let out='';const svg=e.namespaceURI!=='http://www.w3.org/1999/xhtml',name=e.tagName.toLowerCase();for(const a of e.attributes){const k=a.name.toLowerCase(),v=a.value;if(k==='data-b')continue;
  if(/^on/.test(k)){const h=k==='ondblclick'?'onDoubleClick':'on'+k[2].toUpperCase()+k.slice(3).replace(/^(ouse|ey|oint)(er)?(down|up|move|enter|leave|over|out|press)$/,(m,x,y,z)=>x+(y||'')+z[0].toUpperCase()+z.slice(1));out+=` ${h}={() => { (0, eval)(${quote(v)}) }}`;continue}
+ if(k==='class'&&!v.includes('"')){const c=v.trim().replace(/\s+/g,' ');if(c)out+=` className="${c}"`;continue}
  if(k==='style'){if(v.trim())out+=' style='+styled(v);continue}
  if(flags.has(k)){if(k==='selected')continue;const n=k==='checked'?'defaultChecked':names[k]||k;out+=' '+n;continue}
  if(k==='value'&&/^(input|textarea|select)$/.test(name)&&!/^(radio|checkbox|submit|button|hidden|reset)$/.test(e.type)){out+=` defaultValue=${quote(v)}`;continue}

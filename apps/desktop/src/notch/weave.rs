@@ -51,7 +51,7 @@ pub fn reach(width: f32, camera: Option<f32>, open: f32) -> f32 {
 /// Soft vertical calming behind the song line and equalizer on closed wings, broad enough that it never reads as a dark trench.
 pub fn hush(y: f32, height: f32, spread: f32, open: f32) -> f32 {
     let off = (y - height / 2.0).abs();
-    1.0 - 0.34 * (1.0 - smooth(2.0, 15.0, off)) * spread.clamp(0.0, 1.0) * (1.0 - open.clamp(0.0, 1.0))
+    1.0 - 0.52 * (1.0 - smooth(2.0, 15.0, off)) * spread.clamp(0.0, 1.0) * (1.0 - open.clamp(0.0, 1.0))
 }
 
 /// How much of the open panel's lower content zone (behind rows, timestamps and controls) a point lies in, from 0 to 1.

@@ -53,6 +53,7 @@ impl Room {
             Status::Idle | Status::Ready if e.awaits.is_some() => waits(&id, e.awaits.as_deref().unwrap_or_default(), &l),
             Status::Idle if e.pinned => glyph("pin", 12.0, l.faint).into_any_element(),
             Status::Idle if listed => div().text_size(text::SMALL).text_color(l.faint).child(ago(e.updated, now())).into_any_element(),
+            Status::Idle if self.desk.canvas_of(&id).is_some_and(|k| k.on) => glyph("square.on.circle", 14.0, l.faint).bold(false).into_any_element(),
             Status::Idle => div().w(px(14.0)).into_any_element(),
             Status::Waiting => div().size(px(17.0)).flex_none().rounded_full().bg(l.ink).flex().items_center().justify_center().child(glyph("hand", 12.0, l.paper)).into_any_element(),
             Status::Ready => glyph("check", 14.0, green(&l, cx)).into_any_element(),
@@ -71,7 +72,7 @@ impl Room {
                 .on_click(cx.listener(|room, _, window, cx| { cx.stop_propagation(); crate::stage::open(room, Page::Automations, window, cx); }))))
             .when(e.apart, |d| { let of = id.clone(); d.child(sign(SharedString::from(format!("copy{id}")), "git-branch", t!("Trabaja en su propia copia. Ver los cambios"), cx)
                 .on_click(cx.listener(move |room, _, window, cx| { cx.stop_propagation(); room.show(Some(of.clone()), window, cx); crate::review::open(room, None, None, cx); }))) });
-        let fold = crate::crew::hang::fold(self, &id, cx);
+        let fold = crate::crew::team::counter(self, &id, cx);
         let inside = if listed {
             let project = e.project.clone();
             // What Antigravity lends from Anthropic is Claude, with its mark, as the chat says it.
@@ -122,7 +123,7 @@ impl Room {
             .child(line).children(buttons).when(aimed, |d| d.child(mark_line(l.ink)))
             .when(ask, |d| d.child(self.still_has_changes(&id, cx)))
             .into_any_element();
-        crate::crew::hang::under(self, &e.id, whole, light, cx)
+        whole
     }
     /// The question before erasing, in the narrow bar or in the page. Its width is measured, to draw it again for its dust.
     pub(super) fn confirm_card(&mut self, id: &str, slim: bool, interactive: bool, cx: &mut Context<Self>) -> Div {
@@ -231,7 +232,7 @@ impl Room {
         let thread = starts("new-thread-", "square-pen", if project.is_none() { t!("Chat nuevo").to_owned() } else { tf!("Hilo nuevo en {name}", name = name) }, cx)
             .on_click(cx.listener(move |room, _, window, cx| room.begin_in(fresh.clone(), window, cx)));
         let canvas = hot.then(|| starts("new-canvas-", "shapes", if project.is_none() { t!("Lienzo nuevo").to_owned() } else { tf!("Lienzo nuevo en {name}", name = name) }, cx)
-            .on_click(cx.listener(move |room, _, _, cx| crate::canvas::start_one(room, board.clone(), cx))));
+            .on_click(cx.listener(move |room, _, window, cx| crate::canvas::start_one(room, board.clone(), window, cx))));
         let rest = project.clone().filter(|_| hot).map(|p| self.project_more(p, cx));
         let (aim, at, aimed) = (spot.clone(), project.clone(), self.aimed(&spot, cx));
         let over = spot.clone();

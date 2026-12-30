@@ -107,7 +107,7 @@ pub fn maybe_prune_cache(cache: &Path) {
 }
 
 pub fn header(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
-    let Some(path) = room.parts.outputs.file.clone() else { return div().flex_1().into_any_element() };
+    let Some(path) = room.parts.outputs.shown() else { return div().flex_1().into_any_element() };
     let at = path.clone();
     let more = crate::sides::action("file-more", "ellipsis", t!("Más opciones"), false, cx)
         .on_click(cx.listener(move |_, e: &ClickEvent, window, cx| {
@@ -143,7 +143,7 @@ pub(super) fn ask(room: &mut Room, path: &Path, window: &mut Window, cx: &mut Co
 }
 /// The file itself, to paste it in a folder or a message.
 #[cfg(target_os = "macos")]
-fn copy_file(path: &Path, _: &mut App) {
+pub(super) fn copy_file(path: &Path, _: &mut App) {
     use objc2::runtime::ProtocolObject;
     use objc2_app_kit::{NSPasteboard, NSPasteboardWriting};
     use objc2_foundation::{NSArray, NSString, NSURL};
@@ -154,7 +154,7 @@ fn copy_file(path: &Path, _: &mut App) {
     board.writeObjects(&NSArray::from_retained_slice(&[item]));
 }
 #[cfg(not(target_os = "macos"))]
-fn copy_file(path: &Path, cx: &mut App) { crate::shortcuts::copy(path.to_string_lossy().into_owned(), cx); }
+pub(super) fn copy_file(path: &Path, cx: &mut App) { crate::shortcuts::copy(path.to_string_lossy().into_owned(), cx); }
 
 /// The first page, drawn by Quick Look. Elsewhere only films have one.
 pub fn thumbnail(path: &Path, cache: &Path) -> Option<PathBuf> {
@@ -219,11 +219,19 @@ pub(crate) fn missing(icon: &'static str, title: &'static str, detail: String, l
         .when(!detail.is_empty(), |d| d.child(div().text_size(px(13.0)).text_color(l.soft).child(detail))).into_any_element()
 }
 pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
-    let l = Look::of(cx);
     let width = room.side_width(Side::File, window);
+    if room.parts.outputs.open.is_some() { return piece::page(room, width, window, cx); }
+    if room.parts.outputs.file.is_none() { return shelf::page(room, width, window, cx); }
+    let foot = piece::foot(room, width, cx);
+    let body = document(room, width, window, cx);
+    div().size_full().flex().flex_col().child(div().flex_1().min_h_0().w_full().flex().flex_col().child(body)).children(foot).into_any_element()
+}
+/// The document itself.
+fn document(room: &mut Room, width: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let l = Look::of(cx);
     if matches!(room.parts.outputs.viewer, Viewer::Live(_)) { return live::page(room, width, window, cx); }
     let s = &room.parts.outputs;
-    let Some(path) = s.file.clone() else { return div().into_any_element() };
+    let Some(path) = s.shown() else { return div().into_any_element() };
     let line = || div().flex_1().min_h_0().flex().flex_col().border_t_1().border_color(l.ink.opacity(0.06));
     match &s.viewer {
         Viewer::Loading | Viewer::Live(_) => div().into_any_element(),

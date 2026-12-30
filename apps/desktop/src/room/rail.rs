@@ -444,13 +444,13 @@ impl Room {
                     .flex().items_center().justify_center().text_size(text::TINY).line_height(px(12.0)).font_weight(FontWeight::BOLD).text_color(white())
                     .child(label))
             });
-        let (inbox, pulls, usage_btn, automations) = (crate::inbox::rail_button(self, cx), crate::pulls::rail_button(self, cx), crate::usage::rail_button(self, cx), automations::rail_button(self, cx));
+        let (inbox, pulls, automations) = (crate::inbox::rail_button(self, cx), crate::pulls::rail_button(self, cx), automations::rail_button(self, cx));
         div().flex_none().mt(px(6.0)).flex().flex_col()
             .child(div().h(px(1.0)).mx(px(-10.0)).bg(l.ink.opacity(0.07)))
             .child(div().pt(px(6.0)).mr(px(-OUT)).flex().items_center().gap(px(2.0))
                 .child(div().pl(px(EMBLEM_IN)).child(self.me_menu(face, cx)))
                 .child(div().flex_1())
-                .child(inbox).child(pulls).child(usage_btn).child(automations)
+                .child(inbox).child(pulls).child(automations)
                 .child(action("rail-agents", "users", t!("Agentes"), crew, cx).on_click(cx.listener(move |room, _, window, cx| if crew { stage::open(room, Page::Chat, window, cx) } else { room.show_agents(window, cx) })))
                 .child(action("rail-music", "music", crate::speech::tip::named(t!("Música"), &hotkeys::label(Act::Music)), tunes, cx).on_click(cx.listener(move |room, _, window, cx| stage::open(room, if tunes { Page::Chat } else { Page::Music }, window, cx)))))
     }

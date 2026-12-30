@@ -1,16 +1,18 @@
 //! «Crear»: what Bruh can make from nothing, each with its own colour and one letter. The colours are asked for here: they tell a
 //! sheet from a document before the words are read. Everywhere else an icon is in the ink of the text.
-use super::menu::Entry;
+use super::menu::{Entry, Picture};
 use crate::{look::Look, room::Room, symbols::{self, Weight}};
 use gpui::{prelude::*, *};
+use std::rc::Rc;
 
 /// Its icon in two tones. The hue is of the thing, and the light is of the appearance.
-fn made(title: &'static str, letter: &'static str, icon: &'static str, hue: f32, run: impl Fn(&mut Window, &mut App) + 'static) -> Entry {
-    Entry::row(title, run).letter(letter).picture(move |_, cx| {
+fn drawn(icon: &'static str, hue: f32) -> Picture {
+    Rc::new(move |_, cx| {
         let dark = Look::of(cx).paper.l < 0.5;
         symbols::icon(icon).weight(Weight::Duotone).size(px(18.0)).text_color(hsla(hue / 360.0, if dark { 0.80 } else { 0.78 }, if dark { 0.66 } else { 0.47 }, 1.0)).into_any_element()
     })
 }
+fn made(title: &'static str, letter: &'static str, icon: &'static str, hue: f32, run: impl Fn(&mut Window, &mut App) + 'static) -> Entry { Entry { picture: Some(drawn(icon, hue)), ..Entry::row(title, run).letter(letter) } }
 /// The words that ask for it, in the field and ready to go on writing.
 fn ask(room: &mut Room, words: &'static str, window: &mut Window, cx: &mut Context<Room>) {
     // What he had already written is what it is about.
@@ -28,7 +30,7 @@ pub fn menu(room: &WeakEntity<Room>) -> Entry {
         made(t!("Gráfica"), "G", "chart-column", 268.0, does(|room, window, cx| ask(room, t!("Haz una gráfica de"), window, cx))),
         made(t!("Lienzo"), "L", "shapes", 334.0, does(|room, window, cx| crate::canvas::begin(room, window, cx))),
         Entry::line(),
-        made(t!("Proyecto"), "N", "folder-plus", 42.0, does(|room, window, cx| crate::newproject::open(room, false, window, cx))),
+        Entry { letter: "N", picture: Some(drawn("folder-plus", 42.0)), ..crate::newproject::blank_entry(room, t!("Proyecto")) },
         made(t!("Agente"), "A", "users", 186.0, does(|room, window, cx| room.create_agent(window, cx))),
         made(t!("Automatización"), "U", "calendar-clock", 238.0, does(crate::room::settings::automations::page::visit)),
     ]).icon("circle-plus")

@@ -1022,5 +1022,85 @@
   "≈ {n} mil libros": [
     "≈ {n}k books",
     "约 {n} 千本书"
+  ],
+  "Inicia sesión en Perplexity en Ajustes → Conectores.": [
+    "Sign in to Perplexity in Settings → Connectors.",
+    "请在“设置 → 连接器”中登录 Perplexity。"
+  ],
+  "La sesión de Perplexity caducó. Inicia sesión otra vez.": [
+    "The Perplexity session expired. Sign in again.",
+    "Perplexity 会话已过期，请重新登录。"
+  ],
+  "No pude esperar la respuesta del navegador.": [
+    "I couldn't wait for the browser's answer.",
+    "无法等待浏览器的响应。"
+  ],
+  "No pude leer la sesión de Perplexity del llavero.": [
+    "I couldn't read the Perplexity session from the keychain.",
+    "无法从钥匙串读取 Perplexity 会话。"
+  ],
+  "No se dio el permiso en Perplexity.": [
+    "Permission wasn't granted in Perplexity.",
+    "未在 Perplexity 中授予权限。"
+  ],
+  "Perplexity no aceptó la conexión. Inténtalo más tarde.": [
+    "Perplexity didn't accept the connection. Try again later.",
+    "Perplexity 未接受连接，请稍后再试。"
+  ],
+  "Perplexity no aceptó la sesión. Inicia sesión otra vez.": [
+    "Perplexity didn't accept the session. Sign in again.",
+    "Perplexity 未接受会话，请重新登录。"
+  ],
+  "Perplexity no respondió bien.": [
+    "Perplexity didn't answer properly.",
+    "Perplexity 未正常响应。"
+  ],
+  "Perplexity pide esperar un poco.": [
+    "Perplexity asks to wait a little.",
+    "Perplexity 要求稍等片刻。"
+  ],
+  "Tu cuenta de Perplexity no permite usarla desde otros programas.": [
+    "Your Perplexity account doesn't allow use from other programs.",
+    "你的 Perplexity 账户不允许从其他程序使用。"
+  ],
+  "Perplexity pregunta:": [
+    "Perplexity asks:",
+    "Perplexity 询问："
+  ],
+  "Perplexity necesita que conectes {name} en tu cuenta: {url}": [
+    "Perplexity needs you to connect {name} in your account: {url}",
+    "Perplexity 需要你在账户中连接 {name}：{url}"
+  ],
+  "Perplexity necesita que hagas algo en esta página: {url}": [
+    "Perplexity needs you to do something on this page: {url}",
+    "Perplexity 需要你在此页面上操作：{url}"
+  ],
+  "Perplexity sigue trabajando en su nube.": [
+    "Perplexity is still working in its cloud.",
+    "Perplexity 仍在云端工作。"
+  ],
+  "Perplexity te espera en su página: abre la tarea en perplexity.ai.": [
+    "Perplexity is waiting for you on its site: open the task at perplexity.ai.",
+    "Perplexity 正在其网站等你：请在 perplexity.ai 打开该任务。"
+  ],
+  ", se renueva {r}": [
+    ", renews {r}",
+    "，{r} 续期"
+  ],
+  "Perplexity dice que no te quedan créditos para tareas.": [
+    "Perplexity says you have no credits left for tasks.",
+    "Perplexity 表示你已没有任务积分。"
+  ],
+  "Llevas el {n} % del uso incluido": [
+    "You’ve used {n}% of your included use",
+    "你已使用 {n}% 的包含用量"
+  ],
+  "Créditos: {n}": [
+    "Credits: {n}",
+    "积分：{n}"
+  ],
+  "Revisa tu saldo y tu límite de gasto en {url}, o prueba con otro modelo.": [
+    "Check your balance and spending limit at {url}, or try another model.",
+    "请在 {url} 查看余额和消费上限，或尝试其他模型。"
   ]
 }

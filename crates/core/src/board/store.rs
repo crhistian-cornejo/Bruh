@@ -80,6 +80,28 @@ pub fn keep(home: &Path, id: &str, from: &Path) -> Done<String> {
     Ok(name)
 }
 pub fn address(name: &str, id: &str) -> String { format!("{SCHEME}://media/{id}/{name}") }
+/// The address a picture or a clip that is still being made is going to have: it goes in the pages before it is there.
+pub fn promise(piece: &super::Piece, id: &str) -> String { address(&promised(piece), id) }
+fn promised(piece: &super::Piece) -> String { format!("{}.{}", piece.id, if piece.kind == super::Kind::Video { "mp4" } else { "png" }) }
+/// Whether that address is of something that has not arrived.
+pub fn awaited(home: &Path, address: &str) -> bool {
+    find(home, address).is_some_and(|f| !f.exists() && f.extension().is_some_and(|e| e == "png") && f.file_stem().is_some_and(|n| is_id(&n.to_string_lossy())))
+}
+/// It arrived: its address is the one of its file in every page, and the promised one serves too, for the versions from before.
+pub fn arrived(home: &Path, board: &mut Board) {
+    let done: Vec<(String, String)> = board.pieces.iter().filter(|p| p.made()).filter_map(|p| Some((promised(p), p.file.clone()?))).collect();
+    let text: Vec<bool> = board.pieces.iter().map(|p| p.html.contains(SCHEME)).collect();
+    if !text.contains(&true) { return; }
+    let id = board.id.clone();
+    for (name, file) in done {
+        let (old, new) = (address(&name, &id), address(&file, &id));
+        for p in board.pieces.iter_mut().filter(|p| p.html.contains(&old)) {
+            p.html = p.html.replace(&old, &new);
+            let kept = folder(home, &id).join(&name);
+            if !kept.exists() { let from = folder(home, &id).join(&file); if fs::hard_link(&from, &kept).is_err() { let _ = fs::copy(&from, &kept); } }
+        }
+    }
+}
 /// The file behind an address of the canvas. Only inside its own folder.
 pub fn find(home: &Path, address: &str) -> Option<PathBuf> {
     let rest = address.strip_prefix(SCHEME)?.strip_prefix("://media/")?;
@@ -106,6 +128,28 @@ pub fn whole(home: &Path, html: &str) -> String {
 mod tests {
     use super::*;
     use crate::board::{Kind, Piece};
+    #[test]
+    fn a_page_gets_the_picture_it_was_waiting_for() {
+        let home = std::env::temp_dir().join(format!("bruh-promise-{}", crate::model::id()));
+        let mut b = Board::default();
+        let mut photo = Piece::new(Kind::Image, "Foto", 0.0, 0.0, 10.0, 10.0);
+        let at = promise(&photo, &b.id);
+        assert!(awaited(&home, &at) && !awaited(&home, &address("a.png", &b.id)));
+        let mut page = Piece::new(Kind::Page, "A", 0.0, 0.0, 10.0, 10.0);
+        page.html = format!("<img src=\"{at}\">");
+        b.pieces.push(page);
+        b.pieces.push(photo.clone());
+        arrived(&home, &mut b);
+        assert!(b.pieces[0].html.contains(&at));
+        fs::create_dir_all(folder(&home, &b.id)).unwrap();
+        fs::write(folder(&home, &b.id).join("x.jpg"), b"x").unwrap();
+        photo.file = Some("x.jpg".into());
+        b.pieces[1] = photo;
+        arrived(&home, &mut b);
+        assert_eq!(b.pieces[0].html, format!("<img src=\"{}\">", address("x.jpg", &b.id)));
+        assert!(!awaited(&home, &at) && find(&home, &at).unwrap().exists());
+        fs::remove_dir_all(home).unwrap();
+    }
     #[test]
     fn it_keeps_only_what_was_used_and_stays_in_its_folder() {
         let home = std::env::temp_dir().join(format!("bruh-board-{}", crate::model::id()));

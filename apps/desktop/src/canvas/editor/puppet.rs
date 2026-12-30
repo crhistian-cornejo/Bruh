@@ -8,7 +8,8 @@ fn sample(room: &mut Room, dir: &Path, empty: bool, cx: &mut Context<Room>) {
     room.open_canvas(cx);
     let project = crate::canvas::project(room);
     let home = crate::canvas::studio(room, cx).home.clone();
-    let mut board = Board { name: "Montaje de prueba".into(), project, ..Board::default() };
+    let id = crate::canvas::studio(room, cx).board.id.clone();
+    let mut board = Board { id, name: "Montaje de prueba".into(), project, ..Board::default() };
     let mut film = Piece::new(Kind::Film, "Montaje", 800.0, 0.0, 480.0, 270.0);
     film.ratio = "16:9".into();
     let clips = if empty { vec![] } else { vec![("a.mp4", "Amanecer", Kind::Video), ("b.mp4", "Un paseo largo por el puerto de noche", Kind::Video), ("pic.png", "Cartel", Kind::Image)] };
@@ -33,7 +34,7 @@ fn sample(room: &mut Room, dir: &Path, empty: bool, cx: &mut Context<Room>) {
     board.splice();
     let s = crate::canvas::studio(room, cx);
     s.ready = true;
-    s.switch(board);
+    s.pose(board);
     s.dirty = true;
     s.aim = Some(crate::canvas::studio::Aim::Fit(true));
 }

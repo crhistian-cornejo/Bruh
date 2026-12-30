@@ -8,6 +8,7 @@ mod aside;
 mod autofix;
 pub(crate) mod automate;
 mod brief;
+mod canvas;
 mod copies;
 pub(crate) mod craft;
 mod files;
@@ -20,7 +21,9 @@ pub mod pass;
 mod people;
 mod plan;
 mod prepare;
+mod prompts;
 mod question;
+mod researched;
 mod ship;
 mod spaces;
 mod starts;
@@ -30,6 +33,9 @@ mod tasks;
 mod tests;
 mod threads;
 mod turn;
+mod versions;
+mod results;
+pub use results::{Erased, Fate};
 mod wait;
 pub use files::Sieve;
 pub(crate) use files::{ARTIFACT, HINT as FILES, PAPERS, joined, paged};
@@ -99,12 +105,22 @@ pub struct Live {
     pub(crate) summed: Option<(u64, u64)>,
     /// What it takes to go on with it if Bruh closes.
     pub(crate) flown: flight::Flown,
+    /// What it and its helpers are putting on the canvas, before each is whole.
+    pub sketches: Vec<crate::sketch::Sketch>,
+    /// The searches another did for this turn, which its client does not tell when it ends.
+    pub(crate) found: Vec<Step>,
 }
 impl Live {
+    pub(crate) fn sketched(&mut self, sketch: crate::sketch::Sketch, over: bool) {
+        self.sketches.retain(|s| s.id != sketch.id);
+        // Whole, it is still what is drawn until its tool does it.
+        self.sketches.push(sketch);
+        if over && self.sketches.len() > 6 { self.sketches.remove(0); }
+    }
     /// The session its client opened, once it says it.
     pub fn flown_session(&self) -> Option<&str> { self.flown.session.as_deref() }
     /// A turn that no client runs, for the screenshots.
-    pub fn pretend(draft: &str, steps: Vec<Step>) -> Live { Live { turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, phase: String::new(), hand: Arc::default(), folder: PathBuf::new(), writes: false, writable: false, engine: Engine::default(), repair: false, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() } }
+    pub fn pretend(draft: &str, steps: Vec<Step>) -> Live { Live { turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, sketches: vec![], found: vec![], phase: String::new(), hand: Arc::default(), folder: PathBuf::new(), writes: false, writable: false, engine: Engine::default(), repair: false, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() } }
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status { Working, Waiting, Ready, Failed, Idle }
@@ -117,6 +133,8 @@ pub struct State {
     pub adding: HashMap<String, Vec<Extra>>,
     /// Ephemeral quick replies answered while a turn is working (by conversation id; never pollutes `Chat::items`).
     pub quick: HashMap<String, Vec<crate::quick::QuickReply>>,
+    /// Ephemeral contextual prompt suggestions cached per idle conversation (by conversation id).
+    pub prompts: HashMap<String, crate::prompts::ThreadPrompts>,
     /// What was waiting when the user stopped the turn. It goes back to where he writes.
     pub back: HashMap<String, Vec<Extra>>,
     /// The agents of the user and the helpers at work.
@@ -298,11 +316,13 @@ pub struct Desk { pub home: PathBuf, state: Mutex<State>, bells: Mutex<Vec<Bell>
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct New { pub project: Option<String>, pub engine: Engine, pub access: Access, pub apart: bool, pub group: Option<String>, pub automation: Option<String>, pub base: String, pub title: String,
     /// A worktree that is already there, chosen before the first message.
-    pub copy: Option<Copy> }
+    pub copy: Option<Copy>,
+    /// It begins on this canvas.
+    pub canvas: Option<String> }
 impl New {
     fn chat(self, id: String) -> Chat {
         let copy = self.there().cloned();
-        Chat { copy, id, title: self.title, project: self.project, engine: self.engine, access: self.access, apart: self.apart, base: self.base, group: self.group, automation: self.automation, created: now(), updated: now(), ..Chat::default() }
+        Chat { copy, id, title: self.title, project: self.project, engine: self.engine, access: self.access, apart: self.apart, base: self.base, group: self.group, automation: self.automation, canvas: self.canvas.map(|board| crate::model::Canvas::new(board, true)), created: now(), updated: now(), ..Chat::default() }
     }
     /// The worktree it begins in, if it is of its project.
     pub fn there(&self) -> Option<&Copy> { self.copy.as_ref().filter(|c| self.project.as_ref() == Some(&c.project)) }
@@ -442,6 +462,7 @@ impl Desk {
         more.push(craft::propose_offered());
         more.push(jobs::offered());
         more.push(question::offered());
+        more.push(crate::crew::deep::tool());
         more.push(threads::offered());
         more.push(threads::merge_offered());
         more.push(wait::read_offered());
@@ -455,6 +476,7 @@ impl Desk {
             if tool == "use_skill" { return me.upgrade().ok_or("Bruh se está cerrando.")?.use_skill(who.strip_prefix(helpers::PASS).unwrap_or(who), input).map(|said| vec![Part::Text(said)]); }
             if tool == "propose_skill" { return me.upgrade().ok_or("Bruh se está cerrando.")?.propose_skill(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "background" { return me.upgrade().ok_or("Bruh se está cerrando.")?.background(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == crate::crew::deep::TOOL { return me.upgrade().ok_or("Bruh se está cerrando.")?.deep_research(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "ask_user" { return me.upgrade().ok_or("Bruh se está cerrando.")?.ask_user(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "suggest_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.suggest_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "merge_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.merge_thread(who, input).map(|said| vec![Part::Text(said)]); }

@@ -213,6 +213,7 @@ const ALL: &[Entry] = &[
     entry("files", ph!(FILES), false, false, &[]),
     entry("flask", ph!(FLASK), false, false, &[]),
     entry("folder", ph!(FOLDER_SIMPLE), false, false, &[]),
+    entry("folder-fill", ph!(FOLDER_SIMPLE), false, true, &[]),
     entry("folder-open", ph!(FOLDER_OPEN), false, false, &[]),
     entry("folder-dashed", ph!(FOLDER_SIMPLE_DASHED), false, false, &[]),
     entry("folder-plus", ph!(FOLDER_SIMPLE_PLUS), false, false, &["folder.badge.plus"]),
@@ -348,8 +349,10 @@ const ALL: &[Entry] = &[
     entry("pin-fill", ph!(PUSH_PIN), false, true, &["pin.fill"]),
     entry("pin-off", ph!(PUSH_PIN_SLASH), false, false, &["pin.slash"]),
     entry("pointer", ph!(HAND_TAP), false, false, &["hand.tap"]),
+    entry("plug", ph!(PLUG), false, false, &[]),
     entry("power", ph!(POWER), false, false, &[]),
     entry("puzzle", ph!(PUZZLE_PIECE), false, false, &["puzzlepiece.extension"]),
+    entry("binoculars", ph!(BINOCULARS), false, false, &[]),
     entry("search", ph!(MAGNIFYING_GLASS), false, false, &["magnifyingglass"]),
     entry("settings", ph!(GEAR_SIX), false, false, &["gearshape"]),
     entry("shapes", ph!(SHAPES), false, false, &["square.on.circle", "canvas"]),
@@ -477,6 +480,8 @@ fn gesture(key: &str, t: f32) -> (f32, f32, f32) {
         "square-pen" | "pencil" => (0.0, 0.0, -t * 0.2),
         "trash" => (0.0, 0.0, t * 0.2),
         "pin" | "pin-fill" | "pin-off" => (0.0, 0.0, -t * 0.3),
+        // Solid, it has no line for a light to go along: it is picked up a little.
+        "folder-fill" => (0.0, -1.2 * t, 0.0),
         "hand" => (0.0, 0.0, t * 0.24),
         "scales" | "frame-corners" | "eye-off" => (0.0, 0.0, t * 0.14),
         // Each goes to where it will send the pieces.

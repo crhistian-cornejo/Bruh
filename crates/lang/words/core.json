@@ -1,4 +1,28 @@
 {
+  "GitHub no aceptó tu clave SSH. Prueba con HTTPS.": [
+    "GitHub didn’t accept your SSH key. Try HTTPS.",
+    "GitHub 未接受你的 SSH 密钥。请尝试 HTTPS。"
+  ],
+  "No hay conexión con el servidor.": [
+    "Can’t reach the server.",
+    "无法连接到服务器。"
+  ],
+  "No hay conexión con GitHub.": [
+    "Can’t reach GitHub.",
+    "无法连接到 GitHub。"
+  ],
+  "No existe o tu cuenta no puede verlo.": [
+    "It doesn’t exist or your account can’t see it.",
+    "它不存在，或你的账号无权查看。"
+  ],
+  "El servidor pide una cuenta que no tengo.": [
+    "The server asks for an account I don’t have.",
+    "服务器要求登录，但没有可用的账号。"
+  ],
+  "No queda espacio en el disco.": [
+    "There’s no space left on the disk.",
+    "磁盘空间不足。"
+  ],
   "Diseño": [
     "Design",
     "设计"
@@ -798,6 +822,10 @@
   "Errores de tus apps": [
     "Errors in your apps",
     "你的应用错误"
+  ],
+  "Investiga y crea con tu plan": [
+    "Researches and creates with your plan",
+    "用你的套餐做调研和创作"
   ],
   "Claude Code ya tiene otro servidor llamado {}.": [
     "Claude Code already has another server named {}.",
@@ -2919,12 +2947,96 @@
     "That conversation has no messages to bring in.",
     "该对话没有可导入的消息。"
   ],
-  "Espera a «{name}».": ["Waiting for “{name}”.", "正在等待“{name}”。"],
-  "Los hilos que esperabas terminaron. Sigue con lo que quedó pendiente.": ["The threads you were waiting for finished. Continue with what was left pending.", "你等待的对话已完成。请继续未完成的工作。"],
-  "Sigue con lo que quedó pendiente.": ["Continue with what was left pending.", "请继续未完成的工作。"],
-  "Sigue sin esperar a «{name}».": ["Continue without waiting for “{name}”.", "不等“{name}”，请继续。"],
-  "«{name}» no pudo terminar. Mira qué dejó y sigue con lo que puedas.": ["“{name}” couldn’t finish. Look at what it left and continue with what you can.", "“{name}”未能完成。看看它留下了什么，然后继续你能做的部分。"],
-  "«{name}» se detuvo sin terminar.": ["“{name}” stopped before finishing.", "“{name}”未完成就停止了。"],
-  "«{name}» terminó. Sigue con lo que quedó pendiente.": ["“{name}” finished. Continue with what was left pending.", "“{name}”已完成。请继续未完成的工作。"],
-  "«{name}» ya no está. Sigue con lo que quedó pendiente.": ["“{name}” is no longer there. Continue with what was left pending.", "“{name}”已不存在。请继续未完成的工作。"]
+  "Espera a «{name}».": [
+    "Waiting for “{name}”.",
+    "正在等待“{name}”。"
+  ],
+  "Los hilos que esperabas terminaron. Sigue con lo que quedó pendiente.": [
+    "The threads you were waiting for finished. Continue with what was left pending.",
+    "你等待的对话已完成。请继续未完成的工作。"
+  ],
+  "Sigue con lo que quedó pendiente.": [
+    "Continue with what was left pending.",
+    "请继续未完成的工作。"
+  ],
+  "Sigue sin esperar a «{name}».": [
+    "Continue without waiting for “{name}”.",
+    "不等“{name}”，请继续。"
+  ],
+  "«{name}» no pudo terminar. Mira qué dejó y sigue con lo que puedas.": [
+    "“{name}” couldn’t finish. Look at what it left and continue with what you can.",
+    "“{name}”未能完成。看看它留下了什么，然后继续你能做的部分。"
+  ],
+  "«{name}» se detuvo sin terminar.": [
+    "“{name}” stopped before finishing.",
+    "“{name}”未完成就停止了。"
+  ],
+  "«{name}» terminó. Sigue con lo que quedó pendiente.": [
+    "“{name}” finished. Continue with what was left pending.",
+    "“{name}”已完成。请继续未完成的工作。"
+  ],
+  "«{name}» ya no está. Sigue con lo que quedó pendiente.": [
+    "“{name}” is no longer there. Continue with what was left pending.",
+    "“{name}”已不存在。请继续未完成的工作。"
+  ],
+  "Encargar": [
+    "Send task",
+    "交给它"
+  ],
+  "Encargar a Perplexity": [
+    "Send a task to Perplexity",
+    "把任务交给 Perplexity"
+  ],
+  "Lo hará en su nube, con las apps que conectaste allí.": [
+    "It will do it in its cloud, with the apps you connected there.",
+    "它会在自己的云端执行，使用你在那里连接的应用。"
+  ],
+  "Perplexity pide permiso": [
+    "Perplexity asks for permission",
+    "Perplexity 请求许可"
+  ],
+  "Usa tu cuenta de Perplexity y gasta de tu plan.": [
+    "It uses your Perplexity account and spends from your plan.",
+    "使用你的 Perplexity 账户，并消耗你的套餐额度。"
+  ],
+  "Trabaja en su nube: no ve ni cambia tu carpeta": [
+    "Works in its cloud: it can’t see or change your folder",
+    "在其云端工作：看不到也不会更改你的文件夹"
+  ],
+  "Perplexity solo responde en una conversación. Elige otro modelo para esto.": [
+    "Perplexity only answers in a conversation. Choose another model for this.",
+    "Perplexity 只能在对话中回答。请为此选择其他模型。"
+  ],
+  "Inicia sesión en Perplexity en Ajustes → Conectores.": [
+    "Sign in to Perplexity in Settings → Connectors.",
+    "请在“设置 → 连接器”中登录 Perplexity。"
+  ],
+  "Perplexity trabaja en su nube…": [
+    "Perplexity is working in its cloud…",
+    "Perplexity 正在云端工作…"
+  ],
+  "Perplexity no recibió estos adjuntos: {}.": [
+    "Perplexity didn’t receive these attachments: {}.",
+    "Perplexity 未收到这些附件：{}。"
+  ],
+  "Buscó en la web": [
+    "Searched the web",
+    "搜索了网页"
+  ],
+  "Contéstale aquí o en su página: {url}": [
+    "Answer it here or on its page: {url}",
+    "在此处或其页面上回复：{url}"
+  ],
+  "Tu programa de Perplexity es antiguo. Actualízalo con «perplexity update».": [
+    "Your Perplexity program is out of date. Update it with “perplexity update”.",
+    "你的 Perplexity 程序版本过旧。请用“perplexity update”更新。"
+  ],
+  "Investigar a fondo": ["Research in depth", "深入研究"],
+  "Te quedan {n} créditos. Se detiene al llegar al tope, aunque puede pasarse un poco.": ["You have {n} credits left. It stops at the limit, though it may go slightly over.", "你还剩 {n} 积分。到达上限时会停止，但可能略微超出。"],
+  "Investigar": ["Research", "研究"],
+  "¿Cuánto puede gastar como mucho?": ["How much can it spend at most?", "最多可以花费多少？"],
+  "Se detuvo: no pude leer cuántos créditos quedan.": ["Stopped: I couldn’t read how many credits are left.", "已停止：无法读取剩余积分。"],
+  "Se detuvo: llegó al tope de créditos.": ["Stopped: it reached the credit limit.", "已停止：已达到积分上限。"],
+  "Otras fuentes:": ["Other sources:", "其他来源："],
+  "Investigó a fondo": ["Researched in depth", "已深入研究"]
 }

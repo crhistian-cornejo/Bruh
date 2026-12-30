@@ -14,8 +14,11 @@ const EMBLEM: &[u8] = include_bytes!("../assets/Emblem.png");
 const READABLE: f32 = 660.0;
 
 #[derive(Default)]
-pub struct State { pub(crate) menus: menu::Scope, emblem: Option<std::sync::Arc<Image>>, turn: Moving, from: View, to: View }
+pub struct State { pub(crate) menus: menu::Scope, emblem: Option<std::sync::Arc<Image>>, turn: Moving, from: View, to: View,
+    /// The chat of a subagent in the place of its conversation, and how far it has come in.
+    inner: Moving, within: Option<String> }
 
+pub fn emblem(room: &mut Room) -> std::sync::Arc<Image> { room.parts.card.emblem.get_or_insert_with(|| std::sync::Arc::new(Image::from_bytes(ImageFormat::Png, EMBLEM.to_vec()))).clone() }
 /// A button of the header, with its name under it.
 fn tool(id: &'static str, name: &str, says: &'static str, keys: &str, edge: Edge, cx: &mut Context<Room>, run: impl Fn(&mut Room, &mut Window, &mut Context<Room>) + 'static) -> AnyElement {
     tip(SharedString::from(format!("tip {id}")), says).keys(keys).edge(edge).below().child(sides::bare(id, name, says, false, cx).on_click(cx.listener(move |room, _, window, cx| run(room, window, cx)))).into_any_element()
@@ -26,7 +29,7 @@ pub fn new_chat(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { 
 pub fn lift(room: &mut Room, chat: Option<&Chat>, roomy: bool, cx: &App) -> bool {
     let c = &room.parts.card;
     let settled = room.parts.stage.view() == View::Chat && c.to == View::Chat && (c.turn.goal() == 0.0 || !c.turn.moving());
-    let parted = roomy && settled;
+    let parted = roomy && settled && crate::crew::helpers::inside(room).is_none();
     let lifted = parted && (bare(room, chat) || crate::scenery::landscape_in_chat(cx));
     (room.parts.panes.parted, room.parts.panes.lifted) = (parted, lifted);
     lifted
@@ -72,6 +75,24 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
     if view == View::Pulls { return crate::pulls::page(room, roomy, window, cx); }
     if view == View::Usage { return crate::usage::page(room, roomy, window, cx); }
     // In the big window the header and the field are drawn apart: words that arrive go by without laying them out again.
+    let within = if view == View::Chat { crate::crew::helpers::inside(room) } else { None };
+    if view == View::Chat && roomy {
+        let still = cx.reduce_motion();
+        let c = &mut room.parts.card;
+        if c.within != within {
+            c.within = within.clone();
+            c.inner.jump(0.0);
+            if still { c.inner.jump(1.0) } else { c.inner.to(1.0, smooth(0.24)) }
+        }
+        if c.inner.moving() { window.request_animation_frame(); }
+    }
+    let (come, side) = (if room.parts.card.inner.goal() == 0.0 { 1.0 } else { room.parts.card.inner.value().clamp(0.0, 1.0) }, if within.is_some() { 1.0 } else { -1.0 });
+    let step = move |what: AnyElement| if come >= 0.999 { what } else { div().relative().left(px(side * 10.0 * (1.0 - come))).size_full().opacity(come).child(what).into_any_element() };
+    if let Some(id) = within {
+        let what = crate::crew::helper_page(room, &id, window, cx);
+        let scenery = crate::scenery::landscape_in_chat(cx).then(|| crate::landscape::behind(room, false, window, cx)).flatten();
+        return div().relative().size_full().children(scenery).child(step(what)).into_any_element();
+    }
     let apart = roomy && view == View::Chat;
     let head = if apart { crate::pane::tall(room, crate::pane::Kind::Head, cx) } else { header(room, view, chat, roomy, window, cx) };
     let top = if roomy { geometry::TOP } else { PAD };
@@ -123,12 +144,13 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
     let title = |words: &str| div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(words.to_owned());
     match view {
         View::Chat if !roomy => {
+            let over = crate::canvas::hosts(room);
             let empty = chat.is_none_or(|c| c.items.is_empty());
             let name = if empty { "Bruh".to_owned() } else { chat.map(|c| c.title.clone()).filter(|t| !t.is_empty()).unwrap_or(t!("Conversación").into()) };
             let busy = room.live();
-            let c = &mut room.parts.card;
             let goal = if busy { 0.92 } else { 1.0 };
-            let emblem = c.emblem.get_or_insert_with(|| std::sync::Arc::new(Image::from_bytes(ImageFormat::Png, EMBLEM.to_vec()))).clone();
+            let emblem = emblem(room);
+            let c = &mut room.parts.card;
             let size = 27.0 * follow("emblem", goal, smooth(0.5), window, cx);
             let me = cx.weak_entity();
             let of = chat.map(|c| c.id.clone()).unwrap_or_default();
@@ -140,8 +162,9 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
                 .children(elsewhere(room, cx))
                 .child(div().flex_none().flex().mr(px(-TUCK))
                     .child(tool("card-new", "square-pen", t!("Nueva conversación"), &hotkeys::label(Act::New), Edge::Trailing, cx, new_chat))
-                    .child(tool("card-grow", "maximize-2", t!("Ampliar"), "", Edge::Trailing, cx, stage::grow))
-                    .child(tool("card-shut", "x", t!("Cerrar"), "esc", Edge::Trailing, cx, stage::away))).into_any_element()
+                    // Over a canvas it is the same card, and it closes into its emblem. What puts it beside is in the corner of the canvas, once.
+                    .children((!over).then(|| tool("card-grow", "maximize-2", t!("Ampliar"), "", Edge::Trailing, cx, stage::grow)))
+                    .child(if over { tool("card-shut", "x", t!("Plegar la conversación"), "", Edge::Trailing, cx, crate::canvas::hush) } else { tool("card-shut", "x", t!("Cerrar"), "esc", Edge::Trailing, cx, stage::away) })).into_any_element()
         }
         View::Chat => {
             let name = chat.filter(|c| !c.items.is_empty()).map(|c| c.title.clone()).filter(|t| !t.is_empty()).unwrap_or(t!("Nueva conversación").into());
@@ -190,6 +213,15 @@ fn to_chat(cx: &mut Context<Room>) -> AnyElement {
     tip("tip to-chat", t!("Volver al chat")).edge(Edge::Leading).below().child(sides::back("to-chat", t!("Volver al chat"), cx).on_click(cx.listener(|room, _, window, cx| stage::open(room, Page::Chat, window, cx)))).into_any_element()
 }
 
+/// The small chat inside the big window, over a canvas: the same header, words and field, in its own card.
+pub fn small(room: &mut Room, chat: Option<&Chat>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let head = header(room, View::Chat, chat, false, window, cx);
+    let talk = if bare(room, chat) { welcome(room, chat, false, window, cx) } else { div().flex_1().min_h_0().child(crate::pane::of(room, crate::pane::Kind::Talk, cx)).into_any_element() };
+    let field = crate::pane::tall(room, crate::pane::Kind::Field, cx);
+    div().size_full().relative().child(room.parts.card.menus.measure())
+        .child(div().size_full().flex().flex_col().pt(px(PAD)).child(div().px(px(PAD)).child(head)).child(div().h(px(6.0)).flex_none()).child(talk).child(field)).into_any_element()
+}
+
 /// Everything that is not used at every moment, under the name of the conversation.
 fn entries(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
     let me = cx.weak_entity();
@@ -211,7 +243,7 @@ fn entries(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
     all.push(Entry::row(t!("Agentes"), go(|room, window, cx| room.show_agents(window, cx))).icon("users"));
     all.push(Entry::row(t!("Bandeja"), go(|room, window, cx| stage::open(room, Page::Inbox, window, cx))).icon("inbox"));
     all.push(Entry::row(t!("Pull requests"), go(|room, window, cx| stage::open(room, Page::Pulls, window, cx))).icon("git-pull-request"));
-    all.push(Entry::row(t!("Uso y tokens"), go(|room, window, cx| stage::open(room, Page::Usage, window, cx))).icon("chart-column"));
+    all.push(Entry::row(t!("Uso y tokens"), go(|room, window, cx| stage::open(room, Page::Usage, window, cx))).icon("gauge"));
     all.push(Entry::row(t!("Automatizaciones"), go(|room, window, cx| stage::open(room, Page::Automations, window, cx))).icon("calendar-clock"));
     all.push(Entry::row(t!("Archivadas"), go(|room, window, cx| stage::open(room, Page::Archived, window, cx))).icon("archive"));
     all.push(Entry::line());
@@ -222,15 +254,17 @@ fn entries(room: &mut Room, cx: &mut Context<Room>) -> Vec<Entry> {
 pub fn settings(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { room.configure(None, window, cx); }
 
 fn activity(room: &Room) -> Vec<(Busy, Status)> {
+    let making = crate::canvas::making(room);
     room.desk.read(|s| s.talks().filter_map(|c| {
-        let status = s.status_of(c);
+        // What its canvas is still making is work of its own, although it already answered.
+        let status = match s.status_of(c) { Status::Idle | Status::Ready if making.contains(&c.id) => Status::Working, now => now };
         matches!(status, Status::Working | Status::Waiting | Status::Ready | Status::Failed)
             .then(|| (Busy { id: c.id.clone(), title: c.title.clone(), project: c.project.clone(), updated: c.updated }, status))
     }).collect())
 }
 
 /// Work and unread results, in the same menu from any conversation.
-fn elsewhere(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
+pub(crate) fn elsewhere(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let l = Look::of(cx);
     let all = activity(room);
     let news = all.iter().find(|(_, status)| matches!(status, Status::Ready | Status::Failed));
@@ -247,10 +281,13 @@ fn elsewhere(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let face = tap("elsewhere", move |p, _, cx| div().h(px(28.0)).px(px(if bare { 7.0 } else { 8.0 })).flex().items_center().gap(px(5.0)).rounded_full().bg(title_wash(&l, p))
         .child(sides::state_mark_shape("elsewhere", &state, shape, cx)).when(!bare, |d| d.child(div().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).child(words.clone())))).h(px(28.0));
     let me = cx.weak_entity();
-    let button = menu::trigger_genie("elsewhere-menu", room.parts.card.menus.clone(), move |_, cx| me.update(cx, |room, cx| {
+    let rows = move |_: &mut Window, cx: &mut App| me.update(cx, |room, cx| {
         let all = activity(room).into_iter().map(|(chat, _)| chat).collect();
         running(room, all, cx)
-    }).unwrap_or_default(), face).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
+    }).unwrap_or_default();
+    // Over a canvas, with the card of the chat closed, there is nothing of the chat to keep it in.
+    let button = if crate::canvas::hosts(room) && room.parts.canvas.hushed { menu::trigger("elsewhere-menu", true, rows, face) } else { menu::trigger_genie("elsewhere-menu", room.parts.card.menus.clone(), rows, face) };
+    let button = button.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation());
     Some(tip("tip elsewhere", says).edge(Edge::Trailing).below().quiet(menu::is_open(cx)).child(button).into_any_element())
 }
 
@@ -272,6 +309,7 @@ fn by_project(mut all: Vec<Busy>) -> Vec<(Option<String>, Vec<Busy>)> {
 /// The rows of that list. Each mark is asked again as it is drawn: one may end or ask for something while the list is open.
 fn running(room: &mut Room, busy: Vec<Busy>, cx: &mut Context<Room>) -> Vec<Entry> {
     let me = cx.weak_entity();
+    let making = crate::canvas::making(room);
     let mut all = vec![];
     for (project, talks) in by_project(busy) {
         let name = project.as_deref().and_then(|p| std::path::Path::new(p).file_name()).map(|n| n.to_string_lossy().into_owned());
@@ -280,19 +318,27 @@ fn running(room: &mut Room, busy: Vec<Busy>, cx: &mut Context<Room>) -> Vec<Entr
         all.push(Entry::header(name.unwrap_or_else(|| t!("Sin proyecto").into()))
             .picture(move |_, cx| seen.update(cx, |room, cx| room.chip_of(of.as_deref(), cx)).unwrap_or_else(|_| div().into_any_element())));
         for Busy { id, title, .. } in talks {
-            let (me, desk, of) = (me.clone(), room.desk.clone(), id.clone());
+            let (me, desk, of, mine) = (me.clone(), room.desk.clone(), id.clone(), id.clone());
+            let busy = making.contains(&id);
             // Since when its turn goes. An agent at work has none.
             let began = desk.read(|s| s.live.get(&id).map(|l| l.started));
             let mut row = Entry::row(title, move |window, cx| { let _ = me.update(cx, |room, cx| room.show(Some(id.clone()), window, cx)); })
                 .picture(move |_, cx| {
                     let (status, shape) = desk.read(|s| {
-                        let status = s.status(&of);
+                        let status = match s.status(&of) { Status::Idle | Status::Ready if busy => Status::Working, now => now };
                         let shape = if status == Status::Working { crate::speech::matrix::Shape::from_chat(s, &of) } else { crate::speech::matrix::Shape::Thinking };
                         (status, shape)
                     });
                     sides::state_mark_shape(&format!("busy-{of}"), &status, shape, cx)
                 });
-            if let Some(began) = began { row = row.tail(move |_, _| crate::crew::bits::elapsed(began).into_any_element()); }
+            // The ones that work on a canvas carry its sign.
+            let drawn = room.desk.canvas_of(&mine).is_some_and(|k| k.on);
+            if drawn || began.is_some() {
+                row = row.tail(move |_, cx| {
+                    let l = Look::of(cx);
+                    div().flex().items_center().gap(px(7.0)).children(drawn.then(|| glyph("shapes", 13.0, l.soft))).children(began.map(crate::crew::bits::elapsed)).into_any_element()
+                });
+            }
             all.push(row);
         }
     }

@@ -172,7 +172,8 @@ pub fn escape(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     else if room.parts.stage.browsing || room.parts.stage.choosing { (room.parts.stage.browsing, room.parts.stage.choosing) = (false, false); }
     else if crate::palette::leave(room, window, cx) || crate::recent::leave(room, cx) || crate::aside::leave(room, window, cx) {}
     else if crate::inbox::back(room, window, cx) || crate::archive::back(room, window, cx) || crate::room::settings::automations::page::back(room, window, cx) || crate::pulls::back(room, window, cx) {}
-    else if crate::sides::close_plus(room) {}
+    else if crate::crew::helpers::inside(room).is_some() { crate::crew::leave(room, window, cx); }
+    else if crate::sides::close_plus(room) || crate::outputs::escape(room, cx) {}
     else if room.parts.stage.shape == Shape::Card { away(room, window, cx); }
     else { room.side = None; }
     cx.notify();

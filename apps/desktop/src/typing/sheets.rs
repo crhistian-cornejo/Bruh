@@ -13,6 +13,9 @@ use bruh_core::{coming::Coming, outputs};
 use gpui::{prelude::*, *};
 use std::{path::{Path, PathBuf}, time::{Duration, Instant}};
 
+mod leaf;
+pub(crate) use leaf::{TALL as LEAF, leaf, still};
+
 const WIDE: f32 = 56.0;
 const TALL: f32 = 80.0;
 /// What is seen of a sheet at rest: the rest of it is behind the field.
@@ -87,7 +90,7 @@ fn standing(room: &Room, cited: &[Cited]) -> (Vec<Stands>, bool) {
     let late = |from: usize, all: &[Coming]| all.iter().enumerate().map(|(n, c)| (from + n, c.path().to_string_lossy().into_owned(), Some(c.clone()))).collect::<Vec<_>>();
     // Beside something that waits, what was brought would seem to go with it.
     let coming = &room.parts.typing.coming;
-    if !room.files.is_empty() || !coming.is_empty() { return (room.files.iter().enumerate().filter(|(_, f)| !is_image(f) && !crate::sound::is_audio(f)).map(|(n, f)| (n, f.clone(), None)).chain(late(room.files.len(), coming)).collect(), true); }
+    if !room.files.is_empty() || !coming.is_empty() { return (room.files.iter().enumerate().filter(|(_, f)| !is_image(f) && !crate::sound::is_audio(f) && crate::outputs::asking(room) != Some(f.as_str())).map(|(n, f)| (n, f.clone(), None)).chain(late(room.files.len(), coming)).collect(), true); }
     let Some(chat) = &room.chat else { return (vec![], false) };
     let (brought, coming) = room.desk.read(|s| {
         let coming = s.coming.get(chat).cloned().unwrap_or_default();
@@ -230,7 +233,7 @@ fn sheet(f: Face, mine: bool, cited: Option<(String, Cited)>, kept: &Entity<Pile
     let (goes, lights) = (cited.as_ref().map(|c| c.1.url.clone()), cited.as_ref().map(|c| (c.0.clone(), path.clone())));
     // One that does not agree is seen without looking for it, on the corner no other sheet covers, as long as its own is not being read.
     let alarm = cited.as_ref().is_some_and(|c| c.1.wrong > 0).then(|| { let l = Look::of(cx); div().absolute().left(px(-5.0)).top(px(-3.0)).size(px(16.0)).rounded_full().bg(l.ink).opacity(1.0 - out).flex().items_center().justify_center().child(controls::sym("triangle-alert", 10.0, l.paper)) });
-    let face = div().id(("sheet-face", n)).size_full().when(!late, |d| d.cursor_pointer()).child(paper(&path, f.lean, f.play, Hand { lift: f.lift, pen: f.pen, wait: f.wait, light: f.light.filter(|_| f.coming.as_ref().is_some_and(|c| c.part().is_none())) }, cx)).aria_label(label)
+    let face = div().id(("sheet-face", n)).size_full().when(!late, |d| d.cursor_pointer()).child(paper(&path, f.lean, f.play, Hand { lift: f.lift, pen: f.pen, wait: f.wait, light: f.light.filter(|_| f.coming.as_ref().is_some_and(|c| c.part().is_none())) }, Cut::PILE, cx)).aria_label(label)
         // Its name goes over where the sheet ends up, not over where it was when the pointer came: it would hide its mark and its cross.
         // Short of the foot, which is never seen: what is over 90 points tall says its name by the pointer.
         .when(f.hot, |d| d.child(div().absolute().left_0().right_0().bottom(px(20.0)).top(px(-LIFT * (1.0 - out) - 3.0)).says(said, "")))
@@ -272,6 +275,10 @@ fn sign(path: &Path) -> Sign {
     match path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default().as_str() {
         "pdf" => Sign::Pdf, "doc" | "docx" | "docm" | "dotx" => Sign::Word, "xls" | "xlsx" | "xlsm" => Sign::Excel, "ppt" | "pptx" | "pptm" => Sign::Slides, _ => Sign::Letters,
     }
+}
+/// The logo of its program, if it has one here.
+pub(crate) fn logo(path: &Path) -> Option<&'static str> {
+    Some(match sign(path) { Sign::Pdf => "formats/pdf.svg", Sign::Word => "formats/word.svg", Sign::Excel => "formats/excel.svg", Sign::Slides => "formats/powerpoint.svg", Sign::Letters => return None })
 }
 /// Where the mark is at `t`, from 0 to 1: moved, turned and grown. At both ends it is at rest.
 fn gesture(sign: Sign, t: f32) -> (f32, f32, f32, f32) {
@@ -324,8 +331,14 @@ fn written(path: &Path) -> Vec<Stroke> {
 
 /// How a sheet is being written: under the pointer, or as it comes; and where the light goes down it when nobody knows how much is left.
 struct Hand { lift: f32, pen: f32, wait: f32, light: Option<f32> }
+/// How a sheet is cut: `k` times the size of the ones of the pile, so tall, where its mark is and how much larger, and its words at rest.
+/// The pile leaves its foot behind the field and the right of each under the next one; a leaf is seen whole, and small.
+#[derive(Clone, Copy)]
+struct Cut { k: f32, tall: f32, mark: (f32, f32), /** The logos, and the labels, that fill their square. */ grown: (f32, f32), words: [(f32, f32); 3], /** Its mark leaves its place to what is written. */ gives: bool }
+impl Cut { const PILE: Cut = Cut { k: 1.0, tall: TALL, mark: (22.0, 23.0), grown: (1.0, 1.0), words: [(41.0, 36.0), (47.0, 40.0), (53.0, 30.0)], gives: true }; }
 /// The sheet itself, leaning `lean` from its foot, and its mark, which leans with it.
-fn paper(path: &Path, lean: f32, play: f32, hand: Hand, cx: &App) -> Div {
+fn paper(path: &Path, lean: f32, play: f32, hand: Hand, cut: Cut, cx: &App) -> Div {
+    let Cut { k, tall, words, .. } = cut;
     let Hand { lift, pen, wait, light } = hand;
     let l = Look::of(cx);
     let dark = l.paper.l < 0.5;
@@ -334,17 +347,19 @@ fn paper(path: &Path, lean: f32, play: f32, hand: Hand, cx: &App) -> Div {
     // Until it is here it is of nobody's colour.
     let (ground, color) = (tint(ground, if dark { rgb(0x313133) } else { rgb(0xF3F3F4) }.into(), wait), tint(color, l.ink.opacity(0.36), wait));
     let open = lift.max(wait).clamp(0.0, 1.0);
-    let (text, inked, near) = (written(path), l.ink.opacity(0.42), open);
-    let turned = move |x: f32, y: f32| { let (x, y) = (x - WIDE / 2.0, y - TALL); (WIDE / 2.0 + x * lean.cos() - y * lean.sin(), TALL + x * lean.sin() + y * lean.cos()) };
+    // So small, what a document has would be a smudge: a leaf writes its words again, under its mark.
+    let text = if cut.gives { written(path) } else { words.map(|(y, long)| Stroke { from: (8.0, y), to: (8.0 + long, y), wide: 2.0, tone: Tone::Ink }).into() };
+    let (inked, near, gone) = (l.ink.opacity(0.42), open, if cut.gives { open } else { 0.0 });
+    let turned = move |x: f32, y: f32| { let (x, y) = (x - WIDE / 2.0, y - tall); (k * (WIDE / 2.0 + x * lean.cos() - y * lean.sin()), k * (tall + x * lean.sin() + y * lean.cos())) };
     let drawn = canvas(|_, _, _| (), move |b: Bounds<Pixels>, _, window, _| {
         let p = |x: f32, y: f32| { let (x, y) = turned(x, y); point(b.origin.x + px(x), b.origin.y + px(y)) };
         let (c, fold) = (7.0, 14.0);
         let outline = |path: &mut PathBuilder| {
-            path.move_to(p(c, 0.0)); path.line_to(p(WIDE - fold, 0.0)); path.line_to(p(WIDE, fold)); path.line_to(p(WIDE, TALL)); path.line_to(p(0.0, TALL)); path.line_to(p(0.0, c)); path.curve_to(p(c, 0.0), p(0.0, 0.0)); path.close();
+            path.move_to(p(c, 0.0)); path.line_to(p(WIDE - fold, 0.0)); path.line_to(p(WIDE, fold)); path.line_to(p(WIDE, tall)); path.line_to(p(0.0, tall)); path.line_to(p(0.0, c)); path.curve_to(p(c, 0.0), p(0.0, 0.0)); path.close();
         };
         // A shadow that leans too, which those of the system do not: wide and faint, then narrow.
         for (wide, much) in [(7.0, 0.025), (4.0, 0.04), (2.0, 0.05)] {
-            let mut path = PathBuilder::stroke(px(wide));
+            let mut path = PathBuilder::stroke(px(wide * k));
             outline(&mut path);
             if let Ok(path) = path.build() { window.paint_path(path, black().opacity(much * if dark { 2.4 } else { 1.0 })); }
         }
@@ -357,7 +372,7 @@ fn paper(path: &Path, lean: f32, play: f32, hand: Hand, cx: &App) -> Div {
         // What is to be written, in a breath of ink.
         if wait > 0.0 { for s in &text {
             let lit = light.map_or(0.0, |t| { let far = (s.from.1 - mix(-6.0, SEEN + LIFT + 10.0, t)) / 12.0; (-far * far).exp() });
-            let mut path = PathBuilder::stroke(px(s.wide));
+            let mut path = PathBuilder::stroke(px(s.wide * k));
             path.move_to(p(s.from.0, s.from.1)); path.line_to(p(s.to.0, s.to.1));
             if let Ok(path) = path.build() { window.paint_path(path, tint(line, inked, lit * 0.9).opacity(wait * wait)); }
         } }
@@ -367,17 +382,17 @@ fn paper(path: &Path, lean: f32, play: f32, hand: Hand, cx: &App) -> Div {
             let t = (left / s.long()).min(1.0);
             left -= s.long();
             let tip = p(mix(s.from.0, s.to.0, t), mix(s.from.1, s.to.1, t));
-            let mut path = PathBuilder::stroke(px(s.wide));
+            let mut path = PathBuilder::stroke(px(s.wide * k));
             path.move_to(p(s.from.0, s.from.1)); path.line_to(tip);
             if let Ok(path) = path.build() { let tone = match s.tone { Tone::Ink => inked, Tone::Faint => line, Tone::Own => color }; window.paint_path(path, tone.opacity(shown)); }
             // The point of the pen, while it writes.
-            if t < 1.0 && pen < 1.0 { window.paint_quad(fill(Bounds::centered_at(tip, size(px(3.0), px(3.0))), color.opacity(shown)).corner_radii(px(1.5))); }
+            if t < 1.0 && pen < 1.0 { window.paint_quad(fill(Bounds::centered_at(tip, size(px(3.0 * k), px(3.0 * k))), color.opacity(shown)).corner_radii(px(1.5 * k))); }
         }
         // At rest, the first of its words, that go on behind.
-        for (y, long) in [(41.0, 36.0), (47.0, 40.0), (53.0, 30.0)] {
-            let mut words = PathBuilder::stroke(px(2.0));
-            words.move_to(p(8.0, y)); words.line_to(p(8.0 + long, y));
-            if let Ok(path) = words.build() { window.paint_path(path, line.opacity(1.0 - near)); }
+        for (y, long) in words {
+            let mut row = PathBuilder::stroke(px(2.0 * k));
+            row.move_to(p(8.0, y)); row.line_to(p(8.0 + long, y));
+            if let Ok(path) = row.build() { window.paint_path(path, line.opacity(1.0 - gone)); }
         }
         let mut flap = PathBuilder::fill();
         flap.move_to(p(WIDE - fold, 0.0)); flap.line_to(p(WIDE - fold, fold - 4.0)); flap.curve_to(p(WIDE - fold + 4.0, fold), p(WIDE - fold, fold)); flap.line_to(p(WIDE, fold)); flap.close();
@@ -389,20 +404,20 @@ fn paper(path: &Path, lean: f32, play: f32, hand: Hand, cx: &App) -> Div {
     let kind = sign(path);
     let (dx, dy, turn, grown) = gesture(kind, play);
     // Under the pointer the mark goes small to the corner and leaves the sheet to what is written.
-    let (x, y) = turned(mix(22.0, 13.5, open), mix(23.0, 12.0, open));
-    let grown = grown * mix(1.0, if kind == Sign::Pdf { 0.62 } else { 0.58 }, open);
-    let side = if kind == Sign::Pdf { 33.0 } else { 27.0 };
-    let art = |file: &'static str| svg().path(file).size(px(side)).flex_none().text_color(color).with_transformation(Transformation::rotate(radians(lean + turn)).with_scaling(size(grown, grown))).into_any_element();
-    let mark = match kind {
-        Sign::Pdf => art("formats/pdf.svg"), Sign::Word => art("formats/word.svg"), Sign::Excel => art("formats/excel.svg"), Sign::Slides => art("formats/powerpoint.svg"),
+    let (x, y) = turned(mix(cut.mark.0, 13.5, gone), mix(cut.mark.1, 12.0, gone));
+    let grown = grown * mix(1.0, if kind == Sign::Pdf { 0.62 } else { 0.58 }, gone);
+    let size_of = k * if matches!(kind, Sign::Pdf | Sign::Letters) { cut.grown.1 } else { cut.grown.0 };
+    let side = size_of * if kind == Sign::Pdf { 33.0 } else { 27.0 };
+    let mark = if let Some(file) = logo(path) { svg().path(file).size(px(side)).flex_none().text_color(color).with_transformation(Transformation::rotate(radians(lean + turn)).with_scaling(size(grown, grown))).into_any_element() } else {
+        let label = size_of * grown;
         // With no logo of its own, its letters on a label like the one of the PDF: a small sheet on a sheet says nothing.
-        Sign::Letters => match files::letters(path) {
-            Some(letters) => div().size(px(side)).flex().items_center().justify_center().child(div().flex_none().h(px(17.0 * grown)).min_w(px(17.0 * grown)).px(px(4.0 * grown)).flex().items_center().justify_center().rounded(px(4.0 * grown)).bg(color)
-                .text_size(px(10.5 * grown)).line_height(px(17.0 * grown)).font_weight(FontWeight::EXTRA_BOLD).text_color(ground).child(letters)).into_any_element(),
+        match files::tag(path) {
+            Some(letters) => div().size(px(side)).flex().items_center().justify_center().child(div().flex_none().h(px(17.0 * label)).min_w(px(17.0 * label)).px(px(4.0 * label)).flex().items_center().justify_center().rounded(px(4.0 * label)).bg(color)
+                .text_size(px(10.5 * label)).line_height(px(17.0 * label)).font_weight(FontWeight::EXTRA_BOLD).text_color(ground).child(letters)).into_any_element(),
             None => files::portrait(path, side, cx),
-        },
+        }
     };
-    div().relative().size_full().child(drawn).child(div().absolute().left(px(x - side / 2.0 + dx)).top(px(y - side / 2.0 + dy)).size(px(side)).child(mark))
+    div().relative().size_full().child(drawn).child(div().absolute().left(px(x - side / 2.0 + dx * k)).top(px(y - side / 2.0 + dy * k)).size(px(side)).child(mark))
 }
 
 #[cfg(test)]

@@ -11,6 +11,7 @@ mod opencode;
 mod read;
 mod rewrites;
 pub mod bring;
+pub mod perplexity;
 mod steps;
 mod trust;
 mod warm;
@@ -95,6 +96,8 @@ pub enum Heard { Draft(String), Todos(Vec<crate::todo::Todo>), Step(Step), Asks(
     Summed(u64, u64), Plan(Plan),
     /// The session it works in, as soon as it is known: with it, what is cut half way can go on.
     Opened(String),
+    /// What it is writing for the canvas, and whether it is whole already.
+    Sketch(crate::sketch::Sketch, bool),
     /// The model has just read what the user added, by its id. What it said and did until here goes before it.
     Took(String) }
 #[derive(Clone, Debug, Default)]
@@ -112,6 +115,8 @@ pub struct End {
     pub signed_out: bool,
     /// Messages that arrived too late to get in.
     pub missed: Vec<Extra>,
+    /// What it made and brought from its cloud, to be shown under its answer.
+    pub files: Vec<String>,
     /// What each model of the run spent, when the client counts it.
     pub used: Bill,
 }
@@ -142,6 +147,8 @@ pub(crate) fn chat(ask: &Ask, hand: &Arc<Hand>, hear: &mut dyn FnMut(Heard), dra
 fn run_with<'a>(ask: &'a Ask, hand: &'a Arc<Hand>, hear: &mut dyn FnMut(Heard), chat: Option<&'a mut dyn FnMut(&str, usize)>) -> End {
     let fail = |text: String| End { text, stopped: hand.stopped(), ..End::default() };
     let client = ask.engine.client;
+    if let (Client::Perplexity, Some(program)) = (client, &ask.program) { if let Some(draft) = chat { return perplexity::run(ask, program, hand, hear, draft); } }
+    if client == Client::Perplexity { return End { missed: hand.missed(), ..fail(t!("Perplexity solo responde en una conversación. Elige otro modelo para esto.").into()) }; }
     let Some(program) = ask.program.clone().or_else(|| client.find()) else { return fail(tf!("Falta instalar el cliente de {}.", client.name())) };
     if !ask.folder.as_os_str().is_empty() && !ask.folder.is_dir() { return fail(tf!("La carpeta de esta conversación ya no está donde estaba: {}. Elige otra y vuelve a pedirlo.", ask.folder.display())); }
     // Grok has no way to go on in a copy of a session: it starts another, with what was said as text.
@@ -191,6 +198,8 @@ fn run_with<'a>(ask: &'a Ask, hand: &'a Arc<Hand>, hear: &mut dyn FnMut(Heard), 
         let closed = ask.compact || ask.peek || ask.fast;
         if closed { hand.listen(Delivery::Closed); }
         match client {
+            // It has no program to start nor to read.
+            Client::Perplexity => {}
             Client::Claude => {
                 if !closed { hand.listen(Delivery::Stream); }
                 // It waits with the permission it was started with, and changes it without being started again.

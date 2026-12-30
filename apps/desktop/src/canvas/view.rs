@@ -26,11 +26,6 @@ pub fn floating(radius: f32, cx: &App) -> Div {
     div().bg(p.control).rounded(px(radius)).border_1().border_color(p.primary.opacity(0.11))
         .shadow(vec![BoxShadow { color: black().opacity(0.13), offset: point(px(0.0), px(5.0)), blur_radius: px(14.0), spread_radius: px(0.0), inset: false }])
 }
-/// A box one writes in: flat, as the one of the chat. What lifts it from the canvas is its ground and its edge.
-pub fn writing(radius: f32, cx: &App) -> Div {
-    let p = paint(cx);
-    div().bg(p.control).rounded(px(radius)).border_1().border_color(p.primary.opacity(0.11))
-}
 /// `HoverStyle`: a capsule of ink over it under the pointer, more when pressed, and its name.
 pub fn hover<E: IntoElement + 'static>(id: impl Into<SharedString>, name: impl Into<SharedString>, keys: &'static str, edge: Edge, cx: &App, face: impl FnOnce(f32) -> E + 'static) -> Hover {
     let (id, name, ink) = (id.into(), name.into(), Look::of(cx).ink);
@@ -64,16 +59,16 @@ pub fn come(id: impl Into<ElementId>, from: f32, what: Div, cx: &App) -> AnyElem
 }
 
 /// The room of the surface, for the canvas of this width.
-pub fn area(wide: f32, window: &Window) -> (f32, f32) { (wide, (f32::from(window.viewport_size().height) - HEADER).max(1.0)) }
+pub fn area(wide: f32, window: &Window) -> (f32, f32) { (wide, f32::from(window.viewport_size().height).max(1.0)) }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Panel { Layers, Inspector }
 /// Under this the panels fold by themselves, and the one asked for floats over the surface.
 const NARROW: f32 = 640.0;
-/// From here the list of layers is open unless the user closed it.
+/// From here the list of layers is open unless the user closed it, or the chat floats beside it.
 const ROOMY: f32 = 820.0;
 /// From here the zoom sits at the bottom, beside the tools; under it, at the top.
-const BESIDE_TOOLS: f32 = 720.0;
+const BESIDE_TOOLS: f32 = 640.0;
 
 /// Whether the layers and the inspector are in sight: what the user said, within the room there is.
 fn panels(wide: f32, chosen: bool, layers: Option<bool>, inspector: Option<bool>, over: Option<Panel>) -> (bool, bool) {
@@ -83,7 +78,7 @@ fn panels(wide: f32, chosen: bool, layers: Option<bool>, inspector: Option<bool>
 fn shown(room: &Room, wide: f32) -> (bool, bool) {
     let ui = &room.parts.canvas.ui;
     let chosen = room.parts.canvas.studio.as_ref().is_some_and(|s| !s.chosen().is_empty());
-    panels(wide, chosen, ui.layers, ui.inspect, ui.over)
+    panels(wide, chosen, ui.layers.or(super::hosts(room).then_some(false)), ui.inspect, ui.over)
 }
 /// Opens or folds one. With room it is remembered; without, it is only for now.
 pub fn toggle(room: &mut Room, which: Panel, cx: &mut Context<Room>) {
@@ -105,7 +100,7 @@ fn slide(id: &'static str, what: Div, from: f32, cx: &App) -> AnyElement {
 /// A round button at a corner of the surface, to bring a panel back.
 fn corner_button(id: &'static str, icon: &'static str, name: &'static str, which: Panel, cx: &mut Context<Room>) -> Div {
     let ink = paint(cx).primary;
-    floating(15.0, cx).p(px(2.0)).occlude().child(hover(id, name, "", if which == Panel::Layers { Edge::Leading } else { Edge::Trailing }, cx, move |s| div().size(px(26.0 * s)).flex().items_center().justify_center().child(glyph(icon, 15.0 * s, ink)))
+    floating(15.0, cx).p(px(2.0)).occlude().child(hover(id, name, "", Edge::Trailing, cx, move |s| div().size(px(26.0 * s)).flex().items_center().justify_center().child(glyph(icon, 15.0 * s, ink)))
         .below().click(cx.listener(move |room, _, _, cx| toggle(room, which, cx))).done())
 }
 
@@ -120,52 +115,59 @@ pub fn draw(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Ro
     if !opened && left != room.parts.canvas.ui.pushed {
         let by = room.parts.canvas.ui.pushed - left;
         room.parts.canvas.ui.camera.pan(by, 0.0);
+        if let Some(f) = &mut room.parts.canvas.ui.framed { f.0.x += by; }
         room.parts.canvas.ui.pushed = left;
     }
     room.parts.canvas.ui.inspecting = inspector_on;
     let size = area((wide - left - right).max(1.0), window);
+    room.parts.canvas.ui.aside = float::takes(room, size.0);
     // Fitted to the width it is going to have, not to the one it has while the panel comes in.
     let goal = room.parts.sides.width.goal();
     aim(room, area((if goal > wide { goal } else { wide }) - left - right, window), cx);
     composer::sync(room, window, cx);
     super::pointed::sync(room, cx);
+    if room.parts.canvas.studio.as_mut().is_some_and(|s| std::mem::take(&mut s.write)) { room.fields.text.update(cx, |f, cx| f.focus(window, cx)); }
     shot::work(room, window, cx);
-    let header = header::draw(room, wide, window, cx);
     let surface = surface::draw(room, size, window, cx);
     let s = room.parts.canvas.studio.as_ref().unwrap();
-    let opened = s.open.is_some();
+    let shown = s.open.as_ref().map(|o| o.piece.clone());
+    let opened = shown.is_some();
     let ready = s.ready;
     let chosen = !s.chosen().is_empty();
     let mut center = div().flex_1().min_w_0().h_full().relative().overflow_hidden().child(surface);
     if !opened && ready {
         center = center.children(overlay(room, size, window, cx));
-        center = center.child(div().absolute().left_0().right_0().bottom(px(16.0)).flex().justify_center().child(bar::draw(room, size.0, cx)));
-        let low = size.0 >= BESIDE_TOOLS;
-        let zoom = bar::zoom(room, cx);
-        let mut corner = div().absolute().right(px(12.0)).flex().items_center().gap(px(6.0)).map(|d| if low { d.bottom(px(16.0)) } else { d.top(px(12.0)) });
-        corner = corner.child(zoom);
-        center = center.child(corner);
-        if !layers_on { center = center.child(div().absolute().left(px(12.0)).top(px(12.0)).child(corner_button("canvas-layers-open", "panel-left", t!("Mostrar capas"), Panel::Layers, cx))); }
-        if chosen && !inspector_on { center = center.child(div().absolute().right(px(12.0)).top(px(if low { 12.0 } else { 52.0 })).child(corner_button("canvas-inspector-open", "panel-right", t!("Mostrar el inspector"), Panel::Inspector, cx))); }
+        // The tools stand beside the chat that floats at the foot; with no room for both, they go to the top.
+        let aside = float::pushes(room, size.0);
+        let low = !hosts(room) || aside > 0.0 || room.parts.canvas.hushed;
+        let top = HEADER + 4.0;
+        center = center.child(div().absolute().left(px(aside)).right_0().map(|d| if low { d.bottom(px(16.0)) } else { d.top(px(top)) }).flex().justify_center().child(bar::draw(room, size.0 - aside, cx)));
+        let beside = low && size.0 - aside >= BESIDE_TOOLS;
+        if bar::column(size.0 - aside) > 0.0 { center = center.child(div().absolute().right(px(12.0)).top_0().bottom_0().flex().items_center().child(bar::media(cx))); }
+        if low { center = center.child(div().absolute().right(px(12.0)).map(|d| if beside { d.bottom(px(16.0)) } else { d.top(px(top)) }).child(bar::zoom(room, cx))); }
+        let under = if beside { top } else { top + 40.0 };
+        if chosen && !inspector_on { center = center.child(div().absolute().right(px(12.0)).top(px(under)).child(corner_button("canvas-inspector-open", "panel-right", t!("Mostrar el inspector"), Panel::Inspector, cx))); }
         // At the top, where it covers neither the box nor the tools.
-        if let Some(notice) = bar::notice(room, cx) { center = center.child(div().absolute().top(px(if low { 14.0 } else { 52.0 })).left_0().right_0().flex().justify_center().px(px(12.0)).child(notice)); }
+        if let Some(notice) = bar::notice(room, cx) { center = center.child(div().absolute().top(px(under)).left(px(aside)).right_0().flex().justify_center().px(px(12.0)).child(notice)); }
     }
     let mut body = div().flex_1().min_h_0().relative().flex().overflow_hidden();
-    if left > 0.0 { let panel = layers::draw(room, cx); body = body.child(edge(slide("canvas-layers", panel, -10.0, cx), cx).border_r_1()); }
+    if left > 0.0 { let panel = layers::draw(room, cx); body = body.child(edge(slide("canvas-layers", panel.pt(px(HEADER)), -10.0, cx), cx).border_r_1()); }
     body = body.child(center);
-    if right > 0.0 { let panel = inspector::draw(room, window, cx); body = body.child(edge(slide("canvas-inspector", panel, 10.0, cx), cx).border_l_1()); }
+    if right > 0.0 { let panel = inspector::draw(room, window, cx); body = body.child(edge(slide("canvas-inspector", panel.pt(px(HEADER)), 10.0, cx), cx).border_l_1()); }
     // With no room for them beside the surface, they float over it.
     if !docked && layers_on {
         let panel = layers::draw(room, cx);
-        body = body.child(floating(14.0, cx).absolute().left(px(8.0)).top(px(8.0)).bottom(px(8.0)).overflow_hidden().occlude().child(panel));
+        body = body.child(floating(14.0, cx).absolute().left(px(8.0)).top(px(HEADER)).bottom(px(8.0)).overflow_hidden().occlude().child(panel));
     }
     if !docked && inspector_on {
         let panel = inspector::draw(room, window, cx);
-        body = body.child(floating(14.0, cx).absolute().right(px(8.0)).top(px(8.0)).bottom(px(8.0)).overflow_hidden().occlude().child(panel));
+        body = body.child(floating(14.0, cx).absolute().right(px(8.0)).top(px(HEADER)).bottom(px(8.0)).overflow_hidden().occlude().child(panel));
     }
-    body = body.children(open::draw(room, window, cx));
+    if ready && !opened { body = body.children(header::corners(room, wide, layers_on, window, cx)); }
+    body = body.children(open::draw(room, window, cx)).children(float::draw(room, size.0, left, window, cx).filter(|_| !opened));
+    let header = shown.map(|id| header::opened(room, &id, wide, window, cx));
     // With no ground of its own: what is behind it is what is behind the chat, glass and all.
-    div().id("canvas").size_full().flex().flex_col().text_color(p.primary).child(header).child(body)
+    div().id("canvas").size_full().flex().flex_col().text_color(p.primary).children(header).child(body)
         .on_drop(cx.listener(|room, paths: &ExternalPaths, _, cx| { cx.stop_propagation(); refs::bring(room, paths.paths().to_vec(), cx) }))
         .into_any_element()
 }
@@ -175,20 +177,33 @@ fn aim(room: &mut Room, size: (f32, f32), cx: &mut Context<Room>) {
     let state = &mut room.parts.canvas;
     let Some(s) = &mut state.studio else { return };
     if !s.ready { return; }
-    let Some(aim) = s.aim.take() else { return };
     let still = cx.reduce_motion();
+    let room_now = (size.0, size.1, state.ui.aside);
+    let Some(aim) = s.aim.take() else {
+        // Seen whole and left like that, it goes on being seen whole in the room it has now.
+        if let Some((view, was)) = state.ui.framed.filter(|f| f.1 != room_now) {
+            if view != state.ui.camera.goal() { state.ui.framed = None; return; }
+            let boxes: Vec<_> = s.board.pieces.iter().map(|p| (p.x, p.y, p.w, p.h)).collect();
+            let to = camera::beside(&boxes, (size.0 - bar::column(size.0 - state.ui.aside), size.1), state.ui.aside);
+            // A window being resized is followed at once; what opens or folds inside of it, softly.
+            state.ui.camera.go(to, if still || was.1 != size.1 || (was.0 - size.0).abs() < 60.0 && was.2 == room_now.2 { 0.0 } else { 0.2 });
+            state.ui.framed = Some((to, room_now));
+        }
+        return;
+    };
+    let whole = matches!(aim, Aim::Fit(_));
     let of = |ids: &[String]| ids.iter().filter_map(|id| s.board.piece(id)).map(|p| (p.x, p.y, p.w, p.h)).collect::<Vec<_>>();
     let boxed = matches!(aim, Aim::Piece(_) | Aim::Pieces(_)) && s.pick.as_ref().and_then(|p| s.board.piece(&p.piece)).is_some_and(|p| p.made());
     let (boxes, at_once) = match aim {
         Aim::Fit(at_once) => (s.board.pieces.iter().map(|p| (p.x, p.y, p.w, p.h)).collect(), at_once),
         Aim::Piece(id) => (of(std::slice::from_ref(&id)), false),
         Aim::Pieces(ids) => (of(&ids), false),
-        Aim::Frame(x, y, w, h) => (vec![(x, y, w, h)], false),
     };
     // Beside a piece whose box is open, what is under it is left for the box.
     let size = if boxed && size.1 > 560.0 { (size.0, size.1 - (size.1 * 0.42).min(330.0)) } else { size };
-    let to = camera::fit(&boxes, size);
+    let to = camera::beside(&boxes, (size.0 - bar::column(size.0 - state.ui.aside), size.1), state.ui.aside);
     state.ui.camera.go(to, if at_once || still { 0.0 } else { 0.2 });
+    state.ui.framed = whole.then_some((to, room_now));
 }
 
 /// The question of an empty place, or the box of what is selected.
@@ -198,28 +213,15 @@ fn overlay(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Cont
     // What the box may take, for what gives way inside of it in a narrow panel.
     room.parts.canvas.ui.across = size.0;
     let s = room.parts.canvas.studio.as_ref().unwrap();
-    if let Some(plan) = s.asked() {
-        // With nothing yet on the canvas the question is the canvas.
-        let first = s.board.pieces.is_empty();
-        // It says its width: what does not fit wraps or is cut, and never leaves by the sides.
-        let edge = if size.0 < 340.0 { 12.0 } else { 16.0 };
-        let mut column = div().w(px(size.0)).flex().flex_col().items_center().gap(px(if size.1 < 420.0 { 12.0 } else { 18.0 })).px(px(edge));
-        if first {
-            let asks = if plan.kind == bruh_core::board::Kind::Page { t!("¿Qué diseñamos?") } else { t!("¿Qué creamos?") };
-            column = column.child(div().w_full().flex().justify_center().child(div().text_size(px((size.0 * 0.075).clamp(19.0, 26.0))).line_height(px((size.0 * 0.09).clamp(24.0, 31.0))).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(asks)));
-        }
-        column = column.child(composer::draw(room, window, cx));
-        if first { column = column.child(composer::starters(room, size.0 - 2.0 * edge, cx)); }
-        let key = format!("canvas-plan-{}-{}", plan.frame.0, plan.frame.1);
-        let holder = div().absolute().left_0().right_0().top_0().bottom(px(if first { 60.0 } else { 70.0 })).flex().flex_col().items_center()
-            .map(|d| if first { d.justify_center() } else { d.justify_end() });
-        return vec![holder.child(come(SharedString::from(key), 8.0, column, cx)).into_any_element()];
-    }
+    if s.board.pieces.iter().all(|p| p.hidden) { return vec![composer::welcome(room, size, cx)]; }
+    // What floats stays clear of the bar at the right.
+    let size = (size.0 - bar::column(size.0 - float::pushes(room, size.0)), size.1);
     // The measures of the selection are under it: what floats goes under them.
     let measured_under = |r: (f32, f32, f32, f32)| (r.0, r.1, r.2, r.3 + handles::UNDER);
     if !s.many.is_empty() {
         let wide = 420f32.min(size.0 - 24.0);
         let (x, y) = place(handles::selection(room).map(|x| measured_under(x.0)), (wide, 38.0), size);
+        let x = beside_chat(x, wide, size.0, room.parts.canvas.ui.aside);
         let row = composer::group(room, cx);
         return vec![div().absolute().left(px(x)).top(px(y)).w(px(wide)).child(come("canvas-group", 0.0, row, cx)).into_any_element()];
     }
@@ -234,6 +236,7 @@ fn overlay(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Cont
     let bad = room.parts.canvas.studio.as_ref().and_then(|s| s.works.get(&pick.piece)).is_some_and(|w| w.bad);
     let spot = surface::spot(room).map(|s| if bad { (s.0, s.1, s.2, s.3 + 38.0) } else { measured_under(s) });
     let (x, y) = place(spot, (wide, tall), size);
+    let x = beside_chat(x, wide, size.0, room.parts.canvas.ui.aside);
     let me = cx.entity().downgrade();
     let measured = div().relative().flex().justify_center().child(content).child(canvas(move |b, _, cx| {
         let h = f32::from(b.size.height);
@@ -242,6 +245,8 @@ fn overlay(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Cont
     let key = SharedString::from(format!("canvas-box-{}-{:?}-{live}", pick.piece, pick.n));
     vec![div().absolute().left(px(x)).top(px(y)).w(px(wide)).child(come(key, 0.0, measured, cx)).into_any_element()]
 }
+/// The chat that floats over the canvas covers what is under it: the box goes beside it while there is room.
+fn beside_chat(x: f32, wide: f32, w: f32, aside: f32) -> f32 { if aside > 0.0 && aside + wide + 24.0 <= w { x.max(aside + 12.0) } else { x } }
 /// `BoxPlace`: where the box goes for what is selected at `spot`.
 pub fn place(spot: Option<(f32, f32, f32, f32)>, of: (f32, f32), area: (f32, f32)) -> (f32, f32) {
     let ((bw, bh), (w, h)) = (of, area);
@@ -262,7 +267,13 @@ pub fn order(room: &mut Room, verb: &str, more: &str, window: &mut Window, cx: &
 
 #[cfg(test)]
 mod tests {
-    use super::{Panel, panels, place};
+    use super::{Panel, beside_chat, panels, place};
+    #[test]
+    fn the_box_does_not_go_under_the_chat() {
+        assert_eq!((beside_chat(40.0, 380.0, 1200.0, 400.0), beside_chat(600.0, 380.0, 1200.0, 400.0)), (412.0, 600.0));
+        // Without room beside it, or with no chat there, it stays where it was.
+        assert_eq!((beside_chat(40.0, 380.0, 700.0, 400.0), beside_chat(40.0, 380.0, 1200.0, 0.0)), (40.0, 40.0));
+    }
     #[test]
     fn the_panels_fold_by_themselves_when_there_is_no_room() {
         assert_eq!(panels(1100.0, true, None, None, None), (true, true));

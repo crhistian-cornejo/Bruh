@@ -5,7 +5,7 @@ use crate::model::Client;
 /// The sign-in it takes: a server of Claude, one of the user's in Codex, an app of the Codex shop, or a server that is added to
 /// Claude Code first, by its address.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Way { Claude(String), Server(String), Plugin(&'static str), Remote(&'static str) }
+pub enum Way { Claude(String), Server(String), Plugin(&'static str), Remote(&'static str), /** Bruh signs in himself, with no client. */ Own }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Offer { pub name: String, pub line: String, pub way: Way }
 impl Offer {
@@ -15,7 +15,7 @@ impl Offer {
 }
 
 /// Name, what it does and its name in the shop of Codex, when it has one there.
-pub const CATALOGUE: [(&str, &str, Option<&str>); 35] = [
+pub const CATALOGUE: [(&str, &str, Option<&str>); 36] = [
     ("Canva", mark!("Crea y edita diseños"), Some("canva")),
     ("Figma", mark!("Lee y crea diseños"), Some("figma")),
     ("Spotify", mark!("Busca música y crea listas"), Some("plugin_asdk_app_68de829bf7648191acd70a907364c67c")),
@@ -42,6 +42,7 @@ pub const CATALOGUE: [(&str, &str, Option<&str>); 35] = [
     ("Cloudflare", mark!("Dominios, Workers y datos"), Some("plugin_asdk_app_6abc2a9552748191b465859a06e90da3")),
     ("Neon", mark!("Bases de datos Postgres"), None),
     ("Sentry", mark!("Errores de tus apps"), None),
+    ("Perplexity", mark!("Investiga y crea con tu plan"), None),
     ("Microsoft Teams", mark!("Resume chats y reuniones"), Some("teams")),
     ("Microsoft Outlook Calendar", mark!("Tu agenda de Outlook"), Some("outlook-calendar")),
     ("Zoom", mark!("Resúmenes de tus reuniones"), Some("zoom")),

@@ -99,7 +99,7 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
         // Short, it rests on the field, as a chat that opens at its end.
         .child(div().w_full().max_w(wide).min_h_full().flex_none().flex().flex_col().justify_end().gap(px(16.0)).pt(px(HEAD + top)).pb(px(6.0)).children(all));
     let head = head_of(room, id, &now, roomy, window, cx);
-    let dock = super::helpers::dock_of(room, id, cx);
+    let dock = super::team::dock_of(room, id, window, cx);
     let warning = super::access::warning(room, cx);
     let away = if talk_of(id).is_none() { super::helpers::elsewhere(room, id, window, cx) } else { vec![] };
     let field = composer(room, id, &now, window, cx);

@@ -150,12 +150,16 @@ struct PopoverCache {
 
 /// Renders a luminous, notch-style solid grain wash hugging the top-right corner of the agent hover card and melting cleanly
 /// into the card surface well before the lower text and token chart.
-pub(crate) fn render_popover_corner(pw: u32, ph: u32, scale: f32, stops: [[f32; 3]; 3], dark: bool, t: f32) -> image::RgbaImage {
+#[cfg(test)]
+pub(crate) fn render_popover_corner(pw: u32, ph: u32, scale: f32, stops: [[f32; 3]; 3], dark: bool, t: f32) -> image::RgbaImage { wash(pw, ph, scale, stops, dark, t, false) }
+/// `bold` has stronger ink and grain, and a corner as wide as that of a tall card, for one that is low.
+fn wash(pw: u32, ph: u32, scale: f32, stops: [[f32; 3]; 3], dark: bool, t: f32, bold: bool) -> image::RgbaImage {
     let inv = 1.0 / scale;
     let (w, h) = (pw as f32 * inv, ph as f32 * inv);
     let span_x = (w * 0.82).min(192.0).max(48.0);
-    let span_y = (h * 0.58).min(132.0).max(44.0);
-    let strength = if dark { 0.68 } else { 0.36 };
+    let span_y = if bold { 104.0 } else { (h * 0.58).min(132.0).max(44.0) };
+    let strength = match (bold, dark) { (true, true) => 0.86, (true, false) => 0.8, (false, true) => 0.68, (false, false) => 0.36 };
+    let rough = if bold { 2.1 } else { 1.0 };
     let mut bytes = vec![0u8; (pw * ph * 4) as usize];
 
     for py in 0..ph {
@@ -184,7 +188,7 @@ pub(crate) fn render_popover_corner(pw: u32, ph: u32, scale: f32, stops: [[f32; 
             let g_a = grit(gx, gy, 0x243f_6a88);
             let g_b = grit(gx, gy, 0x85a3_08d3);
             let edge = (1.0 - level).min(level * 2.8).clamp(0.0, 1.0);
-            let dispersed = (level + g_a * 0.17 * edge).clamp(0.0, 1.0);
+            let dispersed = (level + g_a * 0.17 * rough * edge).clamp(0.0, 1.0);
             let alpha = (smooth(0.015, 0.96, dispersed) * strength).clamp(0.0, 1.0);
             if alpha <= 0.003 { continue; }
 
@@ -194,7 +198,7 @@ pub(crate) fn render_popover_corner(pw: u32, ph: u32, scale: f32, stops: [[f32; 
             let pos = (1.0 - dispersed) * 1.55 + 0.20 + fold * 0.48 + g_b * 0.22;
             let mut c = sample_triad(&stops, pos);
             let lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-            let grain = g_a * (0.048 + 0.058 * smooth(0.06, 0.55, lum));
+            let grain = rough * g_a * (0.048 + 0.058 * smooth(0.06, 0.55, lum));
             c[0] = (c[0] + grain).clamp(0.0, 1.0);
             c[1] = (c[1] + grain).clamp(0.0, 1.0);
             c[2] = (c[2] + grain).clamp(0.0, 1.0);
@@ -211,11 +215,14 @@ pub(crate) fn render_popover_corner(pw: u32, ph: u32, scale: f32, stops: [[f32; 
 
 /// Paints a notch-style solid grain wash in the top-right corner of a floating agent card, clipped cleanly to its radius.
 pub(crate) fn paint_popover_corner(id: SharedString, stops: [[f32; 3]; 3], dark: bool, radius: Pixels) -> AnyElement {
-    paint_corner(id, stops, dark, radius, true)
+    corner(id, stops, dark, radius, true, false)
 }
+/// The one of a low card, that has to be seen. It keeps still: what moves in it is somebody.
+pub(crate) fn paint_bold_corner(id: SharedString, stops: [[f32; 3]; 3], dark: bool, radius: Pixels) -> AnyElement { corner(id, stops, dark, radius, false, true) }
 
 // A gallery shares the hover card texture, but should not redraw every thumbnail on each beat.
-pub(crate) fn paint_corner(id: SharedString, stops: [[f32; 3]; 3], dark: bool, radius: Pixels, animate: bool) -> AnyElement {
+pub(crate) fn paint_corner(id: SharedString, stops: [[f32; 3]; 3], dark: bool, radius: Pixels, animate: bool) -> AnyElement { corner(id, stops, dark, radius, animate, false) }
+fn corner(id: SharedString, stops: [[f32; 3]; 3], dark: bool, radius: Pixels, animate: bool, bold: bool) -> AnyElement {
     div().absolute().inset_0().rounded(radius).overflow_hidden().child(
         canvas(|_, _, _| {}, move |b, _, window, cx| {
             let (w, h) = (f32::from(b.size.width), f32::from(b.size.height));
@@ -242,7 +249,7 @@ pub(crate) fn paint_corner(id: SharedString, stops: [[f32; 3]; 3], dark: bool, r
                 if let Some((saved, img)) = &cache.made && *saved == key {
                     return (img.clone(), None);
                 }
-                let img = Arc::new(RenderImage::new(vec![image::Frame::new(render_popover_corner(pw, ph, scale, stops, dark, t))]));
+                let img = Arc::new(RenderImage::new(vec![image::Frame::new(wash(pw, ph, scale, stops, dark, t, bold))]));
                 let old = cache.made.replace((key, img.clone())).map(|(_, prev)| prev);
                 (img, old)
             });

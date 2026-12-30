@@ -60,6 +60,8 @@ pub(super) fn args(ask: &Ask) -> Vec<String> {
     let (full, writable) = (ask.access == Access::Full, ask.writable);
     if !model.is_empty() && !matches!(engine.client, Client::Codex | Client::Opencode | Client::Antigravity | Client::Devin) { add(&mut all, &["--model", model]); }
     match engine.client {
+        // It has no program to start nor to read.
+        Client::Perplexity => {}
         Client::Claude => claude(ask, &mut all),
         Client::Codex => {
             all.extend(ask.apps.as_ref().map(Apps::codex_flags).unwrap_or_else(|| ["-c", "features.apps=false"].map(String::from).into()));

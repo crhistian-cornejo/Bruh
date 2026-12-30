@@ -26,15 +26,16 @@ pub fn set_project(room: &mut Room, path: Option<String>, window: &mut Window, c
 /// Comparing starts with one of each family.
 pub fn compare(room: &mut Room) {
     room.comparing = !room.comparing;
-    room.goal = false;
+    (room.goal, room.dig) = (false, false);
     if room.compare.len() < 2 { room.compare = vec![Engine::new(Client::Claude, "claude-opus-5-6", "high"), Engine::new(Client::Codex, "gpt-6.3-astra", "high")]; }
 }
 
-/// What is made and what is attached. Whatever is called by its name is in the list of «@» (`crew::mention`), and only there.
+/// What is made or looked into, and what is attached. Whatever is called by its name is in the list of «@» (`crew::mention`), and only there.
 fn entries(room: &Entity<Room>) -> Vec<Entry> {
     let weak = room.downgrade();
     vec![
         super::create::menu(&weak),
+        Entry::row(t!("Investigar a fondo"), does(&weak, |room, window, cx| if !room.dig { super::dig::toggle(room, window, cx) })).icon("binoculars"),
         Entry::line(),
         Entry::row(t!("Archivos…"), does(&weak, |room, window, cx| room.choose_files(window, cx))).icon("paperclip"),
         Entry::row(t!("La ventana de delante"), does(&weak, crate::life::attach_window)).sf("macwindow", "app-window"),
@@ -111,6 +112,14 @@ pub fn access(now: Access, level: Access, tight: bool, cx: &mut Context<Room>) -
         all.extend(levels(&room, level, planning));
         all
     }, face).when(!open, |d| d.says(tip, "")).aria_label(SharedString::from(tf!("Acceso: {name}", name = name)))
+}
+/// Turns the canvas of the conversation on and off, beside what Bruh may do.
+pub fn draws(on: bool, cx: &mut Context<Room>) -> impl IntoElement + use<> {
+    let l = Look::of(cx);
+    let ground = if on { l.ink.opacity(0.12) } else { transparent_black() };
+    let name = if on { t!("Salir del lienzo") } else { t!("Diseñar en el lienzo") };
+    controls::hover("canvas-mode", 28.0, ground, move |p| controls::sym("shapes", 18.0 * p.scale, l.ink), cx).aria_label(name)
+        .on_click(cx.listener(|room, _, window, cx| crate::canvas::toggle(room, window, cx))).says(name, "")
 }
 /// The levels there are, with the one of now marked: the menu of its button and the one of the title.
 pub fn levels(room: &WeakEntity<Room>, level: Access, planning: bool) -> Vec<Entry> {

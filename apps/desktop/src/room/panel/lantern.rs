@@ -61,7 +61,7 @@ impl Room {
         cx.notify();
     }
     /// Over the thread that has the keyboard and never out of it: what is under it may be a page of the browser, which covers all.
-    pub(crate) fn lantern(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(crate) fn lantern(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let s = &self.parts.sides.lantern;
         let (p, neck, tall) = (s.out.value().clamp(0.0, 1.0), s.neck.get(), s.tall.clone());
         if !s.open && p <= 0.001 || f32::from(neck.size.width) <= 0.0 { return None; }
@@ -76,7 +76,7 @@ impl Room {
         // The words are seen once there is somewhere to read them.
         let seen = if !moving { p } else { (((lamp.bottom - lamp.top).max(0.0) / card.h.max(1.0) - 0.35) / 0.55).clamp(0.0, 1.0) };
         let head = div().h(px(30.0)).flex_none().px(px(8.0)).flex().items_center().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Entorno")).into_any_element();
-        let rows = std::iter::once(head).chain(self.surrounding_rows(cx)).map(|inside| Riding { on: moving.then_some((lamp, card)), inside });
+        let rows = std::iter::once(head).chain(self.surrounding_rows(window, cx)).map(|inside| Riding { on: moving.then_some((lamp, card)), inside });
         let measured = canvas(move |b, window, _| {
             let now = f32::from(b.size.height);
             if (tall.replace(now) - now).abs() > 0.5 { window.request_animation_frame(); }

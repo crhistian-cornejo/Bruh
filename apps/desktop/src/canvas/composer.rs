@@ -1,8 +1,8 @@
 //! What to do with the place or the piece selected (`CanvasBox.swift`), with the starters of an empty canvas and the little
 //! bar of a design being tried.
-use super::{header, menus, studio::Plan, view::{floating, hover, menu_button, paint, writing}, *};
-use crate::{look::*, room::Room, speech::Edge, typing::{catalog, menu::Entry}};
-use bruh_core::board::{Area, Kind, Piece, Role, design::{self, Format}, make};
+use super::{header, menus, view::{come, floating, hover, menu_button, paint}, *};
+use crate::{look::*, room::{Room, Side}, speech::{Edge, tip::Named as _}, typing::{controls, menu::{self, Entry}, pill::COMPOSER, voice}};
+use bruh_core::board::{Kind, Piece, Role, design, make};
 use gpui_component::ActiveTheme;
 
 fn element(room: &Room) -> bool { room.parts.canvas.studio.as_ref().and_then(|s| s.pick.as_ref()).is_some_and(|p| p.n.is_some()) }
@@ -10,20 +10,16 @@ fn element(room: &Room) -> bool { room.parts.canvas.studio.as_ref().and_then(|s|
 fn target(room: &Room) -> Option<(Option<String>, bool)> {
     let s = room.parts.canvas.studio.as_ref()?;
     if !s.ready || s.open.is_some() { return None; }
-    if s.asked().is_some() { return Some((None, true)); }
     s.pick.as_ref().filter(|p| !s.busy(&p.piece) && s.board.piece(&p.piece).is_some() && s.live.as_deref() != Some(&p.piece)).map(|p| (Some(p.piece.clone()), false))
 }
 /// The piece of the box, none for a place.
 pub fn subject(room: &Room) -> Option<Piece> {
     let s = room.parts.canvas.studio.as_ref()?;
-    if s.asked().is_some() { return None; }
     s.picked().cloned()
 }
 fn hint(room: &Room, piece: Option<&Piece>) -> &'static str {
     let Some(piece) = piece else {
-        if room.parts.canvas.studio.as_ref().and_then(|s| s.asked()).is_some_and(|p| p.kind != Kind::Page) { return t!("Describe la imagen"); }
-        let empty = room.parts.canvas.studio.as_ref().is_some_and(|s| s.board.pieces.is_empty());
-        return if empty { t!("Una página para una cafetería de barrio, con su carta y horarios") } else { t!("¿Qué debería ser?") };
+        return t!("¿Qué debería ser?");
     };
     match piece.kind {
         Kind::Text => t!("Escribe una idea, un guion o el estilo que quieres"),
@@ -33,6 +29,45 @@ fn hint(room: &Room, piece: Option<&Piece>) -> &'static str {
         Kind::Character => t!("Describe al personaje: edad, ropa, rasgos, estilo"),
         Kind::Film => "",
     }
+}
+
+/// The chat is in sight, so what is made is described there: there is one field, not two.
+fn beside(room: &Room) -> bool { room.side == Some(Side::Canvas) && room.parts.stage.roomy() }
+/// The piece the field of the chat describes now: one still to be made, or one that is asked for again. With anything else that is
+/// picked, the chat talks to Bruh about it: a question must never spend credits on a picture.
+pub fn asks(room: &Room) -> Option<Piece> {
+    if !beside(room) || room.goal || room.comparing || room.parts.speech.quote.is_some() { return None; }
+    target(room)?;
+    subject(room).filter(|p| p.made() && (p.empty() || room.parts.canvas.ui.again.as_deref() == Some(&p.id)))
+}
+/// What the field of the chat says while it is empty.
+pub fn asking(room: &Room) -> Option<&'static str> { asks(room).map(|p| hint(room, Some(&p))) }
+/// Makes what the chat describes. `false` when the message is for Bruh.
+pub fn told(room: &mut Room, words: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
+    let Some(piece) = asks(room) else { return false };
+    // A command is of the chat, and only pictures can be a reference.
+    if words.starts_with('/') || !room.files.iter().all(|f| crate::typing::tray::is_image(f)) { return false; }
+    if words.is_empty() && room.files.is_empty() && nothing(room, Some(&piece), cx) { return true; }
+    let Some(ask) = room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone()) else { return false };
+    let files: Vec<std::path::PathBuf> = std::mem::take(&mut room.files).into_iter().map(Into::into).collect();
+    let said = if words.is_empty() { piece.prompt.clone() } else { words.to_owned() };
+    room.clean(window, cx);
+    room.parts.canvas.ui.again = None;
+    ask.update(cx, |f, cx| f.set_value(said.clone(), window, cx));
+    if files.is_empty() { super::making::send(room, said, window, cx); }
+    else {
+        // It goes as soon as its references are kept.
+        if let Some(s) = &mut room.parts.canvas.studio { s.held = Some(said); }
+        super::refs::refer(room, files, cx);
+    }
+    true
+}
+/// The prompt of what is made goes to the chat, to change it there. A message half written is not touched.
+fn again(room: &mut Room, piece: &Piece, window: &mut Window, cx: &mut Context<Room>) {
+    room.parts.canvas.ui.again = Some(piece.id.clone());
+    let words = piece.prompt.clone();
+    room.fields.text.clone().update(cx, |f, cx| { if f.value().trim().is_empty() { f.set_value(words, window, cx); } f.focus(window, cx); });
+    cx.notify();
 }
 
 /// Keeps the text of the fields with what the box is about.
@@ -48,6 +83,7 @@ pub fn sync(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if now == room.parts.canvas.ui.boxed && field.read(cx).value() != words.as_str() { field.update(cx, |f, cx| f.set_value(words.clone(), window, cx)); }
     if now != room.parts.canvas.ui.boxed {
         room.parts.canvas.ui.boxed = now.clone();
+        room.parts.canvas.ui.again = None;
         room.parts.canvas.ui.linking = false;
         room.parts.canvas.ui.naming = None;
         (room.parts.canvas.ui.detailed, room.parts.canvas.ui.copied) = (false, false);
@@ -55,13 +91,15 @@ pub fn sync(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         let had = ask.read(cx).focus_handle(cx).is_focused(window) || note.read(cx).focus_handle(cx).is_focused(window);
         // The arrows and the keys keep working on the canvas until the user writes. A question is answered at once.
         let take = match &now { Some((_, true)) => true, Some(_) => piece.as_ref().is_some_and(Piece::empty), None => false };
+        let chat = take && beside(room) && piece.as_ref().is_some_and(Piece::made);
         match &piece {
             Some(p) if p.kind == Kind::Text => note.update(cx, |f, cx| { f.set_value(p.prompt.clone(), window, cx); if take { f.focus(window, cx) } }),
             other => {
                 let start = other.as_ref().filter(|p| p.kind != Kind::Page).map(|p| p.prompt.clone()).unwrap_or_default();
-                ask.update(cx, |f, cx| { if other.is_some() || !f.value().is_empty() && now.is_none() { f.set_value(start, window, cx); } if take { f.focus(window, cx) } });
+                ask.update(cx, |f, cx| { if other.is_some() || !f.value().is_empty() && now.is_none() { f.set_value(start, window, cx); } if take && !chat { f.focus(window, cx) } });
             }
         }
+        if chat { room.fields.text.clone().update(cx, |f, cx| f.focus(window, cx)); }
         if !take && had { if let Some(focus) = room.parts.canvas.ui.focus.clone() { focus.focus(window, cx); } }
     }
 }
@@ -75,13 +113,20 @@ fn nothing(room: &Room, piece: Option<&Piece>, cx: &App) -> bool {
 fn writes(room: &Room) -> bool { super::making::writer(room).is_some() }
 /// Only the whole prompt, without making anything yet.
 fn only_prompt(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    // What is written in the chat about it is what is written better.
+    let words = room.fields.text.read(cx).value().trim().to_string();
+    if asks(room).is_some() && !words.is_empty() {
+        let Some(ask) = room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone()) else { return };
+        ask.update(cx, |f, cx| f.set_value(words, window, cx));
+        room.fields.text.clone().update(cx, |f, cx| f.set_value("", window, cx));
+    }
     if let Some(s) = &mut room.parts.canvas.studio { s.only = true; }
     send(room, window, cx);
     if let Some(s) = room.parts.canvas.studio.as_mut().filter(|s| s.held.is_none()) { s.only = false; }
 }
 /// Puts «@name» where the user is writing.
 pub fn mention(room: &mut Room, name: &str, window: &mut Window, cx: &mut Context<Room>) {
-    let Some(ask) = room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone()) else { return };
+    let Some(ask) = asks(room).map(|_| room.fields.text.clone()).or_else(|| room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone())) else { return };
     let name = name.to_owned();
     ask.update(cx, |f, cx| {
         let now = f.value().to_string();
@@ -95,54 +140,105 @@ pub fn send(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if room.parts.canvas.studio.is_none() || nothing(room, piece.as_ref(), cx) { return; }
     let Some(ask) = room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone()) else { return };
     let said = ask.read(cx).value().to_string();
-    let page = piece.as_ref().map_or_else(|| room.parts.canvas.studio.as_ref().and_then(|s| s.asked()).is_none_or(|p| p.kind == Kind::Page), |p| p.kind == Kind::Page);
-    if page && super::making::lacks_model(room) { cx.notify(); return; }
-    if page { ask.update(cx, |f, cx| f.set_value("", window, cx)); }
     if let Some(focus) = room.parts.canvas.ui.focus.clone() { focus.focus(window, cx); }
     super::making::send(room, said, window, cx);
 }
 
+/// How wide the box is, with the air at its sides.
+fn width(room: &Room) -> f32 {
+    380f32.min(room.parts.canvas.ui.across - 32.0)
+}
+/// A design is asked for and changed from the chat, which takes with it what is selected: the box has only its tools.
+fn asks_chat(piece: &Piece) -> bool { piece.kind == Kind::Page }
+/// The field that asks, when the box has it.
+pub fn field(room: &Room) -> Option<Entity<TextareaState>> {
+    target(room)?;
+    if subject(room).is_some_and(|p| matches!(p.kind, Kind::Text | Kind::Film) || asks_chat(&p) || p.made() && beside(room)) { return None; }
+    room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone())
+}
+/// Dictates into the box, or ends it.
+fn dictate(room: &mut Room, cx: &mut Context<Room>) {
+    let begins = room.dictated.is_none();
+    room.dictate(cx);
+    if begins { room.parts.canvas.ui.dictates = true; }
+}
+
+/// The composer of the chat, asking for a design or for what is made.
 pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div {
-    let p = paint(cx);
+    let (p, l) = (paint(cx), Look::of(cx));
     let piece = subject(room);
-    let s = room.parts.canvas.studio.as_ref().unwrap();
-    let plan = s.asked();
-    let refers = plan.is_some() || piece.as_ref().is_some_and(|p| matches!(p.kind, Kind::Page | Kind::Image | Kind::Character | Kind::Video));
-    let wide = if plan.is_some() && s.board.pieces.is_empty() { 460.0 } else { 380.0 };
-    // Its corners run parallel to the ones of the buttons in them, and the words keep clear of the curve.
-    let mut card = writing(24.0, cx).id("canvas-box").w_full().max_w(px(wide)).flex().flex_col().gap(px(9.0)).p(px(11.0)).occlude();
+    let kind = piece.as_ref().map(|p| p.kind);
+    let refers = matches!(kind, Some(Kind::Image | Kind::Character | Kind::Video));
+    let (text, film) = (kind == Some(Kind::Text), kind == Some(Kind::Film));
+    let chat = beside(room) && piece.as_ref().is_some_and(Piece::made);
+    let wide = width(room);
+    if let Some(piece) = piece.as_ref().filter(|p| asks_chat(p)) {
+        let row = top(room, piece, window, cx);
+        return div().w_full().flex().justify_center().child(floating(19.0, cx).id("canvas-box").w_full().max_w(px(wide)).pl(px(12.0)).pr(px(6.0)).py(px(5.0)).occlude().child(row));
+    }
+    // What is dictated takes the place of the field and its buttons.
+    let speaking = super::dictating(room).and_then(|_| room.dictated.clone()).map(|words| voice::dictation(room, words, window, cx));
+    let active = speaking.is_some();
+    let lit = active || room.parts.canvas.ui.dictates && voice::swelling(room, cx);
+    let inner = lit.then(|| voice::inner_glow(room, active, window, cx));
+    let glow = lit.then(|| voice::glow(room, active, window, cx));
+
+    let fields = room.parts.canvas.ui.fields.as_ref().unwrap();
+    let field = if text { fields.note.clone() } else { fields.ask.clone() };
+    let blank = field.read(cx).value().is_empty();
+    let full = !blank || refers && room.parts.canvas.studio.as_ref().is_some_and(|s| !s.refs.is_empty());
+    let (line, near) = window.with_id("canvas-box-rim", |window| crate::room::rim(full, false, window, cx));
+    // The ground of the field of a new chat. What is under it here are designs, so none of them shows through.
+    crate::scenery::over_land(1.0);
+    let ground = p.control.blend(crate::scenery::field(0.06, cx));
+    crate::scenery::over_land(0.0);
+    let radius = crate::dressing::field(COMPOSER);
+    let at = room.parts.canvas.ui.box_at.clone();
+    let mut card = div().id("canvas-box").relative().w_full().max_w(px(wide)).flex().flex_col().gap(px(5.0)).p(px(7.0)).rounded(px(radius)).bg(ground).border_1().border_color(line).occlude()
+        .on_hover(move |on, _, cx| near.update(cx, |v, cx| { *v = *on; cx.notify(); }))
+        .child(canvas(move |b, _, _| at.set(b), |_, _, _, _| {}).absolute().inset_0())
+        .children(inner);
     if let Some(piece) = &piece { card = card.child(div().pl(px(4.0)).child(top(room, piece, window, cx))); }
     if let Some(piece) = piece.as_ref().filter(|p| p.made()) { super::making::settle(room); card = card.children(with(room, piece, cx)); }
     let s = room.parts.canvas.studio.as_ref().unwrap();
     if refers && (!s.refs.is_empty() || room.parts.canvas.ui.linking) { card = card.child(super::refs::shelf(room, cx)); }
-    let fields = room.parts.canvas.ui.fields.as_ref().unwrap();
-    let text = piece.as_ref().is_some_and(|p| p.kind == Kind::Text);
-    if piece.as_ref().is_none_or(|p| p.kind != Kind::Film) {
-        let field = if text { &fields.note } else { &fields.ask };
+    if chat { card = card.children(prompt(room, piece.as_ref().unwrap(), cx)); }
+    if !film && !active && !chat {
         let me = cx.entity().downgrade();
-        // The library's placeholder is cut in one line; Swift's wraps, so it is drawn here.
-        let words = hint(room, piece.as_ref());
-        let hinted = field.read(cx).value().is_empty().then(|| div().absolute().left(px(4.0)).right(px(4.0)).top(px(1.0)).line_height(px(16.0)).text_color(cx.theme().muted_foreground).child(words));
-        // The field of the library has a margin of its own.
-        card = card.child(div().relative().my(px(-2.0)).min_h(px(if plan.is_some() { 36.0 } else { 18.0 })).text_size(px(13.5)).children(hinted)
-            // A pasted picture is a reference; the words stay with the field.
-            .child(plain_area(field).text_size(px(13.5)).on_paste(move |item, _, cx| me.update(cx, |room, cx| super::refs::take(room, item, cx)).unwrap_or_default())));
+        // A pasted picture is a reference; the words stay with the field.
+        let area = plain_area(&field).text_size(text::LEAD).token(voice::token).on_paste(move |item, _, cx| me.update(cx, |room, cx| super::refs::take(room, item, cx)).unwrap_or_default());
+        let area = room.parts.canvas.ui.grow.around(div().min_h(px(29.0)).flex().flex_col().justify_center().child(area), window, cx);
+        // The placeholder of the library is cut in one line: this one wraps, and gives the box its height while nothing is written.
+        card = card.child(if blank {
+            div().relative().child(div().min_h(px(29.0)).px(px(4.0)).py(px(4.5)).text_size(text::LEAD).line_height(px(20.0)).text_color(cx.theme().muted_foreground).child(hint(room, piece.as_ref())))
+                .child(div().absolute().top_0().left_0().right_0().child(area))
+        } else { div().child(area) });
     }
     if let Some(piece) = piece.as_ref().filter(|p| p.made()) {
         card = card.children(ideas(room, piece, cx)).children(detail(room, piece, cx)).child(who(room, piece, cx));
     }
-    // What is made has more to choose, and in a narrow canvas its button goes to a line of its own instead of out of the card.
-    let made = piece.as_ref().is_some_and(|p| p.made());
-    let mut row = div().flex().items_center().gap(px(6.0)).when(made, |d| d.flex_wrap());
-    if refers { row = row.child(super::refs::attach(room, cx)); }
-    row = row.children(tools(room, plan.as_ref(), piece.as_ref(), cx));
-    let mut end = div().ml_auto().flex_none().flex().items_center().gap(px(6.0));
-    if let Some(piece) = piece.as_ref().filter(|p| p.made() && p.detail.is_empty() && writes(room) && super::making::maker(room, p.kind).is_some()) {
-        let _ = piece;
-        end = end.child(small("box-only", "pencil", t!("Escribir solo el prompt"), Edge::Trailing, cx, cx.listener(|room, _, window, cx| only_prompt(room, window, cx))));
+    card = card.children(speaking);
+    if !text && !active {
+        // What is made has more to choose, and in a narrow canvas its button goes to a line of its own instead of out of the card.
+        let made = piece.as_ref().is_some_and(|p| p.made());
+        let mut row = div().flex().items_center().gap(px(5.0)).when(made, |d| d.flex_wrap());
+        if refers { row = row.child(super::refs::attach(room, cx)); }
+        row = row.children(tools(room, piece.as_ref(), cx));
+        let mut end = div().ml_auto().flex_none().flex().items_center().gap(px(5.0));
+        if piece.as_ref().is_some_and(|p| p.made() && p.detail.is_empty() && writes(room) && super::making::maker(room, p.kind).is_some()) {
+            end = end.child(controls::hover("box-only", 28.0, transparent_black(), move |p| controls::sym("sparkles", 18.0 * p.scale, l.ink), cx).says(t!("Escribir solo el prompt"), "").aria_label(t!("Escribir solo el prompt"))
+                .on_click(cx.listener(|room, _, window, cx| only_prompt(room, window, cx))));
+        }
+        if !film && !chat {
+            end = end.child(controls::hover("box-dictate", 28.0, transparent_black(), move |p| controls::sym("mic", 18.0 * p.scale, l.ink), cx).says(t!("Dictar"), "").aria_label(t!("Dictar"))
+                .on_click(cx.listener(|room, _, _, cx| dictate(room, cx))));
+        }
+        // The chat has its own button: this one is for what can be made without writing.
+        let writing = chat && asks(room).is_some() && !room.fields.text.read(cx).value().trim().is_empty();
+        if !chat || !writing && !nothing(room, piece.as_ref(), cx) { end = end.child(button(room, piece.as_ref(), window, cx)); }
+        card = card.child(row.child(end));
     }
-    end = end.child(button(room, piece.as_ref(), cx));
-    if !text { card = card.child(row.child(end)); }
+    card = card.child(crate::finish::lip(radius, -1.0, crate::finish::edge_light(&l))).children(glow);
     if refers {
         let aim = p.primary.opacity(0.35);
         card = card.drag_over::<ExternalPaths>(move |s, _, _, _| s.border_color(aim).border_dashed().border_2())
@@ -226,36 +322,30 @@ fn cost(room: &Room, piece: &Piece) -> Option<u32> {
 }
 fn s_hop(room: &Room, pick: &super::studio::Pick) -> bool { room.parts.canvas.studio.as_ref().is_some_and(|s| s.hop(pick).is_some()) }
 
-/// A small capsule with a menu. A value that says itself (`16:9`, `6 s`) goes without an icon.
+/// A button with a menu, as the ones in the row of the chat. A value that says itself (`16:9`, `6 s`) goes without an icon.
 fn pill(id: &'static str, title: String, icon: &'static str, name: &'static str, cx: &App, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static) -> AnyElement {
-    let p = paint(cx);
-    menu_button(id, name, Edge::Leading, false, cx, entries, div().h(px(26.0)).px(px(8.0)).flex().items_center().gap(px(4.0)).rounded_full().bg(p.primary.opacity(0.06)).whitespace_nowrap()
-        .when(!icon.is_empty(), |d| d.child(glyph(icon, 14.0, p.primary))).when(!title.is_empty(), |d| d.child(div().text_size(px(11.5)).font_weight(FontWeight::MEDIUM).child(title)))).into_any_element()
+    let ink = Look::of(cx).ink;
+    let bare = title.is_empty();
+    let face = crate::feel::tap(SharedString::from(format!("{id}-face")), move |p, _, _| div().relative().h(px(28.0 * p.scale)).flex().items_center().justify_center().gap(px(5.0)).rounded_full()
+        .map(|d| if bare { d.w(px(28.0 * p.scale)) } else { d.px(px(9.0)) }).text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(ink)
+        .when(!icon.is_empty(), |d| d.child(glyph(icon, if bare { 18.0 } else { 16.0 } * p.scale, ink)))
+        .when(!bare, |d| d.child(div().whitespace_nowrap().child(title)))
+        .child(controls::glow(p, ink))).h(px(28.0));
+    let open = menu::is_open(cx);
+    menu::trigger(id, false, entries, face).when(!open, |d| d.says(name, "")).aria_label(name).into_any_element()
 }
 /// A row that changes the piece and draws again.
 fn set(me: &WeakEntity<Room>, id: &str, what: &'static str, title: impl Into<SharedString>, on: bool, change: impl Fn(&mut Piece) + 'static) -> Entry {
     let (me, id) = (me.clone(), id.to_owned());
     Entry::row(title, move |_, cx| { let _ = me.update(cx, |room, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.update(&id, Some(what), |p| change(p)); } cx.notify(); }); }).on(on)
 }
-fn tools(room: &mut Room, plan: Option<&Plan>, piece: Option<&Piece>, cx: &mut Context<Room>) -> Vec<AnyElement> {
+fn tools(room: &mut Room, piece: Option<&Piece>, cx: &mut Context<Room>) -> Vec<AnyElement> {
     let l = Look::of(cx);
     let me = cx.entity().downgrade();
-    if let Some(plan) = plan {
-        // A picture asked for on an empty canvas is shaped once it is there.
-        if plan.kind != Kind::Page { return vec![]; }
-        let now = Format::of(plan.frame.2);
-        // In a narrow panel its drawing says it alone.
-        let short = room.parts.canvas.ui.across < 350.0;
-        let formats = pill("box-format", if short { String::new() } else { now.name().into() }, now.symbol(), t!("Formato"), cx, move |_, _| Format::ALL.iter().map(|f| {
-            let (me, f) = (me.clone(), *f);
-            Entry::row(f.name(), move |_, cx| { let _ = me.update(cx, |room, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.shape(f); s.aim = None; } cx.notify(); }); }).on(f == now)
-        }).collect());
-        return vec![formats, model_button(room, cx)];
-    }
     let Some(piece) = piece else { return vec![] };
     let id = piece.id.clone();
     match piece.kind {
-        Kind::Page => vec![model_button(room, cx)],
+        Kind::Page => vec![],
         Kind::Film => {
             let (ratio, at) = (piece.ratio.clone(), me.clone());
             let words = if piece.empty() { t!("Conecta vídeos o imágenes aquí").to_owned() } else { super::Studio::summary(piece) };
@@ -329,10 +419,21 @@ fn with(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyEle
     }
     Some(row.into_any_element())
 }
+/// What was asked for, with the way to change it where everything is written.
+fn prompt(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let l = Look::of(cx);
+    if piece.prompt.is_empty() { return None; }
+    let of = piece.clone();
+    let on = room.parts.canvas.ui.again.as_deref() == Some(&piece.id);
+    Some(div().pl(px(4.0)).flex().items_start().gap(px(4.0))
+        .child(div().flex_1().min_w_0().py(px(4.0)).text_size(px(12.5)).line_height(px(17.0)).line_clamp(2).text_ellipsis().when(on, |d| d.text_color(l.soft)).child(piece.prompt.replace('\n', " ")))
+        .when(!on, |d| d.child(small("box-again", "pencil", t!("Cambiarlo en el chat"), Edge::Trailing, cx, cx.listener(move |room, _, window, cx| again(room, &of, window, cx))))).into_any_element())
+}
 /// A few scenes to begin with, while a clip says nothing.
 fn ideas(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyElement> {
     let fields = room.parts.canvas.ui.fields.as_ref()?;
-    if piece.kind != Kind::Video || !piece.empty() || !piece.detail.is_empty() || !fields.ask.read(cx).value().is_empty() { return None; }
+    let into = if beside(room) { room.fields.text.clone() } else { fields.ask.clone() };
+    if piece.kind != Kind::Video || !piece.empty() || !piece.detail.is_empty() || !fields.ask.read(cx).value().is_empty() || !into.read(cx).value().is_empty() { return None; }
     let p = paint(cx);
     let people = room.parts.canvas.studio.as_ref()?.board.sources(&piece.id).iter().filter(|x| x.kind == Kind::Character).count();
     // One that goes on from another keeps its scene: a drone at dawn would break it.
@@ -347,7 +448,7 @@ fn ideas(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyEl
     Some(crate::frost::fade_sides(div().id("box-ideas").size_full().flex().items_center().gap(px(6.0)).overflow_x_scroll().track_scroll(&scroll).children(some.into_iter().enumerate().map(|(i, words)| {
         div().id(("box-idea", i)).flex_none().h(px(24.0)).px(px(9.0)).flex().items_center().rounded_full().bg(p.primary.opacity(0.06)).text_size(px(11.5)).whitespace_nowrap().cursor_pointer()
             .hover(move |s| s.bg(p.primary.opacity(0.11))).child(words)
-            .on_click(cx.listener(move |room, _, window, cx| if let Some(ask) = room.parts.canvas.ui.fields.as_ref().map(|f| f.ask.clone()) { ask.update(cx, |f, cx| { f.set_value(words, window, cx); f.focus(window, cx) }); }))
+            .on_click({ let into = into.clone(); cx.listener(move |_, _, window, cx| into.update(cx, |f, cx| { f.set_value(words, window, cx); f.focus(window, cx) })) })
     })), scroll).w_full().h(px(24.0)).flex_none().into_any_element())
 }
 /// The whole prompt a model wrote: two lines of it, or all to change it by hand.
@@ -414,44 +515,9 @@ pub fn group(room: &mut Room, cx: &mut Context<Room>) -> Div {
     div().flex().justify_center().child(row)
 }
 
-/// The one selector of models of the box.
-fn model_button(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
-    let l = Look::of(cx);
+fn button(room: &mut Room, piece: Option<&Piece>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let p = paint(cx);
-    // The name gives way, so the button to send always fits.
-    let space = room.parts.canvas.ui.across;
-    let (narrow, most) = (space < 350.0, (space.min(484.0) - 24.0 - if space < 350.0 { 190.0 } else { 262.0 }).max(44.0));
-    super::making::settle(room);
-    let picked = room.parts.canvas.studio.as_ref().unwrap().engines.clone();
-    let lists = room.parts.clients.lists().clone();
-    let called = |e: &bruh_core::model::Engine| super::making::name(e, &lists);
-    let name = match picked.as_slice() {
-        [] => t!("Elegir modelo").to_owned(),
-        [one] => tf!("{model} · Cambia o compara modelos", model = format!("{}{}", called(one), if one.effort.is_empty() { String::new() } else { format!(" · {}", catalog::label(&one.effort)) })),
-        many => tf!("Comparando: {models}", models = many.iter().map(called).collect::<Vec<_>>().join(", ")),
-    };
-    let mark = |e: &bruh_core::model::Engine, size: f32, ink: Hsla| svg().data(crate::speech::brand::drawing(e.client)).size(px(size)).flex_none().text_color(ink);
-    let mut face = div().h(px(26.0)).px(px(8.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(p.primary.opacity(if crate::typing::menu::is_open(cx) { 0.13 } else { 0.06 }))
-        .text_size(px(11.5)).font_weight(FontWeight::MEDIUM).min_w_0().whitespace_nowrap();
-    match picked.as_slice() {
-        [] => face = face.child(crate::speech::brand::logo(None, 13.0)).child(t!("Modelo")),
-        [one] => {
-            face = face.child(mark(one, 13.0, p.primary)).child(div().min_w_0().max_w(px(most)).truncate().child(called(one)));
-            if !one.effort.is_empty() && !narrow { face = face.child(div().text_color(l.soft).child(catalog::label(&one.effort).to_owned())); }
-        }
-        many => face = face.child(div().flex().gap(px(2.0)).children(many.iter().take(3).map(|e| mark(e, 10.0, p.primary)))).child(tf!("{n} modelos", n = many.len())),
-    }
-    face = face.child(glyph("chevron.up", 10.0, l.soft).bold(true));
-    let me = cx.entity().downgrade();
-    let tip_id = "box-model";
-    div().min_w_0().flex_shrink(1.0).child(menu_button(tip_id, name, Edge::Leading, false, cx, move |_, cx| me.update(cx, |room, cx| menus::models(room, cx)).unwrap_or_default(), face)).into_any_element()
-}
-
-fn button(room: &mut Room, piece: Option<&Piece>, cx: &mut Context<Room>) -> AnyElement {
-    let p = paint(cx);
-    let l = Look::of(cx);
     let none = nothing(room, piece, cx);
-    let engines = room.parts.canvas.studio.as_ref().unwrap().engines.len();
     let capsule = move |words: String, fill: Hsla, s: f32| div().h(px(28.0 * s)).px(px(12.0 * s)).flex().items_center().rounded_full().bg(fill).text_color(white()).text_size(px(12.0 * s)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(words);
     if let Some(piece) = piece.filter(|p| p.kind == Kind::Film) {
         let id = piece.id.clone();
@@ -471,34 +537,66 @@ fn button(room: &mut Room, piece: Option<&Piece>, cx: &mut Context<Room>) -> Any
         if !none { b = b.click(cx.listener(move |room, _, window, cx| if maker.is_some() { send(room, window, cx) } else { only_prompt(room, window, cx) })); }
         return b.done().into_any_element();
     }
-    let creates = piece.is_none() && room.parts.canvas.studio.as_ref().and_then(|s| s.asked()).is_some_and(|p| p.kind != Kind::Page);
-    let name = if creates { t!("Crear").to_owned() } else if piece.is_some_and(|p| !p.html.is_empty()) { t!("Cambiar").to_owned() } else if engines > 1 { tf!("Diseñar {n} versiones", n = engines) } else { t!("Diseñar").into() };
-    let (fill, ink) = (p.primary.opacity(if none { 0.1 } else { 1.0 }), if none { l.soft } else { p.ground });
-    let mut b = hover("box-send", name, "↩", Edge::Trailing, cx, move |s| div().size(px(28.0 * s)).flex().items_center().justify_center().rounded_full().bg(fill).child(glyph("arrow.up", 18.0 * s, ink).bold(true)));
-    if !none { b = b.click(cx.listener(|room, _, window, cx| send(room, window, cx))); }
-    b.done().into_any_element()
+    let name: String = t!("Crear").into();
+    let keys = if cfg!(windows) { t!("Intro") } else { "↩" };
+    room.parts.canvas.ui.send.button(!none, false, name, keys, window, cx)
+        // The keyboard stays in the field.
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+        .on_click(cx.listener(|room, _, window, cx| send(room, window, cx))).into_any_element()
 }
 
-/// What else can be started from on an empty canvas, under the box where a text starts it: each workshop offers its own.
-pub fn starters(room: &mut Room, wide: f32, cx: &mut Context<Room>) -> AnyElement {
+/// An empty canvas says where it begins: in the chat. While something is on its way, what is being done.
+pub fn welcome(room: &mut Room, size: (f32, f32), cx: &mut Context<Room>) -> AnyElement {
     let p = paint(cx);
-    let design = room.parts.canvas.studio.as_ref().is_none_or(|s| s.board.area() == Area::Design);
-    let list: [(&'static str, &'static str, &'static str, Kind, Format); 3] = if design {
-        [(t!("Móvil"), "smartphone", t!("Empezar por una pantalla de móvil"), Kind::Page, Format::Phone),
-            (t!("Componente"), "square.on.square.dashed", t!("Empezar por un componente suelto"), Kind::Page, Format::Component),
-            (t!("Nota"), "text-align-start", t!("Una idea o un guion para conectar con lo demás"), Kind::Text, Format::Page)]
-    } else {
-        [(t!("Vídeo"), "film", t!("Empezar por un vídeo"), Kind::Video, Format::Page),
-            (t!("Personaje"), "square-user", t!("Su hoja, para usarlo en otras imágenes y vídeos"), Kind::Character, Format::Page),
-            (t!("Nota"), "text-align-start", t!("Una idea o un guion para conectar con lo demás"), Kind::Text, Format::Page)]
-    };
-    let all = list.into_iter().map(|(words, icon, name, kind, format)| {
-        hover(SharedString::from(format!("starter-{icon}")), name, "", Edge::Center, cx, move |s| {
-            div().h(px(28.0 * s)).px(px(11.0 * s)).flex().items_center().gap(px(6.0)).rounded_full().bg(p.primary.opacity(0.06)).whitespace_nowrap().text_size(px(12.0 * s)).font_weight(FontWeight::MEDIUM)
-                .child(glyph(icon, 14.0 * s, p.primary)).child(words)
-        }).click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.add(kind, format, None, None); } cx.notify(); })).done().into_any_element()
-    });
-    div().w(px(wide)).flex().flex_wrap().justify_center().gap(px(8.0)).children(all).into_any_element()
+    let aside = room.parts.canvas.ui.aside;
+    let live = room.live();
+    let ideas: [(&'static str, &'static str, &'static str); 3] = [
+        (t!("Una web"), "app-window", t!("Diseña una página para una cafetería de barrio, con su carta, sus horarios y fotos propias")),
+        (t!("Una app"), "smartphone", t!("Diseña tres pantallas de una app para seguir hábitos: inicio, detalle y progreso")),
+        (t!("Una identidad"), "shapes", t!("Crea la identidad de una marca de té: paleta, tipografía, tono y una página que la enseñe"))];
+    // Until the first piece, what it is doing now.
+    let doing = room.chat.as_ref().and_then(|id| room.desk.read(|s| s.live.get(id).and_then(|l| l.steps.iter().rev().find(|s| s.running && !s.title.is_empty()).map(|s| s.title.clone()))));
+    let (head, under): (AnyElement, SharedString) = if live { (t!("Bruh está preparando el diseño").into_any_element(), doing.map_or_else(|| t!("Aparecerá aquí mientras lo dibuja").into(), Into::into)) } else { (offer(room, cx), t!("Bruh investiga, lo dibuja aquí y crea sus imágenes y vídeos").into()) };
+    let column = div().max_w_full().px(px(16.0)).flex().flex_col().items_center().gap(px(6.0)).text_center()
+        .child(div().text_size(px(17.0)).line_height(px(22.0)).font_weight(FontWeight::SEMIBOLD).child(head))
+        .child(div().text_size(px(13.0)).line_height(px(18.0)).text_color(p.soft).child(under))
+        .when(!live, |d| d.child(div().pt(px(10.0)).flex().flex_wrap().justify_center().gap(px(8.0)).children(ideas.into_iter().map(|(name, icon, words)| {
+            hover(SharedString::from(format!("starter-{icon}")), words, "", Edge::Center, cx, move |s| {
+                div().h(px(28.0 * s)).px(px(11.0 * s)).flex().items_center().gap(px(6.0)).rounded_full().bg(p.primary.opacity(0.06)).whitespace_nowrap().text_size(px(12.0 * s)).font_weight(FontWeight::MEDIUM)
+                    .child(glyph(icon, 14.0 * s, p.primary)).child(name)
+            }).click(cx.listener(move |room, _, window, cx| { room.fields.write(words, window, cx); room.fields.text.update(cx, |f, cx| f.focus(window, cx)); cx.notify(); })).done()
+        }))));
+    div().absolute().left(px(aside)).w(px((size.0 - aside).max(1.0))).top_0().bottom(px(60.0)).flex().items_center().justify_center().child(come(if live { "canvas-welcome-live" } else { "canvas-welcome" }, 6.0, column, cx)).into_any_element()
+}
+
+/// How long each thing that can be asked for stays.
+const OFFER: std::time::Duration = std::time::Duration::from_millis(2800);
+/// What to do with an empty canvas, going through what can be asked for. Only while it is seen does something wait to change it.
+fn offer(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
+    let all = [t!("el diseño"), t!("la imagen"), t!("el vídeo"), t!("la web"), t!("la app"), t!("el personaje"), t!("el prototipo"), t!("la identidad")];
+    let (at, waits) = &mut room.parts.canvas.ui.offer;
+    let still = cx.reduce_motion();
+    if still { (*at, *waits) = (0, None); }
+    let now = all[*at % all.len()];
+    if !still && waits.is_none() {
+        *waits = Some(cx.spawn(async move |room, cx| {
+            cx.background_executor().timer(OFFER).await;
+            let _ = room.update(cx, |room, cx| {
+                room.parts.canvas.ui.offer.1 = None;
+                // Drawn again it waits again: out of sight, nothing does.
+                crate::decode::from("canvas-offer", now);
+                room.parts.canvas.ui.offer.0 += 1;
+                cx.notify();
+            });
+        }));
+    }
+    // Each language has the word in its own place.
+    let line = tf!("Pide {what} en el chat", what = "\u{0}");
+    let (before, after) = line.split_once('\u{0}').unwrap_or((&line, ""));
+    let side = |words: &str| div().flex_none().whitespace_nowrap().child(words.replace(' ', "\u{a0}"));
+    div().flex().justify_center().child(side(before))
+        .child(crate::decode::Word { id: "canvas-offer", new: now.replace(' ', "\u{a0}").into(), size: 17.0, weight: FontWeight::SEMIBOLD })
+        .child(side(after)).into_any_element()
 }
 
 /// What the box becomes while the design is tried in its place (`LiveBox`).

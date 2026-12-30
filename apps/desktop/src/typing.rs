@@ -4,12 +4,14 @@ pub mod additions;
 pub(crate) mod catalog;
 pub mod controls;
 mod create;
+pub mod dig;
 pub(crate) mod effort;
 pub(crate) mod git;
 pub(crate) use git::read as read_head;
 mod pareto;
 pub mod picker;
 pub mod pill;
+pub mod prompts;
 pub mod rage;
 pub mod scores;
 pub mod send;
@@ -51,6 +53,7 @@ pub use bruh_ui::{beat::since, components::menu};
 fn now() -> f64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |d| d.as_secs_f64()) }
 
 /// The height of the field goes to its new size with a spring, and what is inside is cut meanwhile.
+#[derive(Default)]
 pub struct Grow { seen: Rc<Cell<f32>>, high: crate::feel::Moving, born: bool }
 impl Grow {
     pub fn around(&mut self, inner: impl IntoElement, window: &mut Window, cx: &App) -> Div {
@@ -85,6 +88,7 @@ pub struct State {
     pub grow: Grow,
     pub rage: rage::Rage,
     pub suggest: suggest::Suggest,
+    pub prompts: prompts::State,
     /// The other conversations named in what is written.
     pub linked: linked::State,
     /// The draft whose suggestions were closed with Escape.
@@ -116,7 +120,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State { composer_at: Rc::default(), cover: Default::default(), picker: None, query: None, said: None, scores: scores::Scores::default(), knob: None, send: send::Send::default(), grow: Grow { seen: Rc::default(), high: crate::feel::Moving::new(0.0), born: false },
-            rage: rage::Rage::default(), suggest: suggest::Suggest::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
+            rage: rage::Rage::default(), suggest: suggest::Suggest::default(), prompts: prompts::State::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
     }
 }
 impl State {
@@ -286,9 +290,13 @@ fn suggest_key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mu
         return true;
     }
     if crate::crew::mention::key(room, stroke, window, cx) { return true; }
-    if room.parts.typing.suggest.items.is_empty() || menu::is_open(cx) || picker::is_open(room) || m.platform || m.control || m.alt || m.shift || !room.fields.text.focus_handle(cx).is_focused(window) { return false; }
+    if room.parts.typing.suggest.items.is_empty() || menu::is_open(cx) || picker::is_open(room) || m.platform || m.control || m.alt || m.shift || !room.fields.text.focus_handle(cx).is_focused(window) {
+        return prompts::key(room, stroke, window, cx);
+    }
     // What was closed or sent is no longer offered, whatever was left in the list.
-    if suggest::token(&room.fields.text.read(cx).value()).is_none() { return false; }
+    if suggest::token(&room.fields.text.read(cx).value()).is_none() {
+        return prompts::key(room, stroke, window, cx);
+    }
     match stroke.key.as_str() {
         "up" => room.parts.typing.suggest.step(-1),
         "down" => room.parts.typing.suggest.step(1),
@@ -341,8 +349,9 @@ fn count(room: &Room) -> (Option<String>, usize) {
     (room.chat.clone(), n)
 }
 /// Something of the desk changed.
-pub fn changed(room: &mut Room, _: &mut Window, _: &mut Context<Room>) {
+pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     coming::tell(room);
+    prompts::changed(room, window, cx);
     if !room.live() && room.parts.typing.after == room.chat { room.parts.typing.after = None; }
     let next = count(room);
     let was = std::mem::replace(&mut room.parts.typing.counted, next.clone());

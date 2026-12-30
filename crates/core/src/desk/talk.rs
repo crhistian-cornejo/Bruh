@@ -115,7 +115,10 @@ impl Desk {
     /// The message about to be sent names that app (`Brain+Mentions.swift`).
     pub fn name_app(&self, chat: &str, words: &str, path: &Path) { self.named_apps.lock().unwrap().insert((chat.into(), words.into()), path.to_string_lossy().into_owned()); }
     /// The message about to be sent carries what the user does not see: how to do what it asks for.
-    pub fn brief(&self, chat: &str, words: &str, brief: String) { self.briefs.lock().unwrap().insert((chat.into(), words.trim().into()), brief); }
+    pub fn brief(&self, chat: &str, words: &str, brief: String) { 
+        // It may carry more than one.
+        self.briefs.lock().unwrap().entry((chat.into(), words.trim().into())).and_modify(|b| if !b.contains(&brief) { *b = format!("{b}\n\n{brief}") }).or_insert(brief);
+    }
     pub(crate) fn briefed(&self, chat: &str, words: &str) -> Option<String> { self.briefs.lock().unwrap().remove(&(chat.into(), words.trim().into())) }
     pub fn send_with(self: &Arc<Self>, chat: &str, words: &str, files: Vec<String>) { self.send_to(chat, words, files, None) }
     /// A message that goes with a connector of the user.
@@ -480,7 +483,7 @@ impl Desk {
             }
             c.items.push(Item { threads: one.threads, id: if notice.is_some() || thread_review || back { self::id() } else { one.id }, auto, files: one.files, posts: one.posts, source: one.source, ..Item::mine(&one.text) });
             (c.updated, c.news) = (now(), false);
-            let mut live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], phase: t!("Preparando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: !c.access.looks() && c.aside.is_none(), writable: false, engine: c.engine.clone(), repair, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() };
+            let mut live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: t!("Preparando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: !c.access.looks() && c.aside.is_none(), writable: false, engine: c.engine.clone(), repair, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() };
             // Told by the user, it is another turn; gone on with, it remembers how many times it was cut.
             if let Some(c) = s.cuts.remove(chat).filter(|_| auto) { (live.flown.tries, live.flown.by) = (c.tries, c.by()); }
             s.live.insert(chat.into(), live);
@@ -489,6 +492,7 @@ impl Desk {
             true
         });
         if !ready { return false; }
+        self.clear_prompts(chat);
         self.unpeek(chat);
         let (desk, chat) = (self.clone(), chat.to_owned());
         std::thread::spawn(move || desk.work(&chat, &turn, hand));

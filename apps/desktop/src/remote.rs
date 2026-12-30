@@ -636,7 +636,7 @@ impl Remote {
         let effort = found.and_then(|m| m.levels.iter().find(|l| l.id == effort)).map(|l| l.id.clone()).unwrap_or_default();
         Ok(Engine::new(serde_json::from_value(json!(client)).map_err(|_| t!("Ese cliente no está en el ordenador."))?, model, &effort))
     }
-    fn connectors(&self) -> Vec<String> { self.desk.connections.connectors().into_iter().filter(|c| c.id != "local.flow").map(|c| c.name).collect() }
+    fn connectors(&self) -> Vec<String> { self.desk.connections.connectors().into_iter().filter(|c| !c.is_own()).map(|c| c.name).collect() }
     /// The skills «/» offers. If the window has not read them yet, the folders are read, without starting any program.
     fn skills(&self) -> Vec<words::Skill> {
         self.desk.installed_skills().iter().map(|skill| words::Skill { name: skill.short().into(), detail: skill.detail().into() }).collect()

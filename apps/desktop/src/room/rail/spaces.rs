@@ -126,7 +126,7 @@ impl Room {
         })).into_any_element()
     }
     /// A new conversation in that folder, or in none.
-    pub(super) fn begin_in(&mut self, project: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
+    pub(crate) fn begin_in(&mut self, project: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         self.show(None, window, cx);
         let opened = self.parts.sides.marks.folded.remove(project.as_deref().unwrap_or(CHATS));
         self.new.project = project;

@@ -128,7 +128,7 @@ SearchField::new(&field, cx).clearable("clear").escapes()
 | `Choices` | The same, each as wide as its words. `Manner` says if they are words, buttons, chips or tabs | Lights under the pointer |
 | `SearchField` | Where something is looked for | Its cross fades in |
 | `TextField` | Where something is written, in one line. `plain_input` and `plain_area` are the control alone, for a box of your own | None |
-| `menu` | What a button or a right click opens, with menus inside its rows. `menu::trigger` goes around the button | Grows out of its button and goes back to it, and one light follows the pointer and the arrows |
+| `menu` | What a button or a right click opens, with menus inside its rows, or a card of its own (`Entry::panel`) when what comes out has a field or changes while it is open. `menu::trigger` goes around the button | Grows out of its button and goes back to it, and one light follows the pointer and the arrows |
 | `Dialog`, `sheet` | A card over the whole window, and the glass it is made of | Comes in from a little below |
 | `Drawer` | What folds, whatever is in it | Opens to its height and can be interrupted |
 | `Progress` | How far something is | With `glides`, it slides to each new part |
