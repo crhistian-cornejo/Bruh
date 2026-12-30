@@ -318,7 +318,8 @@ mod tests {
     }
     #[test]
     fn a_file_read_with_the_terminal_is_read_too() {
-        let read = |c: &str| Code::looked(c).map(|c| (c.path, c.hands));
+        // Joined with the bar of the system, which on Windows is the other one.
+        let read = |c: &str| Code::looked(c).map(|c| (c.path.replace('\\', "/"), c.hands));
         let of = |path: &str, from, lines| Some((path.to_owned(), Hands::Reads { from, lines }));
         assert_eq!(read("cat src/a.rs; cat b.css"), of("src/a.rs", 0, None));
         assert_eq!(read("rg -n x . | head -5 && cd src && nl -ba a.rs"), of("src/a.rs", 0, None));

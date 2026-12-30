@@ -92,6 +92,19 @@ fn args(ask: &Ask, folder: &Path) -> Vec<String> {
     all
 }
 
+/// Its steps come told in the language of its account, whatever the one of the app is: the ones Bruh has words for are said with them.
+fn named(tool: &str, title: String) -> (Kind, String, String) {
+    let bare = |starts: &[&str]| starts.iter().find_map(|s| title.strip_prefix(s)).unwrap_or(&title).trim().to_owned();
+    match tool {
+        // With no tool it is what it thinks, and not something it used.
+        "" => (Kind::Thinking, "Pensó".into(), title),
+        "bash" | "shell" => (Kind::Command, "Ejecutó un comando".into(), bare(&["Se ejecutó ", "Ejecutando ", "Ejecutó ", "Running ", "Ran "])),
+        "read" => (Kind::Tool, format!("Leyó {}", bare(&["Se leyó ", "Leyendo ", "Leyó ", "Reading ", "Read "])), String::new()),
+        "memory_search" | "memory_read" => (Kind::Tool, "Consultó la memoria".into(), String::new()),
+        _ => (Kind::Tool, title, String::new()),
+    }
+}
+
 #[derive(Default)]
 struct Read { thread: String, page: String, answers: Vec<(String, String)>, said: String, /** The page behind each number of its citations. */ cites: Vec<(u64, String)>, steps: Vec<Step>, files: Vec<String>, wants: String, over: bool, good: bool, code: String, why: String }
 impl Read {
@@ -145,7 +158,9 @@ impl Read {
             }
             "step" => {
                 let status = text("status");
-                Step { title: text("title"), tool: text("tool_name").to_lowercase(), running: matches!(status.as_str(), "pending" | "running" | "waiting" | "parked"), failed: matches!(status.as_str(), "failed" | "cancelled"), ..Step::default() }
+                let (tool, title) = (text("tool_name").to_lowercase(), text("title"));
+                let (kind, title, detail) = named(&tool, title);
+                Step { kind, title, detail, tool, running: matches!(status.as_str(), "pending" | "running" | "waiting" | "parked"), failed: matches!(status.as_str(), "failed" | "cancelled"), ..Step::default() }
             }
             "note" | "update" => Step { kind: Kind::Note, title: "Nota".into(), detail: text("markdown"), ..Step::default() },
             "subagent" => Step { title: text("title"), detail: text("url"), ..Step::default() },
@@ -288,6 +303,15 @@ mod tests {
         let args = std::fs::read_to_string(at.join("args")).unwrap();
         assert!(args.contains("--fork\nt1\n--model\nm1") && !args.contains("--resume"), "{args}");
         let _ = std::fs::remove_dir_all(at);
+    }
+    #[test]
+    fn its_steps_are_said_as_the_ones_of_the_others() {
+        let of = |tool: &str, title: &str| { let (kind, title, detail) = named(tool, title.into()); (kind, title, detail) };
+        assert_eq!(of("", "The user asks…"), (Kind::Thinking, "Pensó".into(), "The user asks…".into()));
+        for told in ["Se ejecutó ls -a", "Ejecutando ls -a", "Running ls -a", "ls -a"] { assert_eq!(of("bash", told), (Kind::Command, "Ejecutó un comando".into(), "ls -a".into())); }
+        assert_eq!(of("read", "Leyendo a.jpeg").1, "Leyó a.jpeg");
+        assert_eq!(of("memory_read", "Leyendo 1 elemento guardado").1, "Consultó la memoria");
+        assert_eq!(of("web", "Busca"), (Kind::Tool, "Busca".into(), String::new()));
     }
     #[test]
     fn its_citations_lead_to_their_pages() {

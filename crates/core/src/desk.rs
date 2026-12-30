@@ -368,6 +368,7 @@ impl Desk {
     fn named_skills(&self, words: &str) -> Vec<Skill> { crate::skills::mentioned(words, &self.accounts.lock().unwrap().skills).into_iter().cloned().collect() }
     /// What the app learnt of the clients, to choose one when the user did not.
     pub fn accounts(&self, lists: crate::catalog::Lists, signed_out: std::collections::HashSet<Client>, missing: std::collections::HashSet<Client>) {
+        crate::model::learn(&lists.perplexity);
         let mut a = self.accounts.lock().unwrap();
         (a.lists, a.signed_out, a.missing) = (lists, signed_out, missing);
     }

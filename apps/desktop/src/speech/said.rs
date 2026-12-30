@@ -3,12 +3,13 @@
 use bruh_core::model::{Item, Kind, Step};
 
 /// Done and being done, for the verbs the steps begin with.
-const VERBS: [(&str, &str); 20] = [("Editó", "Editando"), ("Leyó", "Leyendo"), ("Buscó", "Buscando"), ("Usó", "Usando"), ("Pensó", "Pensando"), ("Ejecutó", "Ejecutando"), ("Miró", "Mirando"), ("Abrió", "Abriendo"), ("Pulsó", "Pulsando"), ("Escribió", "Escribiendo"),
+const VERBS: [(&str, &str); 21] = [("Consultó", "Consultando"), ("Editó", "Editando"), ("Leyó", "Leyendo"), ("Buscó", "Buscando"), ("Usó", "Usando"), ("Pensó", "Pensando"), ("Ejecutó", "Ejecutando"), ("Miró", "Mirando"), ("Abrió", "Abriendo"), ("Pulsó", "Pulsando"), ("Escribió", "Escribiendo"),
     ("Señaló", "Señalando"), ("Desplazó", "Desplazando"), ("Movió", "Moviendo"), ("Cerró", "Cerrando"), ("Mostró", "Mostrando"), ("Midió", "Midiendo"), ("Encargó", "Encargando"), ("Ordenó", "Ordenando"), ("Puso", "Poniendo"), ("Controló", "Controlando")];
 const PLAIN_COMMAND: &str = "Ejecutó un comando";
 
 /// Every line the steps and the work in course come with, as it is made: saved and compared in Spanish.
-const KNOWN: [&str; 114] = [
+const KNOWN: [&str; 116] = [
+    mark!("Consultó la memoria"), mark!("Consultando la memoria"),
     mark!("Ejecutó un comando"), mark!("Ejecutando un comando"), mark!("Pensó"), mark!("Pensando"),
     mark!("Escribiendo"), mark!("Escribiendo la respuesta"), mark!("Esperando tu respuesta"), mark!("Miró una carpeta"),
     mark!("Mirando una carpeta"), mark!("Buscó en el proyecto"), mark!("Buscando en el proyecto"), mark!("Buscó en internet"),

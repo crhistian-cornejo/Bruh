@@ -36,6 +36,8 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 - Under the message field, the apps are stacked at the right: they come apart under the pointer, and a click opens Connectors.
 - The usage panel names each quota after its program: Codex and Antigravity.
 - The key that pairs phones is kept in the system keychain, and a new phone cannot approve until you allow it.
+- The canvas measures each design and tells the model what is wrong, and you see it in the inspector: what is out of the page, text cut or over other text, type too small, empty boxes and corners that do not follow each other.
+- The models of Perplexity are called by their names, and its steps are said in the language of the app: what it thinks is no longer counted as a tool.
 
 ## 0.0.1
 

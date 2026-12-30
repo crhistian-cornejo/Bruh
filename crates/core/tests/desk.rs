@@ -890,7 +890,9 @@ fn concurrent_save_never_resurrects_archived_chat() {
             }
         });
 
-        p.desk.archive(&id, false).unwrap();
+        // What the end of the turn still writes makes it refuse, as it should: then it is asked again.
+        let start = Instant::now();
+        while let Err(why) = p.desk.archive(&id, false) { assert!(why.contains("cambió mientras") && start.elapsed() < Duration::from_secs(10), "{why}"); std::thread::sleep(Duration::from_millis(20)); }
         // Let the periodic saver run a few more cycles right after archiving.
         std::thread::sleep(Duration::from_millis(20));
         stop.store(true, std::sync::atomic::Ordering::Relaxed);

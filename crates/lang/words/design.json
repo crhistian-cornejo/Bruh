@@ -393,5 +393,12 @@
   ],
   "Cabecera": ["Header", "页头"],
   "Navegación": ["Navigation", "导航"],
-  "Pie": ["Footer", "页脚"]
+  "Pie": ["Footer", "页脚"],
+  "Se sale {n} px de la página": ["{n} px out of the page", "超出页面 {n} px"],
+  "Texto cortado": ["Text cut off", "文字被截断"],
+  "Texto encima de otro": ["Text over other text", "文字重叠"],
+  "Caja vacía": ["Empty box", "空白方框"],
+  "Letra de {n} px": ["{n} px type", "{n} px 字号"],
+  "Esquina de {is} px, encaja con {need}": ["{is} px corner, {need} fits", "圆角 {is} px，适合 {need}"],
+  "{n} tamaños de letra distintos": ["{n} different type sizes", "{n} 种不同字号"]
 }

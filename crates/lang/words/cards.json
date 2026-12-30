@@ -1994,5 +1994,6 @@
   "Se borran también sus versiones anteriores.": ["Its earlier versions are deleted too.", "它的旧版本也会一并删除。"],
   "Uno tiene versiones anteriores, que se borran con él.": ["One has earlier versions, which are deleted with it.", "其中 1 个有旧版本，会一并删除。"],
   "{n} tienen versiones anteriores, que se borran con ellos.": ["{n} have earlier versions, which are deleted with them.", "其中 {n} 个有旧版本，会一并删除。"],
-  "Quitar de la lista": ["Remove from the list", "从列表中移除"]
+  "Quitar de la lista": ["Remove from the list", "从列表中移除"],
+  "Consultando la memoria": ["Looking in memory", "正在查询记忆"]
 }

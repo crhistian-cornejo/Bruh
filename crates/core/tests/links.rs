@@ -88,7 +88,8 @@ fn one_that_stops_is_asked_about_and_not_taken_as_done() {
     assert_eq!(p.desk.read(|s| s.status(&me)), Status::Waiting);
     assert!(p.get(&me).items.iter().all(|i| !i.auto));
     // It goes on: it is waited for again, and its end is the good one.
-    p.works(&other, "tarda 1\ndi Ahora sí.");
+    // It says nothing until it is almost over: on a slow computer nobody would see it at work.
+    p.desk.send(&other, "tarda 1\ndi Ahora sí.");
     let back = p.woken(&me);
     assert_eq!((back.threads[0].end, back.threads[0].report.as_str()), (Some(Ended::Well), "Ahora sí."));
     // Without it, when the user says so.

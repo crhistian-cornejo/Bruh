@@ -56,8 +56,25 @@ impl Engine {
     pub fn new(client: Client, model: &str, effort: &str) -> Engine { Engine { client, model: model.into(), effort: effort.into() } }
     pub fn name(&self) -> String { if self.model.is_empty() { self.client.name().into() } else { nice(&self.model) } }
 }
+/// The names Perplexity gives its models: its ids tell nothing («pplx_asi_glm» is Computer-1). They stay learned after signing out,
+/// for the conversations that used them.
+static TOLD: std::sync::RwLock<std::collections::BTreeMap<String, String>> = std::sync::RwLock::new(std::collections::BTreeMap::new());
+const HOUSE: &str = "pplx_asi_";
+/// Learns them from the list of its plan, as `catalog::Lists` keeps it.
+pub fn learn(list: &str) {
+    let all: Value = serde_json::from_str(list).unwrap_or_default();
+    let mut told = TOLD.write().unwrap_or_else(|e| e.into_inner());
+    for m in all["models"].as_array().into_iter().flatten() {
+        if let (Some(id), Some(label)) = (m["id"].as_str(), m["label"].as_str().filter(|l| !l.is_empty() && !l.starts_with(HOUSE))) { told.insert(id.into(), label.into()); }
+    }
+}
 /// «claude-opus-5-6» is «Opus 5.6» for a person.
 pub fn nice(model: &str) -> String {
+    if let Some(name) = TOLD.read().unwrap_or_else(|e| e.into_inner()).get(model) { return name.clone(); }
+    if model == "pplx_asi_glm" { return "Computer-1".into(); }
+    if let Some(rest) = model.strip_prefix(HOUSE) { return nice(&rest.replace('_', "-")); }
+    // Its modes choose the model by themselves: how hard they try is no name.
+    if matches!(model, "light" | "standard" | "high" | "ultra") { return Client::Perplexity.name().into(); }
     let plain = model.split('[').next().unwrap_or(model);
     // «opencode/deepseek-v4.1-flash-free»: who serves it and at what price is not its name.
     let plain = plain.rsplit('/').next().unwrap_or(plain).trim_end_matches("-free").trim_end_matches(":free").trim_start_matches("claude-");
@@ -499,6 +516,10 @@ pub struct Plan { pub windows: Vec<(String, f64, f64)> }
 mod tests {
     #[test]
     fn names_for_people() {
-        for (id, name) in [("claude-opus-5-6", "Opus 5.6"), ("claude-haiku-5-5[1m]", "Haiku 5.5"), ("gpt-6.2-sol", "GPT-6.2 Sol"), ("opus", "Opus"), ("opencode/deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash"), ("claude-haiku-4-5-20251001", "Haiku 4.5")] { assert_eq!(super::nice(id), name); }
+        for (id, name) in [("claude-opus-5-6", "Opus 5.6"), ("claude-haiku-5-5[1m]", "Haiku 5.5"), ("gpt-6.2-sol", "GPT-6.2 Sol"), ("opus", "Opus"), ("opencode/deepseek-v4.1-flash-free", "DeepSeek V4.1 Flash"), ("claude-haiku-4-5-20251001", "Haiku 4.5"),
+            ("pplx_asi_glm", "Computer-1"), ("pplx_asi_gpt_6_2_sol", "GPT-6.2 Sol"), ("pplx_asi_opus_5_6", "Opus 5.6"), ("light", "Perplexity")] { assert_eq!(super::nice(id), name); }
+        // What its plan says goes before what can be guessed.
+        super::learn(r#"{"modes":["light"],"models":[{"id":"pplx_asi_prueba","label":"Uno de Prueba"},{"id":"pplx_asi_mudo_1","label":"pplx_asi_mudo_1"}]}"#);
+        assert_eq!((super::nice("pplx_asi_prueba"), super::nice("pplx_asi_mudo_1")), ("Uno de Prueba".into(), "Mudo 1".into()));
     }
 }

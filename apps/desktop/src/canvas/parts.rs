@@ -161,7 +161,9 @@ fn trim(v: f64) -> String { format!("{}", (v * 10.0).floor() / 10.0) }
 fn told(i: &Issue) -> String {
     match i.kind.as_str() {
         "contrast" => tf!("Contraste {is}, pide {need}", is = trim(i.is), need = trim(i.need)), "alt" => t!("Imagen sin descripción").into(), "name" => t!("Botón o enlace sin nombre").into(), "label" => t!("Campo sin etiqueta").into(),
-        "tap" => tf!("Zona de toque de {n} px", n = i.is), "heading" => tf!("Título de nivel {is} donde toca el {need}", is = i.is, need = i.need), "lang" => t!("Falta el idioma de la página").into(), other => other.into(),
+        "tap" => tf!("Zona de toque de {n} px", n = i.is), "heading" => tf!("Título de nivel {is} donde toca el {need}", is = i.is, need = i.need), "lang" => t!("Falta el idioma de la página").into(),
+        "wide" => tf!("Se sale {n} px de la página", n = i.is), "cut" => t!("Texto cortado").into(), "over" => t!("Texto encima de otro").into(), "empty" => t!("Caja vacía").into(),
+        "tiny" => tf!("Letra de {n} px", n = trim(i.is)), "corner" => tf!("Esquina de {is} px, encaja con {need}", is = i.is, need = i.need), "sizes" => tf!("{n} tamaños de letra distintos", n = i.is), other => other.into(),
     }
 }
 /// The review for a model, in the words of the tools. Nothing when there is nothing to say.
@@ -171,16 +173,18 @@ pub fn report(html: &str, all: &[Issue]) -> Option<String> {
         let at = i.n.and_then(|n| layers::layer_at(html, n)).map(|l| format!("{l}: ")).unwrap_or_default();
         let what = match i.kind.as_str() {
             "contrast" => format!("contraste {} y hacen falta {}{}", i.is, i.need, if i.fix.is_empty() { String::new() } else { format!(", con {} bastaría", i.fix) }), "alt" => "imagen sin alt".into(), "name" => "botón o enlace sin nombre".into(),
-            "label" => "campo sin etiqueta".into(), "tap" => format!("zona de toque de {} px, mínimo {}", i.is, i.need), "heading" => format!("h{} donde toca h{}", i.is, i.need), "lang" => "falta lang en <html>".into(), k => k.to_owned(),
+            "label" => "campo sin etiqueta".into(), "tap" => format!("zona de toque de {} px, mínimo {}", i.is, i.need), "heading" => format!("h{} donde toca h{}", i.is, i.need), "lang" => "falta lang en <html>".into(),
+            "wide" => format!("se sale {} px por la derecha de la página", i.is), "cut" => "su texto no cabe en su caja y se ve cortado o se sale".into(), "over" => "su texto cae encima de otro texto".into(), "empty" => "caja grande vacía de un solo color: ponle su contenido o quítala".into(),
+            "tiny" => format!("letra de {} px, mínimo {}", i.is, i.need), "corner" => format!("radio de {} px dentro de otra esquina: para seguirla, {} px", i.is, i.need), "sizes" => format!("{} tamaños de letra distintos en la página: con {} o menos se lee como un sistema", i.is, i.need), k => k.to_owned(),
         };
         format!("- {at}{what}")
     }).collect();
-    Some(format!("Revisión de accesibilidad:\n{}", lines.join("\n")))
+    Some(format!("Revisión medida del diseño. Arregla lo que no sea a propósito:\n{}", lines.join("\n")))
 }
 pub fn review(room: &mut Room, piece: &Piece, mut body: Stateful<Div>, cx: &mut Context<Room>) -> Stateful<Div> {
     let l = Look::of(cx);
     let Some(all) = room.parts.canvas.ui.shots.review(&piece.id).map(<[Issue]>::to_vec) else { return body };
-    body = body.child(label(t!("Accesibilidad"), &l));
+    body = body.child(label(t!("Revisión"), &l));
     if all.is_empty() {
         return body.child(div().h(px(26.0)).flex_none().px(px(5.0)).flex().items_center().gap(px(7.0)).text_size(px(12.0)).text_color(l.soft).child(glyph("checkmark", 13.0, l.soft)).child(t!("Sin problemas a la vista")));
     }
@@ -234,6 +238,8 @@ mod tests {
         let html = "<!doctype html><html><body><p id=\"nota\">x</p></body></html>";
         let said = report(html, &[Issue { n: Some(0), kind: "contrast".into(), is: 2.9, need: 4.5, fix: "#444444".into() }]).unwrap();
         assert!(said.contains("nota: contraste 2.9 y hacen falta 4.5, con #444444 bastaría"), "{said}");
+        let said = report(html, &[Issue { n: Some(0), kind: "wide".into(), is: 40.0, need: 0.0, fix: String::new() }, Issue { n: None, kind: "sizes".into(), is: 12.0, need: 7.0, fix: String::new() }]).unwrap();
+        assert!(said.contains("nota: se sale 40 px") && said.contains("- 12 tamaños"), "{said}");
         assert!(report(html, &[]).is_none());
     }
 }
