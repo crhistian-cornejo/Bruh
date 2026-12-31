@@ -11,8 +11,8 @@ use gpui_component::input::{EditorState, InputState, TextareaState};
 use std::{cell::{Cell, RefCell}, rc::Rc, time::{Duration, Instant}};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind { Rail, Column, Place, Panel, /** Of the conversation in the column. */ Head, Talk, Field }
-const KINDS: [Kind; 7] = [Kind::Rail, Kind::Column, Kind::Place, Kind::Panel, Kind::Head, Kind::Talk, Kind::Field];
+pub enum Kind { Rail, Column, Place, Panel, /** Of the conversation in the column. */ Head, Talk, Field, /** The agents at the edge of the chat while the bar is away. */ Dock }
+const KINDS: [Kind; 8] = [Kind::Rail, Kind::Column, Kind::Place, Kind::Panel, Kind::Head, Kind::Talk, Kind::Field, Kind::Dock];
 /// How long after the last movement of the hand everything is still drawn each time.
 const TOUCHED: f64 = 1.5;
 /// The longest a column is given back without looking.
@@ -40,7 +40,7 @@ pub fn watch(cx: &mut App) {
 
 // How many times each has been made, for the script that measures.
 #[cfg(feature = "puppet")]
-thread_local!(pub static DRAWN: Cell<[usize; 7]> = const { Cell::new([0; 7]) });
+thread_local!(pub static DRAWN: Cell<[usize; 8]> = const { Cell::new([0; 8]) });
 
 pub struct Pane { room: WeakEntity<Room>, kind: Kind, _told: [Subscription; 2],
     /// Something was said to it since it was last laid out by its contents, and how tall it was then.

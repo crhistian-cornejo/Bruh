@@ -4,6 +4,7 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- With the bar hidden, your agents and groups stay at the left edge of the chat, in a small notch. Under the pointer it is a dock: they grow around it and say their name and what they are at. Who is at work goes first, and the groups after a line. In a narrow chat it is a thin strip of marks until the pointer comes.
 - In a group, what you touch in the questions of an agent goes to that agent alone. Before, the model of the conversation took it and went to work by itself.
 - The web of your project starts with a button. Bruh finds it (Astro, Next.js, Nuxt, Vite, React, Angular and others, or a plain page), and Environment and the start of the browser offer to launch it: it installs what is missing, starts its server and opens the page.
 - The pages of your computer are always at `localhost`, with the usual port of each tool, and no longer at a number such as 127.0.0.1.
