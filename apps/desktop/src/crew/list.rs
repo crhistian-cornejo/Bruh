@@ -29,7 +29,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let board = super::board_view::section(room, window, cx);
     let rows = rows.map(|rows| if board.is_some() { div().flex_none().pt(px(8.0)).flex().flex_col().gap(px(8.0)).child(div().pl(px(4.0)).text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Tus agentes"))).child(rows) } else { rows });
     let nothing = empty.then(|| div().w_full().py(px(30.0)).px(px(18.0)).flex().flex_col().items_center().gap(px(7.0)).text_center()
-        .child(crate::scenery::Illustration::Agents.draw(if board.is_some() { 54.0 } else { 78.0 }, l.ink))
+        .child(crate::scenery::Illustration::Agents.on_silk(board.is_some() || crate::scenery::cloth::low(window), l.ink))
         .child(div().text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::BOLD).child(t!("Crea tu primer agente")))
         .child(div().max_w(px(310.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).child(t!("Elige su modelo, su esfuerzo y su carpeta. Después llámalo en el chat con @ y su nombre."))));
     let (fill, rest, color) = bits::filled(window, cx);

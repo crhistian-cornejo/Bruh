@@ -522,7 +522,7 @@ pub fn page(room: &mut Room, roomy: bool, window: &mut Window, cx: &mut Context<
     let head = head(room, roomy, wide, selected_chat.is_some(), summary.count, cx);
     let body = if split {
         let lw = list_width(width);
-        let left = list_column(room, all.clone(), filtered, summary, &field, true, cx);
+        let left = list_column(room, all.clone(), filtered, summary, &field, true, window, cx);
         let right = detail_pane(room, all, selected_idx.unwrap(), selected_chat.unwrap(), true, cx);
         div().flex_1().min_h_0().w_full().flex()
             .child(div().w(px(lw)).flex_none().h_full().flex().flex_col().child(left))
@@ -532,7 +532,7 @@ pub fn page(room: &mut Room, roomy: bool, window: &mut Window, cx: &mut Context<
         div().flex_1().min_h_0().w_full().flex().justify_center()
             .child(div().w_full().max_w(px(COLUMN)).h_full().px(px(PAD)).pb(px(PAD)).pt(px(6.0)).flex().flex_col().child(right))
     } else {
-        let left = list_column(room, all, filtered, summary, &field, false, cx);
+        let left = list_column(room, all, filtered, summary, &field, false, window, cx);
         div().flex_1().min_h_0().w_full().flex().justify_center()
             .child(div().w_full().max_w(px(COLUMN)).h_full().flex().flex_col().child(left))
     };
@@ -583,12 +583,12 @@ fn head(room: &mut Room, roomy: bool, wide: bool, reading: bool, count: usize, c
         .into_any_element()
 }
 
-fn list_column(room: &mut Room, all: Arc<Vec<Archived>>, filtered: Arc<Vec<usize>>, summary: Summary, field: &Entity<InputState>, split: bool, cx: &mut Context<Room>) -> AnyElement {
+fn list_column(room: &mut Room, all: Arc<Vec<Archived>>, filtered: Arc<Vec<usize>>, summary: Summary, field: &Entity<InputState>, split: bool, window: &Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let px_side = if split { 10.0 } else { PAD };
 
     if summary.count == 0 {
-        return empty_state(auto_hours(room), chats_too(room), &l, cx);
+        return empty_state(auto_hours(room), chats_too(room), &l, window, cx);
     }
 
     let summary_card = storage_card(summary, &l);
@@ -886,7 +886,7 @@ fn detail_pane(room: &mut Room, all: Arc<Vec<Archived>>, meta_idx: usize, chat: 
         .into_any_element()
 }
 
-fn empty_state(hours: u64, chats: bool, l: &Look, cx: &mut Context<Room>) -> AnyElement {
+fn empty_state(hours: u64, chats: bool, l: &Look, window: &Window, cx: &mut Context<Room>) -> AnyElement {
     let body = if hours == 0 {
         t!("Las que archives se guardan comprimidas y puedes restaurarlas cuando quieras.").to_owned()
     } else if !chats {
@@ -895,7 +895,7 @@ fn empty_state(hours: u64, chats: bool, l: &Look, cx: &mut Context<Room>) -> Any
         tf!("Tras {time} sin actividad, las conversaciones se archivan y comprimen aquí.", time = auto_window_label(hours))
     };
     div().flex_1().min_h_0().w_full().flex().flex_col().items_center().justify_center().px(px(PAD)).pb(px(40.0)).gap(px(6.0))
-        .child(crate::scenery::Illustration::Archive.draw(82.0, l.ink))
+        .child(crate::scenery::Illustration::Archive.on_silk(crate::scenery::cloth::low(window), l.ink))
         .child(div().pt(px(6.0)).text_size(text::LEAD).font_weight(FontWeight::SEMIBOLD).text_center().child(t!("No hay conversaciones archivadas")))
         .child(div().max_w(px(360.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).text_center().child(body))
         .child(div().pt(px(10.0)).child(button("archive-empty-settings", t!("Cambiar tiempo en Ajustes"), false, cx)

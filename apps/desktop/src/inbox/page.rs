@@ -596,7 +596,7 @@ fn empty(room: &mut Room, width: f32, l: &Look, window: &mut Window, cx: &mut Co
     div().flex_1().min_h_0().w_full().relative().overflow_hidden().flex().flex_col().items_center().justify_center().px(px(PAD)).pb(px(40.0)).opacity(t)
         .child(div().absolute().bottom_0().left_0().right_0().flex().justify_center().child(weave))
         .child(div().relative().top(px((1.0 - t) * 10.0)).flex().flex_col().items_center().gap(px(4.0))
-            .child(art.draw(if window.viewport_size().height < px(500.0) { 54.0 } else { 82.0 }, l.ink))
+            .child(art.on_silk(crate::scenery::cloth::low(window), l.ink))
             .child(div().pt(px(10.0)).text_size(text::LEAD).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).text_center().child(words))
             .children((!more.is_empty()).then(|| div().max_w(px(300.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).text_center().child(more)))
             .children(sources))

@@ -69,5 +69,9 @@ pub fn sign_of(state: core::State, draft: bool, l: &Look) -> (&'static str, Hsla
 }
 /// What there is when there is nothing to show: why, and what can be done.
 pub fn blank(icon: &'static str, title: impl Into<SharedString>, note: impl Into<SharedString>, action: Option<AnyElement>, _: &App) -> AnyElement {
+    EmptyState::new(icon, title).note(note).art(crate::scenery::cloth::Sign::page(icon)).action(action).page().into_any_element()
+}
+/// The same for what went wrong, without the silk: a problem is not dressed up.
+pub fn amiss(icon: &'static str, title: impl Into<SharedString>, note: impl Into<SharedString>, action: Option<AnyElement>, _: &App) -> AnyElement {
     EmptyState::new(icon, title).note(note).action(action).page().into_any_element()
 }

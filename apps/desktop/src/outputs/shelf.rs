@@ -26,7 +26,7 @@ pub(super) fn order(s: &State, sort: Sort) -> Vec<String> {
 pub(super) fn page(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let (all, folders) = (room.parts.outputs.pieces.clone(), room.parts.outputs.keep.folders.clone());
-    if all.is_empty() { return view::missing("doc.richtext", t!("Aún no hay resultados"), String::new(), l); }
+    if all.is_empty() { return crate::look::EmptyState::new("doc.richtext", t!("Aún no hay resultados")).art(crate::scenery::cloth::Sign::page("doc.richtext")).page().into_any_element(); }
     let inner = wide - PAD * 2.0;
     let groups: Vec<AnyElement> = groups(&room.parts.outputs).into_iter().map(|sort| {
         let (folders, loose) = laid(&all, &folders, sort);

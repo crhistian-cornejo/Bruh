@@ -24,7 +24,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         let s = &room.parts.review;
         let words = if s.source.is_none() { t!("Aún no hay cambios") } else { bruh_lang::tr(s.empty) };
         div().size_full().flex().flex_col().items_center().justify_center().gap(px(12.0)).px(px(20.0)).text_center().opacity(if s.loading { 0.0 } else { 1.0 })
-            .child(crate::scenery::Illustration::Changes.draw(78.0, l.ink)).child(div().text_size(text::BODY).font_weight(FontWeight::BOLD).child(words))
+            .child(crate::scenery::Illustration::Changes.on_silk(crate::scenery::cloth::low(window), l.ink)).child(div().text_size(text::BODY).font_weight(FontWeight::BOLD).child(words))
             .when(s.source.is_none(), |d| d.child(div().max_w(px(258.0)).text_size(text::BODY).line_height(px(18.0)).text_color(l.soft).child(t!("Pide algo en un proyecto y aquí verás cada línea que cambie."))))
             .into_any_element()
     } else {

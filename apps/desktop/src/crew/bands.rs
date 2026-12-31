@@ -1,7 +1,7 @@
 //! The groups of agents: their cover, their rows in the bar and in the page of the agents, and their form. What a group does with a
 //! message is in `core/src/crew/bands.rs`; its chat is that of any conversation.
 use super::{At, avatar, bits::{self, hairline, inset}, go, rail::first_line};
-use crate::{feel::{ease_in_out, row, rows as lit}, look::*, pane::spark, room::Room, sides::{self, action, geometry::{EDGE, OUT, PAIR, PART}}, speech::{shimmer, tip::tip}, typing::menu::{self, Entry}};
+use crate::{feel::{ease_in_out, row, rows as lit}, look::*, pane::spark, room::Room, scenery::cloth::{Cloth, fold}, sides::{self, action, geometry::{EDGE, OUT, PAIR, PART}}, speech::{shimmer, tip::tip}, typing::menu::{self, Entry}};
 use bruh_core::{crew::{Profile, bands::LEAST}, desk::{State as Desk, Status}, model::{Band, Chat, now}};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
@@ -104,17 +104,16 @@ fn round(faces: Vec<avatar::Drawn>, busy: bool, seen: Rc<Cell<Option<(f32, Insta
         match wait { Some(wait) if (turn - goal).abs() < 0.002 || !front => if front { bruh_ui::beat::later(wait, window, cx) }, _ if front || busy => crate::speech::beat(24, window, cx), _ => {} }
     })).size_full()
 }
-/// The cover of a group: the faces of its first three, that go round in a circle, or, with an emblem, the emblem on a ground of their
-/// colour and they at its foot. They move now and then, as everywhere, and who is at work in the group is seen working.
-fn cover(room: &mut Room, all: &[Member], emblem: &str, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
-    let mut out = div().relative().size(px(side)).flex_none();
+/// The cover of a group: the faces of its first three, that go round in a circle, or, with an emblem, the emblem and they at its foot.
+/// Under them is a round of silk, with the folds that go with the `name` the group is kept by. They move now and then, as everywhere,
+/// and who is at work in the group is seen working.
+fn cover(room: &mut Room, name: &str, all: &[Member], emblem: &str, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
+    let ground = side * 0.94;
+    let silk = Cloth::round(ground).fold(fold(name)).faces();
+    let mut out = div().relative().size(px(side)).flex_none().child(div().absolute().left(px((side - ground) / 2.0)).top_0().child(silk));
     let art = drawing(emblem, side * 0.54, window);
     if let Some(art) = &art {
-        let own = all.first().map_or(Look::of(cx).ink, |m| avatar::plain(m.tone));
-        let (top, foot) = if avatar::dark(cx) { (0.30, 0.17) } else { (0.24, 0.13) };
-        let round = side * 0.94;
-        out = out.child(div().absolute().left(px((side - round) / 2.0)).top_0().size(px(round)).rounded_full().bg(linear_gradient(180.0, linear_color_stop(own.opacity(top), 0.0), linear_color_stop(own.opacity(foot), 1.0))))
-            .child(div().absolute().left(px(side * 0.23)).top(px(side * 0.09)).child(img(art.clone()).size(px(side * 0.54))));
+        out = out.child(div().absolute().left(px(side * 0.23)).top(px(side * 0.09)).child(img(art.clone()).size(px(side * 0.54))));
     }
     if art.is_none() && all.len() > 1 {
         let some = &all[..all.len().min(3)];
@@ -134,7 +133,7 @@ pub fn speaking(room: &Room) -> bool { room.chat.as_ref().is_some_and(|id| room.
 pub fn cover_of(room: &mut Room, chat: &Chat, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
     let band = chat.band.clone()?;
     let all = room.desk.read(|s| members(s, Some(&chat.id), &band));
-    Some(cover(room, &all, &band.emblem, side, window, cx))
+    Some(cover(room, &chat.id, &all, &band.emblem, side, window, cx))
 }
 
 /// «ana, leo y mia».
@@ -195,7 +194,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
     let mut out = lit(&light, l.ink.opacity(0.055)).flex().flex_col().gap(px(1.0));
     for r in &rows[..shown] {
         let on = on(room, r);
-        let cover = cover(room, &r.all, &r.band.emblem, 34.0, window, cx);
+        let cover = cover(room, &r.id, &r.all, &r.band.emblem, 34.0, window, cx);
         let open = r.id.clone();
         let line = row(&light, SharedString::from(format!("band-{}", r.id))).aria_label(r.name.clone()).w_full().flex().flex_none().items_center().gap(px(9.0)).px(px(EDGE - 1.0)).h(px(PAIR)).rounded(corner::ROW).cursor_pointer()
             .when(on, |d| d.bg(l.ink.opacity(0.09)).child(crate::finish::raised(9.0, 1.0, &l)))
@@ -247,7 +246,7 @@ pub fn list(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let count = rows.len();
     let mut out = div().flex_none().p(px(4.0)).rounded(corner::PANEL).bg(l.ink.opacity(0.055)).flex().flex_col();
     for (n, r) in rows.iter().enumerate() {
-        let cover = cover(room, &r.all, &r.band.emblem, 54.0, window, cx);
+        let cover = cover(room, &r.id, &r.all, &r.band.emblem, 54.0, window, cx);
         let open = r.id.clone();
         let over = hover(&r.all, cx);
         out = out.child(div().id(SharedString::from(format!("over-band-card-{}", r.id))).flex_none().on_hover(over).child(crate::feel::stir(SharedString::from(format!("band-card-{}", r.id)), press(div().id(SharedString::from(format!("band-card-{}", r.id)))).aria_label(r.name.clone()).focusable().tab_stop(true).w_full().flex_none().px(px(9.0)).py(px(9.0)).flex().items_center().gap(px(13.0)).rounded(corner::TILE).cursor_pointer()
@@ -270,7 +269,7 @@ pub fn welcome(room: &mut Room, chat: &Chat, roomy: bool, window: &mut Window, c
     let l = Look::of(cx);
     let band = chat.band.clone()?;
     let all = room.desk.read(|s| members(s, Some(&chat.id), &band));
-    let cover = cover(room, &all, &band.emblem, if roomy { 104.0 } else { 76.0 }, window, cx);
+    let cover = cover(room, &chat.id, &all, &band.emblem, if roomy { 104.0 } else { 76.0 }, window, cx);
     let names: Vec<String> = all.iter().map(|m| m.name.clone()).collect();
     let lead = band.lead.as_ref().and_then(|id| all.iter().find(|m| m.id == *id));
     let how = match (lead, names.first()) {
@@ -320,8 +319,8 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let small = |words: &'static str| div().text_size(px(12.0)).line_height(px(15.0)).font_weight(FontWeight::SEMIBOLD).child(words);
     let soft = |words: String| div().text_size(px(10.0)).line_height(px(13.0)).text_color(l.soft).child(words);
 
-    let cover = if inside.is_empty() && band.emblem.is_empty() { div().size(px(64.0)).flex_none().flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.06)).child(glyph("users", 26.0, l.soft)) }
-        else { cover(room, &inside, &band.emblem, 64.0, window, cx) };
+    let cover = if inside.is_empty() && band.emblem.is_empty() { div().child(Cloth::round(64.0).fold(fold("")).over(glyph("users", 26.0, l.ink))) }
+        else { cover(room, chat.as_deref().unwrap_or_default(), &inside, &band.emblem, 64.0, window, cx) };
     let who = inset(&l).flex().items_center().gap(px(14.0)).child(cover)
         .child(div().flex_1().min_w_0().flex().flex_col().gap(px(3.0))
             .child(plain_input(&name).text_size(px(17.0)).px(px(0.0)).font_weight(FontWeight::SEMIBOLD).aria_label(t!("Nombre del grupo")))

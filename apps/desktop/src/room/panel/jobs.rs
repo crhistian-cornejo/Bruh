@@ -146,7 +146,7 @@ impl Room {
         if rows.is_empty() {
             return div().flex_1().min_h_0().flex().flex_col().items_center().px(px(22.0)).text_center()
                 .child(div().flex_grow(1.0))
-                .child(crate::scenery::Illustration::Tasks.draw(78.0, l.ink))
+                .child(crate::scenery::Illustration::Tasks.on_silk(crate::scenery::cloth::low(window), l.ink))
                 .child(div().mt(px(14.0)).text_size(px(15.0)).line_height(px(20.0)).font_weight(FontWeight::MEDIUM)
                     .child(t!("No hay tareas")))
                 .child(div().mt(px(4.0)).max_w(px(228.0)).text_size(px(13.0)).line_height(px(18.0)).text_color(l.soft)

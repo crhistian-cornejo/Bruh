@@ -15,7 +15,7 @@ use bruh_core::pulls::{self as core, Act, Detail, Kept, List, Method, Patch, Rep
 use bruh_lang::Lang;
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-use kit::{BUTTON, EDGE, HEAD, PAD, blank, button, choices, face, ground, sign, takes};
+use kit::{BUTTON, EDGE, HEAD, PAD, amiss, blank, button, choices, face, ground, sign, takes};
 use std::{cell::Cell, collections::HashMap, path::Path, rc::Rc, sync::Arc, time::Duration};
 
 /// The least the list and what is read take side by side. With less there is room for one.
@@ -381,12 +381,12 @@ pub fn rail_button(room: &Room, cx: &mut Context<Room>) -> AnyElement {
 fn stuck(why: &Trouble, cx: &mut Context<Room>) -> AnyElement {
     let again = |cx: &mut Context<Room>| button("pulls-again", "refresh-cw", t!("Reintentar"), false, cx).on_click(cx.listener(|room, _, _, cx| refresh(room, cx))).into_any_element();
     match why {
-        Trouble::NoGh => blank("triangle-alert", why.words(), t!("Instálala y vuelve a intentarlo."), Some(div().flex().flex_wrap().justify_center().gap(px(8.0))
+        Trouble::NoGh => amiss("triangle-alert", why.words(), t!("Instálala y vuelve a intentarlo."), Some(div().flex().flex_wrap().justify_center().gap(px(8.0))
             .child(button("pulls-get-gh", "external-link", t!("Cómo instalarla"), true, cx).on_click(|_, _, cx| cx.open_url("https://cli.github.com"))).child(again(cx)).into_any_element()), cx),
-        Trouble::NoSession => blank("shield-alert", t!("Sin sesión en GitHub"), why.words(), Some(div().flex().flex_wrap().justify_center().gap(px(8.0))
+        Trouble::NoSession => amiss("shield-alert", t!("Sin sesión en GitHub"), why.words(), Some(div().flex().flex_wrap().justify_center().gap(px(8.0))
             .child(button("pulls-copy-login", "copy", t!("Copiar la orden"), true, cx).on_click(|_, _, cx| crate::shortcuts::copy("gh auth login", cx))).child(again(cx)).into_any_element()), cx),
         Trouble::NoRepo => blank("git-branch", why.words(), t!("Elige otro proyecto o añade el repositorio remoto."), Some(again(cx)), cx),
-        _ => { let more = again(cx); blank("triangle-alert", t!("No pude leer GitHub"), why.words(), Some(more), cx) }
+        _ => { let more = again(cx); amiss("triangle-alert", t!("No pude leer GitHub"), why.words(), Some(more), cx) }
     }
 }
 

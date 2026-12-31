@@ -9,7 +9,7 @@ use crate::typing::menu::{self, Entry};
 /// How wide the column of a page is, `most` at its widest: what is laid out in cards has to know it before it is drawn.
 pub fn column(window: &Window, most: f32) -> f32 { (f32::from(window.viewport_size().width) - crate::sides::geometry::BAR - 48.0).clamp(200.0, most) }
 /// A list with nothing in it yet: what will come, said once and in the middle, so that it is not taken for one more setting.
-pub fn empty(symbol: &'static str, title: &'static str, note: &'static str, _: &App) -> AnyElement { EmptyState::new(symbol, title).note(note).into_any_element() }
+pub fn empty(symbol: &'static str, title: &'static str, note: &'static str, _: &App) -> AnyElement { EmptyState::new(symbol, title).note(note).art(crate::scenery::cloth::Sign::small(symbol)).into_any_element() }
 /// Takes one thing out of a list. Nothing around it until the pointer comes: a column of filled buttons weighs more than the list.
 pub fn remove(id: impl Into<ElementId>, symbol: &'static str, cx: &App) -> Tap {
     let l = Look::of(cx);

@@ -192,7 +192,7 @@ fn idle(room: &mut Room, width: f32, frame: impl Fn(Div) -> Div, l: &Look, windo
     let weave = paint::wash(&mut room.parts.inbox.view.pictures, width - 40.0, 180.0, l.ink, strength, window, cx);
     frame(div().flex_1().min_h_0().w_full().relative().overflow_hidden().flex().flex_col().items_center().justify_center().gap(px(10.0)))
         .child(div().absolute().bottom_0().left_0().right_0().flex().justify_center().child(weave))
-        .child(crate::scenery::Illustration::Inbox.draw(68.0, l.ink))
+        .child(crate::scenery::Illustration::Inbox.on_silk(crate::scenery::cloth::low(window), l.ink))
         .child(div().text_size(text::BODY).line_height(px(16.0)).text_color(l.soft).child(t!("Elige algo para leerlo.")))
         .into_any_element()
 }

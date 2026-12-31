@@ -12,6 +12,7 @@ pub mod disintegrate;
 pub(crate) use bruh_ui::beat;
 #[cfg_attr(not(feature = "puppet"), allow(dead_code))]
 pub mod emblem;
+pub(crate) mod cloth;
 mod illustration;
 pub(crate) use illustration::Illustration;
 #[cfg_attr(not(feature = "puppet"), allow(dead_code))]

@@ -193,7 +193,7 @@ fn row_menu(room: &Room, row: &Row, at: Point<Pixels>, window: &mut Window, cx: 
 
 pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     follow(room, cx);
-    if room.parts.explorer.folder.is_none() { return EmptyState::new("folder", t!("Sin proyecto")).note(t!("Elige una carpeta para la conversación y aquí verás sus archivos.")).page().into_any_element(); }
+    if room.parts.explorer.folder.is_none() { return EmptyState::new("folder", t!("Sin proyecto")).note(t!("Elige una carpeta para la conversación y aquí verás sus archivos.")).art(crate::scenery::cloth::Sign::page("folder")).page().into_any_element(); }
     if room.parts.explorer.field.is_none() {
         let field = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Buscar un archivo")));
         let sub = cx.subscribe_in(&field, window, |room: &mut Room, field, e: &InputEvent, _, cx| if let InputEvent::Change = e {
@@ -222,8 +222,8 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         .when(any && !flat, |d| d.child(action("explorer-shut", "fold-vertical", t!("Cerrar las carpetas"), false, cx).size(px(26.0)).on_click(cx.listener(|room, _, _, cx| { room.parts.explorer.tree.shut_all(); read(room, vec![], cx) }))));
     let body = match rows.is_empty() {
         false => div().id("explorer").track_focus(&focus).on_key_down(cx.listener(|room, e: &KeyDownEvent, _, cx| key(room, e, cx))).flex_1().min_h_0().flex().flex_col().child(list(room, rows, flat, focus, cx)).into_any_element(),
-        true if flat => EmptyState::new("search", t!("Sin resultados")).into_any_element(),
-        true if known => EmptyState::new("folder", t!("Esta carpeta está vacía")).into_any_element(),
+        true if flat => EmptyState::new("search", t!("Sin resultados")).art(crate::scenery::cloth::Sign::small("search")).into_any_element(),
+        true if known => EmptyState::new("folder", t!("Esta carpeta está vacía")).art(crate::scenery::cloth::Sign::small("folder")).into_any_element(),
         true => div().into_any_element(),
     };
     div().size_full().flex().flex_col().text_color(l.ink).child(search).child(head).child(div().flex_1().min_h_0().flex().flex_col().child(body)).into_any_element()

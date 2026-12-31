@@ -144,7 +144,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     follow(room, cx);
     if room.parts.library.lib.is_some() && !room.parts.library.fresh { refresh(room, cx); }
     let l = Look::of(cx);
-    if room.parts.library.folder.is_none() { return EmptyState::new("files", t!("Sin proyecto")).note(t!("Elige una carpeta para la conversación y aquí verás sus documentos.")).page().into_any_element(); }
+    if room.parts.library.folder.is_none() { return EmptyState::new("files", t!("Sin proyecto")).note(t!("Elige una carpeta para la conversación y aquí verás sus documentos.")).art(crate::scenery::cloth::Sign::page("files")).page().into_any_element(); }
     if room.parts.library.field.is_none() {
         let field = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Buscar en los documentos")));
         let sub = cx.subscribe_in(&field, window, |room: &mut Room, field, e: &InputEvent, _, cx| if let InputEvent::Change = e {
@@ -175,9 +175,9 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         .when(p.working && p.left > 0, |d| d.child(Spinner::new(l.soft))).child(div().flex_1().min_w_0().truncate().child(words))
         .child(action("library-again", "refresh-cw", t!("Volver a mirar la carpeta"), false, cx).size(px(26.0)).on_click(cx.listener(|room, _, _, cx| refresh(room, cx))));
     let body = if let Some(found) = found.filter(|_| asked) {
-        if found.groups.is_empty() { EmptyState::new("search", t!("Sin resultados")).note(t!("Prueba con menos palabras o con otra forma de decirlo.")).into_any_element() } else { hits(room, found, cx) }
+        if found.groups.is_empty() { EmptyState::new("search", t!("Sin resultados")).note(t!("Prueba con menos palabras o con otra forma de decirlo.")).art(crate::scenery::cloth::Sign::small("search")).into_any_element() } else { hits(room, found, cx) }
     } else if docs.is_empty() {
-        if p.working || room.parts.library.lib.is_none() { div().into_any_element() } else { EmptyState::new("files", t!("No hay documentos en esta carpeta")).note(t!("Aquí salen los PDF, hojas de cálculo, Word, presentaciones, libros y textos.")).into_any_element() }
+        if p.working || room.parts.library.lib.is_none() { div().into_any_element() } else { EmptyState::new("files", t!("No hay documentos en esta carpeta")).note(t!("Aquí salen los PDF, hojas de cálculo, Word, presentaciones, libros y textos.")).art(crate::scenery::cloth::Sign::small("files")).into_any_element() }
     } else { list(room, docs, cx) };
     div().size_full().flex().flex_col().text_color(l.ink).child(search).child(head).child(div().flex_1().min_h_0().flex().flex_col().child(body)).into_any_element()
 }
