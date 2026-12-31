@@ -1,0 +1,115 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import Icon from '../../components/Icon.astro';
+import ComponentCode from '../../components/ComponentCode.astro';
+import { components, categories, managers, languages } from '../../catalog/components';
+import { doc } from '../../data/repo';
+import '../../styles/catalog.css';
+import '../../styles/workshop.css';
+
+export function getStaticPaths() {
+  return components.map((c, index) => ({ params: { slug: c.slug }, props: { index } }));
+}
+const { index } = Astro.props;
+const c = components[index];
+const { slug, name, description, defaults, fields } = c;
+const options = Object.entries(fields);
+const shown = (key, field) => field.data ? defaults[key].length + ' samples' : String(defaults[key]).startsWith('data:') ? 'A sample picture' : field.long ? defaults[key].split('\n').length + ' lines' : String(defaults[key]);
+---
+<SiteLayout title={name + ' · Components | Bruh'} says={description}>
+  <Header />
+  <main class="workshop wrap">
+    <aside>
+      <button class="browse" aria-controls="directory" aria-expanded="false"><Icon name="sidebar-simple" />Browse components</button>
+      <nav id="directory" aria-label="Component directory">
+        <a href="/components"><Icon name="shapes" />All components</a>
+        {categories.map(type => {
+          const group = components.filter(item => item.type === type);
+          return group.length > 0 && <div>
+            <h2>{type}</h2>
+            {group.map(item => <a aria-current={item.slug === slug ? 'page' : undefined} href={'/components/' + item.slug}>{item.name}</a>)}
+          </div>;
+        })}
+      </nav>
+      <dialog aria-label="Browse components"><button class="dismiss"><Icon name="x" />Close</button></dialog>
+    </aside>
+    <article>
+      <h1>{name}</h1><p class="lead-text">{description}</p>
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="View">
+          <button data-view="preview" aria-pressed="true"><Icon name="eye" />Preview</button>
+          <button data-view="code" aria-pressed="false"><Icon name="terminal-window" />Code</button>
+        </div>
+        <button data-copy="ai"><Icon name="copy" />Copy for AI</button>
+      </div>
+      <div class="theatre">
+        <div class="model" data-slug={slug}></div>
+        <div class="tools">
+          {['Replay', 'Change background', 'Toggle preview theme', 'Full screen'].map((label,i) =>
+            <button aria-label={label} title={label} data-tool={i}><Icon name={['arrow-clockwise','palette','moon','arrows-out-simple'][i]} /></button>)}
+        </div>
+      </div>
+      <ComponentCode component={c} />
+      <section class="settings">
+        <div class="lineup"><h2>Customize</h2><button id="reset"><Icon name="arrow-counter-clockwise" />Reset</button></div>
+        <div class="controls">
+          {options.filter(([, f]) => !f.data).map(([key, f]) => {
+            const value = defaults[key];
+            const type = typeof value === 'number' ? 'range' : typeof value === 'boolean' ? 'checkbox' : f.color ? 'color' : 'text';
+            return <label title={f.help}>
+              <span>{f.label}</span>
+              {type === 'range' && <output for={'set-' + key} data-unit={f.unit}>{value}{f.unit}</output>}
+              {f.choices ? <select id={'set-' + key} name={key}>{f.choices.map(one => <option value={one} selected={one === value}>{one[0].toUpperCase() + one.slice(1)}</option>)}</select> : f.long ? <textarea id={'set-' + key} name={key} rows="4" spellcheck="false" maxlength="1500">{'\n' + value}</textarea> : <input id={'set-' + key} name={key} type={type} min={f.min} max={f.max} step={f.step}
+                checked={value === true} value={value} maxlength={type === 'text' ? 80 : undefined} />}
+            </label>;
+          })}
+        </div>
+      </section>
+      <section class="setup">
+        <div class="lineup"><h2>Install</h2>
+          <select aria-label="Language">{languages.map(lang => <option value={lang}>{lang === 'GPUI' ? 'GPUI (Rust)' : lang}</option>)}</select>
+        </div>
+        <div class="seg" role="group" aria-label="Installation method">
+          <button data-method="cli" aria-pressed="true">CLI</button><button data-method="manual" aria-pressed="false">Manual</button>
+        </div>
+        <div id="cli">
+          <div class="lineup">
+            <div class="packages" role="group" aria-label="Package manager">
+              {Object.keys(managers).map(m => <button data-pm={m}>{m}</button>)}
+            </div>
+            <button data-copy="command" aria-label="Copy command"><Icon name="copy" /></button>
+          </div>
+          <pre><code></code></pre>
+          <p>GitHub installs work once these files are on the default branch.</p>
+        </div>
+        <div id="manual" hidden><p></p><button data-jump>View code<Icon name="arrow-right" /></button></div>
+      </section>
+      <section>
+        <h2>Options</h2>
+        <table><thead><tr><th>Name</th><th>Type</th><th>Default</th><th>Description</th></tr></thead>
+          <tbody>{options.map(([key, field]) => <tr>
+            <th scope="row">{key}</th><td>{field.data ?? field.choices?.join(' · ') ?? typeof defaults[key]}</td><td>{shown(key, field)}</td><td>{field.help}</td>
+          </tr>)}</tbody>
+        </table>
+        <dl>
+          <dt>Dependencies</dt><dd>No runtime dependencies in the TypeScript core. Each wrapper needs its own framework.{c.needs.length > 0 && ' It also installs the TypeScript of ' + new Intl.ListFormat('en').format(c.needs.map(need => components.find(item => item.slug === need)?.name ?? 'the shared motion')) + '.'}</dd>
+          <dt>Accessibility</dt><dd>{c.accessibility} Respects reduced motion.</dd>
+          <dt>Performance</dt><dd>{c.performance}</dd>
+        </dl>
+        <a href={doc + 'apps/web/src/catalog/core/' + slug + '-core.ts'}>Source on GitHub <Icon name="out" /></a>
+      </section>
+      <nav class="pager" aria-label="More components">
+        {[components[index - 1], components[index + 1]].map((item, i) =>
+          item ? <a href={'/components/' + item.slug}><small>{i ? 'Next' : 'Previous'}</small>{item.name}</a> : <span />)}
+      </nav>
+    </article>
+    <div class="notice" role="status" hidden></div>
+  </main>
+  <Footer />
+</SiteLayout>
+<script>
+  import '../../scripts/site.js';
+  import '../../catalog/workshop';
+</script>

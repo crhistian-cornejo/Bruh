@@ -1,0 +1,22 @@
+# Copy this manifest and the component source as src/main.rs, then run cargo run.
+# Cargo uses the URL form of git@github.com:crhistian-cornejo/Bruh.git.
+[package]
+name = "gpui-component-demo"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+bruh_ui = { git = "ssh://git@github.com/crhistian-cornejo/Bruh.git" }
+bruh_lang = { git = "ssh://git@github.com/crhistian-cornejo/Bruh.git" }
+gpui = "=0.3.0"
+# Menu starts its global theme. The other components do not need it.
+gpui-component = "=1.1.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
+
+# Cargo only applies patches from the root manifest of the consuming workspace.
+[patch.crates-io]
+gpui_platform_apple = { git = "ssh://git@github.com/crhistian-cornejo/Bruh.git" }
+gpui_platform_macos = { git = "ssh://git@github.com/crhistian-cornejo/Bruh.git" }
+gpui_platform_windows = { git = "ssh://git@github.com/crhistian-cornejo/Bruh.git" }
+gpui_renderer_d3d11 = { git = "ssh://git@github.com/crhistian-cornejo/Bruh.git" }

@@ -12,6 +12,8 @@ Open http://localhost:4321/ on the machine running Astro. Saving a file updates 
 | Where | What |
 | --- | --- |
 | `src/pages/index.astro` | The order of the front page |
+| `src/pages/components/`, `src/catalog/` | The catalog, the live controls, the files to copy and the native examples |
+| `src/pages/r/[name].json.ts` | The static shadcn registry and individual items |
 | `src/pages/changelog.astro`, `src/data/changelog.ts` | The changelog and its entries: a selection of `CHANGELOG.md` in fewer words, each with a piece of the app at work (`src/components/Entry.astro`) |
 | `src/pages/privacy.astro` | What the app keeps and what leaves the computer. It has to match the code |
 | `src/data/repo.ts` | The address of the repository and its stars when the page is built |
@@ -24,3 +26,15 @@ Open http://localhost:4321/ on the machine running Astro. Saving a file updates 
 | `public/assets/shots/`, `film/` | Pictures and a recording of the real apps, with made up data |
 
 Run `npm run build` for static output in `dist/` and `npm run preview` to serve it on port 4174. The preview is not the live development server.
+
+## Components
+
+Open `/components` and press `/` to search. The controls on each page update the preview, the usage code and the URL. Language and package manager stay in this browser.
+
+Each `src/catalog/core/<slug>-core.ts` exports its defaults and a dependency-free `mount(host, options)` that returns `update` and `destroy`. `motion-core.ts` is not a component: it has the curves, the springs, the clock that rests and the code colours that the others share. A core may import another one, as Agent steps does with Live code and Matrix. List them in `needs`, in the order they depend on each other, and every install and the HTML file bring them along.
+
+Describe a component and its fields in `src/catalog/components.ts`. There, `card` changes its options for the catalog, `shows` lists what the drawn pointer of `src/catalog/show.ts` presses, and `again` is the time after which it plays by itself once more. Only the cards in sight move. Run `npm run registry` after editing a core or adapter template. Development and production builds run it on startup. Keep the generated `adapters/` and `src/catalog/registry.json` with the source so the GitHub CLI can read them without Astro. The HTML file contains the transpiled core and opens on its own.
+
+The repository's `registry.json` includes that catalog. React uses the bare slug, with `-vue`, `-svelte` and `-html` for the other variants. On the default branch, use e.g. `npx shadcn@latest add crhistian-cornejo/Bruh/switch`. For local testing in a fresh project with a shadcn configuration use `npx shadcn@latest add http://localhost:4321/r/switch.json`. The CLI puts wrappers and cores together in `src/components/bruh/`, and HTML in the project root. The build emits `dist/r/registry.json` and one JSON file per item. The root manifest holds the registry identity and homepage.
+
+For GPUI, copy `src/catalog/gpui/Cargo.toml` to an empty project and one Rust file to `src/main.rs`. Run `cargo run` with GitHub SSH access. Cargo needs the git dependency because `bruh_ui` is unpublished. Keep the four patches in the consuming workspace root. Silk and Notch rely on the desktop renderer or window and have no standalone native example. The page of each component without one says where the desktop app draws it.

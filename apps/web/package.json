@@ -6,9 +6,17 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview --port 4174"
+    "preview": "astro preview --port 4174",
+    "registry": "node src/catalog/generate.mjs",
+    "prebuild": "npm run registry",
+    "predev": "npm run registry"
   },
   "dependencies": {
     "astro": "7.5.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "shiki": "^4.8.3",
+    "typescript": "^5.9.3"
   }
 }

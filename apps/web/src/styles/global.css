@@ -54,7 +54,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; }
 .top .name { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 22px; letter-spacing: -.045em; justify-self: start; } .top .name img { width: 34px; height: 34px; transition: width .5s var(--ease), height .5s var(--ease); }
 .top .ways { display: flex; gap: clamp(15px, 2.1vw, 30px); white-space: nowrap; } .top .ways a { transition: opacity .2s; } .top .ways a:hover { opacity: .6; }
 .top .ends { display: flex; align-items: center; gap: 8px; justify-self: end; } .top .ends > * { height: 38px; min-width: 38px; border: 0; background: none; border-radius: 19px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font-size: 17px; } .top .ends .repo { font-size: 15px; padding: 0 16px; background: var(--text); color: var(--bg); transition: background-color .3s; } .top #menu { display: none; }
-.top.notch nav { width: min(724px, 100% - 44px); height: 48px; padding: 0 14px 0 18px; color: #fff; } .top.notch nav::before { opacity: 1; } .top.notch .name { font-size: 17px; } .top.notch .name img { width: 25px; height: 25px; } .top.notch .ways { gap: 17px; font-size: 14.5px; } .top.notch .repo { background: none; color: #fff; padding: 0 4px; gap: 7px; } .top.notch .repo > span { display: none; } .top.notch .repo > .gi { width: 19px; height: 19px; }
+.top.notch nav { width: min(840px, 100% - 44px); height: 48px; padding: 0 14px 0 18px; color: #fff; } .top.notch nav::before { opacity: 1; } .top.notch .name { font-size: 17px; } .top.notch .name img { width: 25px; height: 25px; } .top.notch .ways { gap: 17px; font-size: 14.5px; } .top.notch .repo { background: none; color: #fff; padding: 0 4px; gap: 7px; } .top.notch .repo > span { display: none; } .top.notch .repo > .gi { width: 19px; height: 19px; }
 .stars { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; font-variant-numeric: tabular-nums; } .stars .gi { width: 12px; height: 12px; } .top .ends .repo .stars { font-size: 14px; opacity: .86; } .top .small-only { display: none; }
 /* Its ears go two points under the bar: side by side, a page that falls on half a pixel showed a line of light between them */
 .top nav::after { content: ''; position: absolute; z-index: -1; top: 0; left: -12px; right: -12px; height: 12px; background: radial-gradient(circle at 0 12px, #0000 11.6px, #000 12.2px) 0 0 / 14px 12px no-repeat, radial-gradient(circle at 14px 12px, #0000 11.6px, #000 12.2px) 100% 0 / 14px 12px no-repeat; opacity: 0; transition: opacity .22s; } .top.notch nav::after { opacity: 1; }
@@ -196,4 +196,9 @@ html .queue.bruh.piece { position: relative; isolation: isolate; height: min(690
 .frames.print .meter { background: transparent; }
 @media (min-width: 761px) and (max-width: 960px) {
   .top nav { font-size: 14px; } .top .ends .repo { padding-inline: 10px; } .top .repo > span { display: none; } .top .repo > .gi { width: 18px; height: 18px; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .top nav { grid-template-columns: auto 1fr auto; }
+  .top .ways, .top.notch .ways { justify-content: center; gap: clamp(9px, 1.5vw, 15px); font-size: 13px; }
+  .top .stars { display: none; }
 }

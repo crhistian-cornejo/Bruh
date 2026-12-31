@@ -1,0 +1,1558 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "items": [
+    {
+      "name": "silk-background",
+      "type": "registry:file",
+      "title": "Silk background",
+      "description": "Light moves through folds of silk behind a title or a welcome screen.",
+      "categories": [
+        "Backgrounds"
+      ],
+      "files": [
+        {
+          "path": "adapters/SilkBackground.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/SilkBackground.tsx"
+        },
+        {
+          "path": "core/silk-background-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/silk-background-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "silk-background-vue",
+      "type": "registry:file",
+      "title": "Silk background",
+      "description": "Light moves through folds of silk behind a title or a welcome screen.",
+      "categories": [
+        "Backgrounds"
+      ],
+      "files": [
+        {
+          "path": "adapters/SilkBackground.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/SilkBackground.vue"
+        },
+        {
+          "path": "core/silk-background-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/silk-background-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "silk-background-svelte",
+      "type": "registry:file",
+      "title": "Silk background",
+      "description": "Light moves through folds of silk behind a title or a welcome screen.",
+      "categories": [
+        "Backgrounds"
+      ],
+      "files": [
+        {
+          "path": "adapters/SilkBackground.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/SilkBackground.svelte"
+        },
+        {
+          "path": "core/silk-background-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/silk-background-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "silk-background-html",
+      "type": "registry:file",
+      "title": "Silk background",
+      "description": "Light moves through folds of silk behind a title or a welcome screen.",
+      "categories": [
+        "Backgrounds"
+      ],
+      "files": [
+        {
+          "path": "adapters/silk-background.html",
+          "type": "registry:file",
+          "target": "~/silk-background.html"
+        }
+      ]
+    },
+    {
+      "name": "shimmer-text",
+      "type": "registry:file",
+      "title": "Shimmer text",
+      "description": "A sweep of light marks work in progress without changing the words.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/ShimmerText.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/ShimmerText.tsx"
+        },
+        {
+          "path": "core/shimmer-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/shimmer-text-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "shimmer-text-vue",
+      "type": "registry:file",
+      "title": "Shimmer text",
+      "description": "A sweep of light marks work in progress without changing the words.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/ShimmerText.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/ShimmerText.vue"
+        },
+        {
+          "path": "core/shimmer-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/shimmer-text-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "shimmer-text-svelte",
+      "type": "registry:file",
+      "title": "Shimmer text",
+      "description": "A sweep of light marks work in progress without changing the words.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/ShimmerText.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/ShimmerText.svelte"
+        },
+        {
+          "path": "core/shimmer-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/shimmer-text-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "shimmer-text-html",
+      "type": "registry:file",
+      "title": "Shimmer text",
+      "description": "A sweep of light marks work in progress without changing the words.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/shimmer-text.html",
+          "type": "registry:file",
+          "target": "~/shimmer-text.html"
+        }
+      ]
+    },
+    {
+      "name": "streaming-text",
+      "type": "registry:file",
+      "title": "Streaming text",
+      "description": "Words of an answer come out one by one, out of focus, and settle in their place.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/StreamingText.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/StreamingText.tsx"
+        },
+        {
+          "path": "core/streaming-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/streaming-text-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "streaming-text-vue",
+      "type": "registry:file",
+      "title": "Streaming text",
+      "description": "Words of an answer come out one by one, out of focus, and settle in their place.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/StreamingText.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/StreamingText.vue"
+        },
+        {
+          "path": "core/streaming-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/streaming-text-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "streaming-text-svelte",
+      "type": "registry:file",
+      "title": "Streaming text",
+      "description": "Words of an answer come out one by one, out of focus, and settle in their place.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/StreamingText.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/StreamingText.svelte"
+        },
+        {
+          "path": "core/streaming-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/streaming-text-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "streaming-text-html",
+      "type": "registry:file",
+      "title": "Streaming text",
+      "description": "Words of an answer come out one by one, out of focus, and settle in their place.",
+      "categories": [
+        "Text"
+      ],
+      "files": [
+        {
+          "path": "adapters/streaming-text.html",
+          "type": "registry:file",
+          "target": "~/streaming-text.html"
+        }
+      ]
+    },
+    {
+      "name": "switch",
+      "type": "registry:file",
+      "title": "Switch",
+      "description": "Turn a setting on or off with a sliding thumb.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Switch.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Switch.tsx"
+        },
+        {
+          "path": "core/switch-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/switch-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "switch-vue",
+      "type": "registry:file",
+      "title": "Switch",
+      "description": "Turn a setting on or off with a sliding thumb.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Switch.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Switch.vue"
+        },
+        {
+          "path": "core/switch-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/switch-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "switch-svelte",
+      "type": "registry:file",
+      "title": "Switch",
+      "description": "Turn a setting on or off with a sliding thumb.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Switch.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Switch.svelte"
+        },
+        {
+          "path": "core/switch-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/switch-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "switch-html",
+      "type": "registry:file",
+      "title": "Switch",
+      "description": "Turn a setting on or off with a sliding thumb.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/switch.html",
+          "type": "registry:file",
+          "target": "~/switch.html"
+        }
+      ]
+    },
+    {
+      "name": "tabs",
+      "type": "registry:file",
+      "title": "Tabs",
+      "description": "Move between related views with a sliding selection.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Tabs.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Tabs.tsx"
+        },
+        {
+          "path": "core/tabs-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/tabs-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "tabs-vue",
+      "type": "registry:file",
+      "title": "Tabs",
+      "description": "Move between related views with a sliding selection.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Tabs.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Tabs.vue"
+        },
+        {
+          "path": "core/tabs-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/tabs-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "tabs-svelte",
+      "type": "registry:file",
+      "title": "Tabs",
+      "description": "Move between related views with a sliding selection.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Tabs.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Tabs.svelte"
+        },
+        {
+          "path": "core/tabs-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/tabs-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "tabs-html",
+      "type": "registry:file",
+      "title": "Tabs",
+      "description": "Move between related views with a sliding selection.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/tabs.html",
+          "type": "registry:file",
+          "target": "~/tabs.html"
+        }
+      ]
+    },
+    {
+      "name": "menu",
+      "type": "registry:file",
+      "title": "Menu",
+      "description": "Pick one option from a compact popover.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Menu.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Menu.tsx"
+        },
+        {
+          "path": "core/menu-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/menu-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "menu-vue",
+      "type": "registry:file",
+      "title": "Menu",
+      "description": "Pick one option from a compact popover.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Menu.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Menu.vue"
+        },
+        {
+          "path": "core/menu-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/menu-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "menu-svelte",
+      "type": "registry:file",
+      "title": "Menu",
+      "description": "Pick one option from a compact popover.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/Menu.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Menu.svelte"
+        },
+        {
+          "path": "core/menu-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/menu-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "menu-html",
+      "type": "registry:file",
+      "title": "Menu",
+      "description": "Pick one option from a compact popover.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/menu.html",
+          "type": "registry:file",
+          "target": "~/menu.html"
+        }
+      ]
+    },
+    {
+      "name": "prompt-input",
+      "type": "registry:file",
+      "title": "Prompt input",
+      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/PromptInput.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PromptInput.tsx"
+        },
+        {
+          "path": "core/prompt-input-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/prompt-input-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        },
+        {
+          "path": "core/voice-wave-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/voice-wave-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "prompt-input-vue",
+      "type": "registry:file",
+      "title": "Prompt input",
+      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/PromptInput.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PromptInput.vue"
+        },
+        {
+          "path": "core/prompt-input-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/prompt-input-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        },
+        {
+          "path": "core/voice-wave-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/voice-wave-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "prompt-input-svelte",
+      "type": "registry:file",
+      "title": "Prompt input",
+      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/PromptInput.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PromptInput.svelte"
+        },
+        {
+          "path": "core/prompt-input-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/prompt-input-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        },
+        {
+          "path": "core/voice-wave-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/voice-wave-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "prompt-input-html",
+      "type": "registry:file",
+      "title": "Prompt input",
+      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/prompt-input.html",
+          "type": "registry:file",
+          "target": "~/prompt-input.html"
+        }
+      ]
+    },
+    {
+      "name": "agent-steps",
+      "type": "registry:file",
+      "title": "Agent steps",
+      "description": "Follow an agent as it thinks, searches, edits and runs, then fold it all into one line.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/AgentSteps.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/AgentSteps.tsx"
+        },
+        {
+          "path": "core/agent-steps-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/agent-steps-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        },
+        {
+          "path": "core/matrix-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/matrix-core.ts"
+        },
+        {
+          "path": "core/live-code-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/live-code-core.ts"
+        },
+        {
+          "path": "core/shimmer-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/shimmer-text-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-steps-vue",
+      "type": "registry:file",
+      "title": "Agent steps",
+      "description": "Follow an agent as it thinks, searches, edits and runs, then fold it all into one line.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/AgentSteps.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/AgentSteps.vue"
+        },
+        {
+          "path": "core/agent-steps-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/agent-steps-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        },
+        {
+          "path": "core/matrix-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/matrix-core.ts"
+        },
+        {
+          "path": "core/live-code-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/live-code-core.ts"
+        },
+        {
+          "path": "core/shimmer-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/shimmer-text-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-steps-svelte",
+      "type": "registry:file",
+      "title": "Agent steps",
+      "description": "Follow an agent as it thinks, searches, edits and runs, then fold it all into one line.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/AgentSteps.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/AgentSteps.svelte"
+        },
+        {
+          "path": "core/agent-steps-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/agent-steps-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        },
+        {
+          "path": "core/matrix-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/matrix-core.ts"
+        },
+        {
+          "path": "core/live-code-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/live-code-core.ts"
+        },
+        {
+          "path": "core/shimmer-text-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/shimmer-text-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-steps-html",
+      "type": "registry:file",
+      "title": "Agent steps",
+      "description": "Follow an agent as it thinks, searches, edits and runs, then fold it all into one line.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/agent-steps.html",
+          "type": "registry:file",
+          "target": "~/agent-steps.html"
+        }
+      ]
+    },
+    {
+      "name": "matrix",
+      "type": "registry:file",
+      "title": "Matrix",
+      "description": "Twenty-five dots say what an agent is at, and change from one form into the next.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/Matrix.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Matrix.tsx"
+        },
+        {
+          "path": "core/matrix-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/matrix-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "matrix-vue",
+      "type": "registry:file",
+      "title": "Matrix",
+      "description": "Twenty-five dots say what an agent is at, and change from one form into the next.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/Matrix.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Matrix.vue"
+        },
+        {
+          "path": "core/matrix-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/matrix-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "matrix-svelte",
+      "type": "registry:file",
+      "title": "Matrix",
+      "description": "Twenty-five dots say what an agent is at, and change from one form into the next.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/Matrix.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Matrix.svelte"
+        },
+        {
+          "path": "core/matrix-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/matrix-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "matrix-html",
+      "type": "registry:file",
+      "title": "Matrix",
+      "description": "Twenty-five dots say what an agent is at, and change from one form into the next.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/matrix.html",
+          "type": "registry:file",
+          "target": "~/matrix.html"
+        }
+      ]
+    },
+    {
+      "name": "voice-wave",
+      "type": "registry:file",
+      "title": "Voice wave",
+      "description": "Bars travel as somebody speaks, and rest as dots in silence.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/VoiceWave.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/VoiceWave.tsx"
+        },
+        {
+          "path": "core/voice-wave-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/voice-wave-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "voice-wave-vue",
+      "type": "registry:file",
+      "title": "Voice wave",
+      "description": "Bars travel as somebody speaks, and rest as dots in silence.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/VoiceWave.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/VoiceWave.vue"
+        },
+        {
+          "path": "core/voice-wave-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/voice-wave-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "voice-wave-svelte",
+      "type": "registry:file",
+      "title": "Voice wave",
+      "description": "Bars travel as somebody speaks, and rest as dots in silence.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/VoiceWave.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/VoiceWave.svelte"
+        },
+        {
+          "path": "core/voice-wave-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/voice-wave-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "voice-wave-html",
+      "type": "registry:file",
+      "title": "Voice wave",
+      "description": "Bars travel as somebody speaks, and rest as dots in silence.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/voice-wave.html",
+          "type": "registry:file",
+          "target": "~/voice-wave.html"
+        }
+      ]
+    },
+    {
+      "name": "live-code",
+      "type": "registry:file",
+      "title": "Live code",
+      "description": "A file scrolls under a reading light, stops where it changes and is rewritten letter by letter.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/LiveCode.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/LiveCode.tsx"
+        },
+        {
+          "path": "core/live-code-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/live-code-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "live-code-vue",
+      "type": "registry:file",
+      "title": "Live code",
+      "description": "A file scrolls under a reading light, stops where it changes and is rewritten letter by letter.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/LiveCode.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/LiveCode.vue"
+        },
+        {
+          "path": "core/live-code-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/live-code-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "live-code-svelte",
+      "type": "registry:file",
+      "title": "Live code",
+      "description": "A file scrolls under a reading light, stops where it changes and is rewritten letter by letter.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/LiveCode.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/LiveCode.svelte"
+        },
+        {
+          "path": "core/live-code-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/live-code-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "live-code-html",
+      "type": "registry:file",
+      "title": "Live code",
+      "description": "A file scrolls under a reading light, stops where it changes and is rewritten letter by letter.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/live-code.html",
+          "type": "registry:file",
+          "target": "~/live-code.html"
+        }
+      ]
+    },
+    {
+      "name": "notch",
+      "type": "registry:file",
+      "title": "Notch",
+      "description": "Expand a compact status bar to check a task’s progress.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/Notch.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Notch.tsx"
+        },
+        {
+          "path": "core/notch-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/notch-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "notch-vue",
+      "type": "registry:file",
+      "title": "Notch",
+      "description": "Expand a compact status bar to check a task’s progress.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/Notch.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Notch.vue"
+        },
+        {
+          "path": "core/notch-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/notch-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "notch-svelte",
+      "type": "registry:file",
+      "title": "Notch",
+      "description": "Expand a compact status bar to check a task’s progress.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/Notch.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Notch.svelte"
+        },
+        {
+          "path": "core/notch-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/notch-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "notch-html",
+      "type": "registry:file",
+      "title": "Notch",
+      "description": "Expand a compact status bar to check a task’s progress.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/notch.html",
+          "type": "registry:file",
+          "target": "~/notch.html"
+        }
+      ]
+    },
+    {
+      "name": "pdf-reader",
+      "type": "registry:file",
+      "title": "PDF reader",
+      "description": "A light reads each page, finds the words it was asked for and marks the passage it cites.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/PdfReader.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PdfReader.tsx"
+        },
+        {
+          "path": "core/pdf-reader-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/pdf-reader-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "pdf-reader-vue",
+      "type": "registry:file",
+      "title": "PDF reader",
+      "description": "A light reads each page, finds the words it was asked for and marks the passage it cites.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/PdfReader.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PdfReader.vue"
+        },
+        {
+          "path": "core/pdf-reader-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/pdf-reader-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "pdf-reader-svelte",
+      "type": "registry:file",
+      "title": "PDF reader",
+      "description": "A light reads each page, finds the words it was asked for and marks the passage it cites.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/PdfReader.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PdfReader.svelte"
+        },
+        {
+          "path": "core/pdf-reader-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/pdf-reader-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "pdf-reader-html",
+      "type": "registry:file",
+      "title": "PDF reader",
+      "description": "A light reads each page, finds the words it was asked for and marks the passage it cites.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/pdf-reader.html",
+          "type": "registry:file",
+          "target": "~/pdf-reader.html"
+        }
+      ]
+    },
+    {
+      "name": "task-list",
+      "type": "registry:file",
+      "title": "Task list",
+      "description": "Fold a plan into the step at work, or open it to follow each one.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/TaskList.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/TaskList.tsx"
+        },
+        {
+          "path": "core/task-list-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/task-list-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "task-list-vue",
+      "type": "registry:file",
+      "title": "Task list",
+      "description": "Fold a plan into the step at work, or open it to follow each one.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/TaskList.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/TaskList.vue"
+        },
+        {
+          "path": "core/task-list-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/task-list-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "task-list-svelte",
+      "type": "registry:file",
+      "title": "Task list",
+      "description": "Fold a plan into the step at work, or open it to follow each one.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/TaskList.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/TaskList.svelte"
+        },
+        {
+          "path": "core/task-list-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/task-list-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "task-list-html",
+      "type": "registry:file",
+      "title": "Task list",
+      "description": "Fold a plan into the step at work, or open it to follow each one.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/task-list.html",
+          "type": "registry:file",
+          "target": "~/task-list.html"
+        }
+      ]
+    },
+    {
+      "name": "compare",
+      "type": "registry:file",
+      "title": "Compare",
+      "description": "Drag a line to uncover one version of a picture or the other.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/Compare.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Compare.tsx"
+        },
+        {
+          "path": "core/compare-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/compare-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "compare-vue",
+      "type": "registry:file",
+      "title": "Compare",
+      "description": "Drag a line to uncover one version of a picture or the other.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/Compare.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Compare.vue"
+        },
+        {
+          "path": "core/compare-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/compare-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "compare-svelte",
+      "type": "registry:file",
+      "title": "Compare",
+      "description": "Drag a line to uncover one version of a picture or the other.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/Compare.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/Compare.svelte"
+        },
+        {
+          "path": "core/compare-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/compare-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "compare-html",
+      "type": "registry:file",
+      "title": "Compare",
+      "description": "Drag a line to uncover one version of a picture or the other.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/compare.html",
+          "type": "registry:file",
+          "target": "~/compare.html"
+        }
+      ]
+    },
+    {
+      "name": "dither-chart",
+      "type": "registry:file",
+      "title": "Dither chart",
+      "description": "Bars of ordered dots, dense where the figure is and loose towards the base.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/DitherChart.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/DitherChart.tsx"
+        },
+        {
+          "path": "core/dither-chart-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/dither-chart-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "dither-chart-vue",
+      "type": "registry:file",
+      "title": "Dither chart",
+      "description": "Bars of ordered dots, dense where the figure is and loose towards the base.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/DitherChart.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/DitherChart.vue"
+        },
+        {
+          "path": "core/dither-chart-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/dither-chart-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "dither-chart-svelte",
+      "type": "registry:file",
+      "title": "Dither chart",
+      "description": "Bars of ordered dots, dense where the figure is and loose towards the base.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/DitherChart.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/DitherChart.svelte"
+        },
+        {
+          "path": "core/dither-chart-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/dither-chart-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "dither-chart-html",
+      "type": "registry:file",
+      "title": "Dither chart",
+      "description": "Bars of ordered dots, dense where the figure is and loose towards the base.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/dither-chart.html",
+          "type": "registry:file",
+          "target": "~/dither-chart.html"
+        }
+      ]
+    },
+    {
+      "name": "press-button",
+      "type": "registry:file",
+      "title": "Press button",
+      "description": "Give an action a tactile response as it is pressed.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/PressButton.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PressButton.tsx"
+        },
+        {
+          "path": "core/press-button-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/press-button-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "press-button-vue",
+      "type": "registry:file",
+      "title": "Press button",
+      "description": "Give an action a tactile response as it is pressed.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/PressButton.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PressButton.vue"
+        },
+        {
+          "path": "core/press-button-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/press-button-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "press-button-svelte",
+      "type": "registry:file",
+      "title": "Press button",
+      "description": "Give an action a tactile response as it is pressed.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/PressButton.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/PressButton.svelte"
+        },
+        {
+          "path": "core/press-button-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/press-button-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "press-button-html",
+      "type": "registry:file",
+      "title": "Press button",
+      "description": "Give an action a tactile response as it is pressed.",
+      "categories": [
+        "Motion"
+      ],
+      "files": [
+        {
+          "path": "adapters/press-button.html",
+          "type": "registry:file",
+          "target": "~/press-button.html"
+        }
+      ]
+    }
+  ]
+}

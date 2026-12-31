@@ -33,7 +33,7 @@ Three rules hold the rest up:
 | `apps/desktop` | The Mac and Windows app, in Rust with [GPUI](https://gpui.rs) | Yes |
 | `apps/ios` | The iPhone app, in SwiftUI. See its [README](../apps/ios/README.md) | Yes |
 | `apps/android` | The Android app, in Kotlin and Compose. See its [README](../apps/android/README.md) | Yes |
-| `apps/web` | The product page, in Astro | Browser |
+| `apps/web` | The product page and the [component catalog](../apps/web/README.md#components), in Astro | Browser |
 | `crates/core` | Conversations, clients, worktrees, git, goals, automations, inbox | No |
 | `crates/ui` | What every screen is made of: theme, controls, icons, motion, glass and tooltips | Yes |
 | `crates/figure` | How Bruh moves and how he is drawn | No |
@@ -146,6 +146,10 @@ SearchField::new(&field, cx).clearable("clear").escapes()
 - Its height, padding, corners and colours are changed as those of any other element.
 - They all respect Reduce motion and ask for no frames at rest. For a movement of your own, use the springs of `motion`. For something that never stops, use `beat`, which keeps a low pace, and `spark`, which draws only that piece again.
 - Before drawing one of these by hand in a screen, use it from here. If it lacks something, add it here.
+
+## Web components
+
+The catalog in `apps/web/src/catalog` describes each component once. Its TypeScript core drives the live preview and the thin framework adapters. A core can use another one, so Live code is the same alone and inside Agent steps. Astro reads the same files for syntax highlighting and static registry endpoints. The repository registry includes the generated catalog so shadcn can also install straight from GitHub. Native examples consume `crates/ui` from outside the workspace. Desktop-only rendering stays in the desktop app.
 
 ## The data
 

@@ -2,9 +2,9 @@
 // It only stops when somebody takes the app.
 import { nap, until } from './parts.js';
 import { calm } from './motion.js';
+import { POINTER } from '../scripts/pointer.js';
 import * as D from './data.js';
 const STOP = Symbol('stop'), out = (t) => 1 - (1 - t) ** 3;
-const POINTER = '<svg viewBox="0 0 24 24" width="31" height="31"><path d="M5 2.6v16.2l4.3-4 2.7 6.3 3-1.3-2.7-6.2h5.9z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
 
 export function tour({ root, S, go, send, field, grow, openSide, turnOf, room, begin }) {
   const hand = document.createElement('div'); hand.className = 'hand'; hand.setAttribute('aria-hidden', 'true'); hand.innerHTML = POINTER; root.append(hand);
