@@ -197,7 +197,7 @@ fn corners(row: Div, first: bool, last: bool) -> Div { ends(row, first, last, 12
 fn start(room: &mut Room, id: &str) { let (desk, id) = (room.desk.clone(), id.to_owned()); std::thread::spawn(move || desk.run_routine(&id)); }
 fn halt(room: &mut Room, id: &str) {
     let Some(one) = room.desk.found_routine(id) else { return };
-    if !one.agent.is_empty() { return room.desk.cancel_agent(&one.agent); }
+    if !one.agent.is_empty() { return room.desk.halt_routine(id); }
     for chat in room.desk.read(|s| s.chats.iter().filter(|c| c.automation.as_deref() == Some(id) && s.live.contains_key(&c.id)).map(|c| c.id.clone()).collect::<Vec<_>>()) { room.desk.stop(&chat); }
 }
 /// What an agent found is in its chat.

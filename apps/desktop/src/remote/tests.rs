@@ -46,6 +46,9 @@ fn what_the_phone_sees_and_touches_of_replies_reactions_and_agents() {
     let theirs: Page = serde_json::from_value(door.answer(json!({"op": "page", "talk": state.agents[0].id})).unwrap()).unwrap();
     assert_eq!((theirs.items[0].agent.as_str(), theirs.items[0].reactions.len()), ("Ana", 1));
     assert!(door.answer(json!({"op": "send", "talk": "agente:nadie", "text": "x"})).is_err());
+    // What an automation found says which one it was, and one with nothing to tell already says it.
+    let ran = |text: &str, quiet: u32| Item { ran: Some(bruh_core::model::Ran { id: "r".into(), name: "Gastos".into(), quiet }), ..Item::note(text, false) };
+    assert_eq!(told::told(&[ran("Dos nuevos", 0), ran(&bruh_core::routine::silent("Gastos", 3), 3)]).iter().map(|i| i.text.as_str()).collect::<Vec<_>>(), ["**Corrí «Gastos»**\n\nDos nuevos", "Corrí «Gastos» 3 veces: sin novedades."]);
     let _ = std::fs::remove_dir_all(home);
 }
 #[test]

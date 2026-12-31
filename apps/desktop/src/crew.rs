@@ -224,7 +224,7 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     for id in ended {
         if let Some(tone) = room.desk.read(|s| s.crew.member(bruh_core::crew::owner(&id)).map(|m| avatar::guise(&m.profile))) { avatar::poke(room, tone); }
         // How it ended: the last thing it said.
-        let last = room.desk.read(|s| s.crew.member(&id).and_then(|m| m.log(&id).last().filter(|i| !i.mine).map(|i| (i.failed, i.text.clone(), m.profile.sound.clone(), m.profile.tone.unwrap_or(0)))));
+        let last = room.desk.read(|s| s.crew.member(&id).and_then(|m| m.ended(&id).filter(|i| !i.mine && i.ran.as_ref().is_none_or(|r| r.quiet == 0)).map(|i| (i.failed, i.text.clone(), m.profile.sound.clone(), m.profile.tone.unwrap_or(0)))));
         let Some((failed, _, sound, tone)) = last.filter(|(_, text, ..)| text != "Tarea cancelada.") else { continue };
         if failed { room.body.chimes.play(Chime::Fail) } else if sound != bruh_core::crew::SILENT { room.body.chimes.play(Chime::Agent(Timbre::of(&sound, tone))) }
         crate::float::react(room, if failed { Mood::Unsure } else { Mood::Delighted }, cx);
@@ -306,9 +306,11 @@ pub fn edit(room: &mut Room, profile: Profile, window: &mut Window, cx: &mut Con
     go(room, At::Form, window, cx);
 }
 
+/// The chat where what is done in that place is told: an automation has none of its own.
+pub fn front(who: &str) -> String { if bruh_core::crew::routine_of(who).is_some() { bruh_core::crew::owner(who).to_owned() } else { who.to_owned() } }
 /// The agents' page, on that agent.
 pub fn open(room: &mut Room, id: String, window: &mut Window, cx: &mut Context<Room>) {
-    go(room, At::Chat(id), window, cx);
+    go(room, At::Chat(front(&id)), window, cx);
     stage::open(room, stage::Page::Agents, window, cx);
     badge::see(room, window);
 }

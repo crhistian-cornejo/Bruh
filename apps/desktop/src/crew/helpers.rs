@@ -136,15 +136,16 @@ pub fn progress(room: &mut Room, chat: &str, window: &mut Window, cx: &mut Conte
     }).collect());
     capsules(room, all, |room, who, window, cx| super::open(room, who, window, cx), window, cx)
 }
-/// The conversations where that agent is at work now, over the field of its own chat. Each leads to its conversation.
+/// The conversations and the automations where that agent is at work now, over the field of its own chat. Each leads to its place.
 pub fn elsewhere(room: &mut Room, agent: &str, window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
     let mut all: Vec<Busy> = room.desk.read(|s| s.crew.member(agent).into_iter().flat_map(|m| s.crew.runs(agent).filter_map(move |(who, run)| {
+        if bruh_core::crew::routine_of(who).is_some() { return Some((who.clone(), tf!("Corriendo «{name}»", name = run.task.title), avatar::guise(&m.profile), m.profile.client, run.activity(), run.started, String::new())); }
         let chat = s.chat(bruh_core::crew::talk_of(who)?)?;
         let title = if chat.title.trim().is_empty() { t!("Conversación nueva").to_owned() } else { chat.title.clone() };
         Some((who.clone(), title, avatar::guise(&m.profile), m.profile.client, run.activity(), run.started, run.task.text.clone()))
     })).collect());
     all.sort_by(|a, b| a.5.total_cmp(&b.5));
-    capsules(room, all, |room, who, window, cx| if let Some(talk) = bruh_core::crew::talk_of(&who) {
+    capsules(room, all, |room, who, window, cx| if bruh_core::crew::routine_of(&who).is_some() { crate::stage::open(room, crate::stage::Page::Automations, window, cx); } else if let Some(talk) = bruh_core::crew::talk_of(&who) {
         room.show(Some(talk.to_owned()), window, cx);
         crate::stage::open(room, crate::stage::Page::Chat, window, cx);
     }, window, cx)
@@ -156,13 +157,19 @@ fn capsules(room: &mut Room, all: Vec<Busy>, go: fn(&mut Room, String, &mut Wind
     all.into_iter().map(|(id, name, tone, client, doing, started, task)| {
         let picture = face(room, tone, Mood::Thinking, 24.0, Some(client), window, cx);
         let ring = avatar::ink(tone, cx);
-        let status = format!("{doing}…");
+        let status = format!("{}…", bruh_lang::tr(doing));
         let open_id = id.clone();
+        // Nothing else in this chat stops an automation.
+        let stop = bruh_core::crew::routine_of(&id).map(|_| {
+            let id = id.clone();
+            crate::sides::action(SharedString::from(format!("agent-progress-stop-{id}")), "circle-stop", t!("Detener"), false, cx).on_click(cx.listener(move |room, _, _, cx| { cx.stop_propagation(); room.desk.cancel_agent(&id); cx.notify(); }))
+        });
         let capsule = tap(SharedString::from(format!("agent-progress-{id}")), move |p, _, _| div().w_full().px(px(11.0)).py(px(8.0 * p.scale)).flex().items_center().gap(px(8.0)).rounded_full().bg(l.ink.opacity(0.06)).text_size(px(12.0)).line_height(px(15.0))
             .child(picture).child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(name.clone()))
             .child(div().flex_none().flex().overflow_hidden().child(shimmer(status))).child(div().flex_none().text_color(l.faint).child(bits::elapsed(started)))
             .child(div().flex_1()).child(Spinner::new(ring).sized(12.5, 1.6).track(l.ink.opacity(0.13))).child(glyph("chevron-right", 12.0, l.faint)))
             .w_full().on_click(cx.listener(move |room, _, window, cx| go(room, open_id.clone(), window, cx)));
+        let capsule = div().w_full().flex().items_center().gap(px(4.0)).child(div().flex_1().min_w_0().child(capsule)).children(stop);
         let says = if task.is_empty() { t!("Ver el avance").to_owned() } else { tf!("Ver el avance: {}", task.chars().take(160).collect::<String>()) };
         tip(SharedString::from(format!("tip progress {id}")), says).edge(Edge::Leading).child(capsule).into_any_element()
     }).collect()

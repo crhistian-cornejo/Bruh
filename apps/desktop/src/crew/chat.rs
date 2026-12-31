@@ -59,6 +59,7 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
         if item.mine { reactions = item.reactions.clone(); }
         else if only_reaction(&item, &reactions) { continue; }
         let (mine, last) = (item.mine, at + 1 == count && now.run.is_none());
+        if item.ran.as_ref().is_some_and(|r| r.quiet > 0) { all.push(ran(item.text.clone(), item.created, &l).into_any_element()); continue; }
         let key = item.id.clone();
         let row = if mine { let row = question(room, id, item, window, cx); spotted(&room.parts.crew.ends[&place(id, roomy)], key, row) } else { answer(room, id, item, tone, last, window, cx) };
         all.push(if last && !mine { room.given_back(&format!("agent {id}"), row, window, cx) } else { row });
@@ -292,6 +293,13 @@ fn question(room: &mut Room, agent: &str, mut item: Item, window: &mut Window, c
         }).into_any_element()
 }
 
+/// An automation of its own ran, and when: over what it found, or alone when there was nothing.
+fn ran(words: String, at: f64, l: &Look) -> Div {
+    let when = if at >= bruh_core::routine::midnight() { bruh_core::routine::at_hour(at) } else { bruh_core::routine::at_day(at) };
+    div().w_full().min_w_0().px(px(4.0)).flex().items_center().gap(px(6.0)).text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft)
+        .child(div().flex_none().child(glyph("calendar-clock", 14.0, l.soft))).child(div().min_w_0().child(words)).child(div().flex_none().text_color(l.faint).child(when))
+}
+
 /// One signed reply. Hover actions live beside the author, clear of the text, and under it when it is long.
 fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, last: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
@@ -332,6 +340,7 @@ fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, last: bool,
     let changed = item.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(&place, &item.id, c, cx));
     response().id(SharedString::from(format!("agent-a{}", item.id))).on_hover(cx.listener(move |room, on: &bool, _, cx| hovered(room, &held, 0, *on, cx)))
         .child(header)
+        .children(item.ran.as_ref().map(|r| ran(tf!("Corrí «{name}»", name = r.name), item.created, &l).px(px(0.0))))
         .when(!item.helpers.is_empty(), |d| d.child(super::helpers::chips(&item.helpers, cx)))
         .children(item.reply.as_ref().map(|r| div().w_full().flex().child(replies::piece(SharedString::from(format!("piece {}", item.id)), r.author.clone(), &r.text, l.ink, false))))
         .children(work)

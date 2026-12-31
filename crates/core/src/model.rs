@@ -232,6 +232,9 @@ pub struct Item {
     pub client: Option<Client>, pub model: String, pub steps: Vec<Step>, pub failed: bool, pub changes: Option<Changes>,
     /// Bruh wrote it by himself: a goal that goes on, a check to repair, an automation.
     pub auto: bool,
+    /// The automation that said it: what it was asked is not in the chat, only what it found.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ran: Option<Ran>,
     /// Added while it was working.
     pub steered: bool,
     /// What it had said and done when it read something the user added: the turn goes on under it.
@@ -295,6 +298,13 @@ impl Item {
     pub fn mine(text: &str) -> Item { Item { id: id(), mine: true, text: text.into(), created: now(), ..Item::default() } }
     pub fn note(text: &str, failed: bool) -> Item { Item { id: id(), text: text.into(), created: now(), failed, ..Item::default() } }
 }
+
+/// One run of an automation, or several in a row with nothing to tell.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Ran { pub id: String, pub name: String,
+    /// How many times in a row it had nothing new. Zero when it tells something.
+    pub quiet: u32 }
 
 /// The copy of the project where a conversation works apart.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

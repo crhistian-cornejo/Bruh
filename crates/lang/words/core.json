@@ -3066,5 +3066,13 @@
   "Se detuvo: no pude leer cuántos créditos quedan.": ["Stopped: I couldn’t read how many credits are left.", "已停止：无法读取剩余积分。"],
   "Se detuvo: llegó al tope de créditos.": ["Stopped: it reached the credit limit.", "已停止：已达到积分上限。"],
   "Otras fuentes:": ["Other sources:", "其他来源："],
-  "Investigó a fondo": ["Researched in depth", "已深入研究"]
+  "Investigó a fondo": ["Researched in depth", "已深入研究"],
+  "Corrí «{name}»: sin novedades.": [
+    "Ran “{name}”: nothing new.",
+    "已运行“{name}”：没有新消息。"
+  ],
+  "Corrí «{name}» {times} veces: sin novedades.": [
+    "Ran “{name}” {times} times: nothing new.",
+    "已运行“{name}” {times} 次：没有新消息。"
+  ]
 }

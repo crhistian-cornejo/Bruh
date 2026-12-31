@@ -97,6 +97,9 @@ pub struct Member {
     /// What it does in each conversation that calls it, apart from its own chat: who it is goes with it, and what is said there stays there.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub seats: Vec<Seat>,
+    /// What its automations found while it was answering the user: told in its chat once that answer is whole.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub held: Vec<Item>,
 }
 /// The place of an agent in a conversation: a log and a session of its own, so it works there and in its chat at once.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -110,7 +113,53 @@ pub fn seat(agent: &str, talk: &str) -> String { format!("{agent}@{talk}") }
 pub fn owner(who: &str) -> &str { who.split_once('@').map_or(who, |w| w.0) }
 /// The conversation of that place. None in its own chat.
 pub fn talk_of(who: &str) -> Option<&str> { who.split_once('@').map(|w| w.1) }
+/// Where it does an automation: behind its chat, which stays free for the user. Nothing is written there, only what it finds in the chat.
+pub fn spot(agent: &str, routine: &str) -> String { seat(agent, &format!("{AUTO}{routine}")) }
+const AUTO: &str = "auto:";
+/// The automation of that place, when it is one of those.
+pub fn routine_of(who: &str) -> Option<&str> { talk_of(who)?.strip_prefix(AUTO) }
 impl Member {
+    /// An automation ended. With an answer to the user half way it waits for it, as that one has to be the last thing there.
+    pub(crate) fn tell(&mut self, item: Item, busy: bool) { self.held.push(item); if !busy { self.release(); } }
+    pub(crate) fn release(&mut self) { for item in std::mem::take(&mut self.held) { self.put(item); } }
+    /// Before what is still owed to the user, and in the place of the last one of its own that said the same nothing.
+    fn put(&mut self, mut item: Item) {
+        let mut at = crate::relay::left(&self.items).map_or(self.items.len(), |l| l.from);
+        let idle = |i: &Item| i.ran.as_ref().is_some_and(|r| r.quiet > 0 || i.failed) && i.changes.is_none();
+        let from = at - self.items[..at].iter().rev().take_while(|i| idle(i)).count();
+        if let Some(ran) = item.ran.as_mut().filter(|r| r.quiet > 0 || item.failed) {
+            let same = |i: &Item| i.failed == item.failed && i.ran.as_ref().is_some_and(|r| r.id == ran.id);
+            if let Some(n) = self.items[from..at].iter().position(same) {
+                let old = self.items.remove(from + n);
+                at -= 1;
+                if ran.quiet > 0 { ran.quiet += old.ran.map_or(0, |r| r.quiet); item.text = crate::routine::silent(&ran.name, ran.quiet); }
+            }
+        }
+        self.items.insert(at, item);
+    }
+    /// The last thing said in that place, or by its automation when it is one, if it has just been.
+    pub fn ended(&self, who: &str) -> Option<&Item> {
+        let Some(key) = routine_of(who) else { return self.log(who).last() };
+        self.items.iter().chain(&self.held).filter(|i| i.ran.as_ref().is_some_and(|r| r.id == key) && now() - i.created < 10.0).last()
+    }
+    /// Earlier versions wrote in the chat what each automation was asked, every time. It is still whole in the automation, so
+    /// only what it answered stays. True when there was some.
+    pub(crate) fn tidy(&mut self, routines: &[crate::routine::Routine]) -> bool {
+        let own: Vec<_> = routines.iter().filter(|r| r.agent == self.profile.id && !r.prompt.is_empty()).collect();
+        // What the user wrote himself is his, though it became an automation later.
+        let which = |i: &Item, next: Option<&Item>| next.filter(|n| i.mine && !n.mine).and_then(|n| own.iter().find(|r| i.text == r.prompt && (i.created >= r.since || crate::routine::nothing(&n.text))));
+        if !self.items.windows(2).any(|w| which(&w[0], Some(&w[1])).is_some()) { return false; }
+        let all = std::mem::take(&mut self.items);
+        let mut now: Option<Ran> = None;
+        for (n, item) in all.iter().enumerate() {
+            if item.mine { now = which(item, all.get(n + 1)).map(|r| Ran { id: r.id.clone(), name: r.title(), quiet: 0 }); if now.is_none() { self.items.push(item.clone()); } continue; }
+            let Some(ran) = &now else { self.items.push(item.clone()); continue };
+            let quiet = u32::from(crate::routine::nothing(&item.text));
+            let text = if quiet > 0 { crate::routine::silent(&ran.name, 1) } else { item.text.clone() };
+            self.put(Item { ran: Some(Ran { quiet, ..ran.clone() }), text, cut: false, failed: item.failed || item.cut, ..item.clone() });
+        }
+        true
+    }
     /// What was said in one of its places.
     pub fn log(&self, who: &str) -> &[Item] { match talk_of(who) { None => &self.items, Some(talk) => self.seats.iter().find(|s| s.talk == talk).map_or(&[], |s| &s.items) } }
     fn place(&mut self, talk: &str) -> &mut Seat {
@@ -165,11 +214,19 @@ pub struct Task {
     pub talk: Option<String>,
     /// The automation that started it. Nobody is there to ask, so it has full access (`routine::ACCESS`).
     pub routine: Option<String>,
+    /// How that automation is called: what it was asked is long, and is not for the chat.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub title: String,
     /// What tells it from the others that wait: it is given one when it has to.
     pub id: String,
     /// The agent that asked for it, when it was not the user (`ask`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub from: Option<ask::From>,
+}
+
+impl Task {
+    /// What it is about, for who looks at it from outside.
+    pub fn about(&self) -> &str { if self.title.is_empty() { &self.text } else { &self.title } }
 }
 
 /// The task an agent goes on with, or one of its own when it is not known.
@@ -334,7 +391,7 @@ impl Desk {
     }
     /// Erases what was said with it, unless it is at work.
     pub fn clear_agent(&self, agent: &str) {
-        self.change(|s| if !s.crew.live.contains_key(agent) { if let Some(m) = s.crew.member_mut(agent) { m.log_mut(agent).clear(); m.keep_session(agent, None); } });
+        self.change(|s| if !s.crew.live.contains_key(agent) { if let Some(m) = s.crew.member_mut(agent) { m.log_mut(agent).clear(); m.held.clear(); m.keep_session(agent, None); } });
     }
     pub(crate) fn save_crew(&self) {
         let kept = self.quietly(|s| std::mem::take(&mut s.crew.dirty).then(|| s.crew.members.iter().map(Member::kept).collect::<Vec<_>>()));
@@ -346,6 +403,27 @@ impl Desk {
 mod tests {
     use super::*;
     fn member(name: &str, tone: Option<usize>) -> Member { Member { profile: Profile { name: name.into(), tone, ..Profile::default() }, ..Member::default() } }
+    #[test]
+    fn what_the_automations_were_asked_leaves_the_chat() {
+        let one = crate::routine::Routine { id: "r".into(), name: "Gastos".into(), prompt: "Revisa el correo".into(), since: 50.0, ..Default::default() };
+        let at = |created: f64, item: Item| Item { created, ..item };
+        let (ask, none) = (|t: f64| at(t, Item::mine("Revisa el correo")), |t: f64| at(t, Item::note("SIN NOVEDADES", false)));
+        let mut m = member("Ana", None);
+        let mine = crate::routine::Routine { agent: m.profile.id.clone(), ..one };
+        // The user asked for the same before it was an automation, and got an answer: that is his.
+        m.items = vec![ask(1.0), at(2.0, Item::note("Hay dos gastos", false)), ask(3.0), none(4.0), ask(60.0), none(61.0), at(62.0, Item::mine("hola")), at(63.0, Item::note("Hola", false)), ask(70.0), at(71.0, Item::note("Uno nuevo", false)), ask(80.0)];
+        assert!(m.tidy(&[mine.clone()]) && !m.tidy(&[mine]));
+        assert_eq!(m.items.iter().map(|i| (i.created, i.text.as_str(), i.ran.as_ref().map(|r| r.quiet))).collect::<Vec<_>>(), [
+            (1.0, "Revisa el correo", None), (2.0, "Hay dos gastos", None), (61.0, "Corrí «Gastos» 2 veces: sin novedades.", Some(2)), (62.0, "hola", None), (63.0, "Hola", None), (71.0, "Uno nuevo", Some(0)), (80.0, "Revisa el correo", None)]);
+        // To who goes on, only what it told is told.
+        let told = run::context(&m.items, None);
+        assert!(told.contains("[Automatización «Gastos»] Uno nuevo") && !told.contains("sin novedades"), "{told}");
+        // What is still owed to the user stays the last thing there.
+        m.items = vec![at(1.0, Item::mine("hazlo")), Item { halted: true, ..at(2.0, Item::note("Sin cuota", true)) }];
+        m.tell(Item { ran: Some(Ran::default()), ..Item::note("Uno nuevo", false) }, false);
+        assert!(m.items[0].text == "Uno nuevo" && crate::relay::left(&m.items).is_some());
+        assert!(serde_json::from_str::<Item>(r#"{"id":"a","text":"x"}"#).unwrap().ran.is_none());
+    }
     #[test]
     fn the_apps_of_an_agent() {
         let have: Vec<String> = ["Gmail", "Google Drive", "mcp:plugin:design:figma"].map(String::from).into();

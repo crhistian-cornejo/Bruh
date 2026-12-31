@@ -227,7 +227,7 @@ fn media(board: &mut Board, input: &Value, making: bool) -> Result<(String, Stri
 /// The canvas of whoever asks: the one of its conversation, which gets one if it had none. Nothing opens by itself.
 fn canvas_of(room: &mut Room, chat: &str) -> (String, Option<String>) {
     // An agent draws for the conversation that called it, or on one of its own.
-    let chat = match chat.strip_prefix(bruh_core::crew::ASKS) { Some(agent) => room.desk.read(|s| s.crew.live.get(agent).and_then(|l| l.task.talk.clone())).unwrap_or_else(|| agent.to_owned()), None => chat.to_owned() };
+    let chat = match chat.strip_prefix(bruh_core::crew::ASKS) { Some(agent) => room.desk.read(|s| s.crew.live.get(agent).and_then(|l| l.task.talk.clone())).unwrap_or_else(|| crate::crew::front(agent)), None => chat.to_owned() };
     let place = room.desk.read(|s| s.chat(&chat).and_then(|c| c.project.as_ref().map(|p| p.to_string())));
     let board = room.desk.lend_canvas(&chat).unwrap_or_else(|| room.parts.canvas.lent.entry(chat).or_insert_with(bruh_core::model::id).clone());
     (board, place)

@@ -1,6 +1,6 @@
 //! Each automation starts at its hour, and what it found is handed over (`Routines.swift`). The agent only looks and writes; Bruh is
 //! the one who sends, and only to the address the user saved.
-use super::{Routine, Way, cloud, nothing};
+use super::{Routine, Way, cloud};
 use crate::{Done, crew::Task, desk::Desk, model::*, store};
 use serde_json::json;
 use std::{collections::{HashMap, HashSet}, sync::{Arc, mpsc}, time::Duration};
@@ -71,8 +71,10 @@ impl Desk {
         if self.read(|s| s.crew.member(&one.agent).is_none()) { return self.close_routine(&one.id, t!("Su agente ya no existe. Elige otro."), true); }
         self.change(|s| if second { s.autos.second.insert(one.id.clone()); } else { s.autos.second.remove(&one.id); });
         let hint = if one.timed() { one.hint() } else { String::new() };
-        self.agent_send(&one.agent, Task { text: words, folder: Some(one.project.clone()).filter(|p| !p.is_empty()), routine: Some(one.id.clone()), hint, ..Task::default() });
+        self.agent_send(&one.agent, Task { text: words, folder: Some(one.project.clone()).filter(|p| !p.is_empty()), routine: Some(one.id.clone()), title: one.title(), hint, ..Task::default() });
     }
+    /// Stops the one at work, and not what its agent does for the user.
+    pub fn halt_routine(self: &Arc<Self>, key: &str) { if let Some(one) = self.found_routine(key) { self.cancel_agent(&crate::crew::spot(&one.agent, key)); } }
     pub(crate) fn close_routine(&self, key: &str, words: &str, failed: bool) { self.note_routine(key, |r| { r.outcome = words.into(); r.failed = failed; }); }
     fn alert(&self, line: &str) { self.say(cloud::CARD, line); }
 
@@ -89,7 +91,7 @@ impl Desk {
             self.close_routine(key, &tf!("No terminó: {why}", why = why), true);
             return self.alert(&tf!("«{}» no terminó. {why}", one.title(), why = why));
         }
-        if one.quiet && nothing(&item.text) { return self.close_routine(key, t!("Sin novedades."), false); }
+        if one.quiet && item.ran.as_ref().is_some_and(|r| r.quiet > 0) { return self.close_routine(key, t!("Sin novedades."), false); }
         if one.way == Way::Notice {
             self.close_routine(key, t!("Listo, está en el chat del agente."), false);
             let line = first_line(&item.text);
