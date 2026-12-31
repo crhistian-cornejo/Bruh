@@ -52,8 +52,9 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "web-tool" => {
             let (tool, input) = rest.split_once(' ').unwrap_or((rest, "{}"));
             let (tool, input) = (tool.to_owned(), serde_json::from_str(input).unwrap_or_default());
+            // Of the one in front now, also when another comes while it answers.
+            let chat = room.chat.clone().unwrap_or_default();
             cx.spawn_in(window, async move |this, cx| {
-                let Ok(chat) = this.update(cx, |room, _| room.chat.clone().unwrap_or_default()) else { return };
                 match tools::answer(&this, cx, &chat, &tool, &input).await {
                     Err(why) => eprintln!("{tool} {input}: error: {why}"),
                     Ok(all) => for part in all { match part {
@@ -69,6 +70,10 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             }).detach();
         }
         "web-shot" => shot(room, rest.to_owned(), window, cx),
+        // `go Título`: that conversation or group, as when it is pressed in the bar.
+        "go" => { let id = room.desk.read(|s| s.chats.iter().find(|c| c.title == rest).map(|c| c.id.clone())); if id.is_none() { eprintln!("no hay «{rest}»"); } room.show(id, window, cx); crate::stage::open(room, crate::stage::Page::Chat, window, cx); }
+        // `own nombre`: what the one in front has beside it, to know that nothing of another is there.
+        "own" => { let pages = room.web.all_mut().filter(|w| w.opened()).count(); let tabs = &room.parts.terminal.tabs; eprintln!("al lado de {rest}: {:?} · web «{}» · {} terminales {:?} · {} páginas en total", room.side, room.web.address, tabs.all.len(), tabs.now().folder.as_ref().and_then(|f| f.file_name()), pages); }
         _ => return false,
     }
     true

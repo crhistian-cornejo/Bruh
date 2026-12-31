@@ -40,9 +40,10 @@ fn start(room: &Room, wide: f32, cx: &mut Context<Room>) -> AnyElement {
         .into_any_element()
 }
 
-pub fn page(room: &mut Room, wide: f32, _: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+pub fn page(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let me = cx.entity().downgrade();
+    room.web.wake(window);
     room.web.dress(skin(cx));
     if !room.web.opened() { return start(room, wide, cx); }
     let notes = !room.web.notes.is_empty();

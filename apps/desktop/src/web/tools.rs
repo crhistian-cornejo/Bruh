@@ -29,8 +29,7 @@ fn script(tool: &str, input: &Value) -> Option<String> {
 fn home(does: &str, lent: Option<&str>) -> String { format!("(window.__bruh.home({}), {does})", lent.map(|o| json!(o).to_string()).unwrap_or_default()) }
 /// Whether the models may look at what is open, and with which origin of outside.
 pub(super) fn theirs(room: &Room, chat: &str) -> Result<Option<String>, String> {
-    let web = &room.web;
-    if !web.opened() { return Err("No hay ninguna página abierta. Usa web_open.".into()); }
+    let web = opened(room, chat)?;
     let here = web.here();
     // What the user blocked is blocked, also with a login lent for it.
     if !web.policy.allows(&here) { return Err(t!("El acceso a este sitio está bloqueado en Ajustes.").into()); }
@@ -40,34 +39,32 @@ pub(super) fn theirs(room: &Room, chat: &str) -> Result<Option<String>, String> 
     web.leash();
     Ok(out.map(|u| u.origin().ascii_serialization()))
 }
+/// The page of who asks, and never the one of another conversation.
+pub(super) fn opened<'a>(room: &'a Room, chat: &str) -> Result<&'a super::Web, String> { room.page_of(chat).filter(|w| w.opened()).ok_or_else(|| "No hay ninguna página abierta. Usa web_open.".into()) }
 pub(super) fn gone(_: impl std::fmt::Display) -> String { "La ventana de Bruh está cerrada.".into() }
 
 pub async fn answer(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, tool: &str, input: &Value) -> Result<Vec<Part>, String> {
     let done = run(this, cx, chat, tool, input).await;
     // Whatever a page says of a password written in it does not get to the model.
     this.update(cx, |room, _| match done {
-        Ok(all) => Ok(all.into_iter().map(|part| match part { Part::Text(said) => Part::Text(room.web.lent.scrub(said)), other => other }).collect()),
-        Err(why) => Err(room.web.lent.scrub(why)),
+        Ok(all) => Ok(all.into_iter().map(|part| match part { Part::Text(said) => Part::Text(room.web_of(chat).lent.scrub(said)), other => other }).collect()),
+        Err(why) => Err(room.web_of(chat).lent.scrub(why)),
     }).map_err(gone)?
 }
 async fn run(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, tool: &str, input: &Value) -> Result<Vec<Part>, String> {
     if !this.update(cx, |room, _| room.web.policy.enabled()).map_err(gone)? { return Err(t!("El uso del navegador está desactivado en Ajustes.").into()); }
     if tool == "web_logins" || tool == "web_login" { return logins::answer(this, cx, chat, tool, input).await; }
     if tool == "web_comments" { return this.update(cx, |room, cx| comments(room, chat, input, cx)).map_err(gone)?.map(|said| vec![Part::Text(said)]); }
+    // It was let go to save memory while nobody used it: it is opened again first.
+    if tool != "web_open" && this.back_in(cx, |room, window, _| room.web_of(chat).wake(window)).map_err(gone)? { whole(this, cx, chat).await?; }
     // A page of outside is asked for before anything is done with it.
     logins::leave(this, cx, chat, tool, input).await?;
     if tool == "web_look" { return look(this, cx, chat, input).await; }
     let script = script(tool, input).ok_or("No conozco esa herramienta.")?;
     if tool == "web_open" {
         let url = input["url"].as_str().unwrap_or("").to_owned();
-        this.back_in(cx, |room, window, cx| { let done = logins::open(room, chat, &url, window); if done.is_ok() { room.show_web(chat); } cx.notify(); done }).map_err(gone)??;
-        cx.background_executor().timer(Duration::from_millis(350)).await;
-        // Until the page is there, or ten seconds.
-        for _ in 0..40 {
-            let ready = this.update(cx, |room, _| room.web.ask("document.readyState + (window.__bruh && document.body && location.href !== 'about:blank' ? '' : '…')")).map_err(gone)?;
-            if soon(cx, ready).await.is_ok_and(|s| s == "complete") { break; }
-            cx.background_executor().timer(Duration::from_millis(250)).await;
-        }
+        this.back_in(cx, |room, window, cx| { let done = logins::open(room, chat, &url, window); if done.is_ok() { room.show_web(chat); super::rest(room); } cx.notify(); done }).map_err(gone)??;
+        whole(this, cx, chat).await?;
     }
     let said = ask(this, cx, chat, &script).await?;
     if said != "ok" { return Ok(vec![Part::Text(said)]); }
@@ -75,12 +72,22 @@ async fn run(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, t
     cx.background_executor().timer(Duration::from_millis(500)).await;
     ask(this, cx, chat, "window.__bruh.read()").await.map(|said| vec![Part::Text(said)])
 }
+/// Until the page is there, or ten seconds.
+async fn whole(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str) -> Result<(), String> {
+    cx.background_executor().timer(Duration::from_millis(350)).await;
+    for _ in 0..40 {
+        let ready = this.update(cx, |room, _| room.web_of(chat).ask("document.readyState + (window.__bruh && document.body && location.href !== 'about:blank' ? '' : '…')")).map_err(gone)?;
+        if soon(cx, ready).await.is_ok_and(|s| s == "complete") { break; }
+        cx.background_executor().timer(Duration::from_millis(250)).await;
+    }
+    Ok(())
+}
 async fn ask(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, does: &str) -> Result<String, String> {
     let said = this.update(cx, |room, _| {
         theirs(room, chat).map(|lent| {
             // Check the live document too: the navigation may complete after dispatch.
             let rules = json!(room.web.policy.blocked());
-            room.web.ask(&format!("(() => {{const host=location.hostname.toLowerCase().replace(/[.]+$/, ''); if ({rules}.some(site => host === site || host.endsWith('.' + site))) throw 'Sitio bloqueado'; return {}; }})()", home(does, lent.as_deref())))
+            room.web_of(chat).ask(&format!("(() => {{const host=location.hostname.toLowerCase().replace(/[.]+$/, ''); if ({rules}.some(site => host === site || host.endsWith('.' + site))) throw 'Sitio bloqueado'; return {}; }})()", home(does, lent.as_deref())))
         })
     }).map_err(gone)??;
     let answer = soon(cx, said).await?;
@@ -99,10 +106,10 @@ async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, 
     let wide = input["width"].as_f64().map(|w| w.clamp(240.0, 1920.0) as f32);
     ask(this, cx, chat, "1").await?;
     // With a password written, no field shows its letters in the picture.
-    let cover = |room: &mut Room, on: bool| if room.web.lent.wrote() { drop(room.web.ask(&format!("window.__bruh.mask({on})"))) };
-    this.update(cx, |room, _| { cover(room, true); room.web.veil(true); if wide.is_some() { room.web.try_wide(wide); } }).map_err(gone)?;
+    let cover = |room: &mut Room, on: bool| if room.web_of(chat).lent.wrote() { drop(room.web_of(chat).ask(&format!("window.__bruh.mask({on})"))) };
+    this.update(cx, |room, _| { cover(room, true); let web = room.web_of(chat); web.veil(true); if wide.is_some() { web.try_wide(wide); } }).map_err(gone)?;
     let taken = picture(this, cx, chat, wide.is_some()).await;
-    this.update(cx, |room, cx| { if wide.is_some() { room.web.try_wide(None); } room.web.veil(false); cover(room, false); cx.notify(); }).map_err(gone)?;
+    this.update(cx, |room, cx| { let web = room.web_of(chat); if wide.is_some() { web.try_wide(None); } web.veil(false); cover(room, false); cx.notify(); }).map_err(gone)?;
     let (size, png) = taken?;
     // It may have gone elsewhere while its picture was taken.
     this.update(cx, |room, _| theirs(room, chat)).map_err(gone)??;
@@ -124,7 +131,7 @@ async fn picture(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &st
     let taken = this.update(cx, |room, _| {
         let (send, hear) = oneshot::channel();
         let send = Mutex::new(Some(send));
-        let Some(view) = &room.web.view else { return Err("La página se cerró.".to_owned()) };
+        let Some(view) = &room.web_of(chat).view else { return Err("La página se cerró.".to_owned()) };
         let across = view.bounds().ok().map_or(1024.0, |b| b.size.to_logical::<f64>(1.0).width).min(WIDEST as f64);
         crate::canvas::picture(view, across, move |png| if let Some(send) = send.lock().unwrap().take() { let _ = send.send(png.ok_or("En este equipo no pude hacer la foto de la página.".to_owned())); });
         Ok(hear)
@@ -143,15 +150,17 @@ fn jpeg(png: &[u8]) -> Option<String> {
 
 /// What the user said of the pages of this computer. With `resolve`, one of them is done.
 fn comments(room: &mut Room, chat: &str, input: &Value, cx: &mut Context<Room>) -> Result<String, String> {
-    if room.web.opened() { theirs(room, chat)?; }
+    if opened(room, chat).is_ok() { theirs(room, chat)?; }
     let asked = &input["resolve"];
-    if asked.is_null() { return Ok(room.web.notes.report(&room.web.policy)); }
+    let web = room.web_of(chat);
+    if asked.is_null() { return Ok(web.notes.report(&web.policy)); }
     let n = asked.as_u64().or_else(|| asked.as_str()?.trim().parse().ok()).unwrap_or(0) as u32;
-    if !room.web.notes.get(n).is_some_and(|m| local(&m.page) && room.web.policy.allows(&m.page)) { return Err(format!("No hay ningún comentario {n}. Llama a web_comments sin resolve para verlos.")); }
-    room.web.notes.resolve(n, true);
-    room.web.show(None);
+    if !web.notes.get(n).is_some_and(|m| local(&m.page) && web.policy.allows(&m.page)) { return Err(format!("No hay ningún comentario {n}. Llama a web_comments sin resolve para verlos.")); }
+    web.notes.resolve(n, true);
+    web.show(None);
+    let left = web.notes.report(&web.policy);
     cx.notify();
-    Ok(format!("Marcado el {n} como resuelto.\n\n{}", room.web.notes.report(&room.web.policy)))
+    Ok(format!("Marcado el {n} como resuelto.\n\n{left}"))
 }
 
 #[cfg(test)]

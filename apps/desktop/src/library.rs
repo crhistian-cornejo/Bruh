@@ -41,6 +41,11 @@ impl Eye for Sight {
 
 /// The folder whose documents are seen: the one of the project in front.
 fn folder(room: &Room) -> Option<PathBuf> { room.front().map(|c| c.copy.as_ref().map(|k| k.root.clone()).or_else(|| c.project.clone())).unwrap_or_else(|| room.new.folder()).map(PathBuf::from) }
+/// Another conversation comes to the front: the documents are of the project, but what was looked for in them was of the one before.
+pub fn turn(room: &mut Room) {
+    let s = &mut room.parts.library;
+    (s.field, s.said, s.found, s.turn) = (None, String::new(), None, s.turn + 1);
+}
 /// The library of what is in front, without reading anything of it that was not read: it is taken from the disk once for each folder.
 pub fn follow(room: &mut Room, cx: &mut Context<Room>) {
     let folder = folder(room);

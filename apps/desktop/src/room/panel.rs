@@ -300,33 +300,20 @@ impl Room {
         cx.notify();
     }
 
-    /// Saves the outgoing conversation's right-panel state before `self.chat` changes.
-    pub(crate) fn save_panel(&mut self) -> Option<Side> {
-        let prev = self.side;
-        if matches!(prev, Some(Side::Settings | Side::Routines)) { return prev; }
-        // From an agent another conversation is opened: what was beside it is the agent's.
-        if let Some(agent) = self.parts.sides.agent.take() { self.keep_agent_panel(&agent); return prev; }
-        let key = self.chat.clone().unwrap_or_default();
-        match prev {
-            Some(side) => { self.parts.sides.panels.insert(key.clone(), side); }
-            None => { self.parts.sides.panels.remove(&key); }
-        }
-        prev
+    /// Remembers what the one in front has beside it, before another takes its place. Under the settings it is what waits there.
+    pub(crate) fn save_panel(&mut self) {
+        let side = if self.under_settings() { self.parts.sides.beside() } else { self.side };
+        let who = self.whose();
+        self.parts.sides.agent = None;
+        match side { Some(side) => { self.parts.sides.panels.insert(who, side); } None => { self.parts.sides.panels.remove(&who); } }
     }
-
-    fn keep_agent_panel(&mut self, agent: &str) {
-        let key = format!("agent {agent}");
-        match self.side { Some(side) => { self.parts.sides.panels.insert(key, side); } None => { self.parts.sides.panels.remove(&key); } }
-    }
-    /// What an open panel shows with that agent in front. Closed stays closed.
-    pub(crate) fn panel_of_agent(&self, prev: Option<Side>) -> Option<Side> {
-        let agent = self.parts.sides.agent.as_ref()?;
-        choose_for_agent(prev, self.parts.sides.panels.get(&format!("agent {agent}")).copied())
-    }
+    fn under_settings(&self) -> bool { matches!(self.side, Some(Side::Settings | Side::Routines)) }
+    /// What the button of the panel opens with an agent in front.
+    pub(crate) fn panel_of_agent(&self) -> Side { choose_for_agent(self.parts.sides.panels.get(&self.whose()).copied()).unwrap_or(Side::Threads) }
     /// The panel goes with what is in front. The chat of an agent has its own, and coming back to the conversation brings back what it had.
     pub(crate) fn follow_front(&mut self, cx: &mut Context<Self>) {
         use crate::{crew::At, stage::Page};
-        if matches!(self.side, Some(Side::Settings | Side::Routines)) { return; }
+        if self.under_settings() { return; }
         let now = match (self.parts.stage.page, &self.parts.crew.at) {
             (Page::Agents, At::Chat(id)) => Some(bruh_core::crew::owner(id).to_owned()),
             // On the way from one agent to another nothing moves.
@@ -334,24 +321,28 @@ impl Room {
             _ => None,
         };
         if now == self.parts.sides.agent { return; }
-        let prev = self.save_panel();
+        self.save_panel();
         self.parts.sides.agent = now;
-        if self.parts.sides.agent.is_some() { self.side = self.panel_of_agent(prev); cx.notify(); } else { self.switch_panel(prev, cx); }
+        self.switch_panel(cx);
     }
 
-    /// Adapts the right-side panel to the newly active conversation (`self.chat`) so agents, files, tasks or asides from
-    /// another thread never bleed across. Runs after `self.changed(...)` so outputs/asides for the new thread are up to date.
-    pub(crate) fn switch_panel(&mut self, prev: Option<Side>, cx: &mut Context<Self>) {
+    /// Puts beside the chat what the one that came to the front (`whose`) had, open or shut, and nothing of the one before. Runs
+    /// after `self.changed(...)` so its results and its questions are up to date.
+    pub(crate) fn switch_panel(&mut self, cx: &mut Context<Self>) {
         self.parts.sides.jobs = Default::default();
+        let saved = self.parts.sides.panels.get(&self.whose()).copied();
+        if self.parts.sides.agent.is_some() { self.side = choose_for_agent(saved); return cx.notify(); }
         if self.chat.is_none() { return self.shut_panel(cx); }
-        if matches!(prev, Some(Side::Settings | Side::Routines)) { return; }
-        // Its canvas comes back with it, and the one of another does not come along.
-        if crate::canvas::wanted(self).is_some() { self.side = Some(Side::Canvas); return cx.notify(); }
-        let prev = prev.filter(|p| *p != Side::Canvas);
-        let key = self.chat.clone().unwrap_or_default();
-
+        // Its canvas comes back with it.
+        let side = if crate::canvas::wanted(self).is_some() { Some(Side::Canvas) } else { choose_panel(saved, self.panel_context()) };
+        // With no file to read any more, the results are listed again or there is nothing.
+        let side = if side != Some(Side::File) || crate::outputs::restore_file(self, cx) || crate::outputs::first(self, cx) { side } else { Some(Side::Home) };
+        cx.notify();
+        if self.under_settings() { self.parts.sides.put_beside(side); } else { self.side = side; }
+    }
+    fn panel_context(&self) -> ThreadPanelContext {
         let has_changes = self.of(|c| c.project.as_deref().is_some_and(|p| bruh_core::snapshot::Album::suits(std::path::Path::new(p)))).unwrap_or(false);
-        let ctx = ThreadPanelContext {
+        ThreadPanelContext {
             loose: sides::loose(self),
             has_jobs: jobs::any(self),
             has_outputs: self.parts.outputs.made(),
@@ -363,19 +354,7 @@ impl Room {
             has_threads: threads::any(self),
             has_project: crate::pulls::folder(self).is_some(),
             has_pull: crate::pulls::number(self).is_some(),
-        };
-        let saved = self.parts.sides.panels.get(&key).copied();
-        let next = choose_panel(prev, saved, ctx);
-
-        match next {
-            Some(Side::File) => {
-                if !crate::outputs::restore_file(self, cx) && !crate::outputs::first(self, cx) {
-                    self.side = Some(Side::Home);
-                }
-            }
-            other => { self.side = other; }
         }
-        cx.notify();
     }
 }
 
@@ -413,32 +392,21 @@ fn panel_valid_for_thread(side: Side, ctx: ThreadPanelContext) -> bool {
     }
 }
 
-/// Decides which right-side panel should be shown when switching to a thread. Only the user opens it: closed stays closed,
-/// and one that is open changes what it shows only for this thread's own panel or the same kind as before.
-pub(crate) fn choose_panel(prev: Option<Side>, saved: Option<Side>, ctx: ThreadPanelContext) -> Option<Side> {
-    if matches!(prev, Some(Side::Settings | Side::Routines)) { return prev; }
-    let prev = prev?;
-    let remembered = saved.filter(|&s| s != Side::Home && panel_valid_for_thread(s, ctx));
-    if ctx.loose { return remembered.or(ctx.has_outputs.then_some(Side::File)); }
-    Some(remembered.unwrap_or(match prev {
-        _ if panel_valid_for_thread(prev, ctx) => prev,
-        // From an agent or from another pull request, the nearest thing this one has.
-        Side::Threads | Side::Pulls | Side::Pull if ctx.has_pull => Side::Pull,
-        Side::Pull if ctx.has_project => Side::Pulls,
-        _ => Side::Home,
-    }))
+/// Which panel a conversation comes back with: the one it had. One that never opened any, or left it shut, has none; one whose
+/// panel has nothing to show any more goes to its nearest.
+pub(crate) fn choose_panel(saved: Option<Side>, ctx: ThreadPanelContext) -> Option<Side> {
+    let saved = saved?;
+    if panel_valid_for_thread(saved, ctx) && !(ctx.loose && saved == Side::Home) { return Some(saved); }
+    if ctx.loose { return ctx.has_outputs.then_some(Side::File); }
+    Some(if saved == Side::Pull && ctx.has_project { Side::Pulls } else { Side::Home })
 }
 
-/// The same with an agent in front: what it had, a tool that is of nobody, or its conversations.
-fn choose_for_agent(prev: Option<Side>, saved: Option<Side>) -> Option<Side> {
-    let prev = prev?;
-    let own = |s: &Side| matches!(s, Side::Threads | Side::Pulls | Side::Web | Side::Terminal | Side::Computer);
-    Some(saved.filter(own).unwrap_or(match prev { Side::Pull => Side::Pulls, prev if own(&prev) => prev, _ => Side::Threads }))
-}
+/// The same with an agent in front, which has only some of them.
+fn choose_for_agent(saved: Option<Side>) -> Option<Side> { saved.filter(|s| matches!(s, Side::Threads | Side::Pulls | Side::Web | Side::Terminal | Side::Computer)) }
 
 #[cfg(test)]
 mod panel_switch_tests {
-    use super::{Side, ThreadPanelContext, choose_panel};
+    use super::{Side, ThreadPanelContext, choose_for_agent, choose_panel};
 
     #[test]
     fn browser_keeps_its_tab_and_device_controls_at_minimum_width() {
@@ -447,64 +415,36 @@ mod panel_switch_tests {
         assert!(super::tab_limit(560.0, Side::Web, true) >= 9);
     }
 
+    const PROJECT: ThreadPanelContext = ThreadPanelContext { loose: false, has_jobs: true, has_outputs: true, has_file: true, has_changes: true, has_asides: true, can_aside: true, simulator_allowed: true, has_threads: true, has_project: true, has_pull: true };
+
     #[test]
-    fn with_no_folder_only_what_it_made_is_beside_it() {
+    fn each_conversation_comes_back_with_its_own_panel_open_or_shut() {
+        for side in [Side::Web, Side::Terminal, Side::Files, Side::Changes, Side::File, Side::Tasks, Side::Aside, Side::Simulator, Side::Threads, Side::Pull, Side::Home] {
+            assert_eq!(choose_panel(Some(side), PROJECT), Some(side));
+        }
+        // It never opened one, or left it shut: whatever the one before had, there is none.
+        assert_eq!(choose_panel(None, PROJECT), None);
+    }
+
+    #[test]
+    fn a_panel_with_nothing_to_show_any_more_goes_to_its_nearest() {
+        let bare = ThreadPanelContext::default();
+        for side in [Side::Tasks, Side::Changes, Side::File, Side::Files, Side::Pull] { assert_eq!(choose_panel(Some(side), bare), Some(Side::Home)); }
+        assert_eq!(choose_panel(Some(Side::Pull), ThreadPanelContext { has_project: true, ..bare }), Some(Side::Pulls));
+    }
+
+    #[test]
+    fn with_no_folder_only_what_it_made_or_opened_is_beside_it() {
         let loose = ThreadPanelContext { loose: true, ..Default::default() };
-        for prev in [Side::Home, Side::Terminal, Side::Web, Side::Changes] { assert_eq!(choose_panel(Some(prev), None, loose), None); }
         let made = ThreadPanelContext { has_outputs: true, ..loose };
-        assert_eq!(choose_panel(Some(Side::Terminal), None, made), Some(Side::File));
-        // What the user opened there comes back, and closed stays closed.
-        assert_eq!(choose_panel(Some(Side::Home), Some(Side::Web), made), Some(Side::Web));
-        assert_eq!(choose_panel(None, None, made), None);
-    }
-    #[test]
-    fn an_open_panel_keeps_its_kind_or_goes_home_and_never_jumps_to_other_content() {
-        let with_outputs = ThreadPanelContext { has_outputs: true, has_changes: true, ..Default::default() };
-        assert_eq!(choose_panel(Some(Side::Home), None, with_outputs), Some(Side::Home));
-        assert_eq!(choose_panel(Some(Side::Tasks), None, with_outputs), Some(Side::Home));
-        assert_eq!(choose_panel(Some(Side::Changes), None, with_outputs), Some(Side::Changes));
+        assert_eq!((choose_panel(Some(Side::Home), loose), choose_panel(Some(Side::Home), made)), (None, Some(Side::File)));
+        assert_eq!((choose_panel(Some(Side::Web), loose), choose_panel(None, made)), (Some(Side::Web), None));
     }
 
     #[test]
-    fn switching_with_panel_closed_keeps_it_closed() {
-        let all = ThreadPanelContext { has_outputs: true, has_changes: true, ..Default::default() };
-        assert_eq!(choose_panel(None, None, all), None);
-        assert_eq!(choose_panel(None, Some(Side::Changes), all), None);
-    }
-
-    #[test]
-    fn with_an_agent_in_front_the_panel_shows_its_conversations_and_nothing_of_the_one_behind() {
-        use super::choose_for_agent;
-        assert_eq!(choose_for_agent(None, Some(Side::Threads)), None);
-        for of_chat in [Side::Home, Side::Changes, Side::File, Side::Tasks, Side::Aside] { assert_eq!(choose_for_agent(Some(of_chat), None), Some(Side::Threads)); }
-        assert_eq!(choose_for_agent(Some(Side::Web), None), Some(Side::Web));
-        assert_eq!(choose_for_agent(Some(Side::Pull), None), Some(Side::Pulls));
-        assert_eq!(choose_for_agent(Some(Side::Changes), Some(Side::Pulls)), Some(Side::Pulls));
-    }
-
-    #[test]
-    fn from_an_agent_to_a_conversation_its_pull_request_takes_the_place_of_the_threads() {
-        let ship = ThreadPanelContext { has_project: true, has_pull: true, ..Default::default() };
-        let project = ThreadPanelContext { has_project: true, ..Default::default() };
-        assert_eq!(choose_panel(Some(Side::Threads), None, ship), Some(Side::Pull));
-        assert_eq!(choose_panel(Some(Side::Threads), None, project), Some(Side::Home));
-        assert_eq!(choose_panel(Some(Side::Pull), None, project), Some(Side::Pulls));
-        assert_eq!(choose_panel(Some(Side::Pulls), None, project), Some(Side::Pulls));
-        // The files are of a project: without one there is nothing to show.
-        assert_eq!(choose_panel(Some(Side::Files), None, project), Some(Side::Files));
-        assert_eq!(choose_panel(Some(Side::Files), None, ThreadPanelContext::default()), Some(Side::Home));
-        assert_eq!(choose_panel(Some(Side::Pull), None, ThreadPanelContext::default()), Some(Side::Home));
-        // What it had open before goes first.
-        assert_eq!(choose_panel(Some(Side::Threads), Some(Side::Terminal), ship), Some(Side::Terminal));
-    }
-
-    #[test]
-    fn workspace_tools_stay_open_when_target_thread_has_no_saved_panel() {
-        let empty = ThreadPanelContext::default();
-        assert_eq!(choose_panel(Some(Side::Terminal), None, empty), Some(Side::Terminal));
-        assert_eq!(choose_panel(Some(Side::Web), None, empty), Some(Side::Web));
-        // But if the target thread explicitly had its own content panel, restore it.
-        let with_file = ThreadPanelContext { has_file: true, ..Default::default() };
-        assert_eq!(choose_panel(Some(Side::Terminal), Some(Side::File), with_file), Some(Side::File));
+    fn an_agent_has_its_own_panel_and_nothing_of_the_conversation_behind() {
+        assert_eq!(choose_for_agent(None), None);
+        for of_chat in [Side::Home, Side::Changes, Side::File, Side::Tasks, Side::Aside] { assert_eq!(choose_for_agent(Some(of_chat)), None); }
+        for own in [Side::Web, Side::Threads, Side::Pulls, Side::Terminal] { assert_eq!(choose_for_agent(Some(own)), Some(own)); }
     }
 }

@@ -40,13 +40,22 @@ pub struct State {
 
 /// The folder in front: the copy the conversation works in, or its project.
 fn folder(room: &Room) -> Option<PathBuf> { room.front().map_or_else(|| room.new.folder(), |c| c.copy.as_ref().map(|k| k.path.clone()).or_else(|| c.project.clone())).map(PathBuf::from) }
+/// Another conversation comes to the front: its tree is as it left it, with its own search.
+pub fn hand_over(room: &mut Room, who: &str) {
+    let s = &mut room.parts.explorer;
+    s.watch = None;
+    let turn = s.turn;
+    s.turn(who, |_| State::default());
+    // What was being looked for in the one before does not land in this one.
+    s.turn = s.turn.max(turn) + 1;
+}
 /// Another project has its own tree.
 fn follow(room: &mut Room, cx: &mut Context<Room>) {
     let folder = folder(room);
     let s = &mut room.parts.explorer;
     if s.folder != folder {
         let (field, focus, turn) = (s.field.take(), s.focus.take(), s.turn + 1);
-        *s = State { folder, field, focus, turn, ..State::default() };
+        **s = State { folder, field, focus, turn, ..State::default() };
     }
     if s.folder.is_some() && s.watch.is_none() { watch(room, cx); }
 }

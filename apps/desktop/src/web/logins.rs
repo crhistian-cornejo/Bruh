@@ -1,6 +1,6 @@
 //! The passwords of the user in the browser: the site of outside a model may be on because a login of it was lent, and the signing
 //! in, which writes the password in the page without the model ever reading it.
-use super::tools::{gone, soon, theirs};
+use super::tools::{gone, opened, soon, theirs};
 use crate::room::Room;
 use bruh_core::{crew::ASKS, door::{Part, address, local}, model::{Answer, Approval}};
 use bruh_system::logins::{Leave, Login, Logins, Secret, bare, same, site_of};
@@ -29,6 +29,8 @@ impl Lent {
     pub fn put(&self, site: Option<String>) { *self.site.lock().unwrap() = site; }
     /// The page is gone, and what was written in it with it.
     pub fn forget(&mut self) { self.written.clear(); self.put(None); }
+    /// The page is gone, but not the leave of the user.
+    pub fn unwrite(&mut self) { self.written.clear(); }
     pub fn wrote(&self) -> bool { !self.written.is_empty() }
     pub fn scrub(&self, text: String) -> String { scrub(text, self.written.iter().map(Secret::reveal)) }
 }
@@ -61,7 +63,7 @@ pub fn entry(room: &Room, chat: &str, url: &str) -> Result<Option<(String, Appro
     if all.iter().any(|l| l.agents == Leave::Always) { return Ok(None); }
     if alone(room, chat) { return Err(ALONE.into()); }
     let site = bare(&site).to_owned();
-    match room.web.lent.said.get(&(chat.to_owned(), site.clone())) {
+    match room.page_of(chat).and_then(|w| w.lent.said.get(&(chat.to_owned(), site.clone()))) {
         Some(true) => Ok(None),
         Some(false) => Err(NO.into()),
         None => {
@@ -71,14 +73,14 @@ pub fn entry(room: &Room, chat: &str, url: &str) -> Result<Option<(String, Appro
     }
 }
 /// Where the tool is going to be.
-fn target(room: &Room, tool: &str, input: &Value) -> Option<String> {
-    if tool != "web_open" { return room.web.opened().then(|| room.web.here()); }
+fn target(room: &Room, chat: &str, tool: &str, input: &Value) -> Option<String> {
+    if tool != "web_open" { return room.page_of(chat).filter(|w| w.opened()).map(|w| w.here()); }
     let raw = input["url"].as_str().unwrap_or("");
     address(raw).or_else(|| super::place(raw).ok())
 }
 /// Whether this call may wait for the user, so the other pages do not wait with it.
 pub fn asks(room: &Room, chat: &str, tool: &str, input: &Value) -> bool {
-    tool == "web_login" || tool != "web_logins" && tool != "web_comments" && target(room, tool, input).is_some_and(|url| matches!(entry(room, chat, &url), Ok(Some(_))))
+    tool == "web_login" || tool != "web_logins" && tool != "web_comments" && target(room, chat, tool, input).is_some_and(|url| matches!(entry(room, chat, &url), Ok(Some(_))))
 }
 /// The card, and its answer. It waits off the thread that draws.
 async fn answered(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, card: Approval) -> Result<bool, String> {
@@ -89,11 +91,11 @@ async fn answered(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, card: Ap
 }
 /// Asks the user, once for each conversation and site, before a model is on a page of outside.
 pub async fn leave(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, tool: &str, input: &Value) -> Result<(), String> {
-    let need = this.update(cx, |room, _| target(room, tool, input).map_or(Ok(None), |url| entry(room, chat, &url))).map_err(gone)??;
+    let need = this.update(cx, |room, _| target(room, chat, tool, input).map_or(Ok(None), |url| entry(room, chat, &url))).map_err(gone)??;
     let Some((site, card)) = need else { return Ok(()) };
     let yes = answered(this, cx, card).await?;
     // A task that was stopped is not a no of the user.
-    this.update(cx, |room, _| if yes || room.desk.goes_on(chat) { room.web.lent.said.insert((chat.into(), site), yes); }).map_err(gone)?;
+    this.update(cx, |room, _| if yes || room.desk.goes_on(chat) { room.web_of(chat).lent.said.insert((chat.into(), site), yes); }).map_err(gone)?;
     if yes { Ok(()) } else { Err(NO.into()) }
 }
 /// Opens what a model asks for: this computer as always, and outside only where a login was lent.
@@ -102,21 +104,21 @@ pub fn open(room: &mut Room, chat: &str, raw: &str, window: &Window) -> Result<(
         Ok(url) if address(raw).is_none() && !local(&url) => {
             if entry(room, chat, &url)?.is_some() { return Err(NO.into()); }
             let site = site_of(&url).ok_or(OUTSIDE)?;
-            room.web.open_lent(url, site, window)
+            room.web_of(chat).open_lent(url, site, window)
         }
-        _ => room.web.open_local(raw, window),
+        _ => room.web_of(chat).open_local(raw, window),
     }
 }
 
 /// `web_logins` and `web_login`.
 pub async fn answer(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, tool: &str, input: &Value) -> Result<Vec<Part>, String> {
-    let said = if tool == "web_logins" { this.update(cx, |room, _| list(room)).map_err(gone)?? } else { sign_in(this, cx, chat, input).await? };
+    let said = if tool == "web_logins" { this.update(cx, |room, _| list(room, chat)).map_err(gone)?? } else { sign_in(this, cx, chat, input).await? };
     Ok(vec![Part::Text(said)])
 }
 /// What there is for the page in front: who and with which leave, and nothing more.
-fn list(room: &Room) -> Result<String, String> {
-    if !room.web.opened() { return Err("No hay ninguna página abierta. Usa web_open.".into()); }
-    let all = book(room).lent(&room.web.here());
+fn list(room: &Room, chat: &str) -> Result<String, String> {
+    let web = opened(room, chat)?;
+    let all = book(room).lent(&web.here());
     if all.is_empty() { return Ok("No hay ningún acceso que puedas usar en la página abierta.".into()); }
     let rows: Vec<String> = all.iter().map(|l| format!("- {} ({})", named(l), if l.agents == Leave::Always { "siempre" } else { "preguntando antes" })).collect();
     Ok(format!("Accesos para esta página. Usa web_login; con varios, di cuál con user.\n{}", rows.join("\n")))
@@ -126,9 +128,9 @@ fn named(login: &Login) -> &str { if login.user.is_empty() { "(sin usuario)" } e
 async fn sign_in(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, input: &Value) -> Result<String, String> {
     let (login, ask, book, who) = this.update(cx, |room, _| {
         match room.body.may(chat) { None => return Err("Esa tarea ya terminó.".to_owned()), Some((false, ..)) => return Err("El usuario pidió no cambiar nada.".into()), _ => {} }
-        if !room.web.opened() { return Err("No hay ninguna página abierta. Usa web_open.".into()); }
+        let here = opened(room, chat)?.here();
         let (book, who) = (book(room), who(room, chat));
-        let mut all = book.lent(&room.web.here());
+        let mut all = book.lent(&here);
         if let Some(user) = input["user"].as_str().map(str::trim).filter(|u| !u.is_empty()) { all.retain(|l| l.user.eq_ignore_ascii_case(user)); }
         if all.len() > 1 { return Err(format!("Hay varios accesos: di cuál con user ({}).", all.iter().map(named).collect::<Vec<_>>().join(", "))); }
         let login = all.pop().ok_or("No hay ningún acceso que puedas usar en la página abierta. Míralo con web_logins.")?;
@@ -143,16 +145,17 @@ async fn sign_in(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &st
     let send = input["submit"] == true;
     let filled = this.update(cx, |room, _| {
         // Time has passed: the real address of the page and the leave are looked at again in this very moment.
-        let url = room.web.here();
-        let site = site_of(&url).filter(|s| room.web.opened() && same(&login.site, s)).ok_or("La página cambió de sitio: no escribí nada.")?;
+        let (url, there) = room.page_of(chat).map(|w| (w.here(), w.opened())).unwrap_or_default();
+        let site = site_of(&url).filter(|s| there && same(&login.site, s)).ok_or("La página cambió de sitio: no escribí nada.")?;
         if !book.lent(&url).iter().any(|l| l.id == login.id) { return Err("Ese acceso ya no está permitido: no escribí nada.".to_owned()); }
         // A yes to signing in is one to being there.
-        if !local(&url) { room.web.lent.said.insert((chat.into(), bare(&site).to_owned()), true); }
+        if !local(&url) { room.web_of(chat).lent.said.insert((chat.into(), bare(&site).to_owned()), true); }
         theirs(room, chat)?;
         let origin = url::Url::parse(&url).map_err(|e| e.to_string())?.origin().ascii_serialization();
         let script = format!("window.__bruh.fill({}, {}, {}, {send})", json!(origin), json!(login.user), json!(password.reveal()));
-        room.web.lent.written.push(password);
-        Ok(room.web.ask(&script))
+        let web = room.web_of(chat);
+        web.lent.written.push(password);
+        Ok(web.ask(&script))
     }).map_err(gone)??;
     let done = soon(cx, filled).await?;
     let (vault, id) = (book.clone(), login.id.clone());
