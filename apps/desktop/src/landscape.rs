@@ -46,7 +46,17 @@ pub use theme::{ALL as THEMES, Landscape};
 pub use thumbnail::{WIDE as SMALL, afloat, thumbnail};
 pub use band::{Band, Calm};
 use theme::{Cast, Put, Shots, Touched};
+pub use newyear::fire::RISES;
+pub use theme::Dot;
+pub use world::hash;
 use world::{Kind, Land, fraction, smooth};
+
+/// One firework of New Year's Eve away from its lake, `ago` seconds after it left `from` for `to`: from the middle of what holds it, and
+/// over its foot under zero. Nothing quiets it, as there are no words there.
+pub fn shell(dots: &mut Vec<Dot>, ago: f32, to: (f32, f32), from: (f32, f32), big: f32, seed: i32, dark: bool) {
+    let style = Style { land: Land::new(true, 650.0), dark, ink: [255; 3], scale: 1, theme: Landscape::NewYear, words: [0; 3], len: 128 };
+    newyear::fire::shot(dots, &mut vec![], &newyear::fire::Shot { ago, x: to.0, d: to.1, from, big, seed }, ago, &style, 4000.0);
+}
 
 /// Steps of the clock in a second when nobody stirs it. A walking pet needs no more.
 const FPS: f32 = 12.0;

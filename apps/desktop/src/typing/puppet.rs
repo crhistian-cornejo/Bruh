@@ -166,6 +166,17 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             cx.notify();
         },
         "launch" => room.parts.typing.send.sent = Some(std::time::Instant::now()),
+        // `scene glass` sets one, `scene glass send` starts its great moment without sending anything, `scene none` puts it away and
+        // `scene eve` writes the year again.
+        "scene" => {
+            use crate::typing::scene::{self, Kind};
+            let (name, more) = rest.split_once(' ').unwrap_or((rest, ""));
+            if name == "eve" { scene::again(); return true; }
+            let kind = scene::KINDS.into_iter().find(|k| format!("{k:?}").to_lowercase() == name);
+            let words = match kind { Some(Kind::Fire) => "feliz año", Some(Kind::Water) => "investiga a fondo el mar", Some(Kind::Glass) => "hazlo sin errores", Some(Kind::Corn) => "noche de pelis con palomitas", None => "" };
+            if more != "send" { room.fields.text.update(cx, |f, cx| { f.set_value(words, window, cx); f.focus(window, cx); }); room.parts.typing.scene.reset(words); room.parts.typing.scene.force(kind); }
+            else { scene::leaves(room, cx); room.fields.text.update(cx, |f, cx| f.set_value("", window, cx)); }
+        }
         "rage" => {
             let words = rest.replace("\\n", "\n");
             room.fields.text.update(cx, |f, cx| { f.set_value(words.clone(), window, cx); f.focus(window, cx); });

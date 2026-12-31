@@ -52,6 +52,7 @@ fn steps() -> f64 {
 #[cfg(not(target_os = "macos"))]
 fn steps() -> f64 { 0.0 }
 
+fn words_of(rest: &str) -> &str { rest.split(' ').nth(1).unwrap_or("") }
 pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
     let mut words = rest.split(' ');
     let what = words.next().unwrap_or("");
@@ -146,6 +147,26 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
                 crate::pane::ALONE.store(false, Relaxed); crate::pane::spark::OFF.store(false, Relaxed);
                 let _ = cx.update(|window, cx| room.update(cx, |room, cx| { room.desk.stand(|s| { s.live.clear(); s.todos.clear(); }); room.changed(window, cx); }));
             }
+        }
+        // A scene of the field: set and then untouched, its great moment, and what is left after it. `bench scene glass`. The frames are
+        // the ones it asks for, no more than sixty in a second.
+        "scene" => {
+            use crate::typing::scene::KINDS;
+            crate::pane::ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
+            if !KINDS.into_iter().any(|k| format!("{k:?}").to_lowercase() == words_of(rest)) { return; }
+            let order = |more: &str, cx: &mut AsyncWindowContext| { let said = format!("{}{more}", words_of(rest)); let _ = cx.update(|window, cx| room.update(cx, |room, cx| { crate::parts::order(room, "scene", &said, window, cx); cx.notify(); })); };
+            let scene = cx.update(|_, cx| room.read(cx).parts.typing.scene.clone()).unwrap_or_default();
+            for (name, more, long) in [("puesta", "", 5.0), ("al enviar", " send", 4.0), ("después", "-", 2.0)] {
+                if more != "-" { order(more, cx); }
+                let (from, spent, ran, mut draws, mut last) = (Instant::now(), burnt(), steps(), vec![], 0.0);
+                while from.elapsed().as_secs_f64() < long {
+                    let next = Instant::now() + Duration::from_micros(16_600);
+                    if scene.busy() || draws.is_empty() { draws.push(frame(room, cx)); last = from.elapsed().as_secs_f64(); }
+                    cx.background_executor().timer(next.saturating_duration_since(Instant::now())).await;
+                }
+                eprintln!("bench scene {} {name}: {:.0} M instrucciones y {:.2} s de un núcleo en {long:.0} s, {} dibujos, el último a los {last:.2} s; dibujo {}", words_of(rest), steps() - ran, burnt() - spent, draws.len(), median(draws));
+            }
+            crate::pane::ALONE.store(false, std::sync::atomic::Ordering::Relaxed);
         }
         // Something nobody thought of changes twice, as from the phone, and nothing else moves: the field has to be drawn after it.
         "late" => {

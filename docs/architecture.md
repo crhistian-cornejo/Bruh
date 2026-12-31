@@ -97,7 +97,7 @@ Paths are relative to `apps/desktop/src/`.
 | `room/` | The window and the settings pages |
 | `sides/`, `outputs/`, `review/`, `terminal/`, `simulator/`, `web/`, `computer/` | Side bars and panels |
 | `speech/`, `cards/`, `math/` | Replies: text, steps, tables, charts, formulas |
-| `typing/` | The message field and its menus |
+| `typing/` | The message field, its menus and the scenes that some words set in it (`scene.rs`) |
 | `canvas/` | The canvas |
 | `crew/`, `inbox/`, `links/`, `pulls/` | Agents, inbox, connectors and pull requests |
 | `tunes/`, `notch/` | Music and the notch |

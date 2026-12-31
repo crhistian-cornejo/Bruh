@@ -43,6 +43,10 @@ const SWEEP_DARK: f32 = 0.241_421;
 const BEAM: f32 = 0.361_803;
 const BEAM_DOWN: f32 = 0.461_803;
 const STRIDE: f32 = 65536.;
+/// Bruh: the water that fills a field, by day and by night. The saturation carries the corner and the scale as the glow does; the
+/// lightness, how far its waves have gone; the fill, how rough it is, where the pointer pushes it and how much, and how full it is.
+const WATER: f32 = 0.131_421;
+const WATER_DARK: f32 = 0.231_421;
 const STEP: f32 = 4096.;
 
 #[derive(Clone, Copy)]
@@ -60,6 +64,8 @@ pub(super) enum Mark {
     Glow { radius: f32, scale: f32, time: f32, dark: bool, sweep: bool },
     /// The light of a message going over a chat, blended as the glow is.
     Beam { at: f32, scale: f32, middle: f32, down: bool },
+    /// Bruh: water inside a box and a little over its top, blended as the glow is.
+    Water { radius: f32, scale: f32, phase: f32, dark: bool, told: [f32; 4] },
 }
 
 pub(super) fn mark(quad: &Quad) -> Option<Mark> {
@@ -81,6 +87,10 @@ pub(super) fn mark(quad: &Quad) -> Option<Mark> {
             radius: crate::corners::radius(color.s.floor(), quad.bounds), scale: (color.s.fract() * 8.).max(0.5), time: color.l,
             dark: h == GLOW_DARK || h == SWEEP_DARK, sweep: h == SWEEP || h == SWEEP_DARK,
         }),
+        h if h == WATER || h == WATER_DARK => quad.background.as_solid().map(|f| Mark::Water {
+            radius: crate::corners::radius(color.s.floor(), quad.bounds), scale: (color.s.fract() * 8.).max(0.5), phase: color.l,
+            dark: h == WATER_DARK, told: [f.h, f.s, f.l, f.a],
+        }),
         h if h == BEAM || h == BEAM_DOWN => Some(Mark::Beam {
             at: color.s.floor() / STRIDE, scale: (color.s.fract() * 8.).max(0.5), middle: color.l, down: h == BEAM_DOWN,
         }),
@@ -98,6 +108,19 @@ fn glow_params(quad: &Quad, radius: f32, scale: f32, time: f32, dark: bool, swee
         [viewport[0], viewport[1], radius, scale],
         [colour.r, colour.g, colour.b, colour.a],
         [time, if dark { 1. } else { 0. }, if sweep { 1. } else { 0. }, 0.],
+    ]
+}
+
+/// Bruh: what the shader is told of the water: the box, where it is clipped, the viewport with radius and scale, what the fill carried and
+/// how far the waves have gone.
+fn water_params(quad: &Quad, radius: f32, scale: f32, phase: f32, dark: bool, told: [f32; 4], viewport: [f32; 2]) -> [[f32; 4]; 5] {
+    let (b, c) = (quad.bounds, quad.content_mask.bounds);
+    [
+        [b.origin.x.0, b.origin.y.0, b.size.width.0, b.size.height.0],
+        [c.origin.x.0, c.origin.y.0, c.size.width.0, c.size.height.0],
+        [viewport[0], viewport[1], radius, scale],
+        told,
+        [phase, if dark { 1. } else { 0. }, 0., 2.],
     ]
 }
 
@@ -321,7 +344,7 @@ impl Glass {
                     .collect()
             }
             // Drawn straight into the pass, with `glow` below.
-            Mark::Glow { .. } | Mark::Beam { .. } => Ok(Vec::new()),
+            Mark::Glow { .. } | Mark::Beam { .. } | Mark::Water { .. } => Ok(Vec::new()),
             Mark::Swell { strength, middle } => {
                 let Some(area) = Area::new(x0, y0, x1, y1, viewport) else {
                     return Ok(Vec::new());
@@ -344,6 +367,7 @@ impl Glass {
         let params = match mark {
             Mark::Glow { radius, scale, time, dark, sweep } => glow_params(quad, radius, scale, time, dark, sweep, size),
             Mark::Beam { at, scale, middle, down } => beam_params(quad, at, scale, middle, down, size),
+            Mark::Water { radius, scale, phase, dark, told } => water_params(quad, radius, scale, phase, dark, told, size),
             _ => return,
         };
         encoder.setRenderPipelineState(&self.glow);
@@ -448,7 +472,7 @@ impl MetalRenderer {
     pub(super) fn readable_if_marked(&self, scene: &gpui::Scene) {
         if let Some(layer) = &self.layer
             && layer.framebufferOnly()
-            && scene.quads.iter().any(|quad| mark(quad).is_some_and(|m| !matches!(m, Mark::Glow { .. } | Mark::Beam { .. })))
+            && scene.quads.iter().any(|quad| mark(quad).is_some_and(|m| !matches!(m, Mark::Glow { .. } | Mark::Beam { .. } | Mark::Water { .. })))
         {
             layer.setFramebufferOnly(false);
         }

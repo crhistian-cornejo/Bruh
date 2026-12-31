@@ -370,8 +370,9 @@ fn welcome(room: &mut Room, chat: Option<&Chat>, roomy: bool, window: &mut Windo
     let group = chat.and_then(|c| crate::crew::bands::welcome(room, c, roomy, window, cx));
     // In the small chat the cat of the landscape sits on the field: that much stays free under the greeting, so that nothing is written over it.
     const CAT: f32 = 62.0;
+    let eve = crate::typing::scene::eve(roomy, window, cx);
     div().flex_1().min_h_0().flex().flex_col().map(|d| if roomy { d.justify_end() } else { d.justify_center() }).items_center().px(px(PAD)).pb(px(if roomy { GAP } else { CAT }))
-        .child(div().relative().child(crate::landscape::keep(true, window, cx)).w_full().max_w(px(if roomy { READABLE } else { 4000.0 })).px(px(7.0)).flex().flex_col().gap(px(14.0)).text_size(px(13.0)).line_height(px(16.0))
+        .child(div().relative().child(crate::landscape::keep(true, window, cx)).children(eve).w_full().max_w(px(if roomy { READABLE } else { 4000.0 })).px(px(7.0)).flex().flex_col().gap(px(14.0)).text_size(px(13.0)).line_height(px(16.0))
             .map(|d| if let Some(group) = group { d.child(group) } else { match crate::links::welcome_chosen(room, cx) {
                 Some(chosen) => d.child(chosen),
                 None => d.child(div().flex().flex_col().gap(px(4.0)).child(crate::owner::greeting(if roomy { 28.0 } else { 22.0 }, &hello, cx)).children(project.map(|p| crate::room::project_notice(&p, cx)))),

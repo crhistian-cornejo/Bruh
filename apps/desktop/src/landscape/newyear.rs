@@ -5,7 +5,7 @@
 //! Everything is a matter of the second it is, so nothing is kept from one frame to the next. The people and the boat are drawn in
 //! `newyear/art.rs` and the fireworks burn in `newyear/fire.rs`.
 pub(super) mod art;
-mod fire;
+pub(super) mod fire;
 use super::{christmas::lit, engrave::{self, GROUND, Piece, Style}, theme::{Cast, Dot, Put, Theme, Touched}, water, world::{Kind, Land, NEAR, Tree, hash, smooth}};
 use gpui::RenderImage;
 use std::sync::Arc;

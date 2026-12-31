@@ -13,6 +13,7 @@ pub mod picker;
 pub mod pill;
 pub mod prompts;
 pub mod rage;
+pub mod scene;
 pub mod scores;
 pub mod send;
 pub mod coming;
@@ -88,6 +89,7 @@ pub struct State {
     pub send: send::Send,
     pub grow: Grow,
     pub rage: rage::Rage,
+    pub scene: scene::Scene,
     pub suggest: suggest::Suggest,
     pub prompts: prompts::State,
     /// The other conversations named in what is written.
@@ -121,7 +123,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State { composer_at: Rc::default(), cover: Default::default(), picker: None, query: None, said: None, scores: scores::Scores::default(), knob: None, send: send::Send::default(), grow: Grow { seen: Rc::default(), high: crate::feel::Moving::new(0.0), born: false },
-            rage: rage::Rage::default(), suggest: suggest::Suggest::default(), prompts: prompts::State::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
+            rage: rage::Rage::default(), scene: scene::Scene::default(), suggest: suggest::Suggest::default(), prompts: prompts::State::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
     }
 }
 impl State {
