@@ -77,11 +77,12 @@ export function loom(canvas) {
   const pen = canvas.getContext('2d', { willReadFrequently: false });
   let to = [0, 1], now = [0, 1], was = 0, w = 0, h = 0, picture;
   const size = () => { w = Math.round(canvas.clientWidth * DPR); h = Math.round(canvas.clientHeight * DPR); if (w && h) { canvas.width = w; canvas.height = h; picture = pen.createImageData(w, h); } };
-  new ResizeObserver(() => { size(); draw(performance.now() / 1000); }).observe(canvas);
+  const sizes = new ResizeObserver(() => { size(); draw(performance.now() / 1000); });
+  sizes.observe(canvas);
   function draw(t) {
     if (!w || !h) return;
     const dt = Math.min(0.1, was ? t - was : 0); was = t;
-    const k = calm.matches ? 1 : 1 - Math.exp(-dt * 7);
+    const k = calm.matches || document.hidden ? 1 : 1 - Math.exp(-dt * 7);
     now = now.map((v, i) => { v += (to[i] - v) * k; return Math.abs(v - to[i]) < 0.002 ? to[i] : v; });
     const dark = isDark(), green = dark ? [0x30, 0xd1, 0x58] : [0x34, 0xc7, 0x59], ink = dark ? 255 : 20, px = picture.data;
     for (let i = 0; i < px.length; i += 4) { px[i] = px[i + 1] = px[i + 2] = ink; px[i + 3] = 28; }
@@ -97,7 +98,7 @@ export function loom(canvas) {
     pen.putImageData(picture, 0, 0);
   }
   const life = join(canvas, draw, () => !calm.matches && (to[1] > 0 || now[0] !== to[0] || now[1] !== to[1]));
-  return { set(done, works) { to = [done, works]; if (calm.matches) life.draw(); life.wake(); }, drop: life.drop };
+  return { set(done, works) { to = [done, works]; if (calm.matches || document.hidden) { if (!w) size(); life.draw(); } life.wake(); }, drop() { sizes.disconnect(); life.drop(); } };
 }
 
 // MARK: The light over what is being read

@@ -1,16 +1,19 @@
 ---
+import Arrow from './Arrow.astro';
 import Icon from './Icon.astro';
-const repo = 'https://github.com/crhistian-cornejo/Bruh', doc = `${repo}/blob/main/`;
+import Silk from './Silk.astro';
+import { doc, repo } from '../data/repo';
 const columns = [
-  ['In the app', [['Subagents', '#team'], ['Documents', '#files'], ['Agents', '#agents'], ['Pull requests', '#pulls'], ['The notch', '#notch'], ['On your phone', '#phone'], ['Usage', '#usage']]],
-  ['Read', [['Changelog', `${doc}CHANGELOG.md`], ['How it is made', `${doc}docs/architecture.md`], ['Windows', `${doc}docs/windows.md`], ['Questions', '#questions']]],
-  ['Take part', [['Source code', repo], ['Contribute', `${doc}CONTRIBUTING.md`], ['Issues', `${repo}/issues`], ['Security', `${doc}SECURITY.md`], ['MIT License', `${doc}LICENSE`]]],
+  ['In the app', [['Subagents', '/#team'], ['Documents', '/#files'], ['Agents', '/#agents'], ['Pull requests', '/#pulls'], ['The notch', '/#notch'], ['On your phone', '/#phone'], ['Usage', '/#usage']]],
+  ['Read', [['Changelog', '/changelog'], ['Privacy', '/privacy'], ['How it is made', `${doc}docs/architecture.md`], ['Windows', `${doc}docs/windows.md`], ['Questions', '/#questions']]],
+  ['Take part', [['Source code', repo], ['Contribute', `${doc}CONTRIBUTING.md`], ['Issues', `${repo}/issues`], ['Security', `${doc}SECURITY.md`], ['Code of conduct', `${doc}CODE_OF_CONDUCT.md`], ['MIT License', `${doc}LICENSE`], ['Trademarks', `${doc}TRADEMARKS.md`]]],
 ];
 ---
 <footer class="closing">
+  <div class="dusk" aria-hidden="true"><Silk cut="dusk" /></div>
   <div class="tops">
-    <div class="brand"><a href="#top"><img width="38" height="38" src="/assets/icon.webp" alt="">Bruh</a><p>All your coding agents.<br>One app.</p><a class="go" href="#get">Get Bruh<Icon name="arrow-right" /></a></div>
-    {columns.map(([title, links]) => <nav aria-label={title as string}><h3>{title}</h3>{(links as string[][]).map(([name, to]) => <a href={to}>{name}{to.startsWith('http') && <Icon name="arrow-up-right" />}</a>)}</nav>)}
+    <div class="brand"><a href="/#top" aria-label="Bruh, back to the top"><img width="52" height="52" src="/assets/icon.png" alt=""></a><p>All your coding agents. One app.</p><a class="go" href="/#get">Get Bruh<Arrow /></a></div>
+    {columns.map(([title, links]) => <nav aria-label={title as string}><h3>{title}</h3>{(links as string[][]).map(([name, to]) => <a href={to}>{name}{to.startsWith('http') && <Icon name="out" />}</a>)}</nav>)}
   </div>
-  <div class="word" data-live="word" role="img" aria-label="Bruh, in points of light, with four agents behind the letters"></div>
+  <div class="word" data-live="word" role="img" aria-label="Bruh, with four agents behind the letters"><Silk cut="footer" /></div>
 </footer>

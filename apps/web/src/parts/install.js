@@ -1,11 +1,11 @@
 // Getting Bruh: the terminal types the commands of the device that is picked and, when it is built, Bruh lands in the Dock.
 import { bruh } from '../figure/figure.js';
 import { calm } from '../app/motion.js';
-import { WAYS, needs, typed } from '../scripts/ways.js';
+import { WAYS, needs, typed, device } from '../scripts/ways.js';
 const nap = (ms) => new Promise((go) => setTimeout(go, ms));
 export default function (el) {
   const $ = (q) => el.querySelector(q), face = $('.bruh-face'), code = $('.shell code'), dock = $('.launch'), copy = $('#copy'), it = bruh(face, { palette: 0, shape: 'ears', follow: true });
-  let way = navigator.platform.startsWith('Win') ? 'win' : 'mac', run = 0; face.onclick = () => it.poke();
+  let way = device() ?? 'mac', run = 0; face.onclick = () => it.poke();
   async function tell() {
     const mine = ++run, on = () => mine === run, now = WAYS[way]; code.innerHTML = typed(now); if (calm.matches) return dock.classList.add('has');
     dock.classList.remove('has'); const rows = [...code.children]; rows.forEach((r) => r.classList.add('to-come')); await nap(500);
@@ -21,11 +21,27 @@ export default function (el) {
   }
   function pick(to) { way = to; const now = WAYS[to]; el.querySelectorAll('[data-os]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.os === to)); $('.needs').innerHTML = needs(now); $('.shell b').textContent = now.shell; $('.note').textContent = now.note; tell(); }
   el.querySelectorAll('[data-os]').forEach((b) => { b.onclick = () => pick(b.dataset.os); });
+  const platform = device();
+  document.querySelector('.hero a[href="#get"]').addEventListener('click', () => {
+    if (platform && platform !== way) pick(platform);
+  });
+  let reset;
   copy.onclick = async () => {
     const use = copy.querySelector('use'), says = copy.querySelector('span'), was = 'Copy the commands';
-    try { await navigator.clipboard.writeText(WAYS[way].lines.map(([l]) => l).join('\n')); use.setAttribute('href', '#i-check'); says.textContent = 'Copied'; } catch { getSelection().selectAllChildren(code); says.textContent = 'Press ⌘C to copy'; }
-    setTimeout(() => { use.setAttribute('href', '#i-copy'); says.textContent = was; }, 1800);
+    const chosen = way, commands = WAYS[chosen].lines.map(([line]) => line).join('\n');
+    try {
+      await navigator.clipboard.writeText(commands);
+      if (chosen !== way) return;
+      use.setAttribute('href', '#i-check'); says.textContent = 'Copied';
+    } catch {
+      if (chosen !== way) return;
+      run++; code.textContent = commands; getSelection().selectAllChildren(code);
+      dock.classList.add('has');
+      says.textContent = navigator.platform.startsWith('Mac') ? 'Press ⌘C to copy' : 'Press Ctrl+C to copy';
+    }
+    clearTimeout(reset);
+    reset = setTimeout(() => { use.setAttribute('href', '#i-copy'); says.textContent = was; }, 1800);
   };
   // It starts once the terminal itself is there to be read
-  new IntersectionObserver(([e], seen) => { if (e.isIntersecting) { seen.disconnect(); pick(way); } }, { threshold: 0.4 }).observe($('.shell'));
+  new IntersectionObserver(([e], seen) => { if (e.isIntersecting) { seen.disconnect(); if (!run) pick(way); } }, { threshold: 0.4 }).observe($('.shell'));
 }

@@ -1,0 +1,26 @@
+---
+// An entry of the changelog: when it came, the piece of the app at work and what it is for.
+import Icon from './Icon.astro';
+import Scene from './Scene.astro';
+import Shot from './Shot.astro';
+import '../styles/day.css';
+const { id, date, version, title, scene, hue = 0, says, also = [] } = Astro.props;
+const day = new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+const close = ['together', 'voice', 'mentions'].includes(scene), page = ['canvas', 'automations'].includes(scene);
+---
+<article class="entry-of" id={id}>
+  <header><time datetime={date}>{day}</time><span class="by"><img src="/assets/icon.webp" width="26" height="26" alt="">{version}</span></header>
+  <div class="told">
+    <h2><a href={`#${id}`}>{title}<Icon name="link" /></a></h2>
+    <div class:list={['moment', 'solo', scene, { flip: scene === 'voice', day: page }]} style={`--hue: ${hue}deg`} data-live={close ? scene : undefined}>
+      <Scene name={scene}>
+        {page && <div class="pane"><div class="lining" data-paper></div><div class:list={['window', 'on', scene]} role="group" aria-label="With sample data"><div class="bruh piece" data-live={scene}></div></div></div>}
+        {(scene === 'group' || scene === 'budget') && <div class="pane"><div class="lining" data-paper></div><div class="bruh piece" data-live={scene}></div></div>}
+        {scene === 'browser' && <div class="pane"><div class="bruh piece tab"><div class="site-at"><i></i><i></i><i></i><span>localhost:5173</span></div><img class="only-light" src="/assets/steps/dash-light.webp" alt="A dashboard with the revenue of the week, open in the browser of Bruh"><img class="only-dark" src="/assets/steps/dash-dark.webp" alt="A dashboard with the revenue of the week, open in the browser of Bruh"></div></div>}
+        {scene === 'app' && <div class="pane"><Shot name="mac-chat" alt="A conversation in Bruh for Mac, with its agents and projects at the left" /></div>}
+      </Scene>
+    </div>
+    {says.map((p: string) => <p>{p}</p>)}
+    {also.length > 0 && <Fragment><h3>Also</h3><ul>{also.map((p: string) => <li>{p}</li>)}</ul></Fragment>}
+  </div>
+</article>

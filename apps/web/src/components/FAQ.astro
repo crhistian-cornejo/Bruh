@@ -1,13 +1,13 @@
 ---
 import Icon from './Icon.astro';
 ---
-<section class="wrap part asks" id="questions">
+<section class="wrap part asks" id="questions" data-live="asks">
   <h2>Before you try it</h2>
   <div>
-    <details><summary>Do I need another subscription?<Icon name="plus" /></summary><p>No. Bruh is open source. Sign in to at least one supported command-line client on your desktop. Your provider’s usage limits and charges still apply.</p></details>
-    <details><summary>What stays on my computer?<Icon name="plus" /></summary><p>Bruh stores chats, agents and settings locally, unencrypted. It has no analytics or Bruh account. Your messages and any context you share go to the provider you choose.</p></details>
-    <details><summary>Can agents change my files?<Icon name="plus" /></summary><p>Yes. Start in Read only or Ask mode. Automatic and Full access allow more actions without confirmation. Automations run with full access. Read the <a href="https://github.com/crhistian-cornejo/Bruh/blob/main/SECURITY.md">security guide</a> before enabling them.</p></details>
-    <details><summary>Does this demo run commands?<Icon name="plus" /></summary><p>No. The interactive preview uses sample chats and simulated actions. It never connects to your agents, opens your files or runs commands.</p></details>
-    <details><summary>Can I install it on Windows?<Icon name="plus" /></summary><p>Yes, from source. The Windows build has had less testing on physical PCs. Music in the notch and some Apple integrations are Mac-only.</p></details>
+    <details name="asks"><summary>Do I need another subscription?<Icon name="plus" /></summary><p>No. Bruh is open source. Sign in to at least one supported command-line client on your desktop. Your provider’s usage limits and charges still apply.</p></details>
+    <details name="asks"><summary>What stays on my computer?<Icon name="plus" /></summary><p>Bruh stores chats, agents and settings locally, unencrypted. It has no analytics or Bruh account. Your messages and any context you share go to the provider you choose.</p></details>
+    <details name="asks"><summary>Can agents change my files?<Icon name="plus" /></summary><p>Yes. Start in Read only or Ask mode. Automatic and Full access allow more actions without confirmation. Automations run with full access. Read the <a href="https://github.com/crhistian-cornejo/Bruh/blob/main/SECURITY.md">security guide</a> before enabling them.</p></details>
+    <details name="asks"><summary>Does this demo run commands?<Icon name="plus" /></summary><p>No. The interactive preview uses sample chats and simulated actions. It never connects to your agents, opens your files or runs commands.</p></details>
+    <details name="asks"><summary>Can I install it on Windows?<Icon name="plus" /></summary><p>Yes, from source. The Windows build has had less testing on physical PCs. Music in the notch and some Apple integrations are Mac-only.</p></details>
   </div>
 </section>

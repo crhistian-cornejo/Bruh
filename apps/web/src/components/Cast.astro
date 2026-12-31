@@ -1,9 +1,18 @@
 ---
-import { agents, clientOf } from '../app/data.js';
+import Land from './Land.astro';
+import { agents, clientOf, groups } from '../app/data.js';
+const team = groups[0];
 ---
-<section class="wrap part cast" id="agents" data-live="cast">
+<section class="scene part cast" id="agents" data-live="cast">
+  <Land name="cast" />
   <h2>Know who is who.</h2>
-  <p class="lead-text">Give each agent a face, a model and a job. Put several in a group and they answer one after the other. Press one to ask it something.</p>
-  <ul>{agents.map((a: any) => <li><button type="button" data-who={a.id}><span class="big"><canvas data-tone={a.tone} width="372" height="372"></canvas></span><strong>{a.name}</strong><em><img src={`/assets/${clientOf(a.model).icon}`} alt="">{a.model}</em></button></li>)}</ul>
-  <div class="room bruh piece talk scroll" aria-live="off"><div class="column"></div></div>
+  <p class="lead-text">Give each agent a face, a model and a job. Write to one, or put several in a group and they answer in turn.</p>
+  <div class="who-row" role="group" aria-label="Agents">
+    {agents.map((a: any) => <button type="button" data-who={a.id} aria-pressed="false"><span class="big"><canvas data-tone={a.tone} width="372" height="372"></canvas></span><strong>{a.name}</strong><em><img src={`/assets/${clientOf(a.model).icon}`} alt="">{a.model}</em></button>)}
+    <button type="button" data-who={team.id} aria-pressed="true"><span class="big trio-at bruh piece"></span><strong>{team.name}</strong><em>{team.who.length} agents</em></button>
+  </div>
+  <div class="room bruh piece">
+    <div class="lining" data-paper></div>
+    <form class="composer short"><div class="entry"><textarea rows="1" maxlength="400"></textarea><button type="submit" class="send" aria-label="Send"></button></div></form>
+  </div>
 </section>

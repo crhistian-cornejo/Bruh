@@ -3,9 +3,9 @@
 import { play } from '../app/turn.js';
 import { esc, enliven, icon, nap, until, file } from '../app/parts.js';
 import { tail, calm } from '../app/motion.js';
-import { BUDGET, JOBS, PAPERS, nameTag } from '../app/papers.js';
+import { budget } from '../app/budget.js';
+import { JOBS, PAPERS, nameTag } from '../app/papers.js';
 import '../app/figures.js';
-const usd = (n) => `${n < 0 ? '−' : ''}$${Math.abs(n).toLocaleString('en-US')}`;
 
 export default function (el, seen) {
   const tabs = el.querySelector('.switcher'), bench = el.querySelector('.bench'), talk = bench.querySelector('.talk'), nav = bench.querySelector('nav'), view = bench.querySelector('.open'), given = bench.querySelector('.given'), follow = tail(talk);
@@ -15,24 +15,38 @@ export default function (el, seen) {
   function open(name) {
     if (shown === name) return; shown = name; nav.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.doc === name));
     if (!sheets.has(name)) { const d = document.createElement('div'); d.className = name.endsWith('xlsx') ? 'as-sheet' : 'as-pages'; d.innerHTML = PAPERS[name](); sheets.set(name, d); }
-    view.replaceChildren(sheets.get(name)); view.scrollTop = 0; if (!calm.matches) view.firstChild.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
+    view.replaceChildren(sheets.get(name)); view.scrollTop = 0; tell(); if (!calm.matches) view.firstChild.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
-  /** The light that reads: it takes as long as the step. */
+  // MARK: The viewer of a PDF: which page is in sight, and how large
+  const viewer = bench.querySelector('.viewer'), tells = viewer.querySelector('.tells'), leaves = () => [...view.querySelectorAll('.leaf')]; let zoom = 1;
+  function tell() {
+    const all = leaves(), middle = view.scrollTop + view.clientHeight * 0.4, now = all.findLast((l) => l.offsetTop <= middle) ?? all[0]; viewer.hidden = !now;
+    if (now) viewer.querySelector('output').textContent = `${now.dataset.page} of ${now.dataset.of}`;
+  }
+  view.addEventListener('scroll', tell, { passive: true });
+  viewer.addEventListener('click', (e) => { const z = e.target.closest('[data-zoom]'); if (!z) return; zoom = Math.max(0.64, Math.min(1.5625, zoom * z.dataset.zoom)); view.style.setProperty('--zoom', zoom); tell(); });
+  const soft = (t) => t * t * (3 - 2 * t);
+  /** The light goes down the page and up again, then to the next one, and what it was looking for lights up as it is found (outputs/reading.rs). */
   async function scan(name, ms) {
-    open(name); if (calm.matches) return; const d = sheets.get(name), beam = document.createElement('i'), deep = view.scrollHeight - view.clientHeight; beam.className = 'scan'; view.parentElement.append(beam); const from = performance.now(), me = round;
-    await new Promise((done) => { const step = (now) => { const t = Math.min(1, (now - from) / ms), e = t * t * (3 - 2 * t); beam.style.top = `${46 + e * (view.clientHeight - 20)}px`; beam.style.opacity = Math.min(1, t * 8, (1 - t) * 8); view.scrollTop = deep * e; t < 1 && me === round && d.isConnected ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); }); beam.remove();
-    if (me === round && deep > 0) view.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-  const cell = (id) => sheets.get('budget.xlsx')?.querySelector(`[data-cell="${id}"]`);
-  const totals = (n) => { const spent = BUDGET.slice(0, n).reduce((a, b) => a + b[2], 0), left = BUDGET.slice(0, n).reduce((a, b) => a + b[1] - b[2], 0); cell('st').textContent = n ? usd(spent) : ''; cell('lt').textContent = n ? usd(left) : ''; };
-  async function fill(on, ms = 0) {
-    open('budget.xlsx'); const me = round; if (!on) { BUDGET.forEach((_, i) => { for (const k of ['s', 'l']) { cell(k + i).textContent = ''; cell(k + i).classList.remove('wrote', 'over-it'); } cell(`s${i}`).classList.add('gap'); }); return totals(0); }
-    for (const [i, [, plan, spent]] of BUDGET.entries()) {
-      if (me !== round) return; const a = cell(`s${i}`), b = cell(`l${i}`); a.classList.remove('gap', 'wrote'); void a.offsetWidth; a.classList.add('wrote');
-      const text = usd(spent), each = ms / BUDGET.length * 0.6 / text.length; for (let n = 1; n <= text.length; n++) { a.textContent = text.slice(0, n); if (each > 4) await nap(each); }
-      b.textContent = usd(plan - spent); b.classList.toggle('over-it', spent > plan); totals(i + 1); if (ms) await nap(ms / BUDGET.length * 0.28);
+    open(name); if (calm.matches) return; const d = sheets.get(name), me = round, all = leaves(), pages = all.length ? all : [view.parentElement], each = ms / pages.length;
+    for (const leaf of pages) {
+      const beam = document.createElement('i'), marks = [...leaf.querySelectorAll('mark')], paper = all.length > 0; beam.className = 'scan'; leaf.append(beam);
+      if (paper) { tells.classList.add('on'); tells.firstChild.textContent = `Reading page ${leaf.dataset.page}`; }
+      const from = performance.now(), start = view.scrollTop, deep = view.scrollHeight - view.clientHeight;
+      await new Promise((done) => {
+        const step = (now) => {
+          const t = Math.min(1, (now - from) / each), down = t < 0.56, at = down ? soft(t / 0.56) : 1 - soft((t - 0.56) / 0.44), glow = Math.min(1, t * 9, (1 - t) * 9), high = leaf.clientHeight;
+          beam.style.transform = `translateY(${(paper ? 0 : 46) + at * (high - (paper ? 0 : 46))}px) scaleY(${down ? 1 : -1})`; beam.style.opacity = glow;
+          for (const m of marks) m.style.setProperty('--near', glow * Math.max(0.12, 1 - Math.abs((m.offsetTop + m.offsetHeight / 2) / high - at) * 5));
+          const goal = paper ? Math.max(0, Math.min(deep, leaf.offsetTop - 22 + Math.max(0, high + 44 - view.clientHeight) * at)) : deep * at; view.scrollTop = start + (goal - start) * Math.min(1, soft(Math.min(1, t * 4)));
+          if (t < 1 && me === round && d.isConnected) requestAnimationFrame(step); else done();
+        }; requestAnimationFrame(step);
+      });
+      beam.remove(); marks.forEach((m) => m.style.removeProperty('--near')); if (me !== round || !d.isConnected) break;
     }
+    tells.classList.remove('on'); if (me === round && !all.length) view.scrollTo({ top: 0, behavior: 'smooth' });
   }
+  async function fill(on, ms = 0) { open('budget.xlsx'); const me = round; return budget(sheets.get('budget.xlsx'), on, ms, () => me === round); }
   /** Opens the paper where a citation says, and lights the words. */
   function point(id) {
     const name = [...new Set([...JOBS.flatMap((j) => j.docs)])].find((d) => PAPERS[d]().includes(`data-mark="${id}"`)); if (!name) return; open(name);
@@ -47,7 +61,7 @@ export default function (el, seen) {
     p.textContent = 'Ask about these files'; p.className = 'soft'; go.classList.remove('ready'); given.querySelector('.chips-in').remove();
     column.innerHTML = `<div class="mine in"><div class="chips-in">${j.docs.map((d) => `<span>${nameTag(d)}</span>`).join('')}</div><p>${esc(all)}</p></div>`; follow(true);
     turn = play(column, j.script, { model: 'Opus 5.6', plain: true, seen, scroll: follow, onStep: (kind, name, ms) => { if (!on()) return; if (kind === 'read') scan(name, ms); else if (kind === 'sheet') fill(true, ms); } });
-    const ok = await turn.ended; if (!ok || !on()) return; await nap(700); if (on()) point(j.cite);
+    const ok = await turn.ended; if (!ok || !on()) return; for (const c of column.querySelectorAll('.cite')) for (const d of sheets.values()) d.querySelector(`[data-mark="${c.dataset.cite}"]`)?.classList.add('cited'); await nap(700); if (on()) point(j.cite);
   }
   tabs.onclick = (e) => { const b = e.target.closest('button'); if (b) { own = true; job(+b.dataset.job); } };
   bench.addEventListener('pointerdown', () => { own = true; });

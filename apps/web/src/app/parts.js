@@ -28,7 +28,7 @@ export function words(text) {
 /** Writes what is inside `el` as it would arrive: nothing is there before its turn, not even a bullet, an icon or the room it
  *  takes. A piece of code, a citation and a figure come whole. Ends when the last word is there. */
 export function stream(el, { each = 30, most = 7000, live = () => true, follow } = {}) {
-  if (calm.matches) { follow?.(); return Promise.resolve(); }
+  if (calm.matches || document.hidden) { follow?.(); return Promise.resolve(); }
   const bits = [], hide = (n) => { n.hidden = true; };
   const cut = (node) => {
     if (node.nodeType === 3) {

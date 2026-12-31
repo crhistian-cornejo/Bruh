@@ -1,5 +1,5 @@
 // How to get Bruh on each device: what it needs, what is typed and what the computer says back. From the README of the repository and of each app.
-const clone = [['git clone https://github.com/crhistian-cornejo/Bruh.git', ["Cloning into 'Bruh'..."]], ['cd Bruh', []]];
+const clone = [['git clone git@github.com:crhistian-cornejo/Bruh.git', ["Cloning into 'Bruh'..."]], ['cd Bruh', []]];
 const built = ['   Compiling bruh_core v0.0.1', '   Compiling bruh-native v0.0.1', '    Finished `release` profile [optimized] target(s)'];
 export const WAYS = {
   mac: { name: 'Mac', shell: 'Terminal', needs: ['macOS 14 or later', 'Xcode 27', 'Rust 1.95 or later', 'Python 3'], note: 'The first build takes several minutes.', lines: [...clone, ['scripts/build.sh', built], ['open ~/Library/Caches/bruh-build/native/"Bruh Native.app"', []]] },
@@ -10,3 +10,11 @@ export const WAYS = {
 const safe = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 export const needs = (way) => way.needs.map((n) => `<li><svg class="gi" aria-hidden="true"><use href="#i-check"/></svg>${n}</li>`).join('');
 export const typed = (way) => way.lines.map(([line, says]) => `<span class="cmd">${safe(line)}</span>${says.map((s) => `<span class="out" aria-hidden="true">${safe(s)}</span>`).join('')}`).join('');
+
+// Keep the call to action and the build commands on the same device.
+export function device() {
+  if (/Android/i.test(navigator.userAgent)) return 'android';
+  if (/iPhone|iPod/i.test(navigator.userAgent)) return 'iphone';
+  if (navigator.platform.startsWith('Win')) return 'win';
+  if (navigator.platform.startsWith('Mac')) return 'mac';
+}
