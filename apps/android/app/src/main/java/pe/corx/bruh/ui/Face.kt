@@ -51,9 +51,9 @@ enum class Mood(val eyeW: Float, val eyeH: Float, val lid: Float, val odd: Float
     LISTENING(0.19f, 0.24f, 0f, 0.04f, 0xffd6f4ff, 0xff71bffa, 0xff50c0fa, 0xff8beaa8, 0xffe7ff84, 0xff63c9bb, 0xffb1eefe),
     CURIOUS(0.16f, 0.21f, 0f, 0.23f, 0xffdbc1ff, 0xff8481fc, 0xff68cbff, 0xff79f698, 0xffe0ff75, 0xff66d9ba, 0xffa0c7ff),
     THINKING(0.14f, 0.15f, 0f, -0.12f, 0xffc0ccff, 0xff6f65d9, 0xffbb6ada, 0xffa858cc, 0xfff498ca, 0xff8765c2, 0xffbfdfff),
-    UNSURE(0.15f, 0.19f, -0.38f, 0.2f, 0xffe4e4f8, 0xffa29dc1, 0xffa7accc, 0xffa5c3b4, 0xffffe898, 0xff9a96b2, 0xffdcebec),
+    UNSURE(0.15f, 0.19f, 0f, 0.2f, 0xffe4e4f8, 0xffa29dc1, 0xffa7accc, 0xffa5c3b4, 0xffffe898, 0xff9a96b2, 0xffdcebec),
     DELIGHTED(0.22f, 0.21f, 0.61f, 0f, 0xffffbbec, 0xffff69c1, 0xffff967b, 0xffffcf47, 0xfffff689, 0xffff8dcc, 0xffffdfb6),
-    DEFLATED(0.14f, 0.13f, -0.54f, 0f, 0xff9fb0cd, 0xff565a91, 0xff515989, 0xff606f98, 0xff669780, 0xff555786, 0xffb8bbde),
+    DEFLATED(0.14f, 0.13f, 0f, 0f, 0xff9fb0cd, 0xff565a91, 0xff515989, 0xff606f98, 0xff669780, 0xff555786, 0xffb8bbde),
 }
 
 /** A face at work, as a loop with no seam: it reads two lines, looks up to think it over, blinks and goes back to the page. The same
