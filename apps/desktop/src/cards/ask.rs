@@ -66,8 +66,8 @@ fn slide(at: usize, i: usize, x: f32, cx: &mut App, me: &Entity<Answer>) {
     });
 }
 
-/// Sends it to who asked. What was in the field, its files and what it quotes stay for the next message.
-fn send(words: String, window: &mut Window, cx: &mut App) {
+/// Sends it to who asked in `card`. What was in the field, its files and what it quotes stay for the next message.
+fn send(card: String, words: String, window: &mut Window, cx: &mut App) {
     let Some(room) = shelf(cx).room.clone() else { return };
     // Once nothing else holds the window.
     window.defer(cx, move |window, cx| { let _ = room.update(cx, |room, cx| {
@@ -81,7 +81,8 @@ fn send(words: String, window: &mut Window, cx: &mut App) {
             room.desk.agent_say(&id, &words, vec![], workspace);
         } else if let Some(id) = room.chat.clone() {
             room.body.chimes.play(if room.live() { Chime::Queue } else { Chime::Send });
-            room.desk.send_to(&id, &words, vec![], None);
+            let workspace = room.of(|c| c.copy.as_ref().map(|k| k.root.clone()).or_else(|| c.project.clone())).unwrap_or(room.new.project.clone());
+            room.desk.answer_card(&id, &card, &words, workspace);
             room.to_end(cx);
             room.changed(window, cx);
         }
@@ -113,7 +114,7 @@ pub(super) fn press(a: &mut Answer, at: usize, window: &mut Window, cx: &mut Con
     if words.is_empty() || s.past.is_some() { return; }
     s.past = Some(s.data.heard(&words));
     cx.notify();
-    send(words, window, cx);
+    send(a.id.clone(), words, window, cx);
 }
 /// Choosing takes the place of what was written, and one of a kind goes on to the next question by itself.
 fn choose(a: &mut Answer, at: usize, i: usize, k: usize, window: &mut Window, cx: &mut Context<Answer>) {
