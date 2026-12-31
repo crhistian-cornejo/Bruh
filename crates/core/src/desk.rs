@@ -7,7 +7,7 @@ mod ahead;
 mod aside;
 mod autofix;
 pub(crate) mod automate;
-mod brief;
+pub(crate) mod brief;
 mod canvas;
 mod copies;
 pub(crate) mod craft;
@@ -222,6 +222,13 @@ impl State {
     /// The conversations of the lists: with something said, and not the questions beside another.
     pub fn talks(&self) -> impl Iterator<Item = &Chat> { self.chats.iter().filter(|c| c.aside.is_none() && !c.items.is_empty()) }
     pub(crate) fn chat_mut(&mut self, id: &str) -> Option<&mut Chat> { self.touched += 1; self.bump_rev(id); self.dirty.insert(id.into()); self.chats.iter_mut().find(|c| c.id == id) }
+    /// The same for what is only counted while a turn works, many times a minute. A conversation is written whole, so these numbers alone
+    /// do not send it to disk: they go with the answer, or when Bruh closes.
+    pub(crate) fn count_mut(&mut self, id: &str) -> Option<&mut Chat> {
+        if !self.live.contains_key(id) { return self.chat_mut(id); }
+        self.touched += 1;
+        self.chats.iter_mut().find(|c| c.id == id)
+    }
     /// Whether this conversation (or any of its asides) has live background jobs or pending continuations
     /// that must never be interrupted by automatic inactivity archiving.
     pub fn has_pending_activity(&self, chat: &str) -> bool {
@@ -575,7 +582,8 @@ impl Desk {
     /// Before leaving: ends what is at work and saves.
     pub fn close(&self) {
         self.closed.store(true, Ordering::SeqCst);
-        // Before anything is ended, while what each one was doing is still whole.
+        // Before anything is ended, while what each one was doing is still whole, with what was only counted.
+        self.quietly(|s| { let working: Vec<String> = s.live.keys().cloned().collect(); s.dirty.extend(working); });
         self.save();
         for hand in self.read(|s| s.live.values().map(|l| l.hand.clone()).chain(s.crew.live.values().map(|r| r.hand.clone())).chain(s.quick.values().flatten().map(|q| q.hand.clone())).collect::<Vec<_>>()) { hand.stop(); }
         self.peek(|s| for chat in s.crew.helpers.working.keys().cloned().collect::<Vec<_>>() { s.crew.helpers.dismiss(&chat); });

@@ -220,6 +220,11 @@ pub(crate) fn missing(icon: &'static str, title: &'static str, detail: String, l
 }
 pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let width = room.side_width(Side::File, window);
+    let Some((own, tree)) = crate::explorer::column(room, width, window, cx) else { return alone(room, width, window, cx) };
+    let file = alone(room, width - own, window, cx);
+    div().size_full().flex().child(div().flex_1().min_w_0().h_full().child(file)).child(tree).into_any_element()
+}
+fn alone(room: &mut Room, width: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     if room.parts.outputs.open.is_some() { return piece::page(room, width, window, cx); }
     if room.parts.outputs.file.is_none() { return shelf::page(room, width, window, cx); }
     let foot = piece::foot(room, width, cx);

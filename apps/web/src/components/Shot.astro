@@ -1,0 +1,8 @@
+---
+// A picture of the real app, taken in light and in dark.
+const { name, alt, w = 2000, h = 1250, on = false, class: more = '', ...rest } = Astro.props;
+---
+<div class:list={['window', more, { on }]} {...rest}>
+  <img class="shot only-light" src={`/assets/shots/${name}-light.webp`} width={w} height={h} alt={alt} loading="lazy" decoding="async">
+  <img class="shot only-dark" src={`/assets/shots/${name}-dark.webp`} width={w} height={h} alt={alt} loading="lazy" decoding="async">
+</div>

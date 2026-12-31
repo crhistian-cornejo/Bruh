@@ -64,6 +64,7 @@ pub mod titles;
 pub mod proposal;
 pub mod ui;
 pub mod todo;
+pub mod tree;
 pub mod versions;
 pub mod webs;
 pub mod worktree;

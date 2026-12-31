@@ -193,3 +193,35 @@ fn stale_async_event_poll_does_not_launch_disabled_deleted_or_edited_routine() {
     desk.close();
     let _ = std::fs::remove_dir_all(home);
 }
+#[test]
+fn what_a_turn_counts_does_not_write_the_conversation_again() {
+    let home = std::env::temp_dir().join(format!("bruh-cuentas-{}", id()));
+    let desk = Desk::open(home.clone(), Default::default());
+    let chat = desk.start(New::default());
+    let file = home.join("chats").join(format!("{chat}.json"));
+    let kept = || store::load::<Chat>(&file).unwrap().context.map(|c| c.used);
+    let count = |used| desk.tally(&chat, |c| c.context = Some(Head { used, window: 200_000 }));
+    // With no turn at work nobody would keep it later, so it is kept as any other change.
+    desk.edit(&chat, |c| c.items.push(Item::mine("Hola")));
+    desk.save();
+    count(5);
+    desk.save();
+    assert_eq!(kept(), Some(5));
+    desk.planning(&chat, "Cuenta").unwrap();
+    desk.save();
+    let touched = desk.read(|s| s.touched);
+    count(10);
+    desk.save();
+    // Who shows it knows at once, and the disk does not.
+    assert!(desk.read(|s| s.touched > touched && s.chat(&chat).unwrap().context.unwrap().used == 10));
+    assert_eq!(kept(), Some(5));
+    // Any other change takes it along.
+    desk.edit(&chat, |c| c.title = "Otra".into());
+    desk.save();
+    assert_eq!(kept(), Some(10));
+    // And if Bruh closes half way through, it is not lost.
+    count(20);
+    desk.close();
+    assert_eq!(kept(), Some(20));
+    let _ = std::fs::remove_dir_all(home);
+}

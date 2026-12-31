@@ -37,11 +37,11 @@ fn view(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) 
     let mut all: Vec<AnyElement> = vec![];
     // The task, folded when it is long.
     let tall = now.task.lines().map(|l| 1 + l.chars().count() / 52).sum::<usize>() as f32 * 18.0;
-    let task = div().text_size(px(13.0)).line_height(px(18.0)).child(room.said(&format!("{key}-task"), &now.task, window, cx)).into_any_element();
+    let task = div().text_size(px(13.0)).line_height(px(18.0)).child(room.said(&format!("{key}-task"), &now.task, cx)).into_any_element();
     let task = room.folded(&format!("{key}-task"), 96.0, tall, task, cx);
     all.push(div().w_full().pl(px(28.0)).child(div().w_full().px(px(13.0)).py(px(10.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).child(task)).into_any_element());
     for (n, note) in now.notes.iter().enumerate() {
-        let words = room.said(&format!("{key}-note{n}"), note, window, cx);
+        let words = room.said(&format!("{key}-note{n}"), note, cx);
         all.push(div().w_full().pl(px(44.0)).flex().justify_end().child(div().min_w_0().px(px(13.0)).py(px(9.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).text_size(px(13.0)).line_height(px(17.0)).child(words)).into_any_element());
     }
     let count = parts.len();

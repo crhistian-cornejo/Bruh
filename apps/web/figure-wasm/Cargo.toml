@@ -1,0 +1,20 @@
+[package]
+name = "bruh_figure_web"
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "How Bruh and his agents move, from crates/figure, for the website."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Its own workspace: the app is never built for the web, and this never asks for the app's libraries.
+[workspace]
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

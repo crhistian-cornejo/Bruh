@@ -1,20 +1,23 @@
-# Bruh website
+# Bruh Web
 
-The product page. Vite and React, in Spanish and English with a switch.
+The landing page, in Astro and plain JavaScript. Use Node 22.23.4+ and npm.
 
-From the root of the repository:
+From this directory:
 
-```sh
-cd apps/web
-npm install
-npm run dev
-```
+    npm ci
+    npm run dev
 
-The preview is at `http://127.0.0.1:4173`. To check the production build:
+Open http://127.0.0.1:4173/ on the machine running Astro. Saving a file updates the page. The server binds to loopback only.
 
-```sh
-npm run build
-npm run preview
-```
+| Where | What |
+| --- | --- |
+| `src/pages/index.astro` | The order of the page |
+| `src/components/` | One file for each part of it |
+| `src/parts/` | What moves in a part. It loads when the part is about to be seen |
+| `src/app/` | The app of the hero: its made up world (`data.js`), what is said in it (`talks.js`), its turns (`turn.js`), its figures (`figures.js`, `usage.js`) and the demo that plays by itself (`tour.js`) |
+| `src/figure/` | Bruh and the faces of the agents, drawn by the same code as the app (`figure-wasm/`) |
+| `src/backdrop/` | The backdrops and their grain, from the shaders of the app |
+| `src/styles/` | `global.css` for the page, `app.css` for the app |
+| `public/assets/shots/`, `film/` | Pictures and a recording of the real apps, with made up data |
 
-The images it serves are in `public/`. The texts are in `src/i18n/copy.ts`.
+Run `npm run build` for static output in `dist/` and `npm run preview` to serve it on port 4174. The preview is not the live development server.

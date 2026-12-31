@@ -213,6 +213,29 @@ mod tests {
         std::fs::remove_file(path).unwrap();
     }
     #[test]
+    fn a_file_that_changed_meanwhile_is_asked_for_again() {
+        let path = std::env::temp_dir().join(format!("bruh-relee-{}.rs", std::process::id()));
+        std::fs::write(&path, "uno\ndos\ntres\n").unwrap();
+        let file = path.to_str().unwrap();
+        let mut all = vec![row("a", vec![held("1", file, "dos", "DOS", true)])];
+        let mut b = Belt::new("t", Mode::Live, &all);
+        goes(&mut b, &all, Mode::Live);
+        // A change of what is in sight needs nothing more; one of what a formatter left, the file as it is now.
+        all[0].codes.push(held("2", file, "tres", "TRES", true));
+        goes(&mut b, &all, Mode::Live);
+        assert!(b.code.asks(&all).is_empty());
+        std::fs::write(&path, "uno\nDOS\ncuatro;\n").unwrap();
+        all[0].codes.push(held("3", file, "cuatro;", "cinco;", true));
+        b.place(&all, Mode::Live, false, false);
+        assert_eq!(b.code.asks(&all), [("3".to_owned(), file.to_owned())]);
+        // Once, and it is written when it comes.
+        assert!(b.code.asks(&all).is_empty());
+        b.code.comes("3", read(file));
+        goes(&mut b, &all, Mode::Live);
+        assert!(b.code.asks(&all).is_empty() && b.code.scene.borrow().count("3") == Some((1, 1)));
+        std::fs::remove_file(path).unwrap();
+    }
+    #[test]
     fn what_was_done_before_it_was_seen_is_not_done_again() {
         let past = |id, path| Held { old: true, ..held(id, path, "a", "b", true) };
         let all = [row("a", vec![past("1", "/x/a.rs")]), row("b", vec![past("2", "/x/b.rs")])];

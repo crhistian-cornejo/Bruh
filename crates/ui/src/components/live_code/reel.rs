@@ -55,6 +55,7 @@ pub struct Row {
 }
 impl Row {
     fn new(kind: Kind, text: SharedString) -> Row { let m = Move::new(0.0); Row { kind, key: None, text, tones: None, span: None, top: 0.0, number: 0, high: Move::new(1.0), mark: m, tint: m, side: m, off: m, bad: false } }
+    fn all(page: &Page) -> Vec<Row> { page.lines.iter().map(|(text, tones)| Row { tones: Some(tones.clone()), ..Row::new(Kind::Same, text.clone()) }).collect() }
     pub fn changed(&self) -> bool { matches!(self.kind, Kind::Goes | Kind::Comes) }
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -76,7 +77,7 @@ pub struct Reel {
 }
 impl Reel {
     pub fn new(path: &str, page: Option<&Page>, how: How, t: &mut Time) -> Reel {
-        let rows = page.map(|p| p.lines.iter().map(|(text, tones)| Row { tones: Some(tones.clone()), ..Row::new(Kind::Same, text.clone()) }).collect()).unwrap_or_default();
+        let rows = page.map(Row::all).unwrap_or_default();
         let light = if how == How::Write { Move::new(0.0) } else { Move::go(0.0, 1.0, 0.25, ease_out, t) };
         let mut it = Reel {
             path: path.into(), how, rows, numbered: page.is_some() || how == How::Write, y: Spring::default(), x: Spring::default(), line: 0.0, pace: 0.0, down: true, born: t.now, bounds: (0.0, f32::MAX), light, dim: Move::new(0.0), dip: Move::new(1.0),
@@ -152,6 +153,12 @@ impl Reel {
         let Some(at) = at else { return false };
         self.goes(at, old.len(), t);
         true
+    }
+    /// The file as it is by now, for someone else changed it. It goes on from where it is seen.
+    pub fn again(&mut self, page: &Page, t: &mut Time) {
+        (self.rows, self.numbered, self.text, self.zone, self.pen) = (Row::all(page), true, None, None, None);
+        self.y.x = self.y.x.min(self.rows.len() as f32 * LINE);
+        self.layout(t);
     }
     /// It is nowhere in the file: only what it changes is seen.
     pub fn only(&mut self, old: &str, t: &mut Time) {

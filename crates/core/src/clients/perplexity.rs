@@ -1,5 +1,7 @@
 //! Perplexity through its own program, which signs in with the account of the user and spends what the plan gives to programs. It works
-//! in its cloud: this computer is never connected to it, so it neither sees a folder nor runs anything here.
+//! in its cloud, where it neither sees a folder nor runs anything here, or on this computer when the conversation allows it (`here`).
+pub mod here;
+
 use super::{Ask, End, Heard};
 use crate::{connectors::{Errand, Found}, hand::{Delivery, Hand}, model::{Client, Engine, Kind, Step, id}, process, webs::Web};
 use serde_json::Value;
@@ -53,7 +55,7 @@ fn turn(ask: &Ask, program: &Path, folder: &Path, hand: &Hand, hear: &mut dyn Fn
     if hand.stopped() { hand.stop(); }
     // The message goes in by its input: it may begin with a dash, or be longer than an order can be.
     if let Some(mut pipe) = child.stdin.take() { let words = ask.prompt.clone(); std::thread::spawn(move || { let _ = pipe.write_all(words.as_bytes()); }); }
-    let mut read = Read::default();
+    let mut read = Read { here: ask.here, ..Read::default() };
     let mut lines = BufReader::new(child.stdout.take().expect("piped"));
     let mut line = vec![];
     loop {
@@ -75,14 +77,15 @@ fn turn(ask: &Ask, program: &Path, folder: &Path, hand: &Hand, hear: &mut dyn Fn
     end
 }
 fn args(ask: &Ask, folder: &Path) -> Vec<String> {
-    let mut all: Vec<String> = ["computer", "exec", "--json", "--timeout", "2h", "--on-interaction", "fail"].map(str::to_owned).to_vec();
+    let mut all: Vec<String> = ["computer", "exec", "--json", "--verbose=2", "--timeout", "2h", "--on-interaction", "fail"].map(str::to_owned).to_vec();
     all.push(format!("--save-assets={}", folder.display()));
     let mut put = |flag: &str, value: &str| all.extend([flag.to_owned(), value.to_owned()]);
     match &ask.resume {
         // A session keeps the model it began with: with another, it goes on in a copy.
-        Some(old) if !ask.fork => put("--resume", old),
+        Some(old) if !ask.fork => put("--resume", here::bare(old)),
         old => {
-            if let Some(old) = old { put("--fork", old) } else { put("--device", "cloud") }
+            if let Some(old) = old { put("--fork", here::bare(old)) }
+            if ask.here { put("--device", "here"); put("--cwd", &ask.folder.to_string_lossy()) } else if old.is_none() { put("--device", "cloud") }
             if !ask.engine.model.is_empty() { put("--model", &ask.engine.model) }
             if !ask.engine.effort.is_empty() { put("--effort", &ask.engine.effort) }
         }
@@ -105,15 +108,36 @@ fn named(tool: &str, title: String) -> (Kind, String, String) {
     }
 }
 
+/// The tools that are no step of the answer.
+const APART: [&str; 2] = ["tasks", "suggest_thread"];
+/// One of Bruh's tools, which it uses from the terminal: its name and what it was given. The last one, when it used several at once.
+/// It may have given the command a shorter name of its own first, so the tool is looked for in all that follows.
+fn own(command: &str) -> Option<(&str, &str)> {
+    let rest = command.split_once(crate::door::OUT)?.1;
+    rest.lines().rev().find_map(|line| {
+        let name = line.split_whitespace().rev().find(|w| here::TOOLS.contains(w) && !APART.contains(w))?;
+        // The words are pieces of the line, so where one is says what comes after it.
+        let after = &line[name.as_ptr() as usize - line.as_ptr() as usize + name.len()..];
+        Some((name, after.trim().trim_matches('\'')))
+    })
+}
+/// What says most of what it was given.
+fn given(input: &str) -> String {
+    let all: Value = serde_json::from_str(input).unwrap_or_default();
+    ["url", "text", "query", "command", "path", "ref", "id"].iter().find_map(|k| all[k].as_str()).unwrap_or("").into()
+}
+
 #[derive(Default)]
-struct Read { thread: String, page: String, answers: Vec<(String, String)>, said: String, /** The page behind each number of its citations. */ cites: Vec<(u64, String)>, steps: Vec<Step>, files: Vec<String>, wants: String, over: bool, good: bool, code: String, why: String }
+struct Read { /** It works on this computer. */ here: bool, thread: String, page: String, answers: Vec<(String, String)>, said: String, /** The page behind each number of its citations. */ cites: Vec<(u64, String)>, steps: Vec<Step>, files: Vec<String>, wants: String, over: bool, good: bool, code: String, why: String }
 impl Read {
+    /// Its thread, as the conversation remembers it.
+    fn session(&self) -> Option<String> { (!self.thread.is_empty()).then(|| if self.here { here::marked(&self.thread) } else { self.thread.clone() }) }
     fn event(&mut self, event: &Value, hear: &mut dyn FnMut(Heard), draft: &mut dyn FnMut(&str, usize)) {
         let text = |v: &Value| v.as_str().unwrap_or("").to_owned();
         match event["type"].as_str().unwrap_or("") {
             "session.started" => {
                 (self.thread, self.page) = (text(&event["thread_id"]), text(&event["web_url"]));
-                if !self.thread.is_empty() { hear(Heard::Opened(self.thread.clone())) }
+                if let Some(session) = self.session() { hear(Heard::Opened(session)) }
             }
             "item.started" | "item.updated" | "item.completed" => self.item(&event["item"], hear, draft),
             "interaction.requested" => self.wants = asked(event),
@@ -158,9 +182,15 @@ impl Read {
             }
             "step" => {
                 let status = text("status");
-                let (tool, title) = (text("tool_name").to_lowercase(), text("title"));
-                let (kind, title, detail) = named(&tool, title);
-                Step { kind, title, detail, tool, running: matches!(status.as_str(), "pending" | "running" | "waiting" | "parked"), failed: matches!(status.as_str(), "failed" | "cancelled"), ..Step::default() }
+                // Its title is cut to a line: what it ran, what came out and what it thought come whole beside it.
+                let whole = |kind: &str| item["detail"].as_array().into_iter().flatten().find(|d| d["kind"] == kind).and_then(|d| d["text"].as_str()).map(str::to_owned);
+                let tool = text("tool_name").to_lowercase();
+                let title = match tool.as_str() { "" => whole("note"), "bash" | "shell" => whole("command"), _ => None }.unwrap_or_else(|| text("title"));
+                let output = whole("output").map(|o| process::tail(&o, 8_000)).unwrap_or_default();
+                // Those have their own place in the conversation, as with the others.
+                if title.contains(crate::door::OUT) && title.lines().count() == 1 && own(&title).is_none() && title.split_whitespace().any(|w| APART.contains(&w)) { return }
+                let (kind, title, detail, tool) = match own(&title) { Some((name, input)) => (Kind::Tool, super::steps::web(name).to_owned(), given(input), name.to_owned()), None => { let (kind, title, detail) = named(&tool, title); (kind, title, detail, tool) } };
+                Step { kind, title, detail, tool, output, running: matches!(status.as_str(), "pending" | "running" | "waiting" | "parked"), failed: matches!(status.as_str(), "failed" | "cancelled"), ..Step::default() }
             }
             "note" | "update" => Step { kind: Kind::Note, title: "Nota".into(), detail: text("markdown"), ..Step::default() },
             "subagent" => Step { title: text("title"), detail: text("url"), ..Step::default() },
@@ -191,7 +221,7 @@ impl Read {
     }
     fn end(mut self, ask: &Ask) -> End {
         for step in &mut self.steps { step.running = false }
-        let mut end = End { model: ask.engine.model.clone(), session: Some(self.thread.clone()).filter(|t| !t.is_empty()).or(ask.resume.clone()), files: self.files, ..End::default() };
+        let mut end = End { model: ask.engine.model.clone(), session: self.session().or(ask.resume.clone()), files: self.files, ..End::default() };
         // What it wants is said as its answer: the next message of the user goes back to that same session.
         let waits = !self.wants.is_empty() || self.code == "interaction_required";
         if self.good || waits {
@@ -294,7 +324,7 @@ mod tests {
         assert_eq!(end.steps.iter().map(|s| (s.id.as_str(), s.running, s.webs.len())).collect::<Vec<_>>(), [("s1", false, 0), ("f1", false, 1)]);
         assert!(all.iter().any(|h| matches!(h, Heard::Step(s) if s.running)) && all.iter().any(|h| matches!(h, Heard::Opened(s) if s == "t1")));
         let args = std::fs::read_to_string(at.join("args")).unwrap();
-        // Never on this computer, and the message by the input.
+        // Not on this computer unless it is told so, and the message by the input.
         assert!(args.contains("--device\ncloud\n--model\nm1\n--effort\nlow\n--attach\n/x/a.png\n-\n") && std::fs::read_to_string(at.join("entra")).unwrap() == "-hola", "{args}");
         go(&at, &program, Some("t1"), false);
         let args = std::fs::read_to_string(at.join("args")).unwrap();
@@ -302,6 +332,30 @@ mod tests {
         go(&at, &program, Some("t1"), true);
         let args = std::fs::read_to_string(at.join("args")).unwrap();
         assert!(args.contains("--fork\nt1\n--model\nm1") && !args.contains("--resume"), "{args}");
+        let _ = std::fs::remove_dir_all(at);
+    }
+    #[test]
+    fn a_turn_on_this_computer() {
+        let (at, program) = pretend(&[
+            json!({"type": "session.started", "thread_id": "t1"}),
+            item("step", json!({"id": "s1", "title": "Se ejecutó '/A b/bruh-native' tool '/c/afuera-1.json' web_open '{\"url\":\"http://localhost:1\"}'", "tool_name": "bash", "status": "completed"})),
+            // Its title says nothing of a command of several lines.
+            item("step", json!({"id": "s2", "title": "Se ejecutó un comando", "tool_name": "bash", "status": "completed", "detail": [{"kind": "command", "text": "cd web\nnpm install"}, {"kind": "output", "text": "listo"}]})),
+            item("step", json!({"id": "s4", "title": "Se ejecutó un comando", "tool_name": "bash", "status": "completed", "detail": [{"kind": "command", "text": "b(){ '/A b/bruh-native' tool '/c/afuera-1.json' \"$@\"; }\nb web_read\nb web_look '{\"width\":390}'; b tasks '{}'"}]})),
+            item("step", json!({"id": "s3", "title": "Se ejecutó un comando", "tool_name": "bash", "status": "completed", "detail": [{"kind": "command", "text": "'/A b/bruh-native' tool '/c/afuera-1.json' tasks '{}'"}]})),
+            json!({"type": "turn.completed"}),
+        ]);
+        let ask = |resume: Option<&str>, fork: bool| Ask { engine: Engine::new(Client::Perplexity, "m1", ""), home: at.clone(), folder: "/mi web".into(), here: true, resume: resume.map(str::to_owned), fork, ..Ask::default() };
+        let go = |ask: &Ask| { let end = run(ask, &program, &Hand::default(), &mut |_| {}, &mut |_, _| {}); (end, std::fs::read_to_string(at.join("args")).unwrap()) };
+        let (end, args) = go(&ask(None, false));
+        assert!(args.contains("--device\nhere\n--cwd\n/mi web\n--model\nm1") && end.session.as_deref() == Some("aqui:t1"), "{args}");
+        // A tool of Bruh is said as such, and not as a command.
+        assert_eq!((end.steps[0].tool.as_str(), end.steps[0].title.as_str(), end.steps[0].detail.as_str()), ("web_open", "Abrió la web local", "http://localhost:1"));
+        assert_eq!((end.steps[1].detail.as_str(), end.steps[1].output.as_str(), end.steps[2].tool.as_str(), end.steps.len()), ("cd web\nnpm install", "listo", "web_look", 3));
+        let args = go(&ask(Some("aqui:t1"), false)).1;
+        assert!(args.contains("--resume\nt1\n") && !args.contains("--device"), "{args}");
+        let args = go(&ask(Some("aqui:t1"), true)).1;
+        assert!(args.contains("--fork\nt1\n--device\nhere\n"), "{args}");
         let _ = std::fs::remove_dir_all(at);
     }
     #[test]

@@ -49,13 +49,15 @@ pub struct Web {
     /// How wide the user wants to see the page, and what a model asks for while it looks. Without it, all the room there is.
     pub wide: Option<f32>, trial: Option<f32>, scale: f32,
     skin: Option<Skin>,
+    /// The conversations whose page was already put in front of the user.
+    pub(crate) seen: std::collections::HashSet<String>,
     /// The logins the user lent to the models, and the site of outside they are on.
     pub lent: logins::Lent,
 }
 impl Web {
     pub fn new(policy: bruh_hands::browser::Browser) -> (Web, mpsc::UnboundedReceiver<Told>) {
         let (tell, told) = mpsc::unbounded();
-        (Web { policy, controlled: Arc::default(), domain_field: None, browsers: vec![], domain_error: None, view: None, error: None, tell, address: String::new(), bounds: None, shown: false, designing: false, hears: Arc::default(), free: Arc::default(), outside: Arc::default(), word: id(), notes: Default::default(), wanted: None, wide: None, trial: None, scale: 1.0, skin: None, lent: Default::default() }, told)
+        (Web { policy, controlled: Arc::default(), seen: Default::default(), domain_field: None, browsers: vec![], domain_error: None, view: None, error: None, tell, address: String::new(), bounds: None, shown: false, designing: false, hears: Arc::default(), free: Arc::default(), outside: Arc::default(), word: id(), notes: Default::default(), wanted: None, wide: None, trial: None, scale: 1.0, skin: None, lent: Default::default() }, told)
     }
     /// Where the user wants to go: a page of this computer, or one of outside by https.
     pub fn open(&mut self, raw: &str, window: &Window) -> Result<(), String> { let url = place(raw)?; self.controlled.store(false, Relaxed); self.lent.put(None); let free = !local(&url); self.go(url, free, window) }

@@ -1,12 +1,12 @@
 //! The groups of agents: their cover, their rows in the bar and in the page of the agents, and their form. What a group does with a
 //! message is in `core/src/crew/bands.rs`; its chat is that of any conversation.
 use super::{At, avatar, bits::{self, hairline, inset}, go, rail::first_line};
-use crate::{feel::{row, rows as lit}, look::*, room::Room, sides::{self, action, geometry::{EDGE, OUT, PAIR, PART}}, speech::{shimmer, tip::tip}, typing::menu::{self, Entry}};
+use crate::{feel::{ease_in_out, row, rows as lit}, look::*, pane::spark, room::Room, sides::{self, action, geometry::{EDGE, OUT, PAIR, PART}}, speech::{shimmer, tip::tip}, typing::menu::{self, Entry}};
 use bruh_core::{crew::{Profile, bands::LEAST}, desk::{State as Desk, Status}, model::{Band, Chat, now}};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
-use std::{cell::RefCell, collections::HashMap, sync::Arc};
+use std::{cell::{Cell, RefCell}, collections::HashMap, f32::consts::{FRAC_PI_2, TAU}, rc::Rc, sync::Arc, time::Instant};
 
 /// How many rows the bar has before the way to the rest.
 const FEW: usize = 3;
@@ -61,12 +61,51 @@ fn places(count: usize, emblem: bool) -> Vec<[f32; 3]> {
         (true, 2) => vec![[0.13, 0.61, 0.38], [0.49, 0.61, 0.38]],
         (true, _) => vec![[0.0, 0.57, 0.36], [0.64, 0.57, 0.36], [0.32, 0.65, 0.36]],
         (false, 1) => vec![[0.12, 0.12, 0.76]],
-        (false, 2) => vec![[0.0, 0.03, 0.58], [0.42, 0.39, 0.58]],
-        (false, _) => vec![[0.24, 0.0, 0.52], [0.0, 0.47, 0.52], [0.48, 0.47, 0.52]],
+        (false, _) => ring(count.min(3), 0.0),
     }
 }
-/// The cover of a group: the faces of its first three or, with an emblem, the emblem on a ground of their colour and they at its foot.
-/// They move now and then, as everywhere, and who is at work in the group is seen working.
+/// The faces of a cover in their circle, `turn` of the way round: the first one is up when it begins.
+fn ring(count: usize, turn: f32) -> Vec<[f32; 3]> {
+    let (far, side) = if count == 2 { (0.225, 0.54) } else { (0.245, 0.5) };
+    (0..count).map(|n| { let a = (n as f32 / count as f32 + turn) * TAU - FRAC_PI_2; [0.5 + far * a.cos() - side / 2.0, 0.5 + far * a.sin() - side / 2.0, side] }).collect()
+}
+/// Seconds a cover takes to go round while somebody of the group works. At rest each face goes to the place of the next: how long that
+/// takes, and every how many seconds.
+const LAP: f64 = 6.0;
+const PASS: f64 = 1.5;
+const EVERY: f64 = 4.0;
+/// How far round a cover of `count` is, and at rest between two passes how long until the next one.
+fn turned(count: usize, busy: bool, now: f64) -> (f32, Option<f64>) {
+    if busy { return ((now / LAP).fract() as f32, None); }
+    let pass = (now / EVERY).floor();
+    let into = now - pass * EVERY;
+    let at = (pass % count as f64 + ease_in_out((into / PASS).min(1.0) as f32) as f64) / count as f64;
+    (at.fract() as f32, (into >= PASS).then_some(EVERY - into))
+}
+/// The faces of a cover without an emblem, going round. Only the layer over the column is drawn as they do (`spark`), and between two
+/// passes nothing is.
+fn round(faces: Vec<avatar::Drawn>, busy: bool, seen: Rc<Cell<Option<(f32, Instant)>>>) -> impl IntoElement {
+    canvas(|_, _, _| {}, move |b, _, window, cx| spark::paint(b, window, cx, move |b, window, cx| {
+        let (count, side) = (faces.len(), f32::from(b.size.width));
+        let (goal, wait) = turned(count, busy, bruh_ui::beat::clock());
+        let front = avatar::in_front(window);
+        let turn = match seen.get() {
+            _ if cx.reduce_motion() => 0.0,
+            // Behind other windows, or with nobody there, it stays where it was.
+            Some((was, _)) if !busy && (!front || bruh_ui::beat::sparing()) => was,
+            // Somebody begins or ends: it goes from where it is to where it would be, and does not jump.
+            Some((was, at)) => { let off = (goal - was + 0.5).rem_euclid(1.0) - 0.5; if off.abs() < 0.002 { goal } else { was + off * (1.0 - (-at.elapsed().as_secs_f32() * 9.0).exp()) } }
+            None => goal,
+        };
+        seen.set(Some((turn, Instant::now())));
+        for (face, [x, y, k]) in faces.iter().zip(ring(count, turn)) {
+            face(avatar::around(b.origin + point(px(side * (x + k / 2.0)), px(side * (y + k / 2.0))), side * k), window, cx);
+        }
+        match wait { Some(wait) if (turn - goal).abs() < 0.002 || !front => if front { bruh_ui::beat::later(wait, window, cx) }, _ if front || busy => crate::speech::beat(24, window, cx), _ => {} }
+    })).size_full()
+}
+/// The cover of a group: the faces of its first three, that go round in a circle, or, with an emblem, the emblem on a ground of their
+/// colour and they at its foot. They move now and then, as everywhere, and who is at work in the group is seen working.
 fn cover(room: &mut Room, all: &[Member], emblem: &str, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
     let mut out = div().relative().size(px(side)).flex_none();
     let art = drawing(emblem, side * 0.54, window);
@@ -76,6 +115,12 @@ fn cover(room: &mut Room, all: &[Member], emblem: &str, side: f32, window: &mut 
         let round = side * 0.94;
         out = out.child(div().absolute().left(px((side - round) / 2.0)).top_0().size(px(round)).rounded_full().bg(linear_gradient(180.0, linear_color_stop(own.opacity(top), 0.0), linear_color_stop(own.opacity(foot), 1.0))))
             .child(div().absolute().left(px(side * 0.23)).top(px(side * 0.09)).child(img(art.clone()).size(px(side * 0.54))));
+    }
+    if art.is_none() && all.len() > 1 {
+        let some = &all[..all.len().min(3)];
+        let faces = some.iter().zip(ring(some.len(), 0.0)).map(|(m, [_, _, k])| avatar::drawn(room, m.tone, if m.busy { Mood::Thinking } else { Mood::Calm }, side * k, true, window, cx)).collect();
+        let key = format!("{} {side}", some.iter().map(|m| m.id.as_str()).collect::<Vec<_>>().join(" "));
+        return out.child(round(faces, all.iter().any(|m| m.busy), room.parts.crew.faces.turns.entry(key).or_default().clone()));
     }
     for (m, [x, y, k]) in all.iter().zip(places(all.len(), art.is_some())) {
         let face = avatar::lively(room, m.tone, if m.busy { Mood::Thinking } else { Mood::Calm }, side * k, None, window, cx);
@@ -349,7 +394,7 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
 
 #[cfg(test)]
 mod tests {
-    use super::{EMBLEMS, places, title};
+    use super::{EMBLEMS, EVERY, PASS, places, ring, title, turned};
     #[test]
     fn every_emblem_is_drawn_and_has_a_name() {
         let mut seen = std::collections::HashSet::new();
@@ -367,5 +412,20 @@ mod tests {
             // None is hidden behind another.
             for (i, a) in all.iter().enumerate() { for b in &all[i + 1..] { assert!(((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt() > a[2] * 0.8, "{count} {emblem}"); } }
         } }
+    }
+    #[test]
+    fn a_cover_goes_round_and_rests_between_passes() {
+        for count in [2, 3] {
+            // Each pass leaves every face where the next one was.
+            let (a, b) = (turned(count, false, PASS + 0.1), turned(count, false, EVERY + PASS + 0.1));
+            assert!((b.0 - a.0 - 1.0 / count as f32).rem_euclid(1.0).min(1.0) < 1e-4 || (b.0 - a.0 - 1.0 / count as f32).abs() < 1e-4, "{a:?} {b:?}");
+            assert!(a.1.is_some_and(|w| (w - (EVERY - PASS - 0.1)).abs() < 1e-6) && turned(count, false, 0.4).1.is_none() && turned(count, true, 3.0).1.is_none());
+            // Wherever they are, they stay inside and none hides another.
+            for step in 0..24 {
+                let all = ring(count, step as f32 / 24.0);
+                for [x, y, k] in &all { assert!(*x >= -0.001 && *y >= -0.001 && x + k <= 1.001 && y + k <= 1.001, "{count} {step}"); }
+                for (i, a) in all.iter().enumerate() { for b in &all[i + 1..] { assert!(((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2)).sqrt() > a[2] * 0.8); } }
+            }
+        }
     }
 }

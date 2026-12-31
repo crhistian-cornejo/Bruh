@@ -33,7 +33,7 @@ Three rules hold the rest up:
 | `apps/desktop` | The Mac and Windows app, in Rust with [GPUI](https://gpui.rs) | Yes |
 | `apps/ios` | The iPhone app, in SwiftUI. See its [README](../apps/ios/README.md) | Yes |
 | `apps/android` | The Android app, in Kotlin and Compose. See its [README](../apps/android/README.md) | Yes |
-| `apps/web` | The product page, in Vite and React | Browser |
+| `apps/web` | The product page, in Astro | Browser |
 | `crates/core` | Conversations, clients, worktrees, git, goals, automations, inbox | No |
 | `crates/ui` | What every screen is made of: theme, controls, icons, motion, glass and tooltips | Yes |
 | `crates/figure` | How Bruh moves and how he is drawn | No |
@@ -67,7 +67,7 @@ Outside those folders:
 5. `crates/core/src/desk/turn.rs` notes it down, and `apps/desktop/src/speech/` draws it as it arrives.
 6. When it ends, `crates/core/src/snapshot.rs` compares the folder with how it was before. That gives the changes and the undo button.
 
-When the model uses one of Bruh's tools (find a file, play a song, point at something), its client runs `bruh-native mcp`. That talks to the open app through a local door (`crates/core/src/door.rs`).
+When the model uses one of Bruh's tools (find a file, play a song, point at something), its client runs `bruh-native mcp`. That talks to the open app through a local door (`crates/core/src/door.rs`). Perplexity runs commands here but takes no tools, so it uses some of them from the terminal, with `bruh-native tool`, and this computer is connected to it only during its turn (`crates/core/src/clients/perplexity/here.rs`).
 
 ## Inside the engine
 
@@ -104,6 +104,7 @@ Paths are relative to `apps/desktop/src/`.
 | `scenery/`, `landscape/` | Backgrounds and welcome |
 | `float/`, `face/`, `stage/` | Bruh outside the window and how he holds on to it |
 | `callcard/` | The card of a live voice call |
+| `explorer/` | The files of the project as a tree, read by `crates/core/src/tree.rs` |
 | `usage/` | Plan limits |
 | `remote/` | What the phone sees and asks |
 

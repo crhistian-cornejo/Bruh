@@ -1,0 +1,22 @@
+---
+import Icon from './Icon.astro';
+import Land from './Land.astro';
+import { WAYS, needs, typed } from '../scripts/ways.js';
+const dock = ['gmail', 'slack', 'notion', 'github'];
+---
+<section class="scene part install" id="get" data-live="install">
+  <Land name="day" night="night" />
+  <div class="bring">
+    <h2>Bring your agents home.</h2>
+    <p class="lead-text">Bruh is open source and early, at version 0.0.1. There is no signed download yet: a few lines build it on your own computer.</p>
+    <div class="switcher" role="group" aria-label="Your device">{Object.entries(WAYS).map(([id, way]) => <button type="button" data-os={id} aria-pressed={id === 'mac' ? 'true' : 'false'}>{way.name}</button>)}</div>
+    <h3>You need</h3>
+    <ul class="needs" set:html={needs(WAYS.mac)} />
+    <div class="acts"><button type="button" class="go" id="copy"><Icon name="copy" /><span>Copy the commands</span></button><a class="go soft" href="https://github.com/crhistian-cornejo/Bruh"><Icon name="github-logo" />View on GitHub</a></div>
+  </div>
+  <div class="desktop">
+    <canvas class="bruh-face" width="480" height="504" role="img" aria-label="Bruh, following your cursor"></canvas>
+    <div class="shell"><header><span><i></i><i></i><i></i></span><b>Terminal</b></header><pre tabindex="0"><code set:html={typed(WAYS.mac)} /></pre><p class="note" role="status">{WAYS.mac.note}</p></div>
+    <div class="launch">{dock.map((a) => <img src={`/assets/app/${a}.webp`} width="46" height="46" alt="" loading="lazy">)}<a href="#workspace" aria-label="Bruh: go to the demo"><img src="/assets/icon.webp" width="46" height="46" alt="" loading="lazy"><b>Bruh</b></a></div>
+  </div>
+</section>

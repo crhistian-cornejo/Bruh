@@ -89,6 +89,64 @@ mod tests {
             Ok(Found { text: if working { "Sigue".into() } else { format!("Respuesta {}", all.len()) }, thread: "t1".into(), working, open: working, sources: vec![("Uno".into(), "https://a.com".into())], ..Found::default() })
         }
     }
+    /// Its own program, that notes all it is asked.
+    #[cfg(unix)]
+    struct Here(PathBuf);
+    #[cfg(unix)]
+    impl Perplexity for Here {
+        fn connected(&self) -> bool { true }
+        fn waiting(&self) -> bool { false }
+        fn problem(&self) -> String { String::new() }
+        fn sign_in(&self) {}
+        fn cancel(&self) {}
+        fn asked(&self, _: &str) -> bool { false }
+        fn program(&self) -> Option<PathBuf> { Some(self.0.clone()) }
+        fn about(&self) -> crate::Done<String> { Ok(String::new()) }
+        fn run(&self, _: &Errand, _: &Hand, _: &dyn Fn(&str) -> bool) -> crate::Done<Found> { Err("no".into()) }
+    }
+    #[cfg(unix)]
+    #[test]
+    fn with_full_access_it_works_in_the_folder_and_without_it_in_its_cloud() {
+        use crate::model::Access;
+        use std::os::unix::fs::PermissionsExt;
+        let home = std::env::temp_dir().canonicalize().unwrap().join(format!("bruh-researched-{}", crate::model::id()));
+        let web = home.join("mi web");
+        std::fs::create_dir_all(&web).unwrap();
+        let program = home.join("perplexity");
+        // It says it is connected already, so nothing is connected nor taken away: that is tested where it is done.
+        std::fs::write(&program, "#!/bin/sh\nat=$(dirname \"$0\")\nif [ \"$1\" = device ]; then echo '{\"state\":\"connected\"}'; exit; fi\necho \"$*\" >> \"$at/args\"\ncat > \"$at/entra\"\necho '{\"type\":\"session.started\",\"thread_id\":\"t1\"}'\necho '{\"type\":\"item.completed\",\"item\":{\"id\":\"a\",\"kind\":\"answer_markdown\",\"markdown\":\"Hecho\"}}'\necho '{\"type\":\"turn.completed\"}'\n").unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let desk = Desk::open(home.join("casa"), Client::ALL.into_iter().map(|c| (c, PathBuf::from("/usr/bin/false"))).collect());
+        *desk.door.lock().unwrap() = crate::door::Door::open(home.join("puerta"), &serde_json::json!([]), Arc::new(|_, _, _| Ok(vec![]))).ok();
+        desk.connections.perplexity_with(Arc::new(Here(program)));
+        let start = |access| desk.start(New { engine: Engine::new(Client::Perplexity, "m1", ""), project: Some(web.to_string_lossy().into()), access, ..New::default() });
+        let go = |chat: &str, words: &str| {
+            desk.send(chat, words);
+            let end = std::time::Instant::now() + Duration::from_secs(20);
+            loop {
+                let last = desk.read(|s| s.live.is_empty().then(|| s.chat(chat).and_then(|c| c.items.last().cloned())).flatten());
+                if let Some(last) = last.filter(|i| !i.mine) { break (last.text, std::fs::read_to_string(home.join("args")).unwrap().lines().last().unwrap().to_owned(), std::fs::read_to_string(home.join("entra")).unwrap()); }
+                assert!(std::time::Instant::now() < end); std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        let full = start(Access::Full);
+        let (said, args, told) = go(&full, "Crea una app web con Astro");
+        assert!(said == "Hecho" && args.contains(&format!("--device here --cwd {}", web.display())), "{said} {args}");
+        // It learns how to use Bruh's tools and what is done with a web, and nothing of the apps of the user.
+        assert!(told.contains("afuera-") && told.contains("web_open '{") && told.contains("Regla de Bruh para webs") && told.ends_with("Crea una app web con Astro"), "{told}");
+        for private in ["use_connector", "agenda", "send_message", "recall"] { assert!(!told.contains(private), "{private}"); }
+        let (_, args, told) = go(&full, "Cambia el título");
+        assert!(args.contains("--resume t1") && told.contains("afuera-") && !told.contains("normas de la casa.\n"), "{args} {told}");
+        // With less it never touches this computer, and says so when it was asked for a change.
+        let less = start(Access::Auto);
+        let (said, args, told) = go(&less, "Crea una app web con Astro");
+        assert!(args.contains("--device cloud") && told == "Crea una app web con Astro" && said.starts_with("Hecho\n\n") && said.contains("Acceso total"), "{said} {args} {told}");
+        // Allowed later, it begins again here: the other session never saw this folder.
+        desk.change(|s| s.chat_mut(&less).unwrap().access = Access::Full);
+        let (_, args, told) = go(&less, "Ahora arráncala");
+        assert!(args.contains("--device here") && !args.contains("--resume") && !args.contains("--fork") && told.contains("Usuario: Crea una app web con Astro"), "{args} {told}");
+        let _ = std::fs::remove_dir_all(home);
+    }
     #[test]
     fn a_turn_of_its_own_goes_on_in_its_thread() {
         let home = std::env::temp_dir().join(format!("bruh-researched-{}", crate::model::id()));

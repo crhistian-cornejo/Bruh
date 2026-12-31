@@ -61,6 +61,13 @@ pub(super) fn touched(items: &[Item]) -> Option<String> {
 #[allow(clippy::too_many_arguments)]
 /// Every how many messages of the user the rules of the work are told whole again.
 pub(super) const AGAIN: usize = 10;
+/// What every model does with a web that it makes or changes: it works on this computer and the user sees it, without asking for it.
+pub(crate) const WEB: &str = "Regla de Bruh para webs: cuando te pidan crear, cambiar, arrancar o revisar una web o una app web, entrégala funcionando en este equipo, sin esperar a que lo pidan. Instala lo que falte, también sus dependencias; arranca su servidor con background, o usa el que ya esté en marcha, para que el usuario vea cada cambio; ábrela con web_open, que la enseña en el navegador de Bruh, y no uses otro navegador ni Playwright para eso. Compruébala con web_read, web_click, web_type y web_console, mírala con web_look, también a ancho de móvil (width 390), y muévete con web_scroll. Corrige lo que falle y vuelve a mirar. Entrega con show_files la captura que guarda web_look. Un zip, una vista estática o una dirección que el usuario no puede abrir no valen como entrega. El usuario puede señalar elementos, comentarlos y probar cambios en el navegador: web_comments te los da, y con resolve marcas los que ya llevaste al código. Con web_open, solo páginas de este equipo.";
+/// Whether what the user asks for is about a web, so that a conversation with no project, or from before the rule, learns it.
+pub(crate) fn web(asked: &str) -> bool {
+    let words: Vec<String> = asked.to_lowercase().split(|c: char| !c.is_alphanumeric()).map(str::to_owned).collect();
+    words.iter().any(|w| matches!(w.as_str(), "web" | "webapp" | "website" | "landing" | "frontend" | "localhost" | "astro" | "nextjs" | "vite" | "svelte" | "nuxt" | "react" | "servidor" | "server")) || words.windows(2).any(|w| matches!((w[0].as_str(), w[1].as_str()), ("next", "js") | ("página", "web") | ("pagina", "web")))
+}
 /// What is said of them in the others.
 pub(super) const STILL: &str = "Siguen en pie las normas de trabajo de esta conversación: lista de tareas al día, imágenes reales con show_files y un cierre que diga qué se comprobó y qué no.";
 /// The connectors a turn is given: in a project the chosen one, and outside those the conversation has spoken of.
@@ -89,7 +96,6 @@ pub(super) fn told(chat: &Chat, asked: &str, last: Option<&str>, web: bool, writ
         }
         if web && !chat.access.looks() { parts.push(jobs::HINT.into()); }
         if web && chat.born.is_none() && chat.aside.is_none() && chat.automation.is_none() { parts.push(threads::HINT.into()); }
-        if web && chat.project.is_some() { parts.push("Si el proyecto tiene una web, puedes abrirla en el navegador de Bruh con web_open y comprobarla con web_read, web_click, web_type y web_console. Con web_look la ves en una foto, también a ancho de móvil (width 390), y con web_scroll te mueves por ella: míralas antes de dar un diseño por hecho. El usuario puede señalar elementos, comentarlos y probar cambios en el navegador: web_comments te los da, y con resolve marcas los que ya llevaste al código. Solo páginas de este equipo.".into()); }
         // The blocks Bruh draws inside an answer, and where the places of one come from.
         if !housed { parts.push(crate::ui::HINT.into()); }
         // Cursor does not tell what it does.
@@ -98,6 +104,7 @@ pub(super) fn told(chat: &Chat, asked: &str, last: Option<&str>, web: bool, writ
         parts.extend(team);
     }
     if chat.automation.is_none() && chat.access != Access::Plan { parts.extend(automate::hint(asked, last.is_none(), web).map(String::from)); }
+    if web && chat.access != Access::Plan && !study && (last.is_none() && chat.project.is_some() || self::web(asked)) { parts.push(WEB.into()); }
     if web && chat.access != Access::Plan && !study && (last.is_none() && chat.project.is_some() || crate::stray::about(asked)) { parts.push(crate::stray::RULE.into()); }
     if last.is_none() && !study || files::paged(asked) { parts.push(files::ARTIFACT.into()); }
     // A session from before the user first answered or reacted learns then that it can do the same.
@@ -162,4 +169,14 @@ pub(super) fn told(chat: &Chat, asked: &str, last: Option<&str>, web: bool, writ
     if parts.is_empty() { return asked.into(); }
     parts.push(format!("Mensaje del usuario:\n{asked}"));
     parts.join("\n\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::web;
+    #[test]
+    fn what_is_asked_about_a_web_is_known() {
+        for a in ["Crea una app web", "pasa la app a astro o nextjs", "inicia el servidor", "una landing para mi tienda", "Usa Next.js", "abre localhost:3000"] { assert!(web(a), "{a}"); }
+        for a in ["Arregla el error del menú", "Resume este PDF", "¿qué hay en la página 3?", "observa los cambios"] { assert!(!web(a), "{a}"); }
+    }
 }

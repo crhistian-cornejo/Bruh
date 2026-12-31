@@ -22,6 +22,7 @@ mod aside;
 mod spaces;
 mod threads;
 mod waits;
+mod explorer;
 mod library;
 mod palette;
 mod pane;
@@ -86,11 +87,16 @@ pub(crate) fn set_component_locale() {
 }
 
 fn main() {
+    // The memory of the Mac read it already from `Info.plist`: it is for Bruh and not for the agents and commands it starts.
+    // SAFETY: nothing else runs yet.
+    #[cfg(target_os = "macos")]
+    unsafe { std::env::remove_var("MallocSpaceEfficient") };
     #[cfg(target_os = "macos")]
     if bruh_hands::mac::checked() { return; }
     let args: Vec<String> = std::env::args().skip(1).collect();
     // Grok's file of tools is the same for every turn, so the door of each comes in the environment.
     if args == ["mcp"] { if let Some(door) = std::env::var_os("BRUH_DOOR") { return bruh_core::door::serve(Path::new(&door)); } }
+    if let [mode, file, rest @ ..] = &args[..] && mode == "tool" { std::process::exit(bruh_core::door::shell::run(Path::new(file), rest)); }
     if let [mode, file] = &args[..] { if mode == "mcp" { return bruh_core::door::serve(Path::new(file)); } }
     let Some(mut only) = only::take(&store::home()) else { return };
     let (knock, mut knocks) = futures::channel::mpsc::unbounded();

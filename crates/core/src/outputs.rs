@@ -1,6 +1,6 @@
 //! What a conversation produced, to look at beside it (`Outputs.swift`, `Sheet.swift`). Which of it is the same thing made again
 //! is told in `versions`.
-use crate::model::{Changed, Item, Step};
+use crate::model::{Changed, Changes, Item, Kind, Step};
 use std::{io::Read, path::{Path, PathBuf}};
 
 /// Files that are a result by themselves, and not one more piece of the code.
@@ -70,6 +70,67 @@ pub(crate) fn own(root: &Path, files: &[Changed], steps: &[Step], said: &str, si
         is_result(&path) && std::fs::metadata(&path).and_then(|m| m.created().or_else(|_| m.modified())).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .is_some_and(|t| made(&path, root, t.as_secs_f64(), steps, said, since))
     }).map(|f| f.path.clone()).collect()
+}
+
+/// The programs that only look at the files they are given.
+const LOOKS: &[&str] = &["cat", "bat", "nl", "head", "tail", "less", "more", "wc", "ls", "stat", "file", "find", "fd", "rg", "grep", "egrep", "diff", "cmp", "tree", "open", "qlmanage", "echo"];
+/// The same, of what is said to git.
+const GIT_LOOKS: &[&str] = &["diff", "show", "log", "status", "blame", "grep", "ls-files"];
+/// Whether a command names that file in a part of it that may write: `cat a.rs` only looks, and `cat > a.rs` does not.
+fn command_writes(command: &str, path: &Path) -> bool {
+    // Codex gives it inside of the shell that runs it.
+    let inner = command.split_once("sh -lc ").or_else(|| command.split_once("sh -c ")).map_or(command, |c| c.1.trim_start_matches(['"', '\'']));
+    let quiet = inner.replace("2>&1", "").replace("2>/dev/null", "").replace(">/dev/null", "").replace("> /dev/null", "");
+    quiet.split(['&', ';', '|', '\n']).filter(|part| names(part, path)).any(|part| {
+        if part.contains('>') { return true; }
+        let mut words = part.split_whitespace();
+        let program = words.next().map_or("", |w| w.rsplit('/').next().unwrap_or(w));
+        match program {
+            "cd" => false,
+            "sed" => words.any(|w| w.starts_with("-i") || w == "--in-place"),
+            "git" => !words.any(|w| GIT_LOOKS.contains(&w)),
+            _ => !LOOKS.contains(&program),
+        }
+    })
+}
+/// Whether that step changed that file, as far as it says.
+fn wrote(step: &Step, path: &Path) -> bool {
+    if step.failed && step.kind == Kind::Edit { return false; }
+    // While the turn is at hand, its code says the whole path of each file.
+    if let Some(code) = step.code.as_ref().filter(|c| c.changes()) && std::iter::once(&**code).chain(&code.also).any(|c| names(&c.path, path)) { return true; }
+    match step.kind {
+        // What is kept of an edit may be its lines, and they name files that it did not touch.
+        Kind::Edit => names(&step.title, path) && (step.detail.contains('\n') || !step.detail.starts_with('/') || names(&step.detail, path)),
+        Kind::Command => command_writes(&step.detail, path),
+        _ => false,
+    }
+}
+/// What changed in the folder, with only what the turn of an agent touched. Two pictures of a folder also tell what others did
+/// there meanwhile, in Bruh or out of it: one that reads the mail in the folder of a project would sign the code of whoever
+/// was writing it. Nothing when none of it is its own.
+pub(crate) fn own_only(mut c: Changes, steps: &[Step], said: &str) -> Option<Changes> {
+    let shared = c.mixed || c.made.is_some();
+    let folder = PathBuf::from(&c.folder);
+    let made = c.made.take();
+    c.files.retain(|f| {
+        let path = folder.join(&f.path);
+        steps.iter().any(|s| wrote(s, &path)) || made.as_ref().is_some_and(|m| m.contains(&f.path)) || is_result(&path) && (!shared || names(said, &path))
+    });
+    // The two pictures still hold the work of the others: taking them back would take it too.
+    (c.made, c.mixed, c.own) = (made, shared, true);
+    (!c.files.is_empty()).then_some(c)
+}
+/// The answers of an agent saved before `Changes::own` was kept, left with what is theirs.
+pub(crate) fn settle(items: &mut [Item]) {
+    for n in 0..items.len() {
+        if !items[n].changes.as_ref().is_some_and(|c| !c.own && !c.undone && c.back.is_empty()) { continue; }
+        // Cut by something added, what it did before is in a message apart.
+        let since = items[n].created - items[n].seconds - LAG;
+        let turn = || items[..n].iter().filter(|i| i.part && i.created >= since).chain([&items[n]]);
+        let steps: Vec<Step> = turn().flat_map(|i| i.steps.iter().chain(i.helpers.iter().flat_map(|h| &h.steps))).cloned().collect();
+        let said = turn().map(|i| i.text.as_str()).collect::<Vec<_>>().join("\n");
+        items[n].changes = items[n].changes.take().and_then(|c| own_only(c, &steps, &said));
+    }
 }
 
 const FILMS: &[&str] = &["mp4", "mov", "m4v", "avi", "mkv", "webm", "mpg", "mpeg", "wmv"];
@@ -197,7 +258,6 @@ pub fn number(text: &str) -> bool { text.chars().any(char::is_numeric) && text.c
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Changes, Kind};
 
     fn answer(files: &[(&str, &str)]) -> Item {
         let files = files.iter().map(|(path, kind)| Changed { path: (*path).into(), kind: (*kind).into(), ..Default::default() }).collect();
@@ -258,6 +318,42 @@ mod tests {
         assert_eq!(paths(&item).len(), 1);
         item.changes.as_mut().unwrap().mixed = false;
         assert_eq!(paths(&item).len(), 3);
+    }
+    #[test]
+    fn an_agent_signs_only_the_code_it_touched() {
+        let changes = || answer(&[("src/a.rs", "M"), ("src/b.rs", "M"), ("gastos.csv", "A")]).changes.unwrap();
+        let edit = |title: &str, detail: &str| Step { title: title.into(), ..step(Kind::Edit, "edit", detail, "", 1.0, 2.0) };
+        let shell = |detail: &str| step(Kind::Command, "bash", detail, "", 1.0, 2.0);
+        let left = |c: Changes, steps: &[Step], said: &str| own_only(c, steps, said).map(|c| c.files.into_iter().map(|f| f.path).collect::<Vec<_>>()).unwrap_or_default();
+        // One that reads the mail while a conversation writes code there.
+        let shared = || Changes { made: Some(vec![]), ..changes() };
+        let mail = [step(Kind::Tool, "use_connector", "gmail", "", 1.0, 2.0), shell("~/.local/bin/ask guide"), edit("Editó gastos.html", "/tmp/gastos.html")];
+        assert_eq!(own_only(shared(), &mail, "Gastaste S/ 54.50"), None);
+        // Nobody of Bruh was there, but the user was, with another editor. What it made is still handed over.
+        assert_eq!(left(changes(), &mail, ""), ["gastos.csv"]);
+        // Looking at a file is not changing it.
+        for look in ["cat src/a.rs", "sed -n 1,40p src/a.rs 2>&1 | head", "cd src && rg -n hola a.rs", "git diff -- src/a.rs", "/bin/zsh -lc \"sed -n '1,9p' src/a.rs\""] { assert!(left(shared(), &[shell(look)], "").is_empty(), "{look}"); }
+        for write in ["sed -i '' s/a/b/ src/a.rs", "cat > src/a.rs <<E\nx\nE", "python3 - <<E\nopen('src/a.rs','w')\nE", "git checkout src/a.rs", "rustfmt src/a.rs"] { assert_eq!(left(shared(), &[shell(write)], ""), ["src/a.rs"], "{write}"); }
+        assert_eq!(left(shared(), &[edit("Editó a.rs", "- mod x;\n+ // b.rs")], ""), ["src/a.rs"]);
+        assert!(left(shared(), &[edit("Editó a.rs", "/otro/sitio/a.rs")], "").is_empty());
+        // With others there it is never taken back whole; alone, it can be.
+        let one = [edit("Editó a.rs", "")];
+        assert!(own_only(shared(), &one, "").unwrap().mixed && !own_only(changes(), &one, "").unwrap().mixed);
+    }
+    #[test]
+    fn what_was_saved_before_is_left_with_what_is_its_own() {
+        let edit = Step { title: "Editó a.rs".into(), ..step(Kind::Edit, "edit", "", "", 1.0, 2.0) };
+        let at = |created: f64, item: Item| Item { created, seconds: 50.0, ..item };
+        let part = Item { part: true, steps: vec![edit.clone()], ..Item::note("", false) };
+        let mut items = vec![at(100.0, answer(&[("a.rs", "M")])), at(200.0, part), at(210.0, answer(&[("a.rs", "M"), ("b.rs", "M")]))];
+        settle(&mut items);
+        assert_eq!(items[0].changes, None);
+        assert_eq!(items[2].changes.as_ref().unwrap().files.len(), 1, "its first half edited it");
+        // What was already sorted out is not looked at again: the code it was sorted with is no longer kept.
+        let was = Changes { own: true, ..answer(&[("c.rs", "M")]).changes.unwrap() };
+        let mut again = vec![Item { changes: Some(was.clone()), ..Item::note("", false) }];
+        settle(&mut again);
+        assert_eq!(again[0].changes, Some(was));
     }
     #[test]
     fn a_film_is_shown_finished_and_not_in_pieces() {

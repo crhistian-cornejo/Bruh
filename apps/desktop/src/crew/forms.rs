@@ -1,6 +1,7 @@
 //! The faces of the subagents: twelve geometric bodies with the skin of the agents (`avatar`) and only eyes, so that who comes for one
-//! task is told apart from who stays. Which one is whose comes from its identifier, and in a task nobody repeats while some are free.
-//! Each is two pictures, the body and the eyes, drawn once: at work they are only placed a little apart, which costs nothing.
+//! task is told apart from who stays, unless the user gives one of them to an agent (`solid`). Which one is whose comes from its
+//! identifier, and in a task nobody repeats while some are free. Each is two pictures, the body and the eyes, drawn once: at work
+//! they are only placed a little apart, which costs nothing.
 use super::avatar;
 use crate::{pane::spark, scenery::beat, speech::brand};
 use bruh_core::{crew::helpers::State as Work, model::Engine};
@@ -14,7 +15,7 @@ const ROOM: f32 = 8.0;
 const SMALL: f32 = 34.0;
 
 /// An outline and where its eyes go: the middle of both, their height and half of what is between them.
-struct Form { line: String, x: f32, y: f32, half: f32 }
+pub(super) struct Form { pub line: String, pub x: f32, pub y: f32, pub half: f32 }
 
 fn go(a: (f32, f32), b: (f32, f32), far: f32) -> (f32, f32) {
     let long = ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt();
@@ -37,7 +38,7 @@ fn turned(n: usize, at: impl Fn(usize) -> (f32, f32)) -> Vec<(f32, f32)> {
 }
 fn ball(x: f32, y: f32, r: f32) -> String { format!("M{} {y}a{r} {r} 0 1 1 {d} 0a{r} {r} 0 1 1 -{d} 0Z", x - r, d = 2.0 * r) }
 
-static FORMS: LazyLock<[Form; 12]> = LazyLock::new(|| {
+pub(super) static FORMS: LazyLock<[Form; 12]> = LazyLock::new(|| {
     let form = |line: String, x: f32, y: f32, half: f32| Form { line, x, y, half };
     [
         // Cell, diamond, wedge, cross.
@@ -100,17 +101,20 @@ fn faded(hex: u32, keep: f32) -> u32 {
     let grey = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     c.iter().fold(0, |all, v| all << 8 | (grey + (v - grey) * keep).round().clamp(0.0, 255.0) as u32)
 }
+/// The skin of an agent over an outline. The gradients count from the box of the body, not of the picture.
+pub(super) fn skin(line: &str, colors: [u32; 7]) -> String {
+    let c = colors.map(|c| format!("#{c:06x}"));
+    format!(r##"<defs><linearGradient id="a" x1=".35" y1="0" x2=".6" y2="1"><stop stop-color="{}"/><stop offset=".2" stop-color="{}"/><stop offset=".55" stop-color="{}"/><stop offset=".82" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient><radialGradient id="b" cx=".95" cy=".12" r=".62"><stop stop-color="{cool}" stop-opacity=".75"/><stop offset="1" stop-color="{cool}" stop-opacity="0"/></radialGradient><radialGradient id="c" cx=".62" cy=".9" r=".5"><stop stop-color="{warm}" stop-opacity=".8"/><stop offset="1" stop-color="{warm}" stop-opacity="0"/></radialGradient></defs><path d="{line}" fill="url(#a)"/><path d="{line}" fill="url(#b)"/><path d="{line}" fill="url(#c)"/>"##,
+        c[0], c[1], c[2], c[3], c[4], cool = c[5], warm = c[6])
+}
 /// The body and the eyes, each a drawing of its own over the same box.
 fn drawings(g: Guise, eyes: Eyes, small: bool) -> [String; 2] {
     let f = &FORMS[g.form as usize % FORMS.len()];
     let dull = matches!(eyes, Eyes::Low | Eyes::Rests);
-    let c = avatar::colors(g.hue as usize).map(|c| format!("#{:06x}", if dull { faded(c, 0.45) } else { c }));
+    let c = avatar::colors(g.hue as usize).map(|c| if dull { faded(c, 0.45) } else { c });
     let lean = if eyes == Eyes::Low { r#" transform="translate(0 3) rotate(-7 50 90)""# } else { "" };
     let sheet = |inside: String| format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="{o} {o} {s} {s}">{inside}</svg>"#, o = -ROOM, s = BOX + 2.0 * ROOM);
-    let line = &f.line;
-    // The gradients count from the box of the body, not of the picture.
-    let body = sheet(format!(r##"<defs><linearGradient id="a" x1=".35" y1="0" x2=".6" y2="1"><stop stop-color="{}"/><stop offset=".2" stop-color="{}"/><stop offset=".55" stop-color="{}"/><stop offset=".82" stop-color="{}"/><stop offset="1" stop-color="{}"/></linearGradient><radialGradient id="b" cx=".95" cy=".12" r=".62"><stop stop-color="{cool}" stop-opacity=".75"/><stop offset="1" stop-color="{cool}" stop-opacity="0"/></radialGradient><radialGradient id="c" cx=".62" cy=".9" r=".5"><stop stop-color="{warm}" stop-opacity=".8"/><stop offset="1" stop-color="{warm}" stop-opacity="0"/></radialGradient></defs><g{lean}><path d="{line}" fill="url(#a)"/><path d="{line}" fill="url(#b)"/><path d="{line}" fill="url(#c)"/></g>"##,
-        c[0], c[1], c[2], c[3], c[4], cool = c[5], warm = c[6]));
+    let body = sheet(format!("<g{lean}>{}</g>", skin(&f.line, c)));
     let (grown, apart) = if small { (1.22, 1.06) } else { (1.0, 1.0) };
     let ink = if avatar::pale(g.hue as usize) { "#14251c" } else { "#ffffff" };
     let both: String = [-1.0, 1.0].map(|side| eyes.draw(f.x + side * f.half * apart / grown, f.y, side)).concat();
@@ -118,6 +122,12 @@ fn drawings(g: Guise, eyes: Eyes, small: bool) -> [String; 2] {
     [body, both]
 }
 pub(super) fn picture(svg: &str, side: u32) -> Option<Arc<RenderImage>> {
+    let mut bytes = pixels(svg, side)?;
+    crate::face::straight(&mut bytes);
+    Some(Arc::new(RenderImage::new(vec![image::Frame::new(image::RgbaImage::from_raw(side, side, bytes)?)])))
+}
+/// BGRA, multiplied by its alpha.
+pub(super) fn pixels(svg: &str, side: u32) -> Option<Vec<u8>> {
     use resvg::{tiny_skia, usvg};
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).ok()?;
     let mut pixels = tiny_skia::Pixmap::new(side, side)?;
@@ -125,8 +135,7 @@ pub(super) fn picture(svg: &str, side: u32) -> Option<Arc<RenderImage>> {
     resvg::render(&tree, tiny_skia::Transform::from_scale(k, k), &mut pixels.as_mut());
     let mut bytes = pixels.take();
     for p in bytes.chunks_exact_mut(4) { p.swap(0, 2); }
-    crate::face::straight(&mut bytes);
-    Some(Arc::new(RenderImage::new(vec![image::Frame::new(image::RgbaImage::from_raw(side, side, bytes)?)])))
+    Some(bytes)
 }
 
 type Key = (Guise, Eyes, u32, bool);

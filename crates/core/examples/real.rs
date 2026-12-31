@@ -9,6 +9,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     // The clients start this same program for the tools of Bruh.
     if let [mode, door] = &args[..] && mode == "mcp" { return bruh_core::door::serve(std::path::Path::new(door)); }
+    if let [mode, door, rest @ ..] = &args[..] && mode == "tool" { std::process::exit(bruh_core::door::shell::run(std::path::Path::new(door), rest)); }
     if let [mode, home] = &args[..] && mode == "peek" { return peek(home); }
     if args.first().is_some_and(|a| a == "web") { return web(&args[1..]); }
     if args.first().is_some_and(|a| a == "head") { return head(&args[1..]); }

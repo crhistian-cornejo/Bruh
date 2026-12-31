@@ -39,7 +39,7 @@ impl Page {
 }
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 120 + cfg!(target_os = "macos") as usize] = [
+const SETTINGS: [(&str, Page, &str); 120] = [
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
     (mark!("Preparar las copias"), Page::Projects, mark!("worktree script instalar dependencias npm setup copia apartada")),
@@ -50,8 +50,6 @@ const SETTINGS: [(&str, Page, &str); 120 + cfg!(target_os = "macos") as usize] =
     (mark!("Tipo de letra"), Page::General, mark!("fuente tipografía font inter geist letra apariencia")),
     (mark!("Esquinas"), Page::General, mark!("bordes redondos radio radius cuadrado curvas apariencia")),
     (mark!("Iconos"), Page::General, mark!("estilo phosphor duotone normal regular trazos apariencia")),
-    #[cfg(target_os = "macos")]
-    (mark!("Icono vivo en el Dock"), Page::General, mark!("dock icono animado dinámico progreso aviso")),
     (mark!("Puntero de Bruh"), Page::General, mark!("ratón cursor flecha mouse apariencia")),
     (mark!("Idioma"), Page::General, mark!("lengua language español english inglés chino 语言 中文")),
     (mark!("Splash y bienvenida"), Page::General, mark!("splash again ver de nuevo inicio onboarding bienvenida apariencia intro seda")),
@@ -290,7 +288,7 @@ impl Room {
     pub fn settings_view(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let on = self.side == Some(Side::Settings);
         if on && !self.parts.sides.nav.open { self.enter_settings(window, cx); }
-        self.parts.sides.nav.open = on;
+        if std::mem::replace(&mut self.parts.sides.nav.open, on) && !on { crate::scenery::left(cx); }
         if !on || self.page != Page::Keys && !(self.page == Page::Screen && self.parts.sides.nav.recording.as_ref().is_some_and(|r| r.act == crate::hotkeys::Act::Capture)) { self.parts.sides.nav.recording = None; }
         let shown = &mut self.parts.sides.nav.shown;
         if cx.reduce_motion() { shown.jump(if on { 1.0 } else { 0.0 }) } else { shown.ease(if on { 1.0 } else { 0.0 }, 0.14, ease_out) }

@@ -3011,6 +3011,34 @@
     "Sign in to Perplexity in Settings → Connectors.",
     "请在“设置 → 连接器”中登录 Perplexity。"
   ],
+  "Perplexity trabaja en este equipo…": [
+    "Perplexity is working on this computer…",
+    "Perplexity 正在此电脑上工作…"
+  ],
+  "Acepta en el navegador que Perplexity trabaje en este equipo…": [
+    "Allow Perplexity to work on this computer in your browser…",
+    "请在浏览器中允许 Perplexity 在此电脑上工作…"
+  ],
+  "Perplexity no tiene permiso para trabajar en este equipo. Vuelve a pedirlo y acéptalo en la página que se abre.": [
+    "Perplexity isn’t allowed to work on this computer. Ask again and accept it on the page that opens.",
+    "Perplexity 无权在此电脑上工作。请重新提出请求，并在打开的页面中接受。"
+  ],
+  "No pude conectar este equipo con Perplexity: {why}": [
+    "I couldn’t connect this computer to Perplexity: {why}",
+    "无法将此电脑连接到 Perplexity：{why}"
+  ],
+  "Perplexity lo hizo en su nube, no en este equipo. Para que instale, arranque y cambie cosas aquí, elige «Acceso total» y vuelve a pedirlo.": [
+    "Perplexity did this in its cloud, not on this computer. For it to install, start and change things here, choose “Full access” and ask again.",
+    "Perplexity 是在其云端完成的，而不是在此电脑上。若要让它在这里安装、启动和更改内容，请选择“完全访问”并重新提出请求。"
+  ],
+  "Perplexity lo hizo en su nube, no en este equipo. Para trabajar aquí, elige otro modelo.": [
+    "Perplexity did this in its cloud, not on this computer. To work here, choose another model.",
+    "Perplexity 是在其云端完成的，而不是在此电脑上。要在这里工作，请选择其他模型。"
+  ],
+  "Trabaja en tu carpeta con «Acceso total»; si no, en su nube": [
+    "Works in your folder with “Full access”; otherwise, in its cloud",
+    "使用“完全访问”时在你的文件夹中工作；否则在其云端工作"
+  ],
   "Perplexity trabaja en su nube…": [
     "Perplexity is working in its cloud…",
     "Perplexity 正在云端工作…"

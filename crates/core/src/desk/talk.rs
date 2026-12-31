@@ -13,6 +13,8 @@ impl Desk {
         key
     }
     pub fn edit(&self, chat: &str, make: impl FnOnce(&mut Chat)) { self.change(|s| if let Some(c) = s.chat_mut(chat) { make(c) }); }
+    /// For what a turn counts as it goes (`State::count_mut`).
+    pub(super) fn tally(&self, chat: &str, make: impl FnOnce(&mut Chat)) { self.change(|s| if let Some(c) = s.count_mut(chat) { make(c) }); }
     /// The user's emoji on a message, of a conversation or of an agent: the same again takes it off.
     pub fn react(&self, item: &str, emoji: &str) {
         self.change(|s| {

@@ -1,0 +1,9 @@
+---
+import { agents, clientOf } from '../app/data.js';
+---
+<section class="wrap part cast" id="agents" data-live="cast">
+  <h2>Know who is who.</h2>
+  <p class="lead-text">Give each agent a face, a model and a job. Put several in a group and they answer one after the other. Press one to ask it something.</p>
+  <ul>{agents.map((a: any) => <li><button type="button" data-who={a.id}><span class="big"><canvas data-tone={a.tone} width="372" height="372"></canvas></span><strong>{a.name}</strong><em><img src={`/assets/${clientOf(a.model).icon}`} alt="">{a.model}</em></button></li>)}</ul>
+  <div class="room bruh piece talk scroll" aria-live="off"><div class="column"></div></div>
+</section>

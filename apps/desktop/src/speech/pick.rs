@@ -51,7 +51,7 @@ impl Pick {
             }
             (!piece.is_empty()).then_some(piece)
         }).collect();
-        let text = all.join("\n").replace(super::blocks::CHIP, "").replace(super::blocks::NAME_CHIP, "").replace('\u{202F}', "").replace('\u{00A0}', " ");
+        let text = all.join("\n").replace(super::blocks::CHIP, "").replace(super::blocks::NAME_CHIP, "").replace(['\u{202F}', super::words::JOIN], "").replace('\u{00A0}', " ");
         (!text.trim().is_empty()).then_some(text.trim().to_owned())
     }
     pub fn author(&self) -> String { self.authors.get(&self.key).cloned().unwrap_or_else(|| "Bruh".into()) }

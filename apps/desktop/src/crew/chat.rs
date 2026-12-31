@@ -1,6 +1,6 @@
 //! The chat with one agent (`AgentChat.swift`): its face sits above what was said, and its own field is under it.
 use super::{At, WIDE, avatar, bits, face, go, model_name};
-use crate::{feel::{tap, tint}, look::*, room::Room, speech::{Entry, List, Quote, replies, tip::{Edge, tip}}, stage, typing::{menu, tray}};
+use crate::{feel::{tap, tint}, look::*, room::{Room, guide}, speech::{Entry, List, Quote, replies, tip::{Edge, tip}}, stage, typing::{menu, tray}};
 use bruh_core::{crew::{Profile, seat, talk_of}, model::*};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
@@ -13,7 +13,7 @@ const MORE: usize = 40;
 /// What the floating head takes of the top of the page.
 pub const HEAD: f32 = 104.0;
 
-struct Now { /** The conversation it was called from, by its title, when this is its place there. */ title: Option<String>, profile: Profile, items: Vec<Item>, total: usize, run: Option<bruh_core::crew::Run>, adding: Vec<String>, waiting: Vec<String>, asks: Vec<Approval> }
+struct Now { /** The conversation it was called from, by its title, when this is its place there. */ title: Option<String>, profile: Profile, items: Vec<Item>, total: usize, /** The messages of the user, of all there are: their place and their id. */ asked: Vec<(usize, String)>, run: Option<bruh_core::crew::Run>, adding: Vec<String>, waiting: Vec<String>, asks: Vec<Approval> }
 
 fn read(room: &Room, id: &str) -> Option<Now> {
     let shown = room.parts.crew.shown;
@@ -21,6 +21,7 @@ fn read(room: &Room, id: &str) -> Option<Now> {
         let pass = format!("{}{id}", bruh_core::crew::ASKS);
         Now {
             profile: m.profile.clone(), total: m.log(id).len(), items: m.log(id)[m.log(id).len().saturating_sub(shown)..].to_vec(), title: talk_of(id).and_then(|t| s.chat(t)).map(|c| c.title.clone()), run: s.crew.live.get(id).cloned(),
+            asked: guide::asked(m.log(id)).into_iter().map(|at| (at, &m.log(id)[at])).filter(|(_, i)| !bruh_core::handed(&i.text)).map(|(at, i)| (at, i.id.clone())).collect(),
             adding: s.adding.get(&pass).into_iter().flatten().map(|e| e.text.clone()).collect(),
             waiting: s.crew.waiting.get(id).into_iter().flatten().map(|t| t.text.clone()).collect(), asks: s.approvals.iter().filter(|a| a.chat == pass).cloned().collect(),
         }
@@ -58,7 +59,8 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
         if item.mine { reactions = item.reactions.clone(); }
         else if only_reaction(&item, &reactions) { continue; }
         let (mine, last) = (item.mine, at + 1 == count && now.run.is_none());
-        let row = if mine { question(room, id, item, window, cx) } else { answer(room, id, item, tone, window, cx) };
+        let key = item.id.clone();
+        let row = if mine { let row = question(room, id, item, window, cx); spotted(&room.parts.crew.ends[&place(id, roomy)], key, row) } else { answer(room, id, item, tone, last, window, cx) };
         all.push(if last && !mine { room.given_back(&format!("agent {id}"), row, window, cx) } else { row });
     }
     if let Some(run) = &now.run {
@@ -95,6 +97,8 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
     let wide = px(if roomy { WIDE } else { 4000.0 });
     // The head floats over what was said, which goes on to the top edge of the page: no band of its own.
     let top = if roomy { crate::sides::geometry::TOP } else { 14.0 };
+    go_on(room, &place(id, roomy), HEAD + top, window);
+    let guide = if roomy && f32::from(window.viewport_size().width) > 640.0 { guide_of(room, id, &now, HEAD + top, window, cx) } else { None };
     let list = div().id(SharedString::from(format!("agent-chat-{id}"))).size_full().overflow_y_scroll().track_scroll(&scroll).flex().flex_col().items_center()
         // Short, it rests on the field, as a chat that opens at its end.
         .child(div().w_full().max_w(wide).min_h_full().flex_none().flex().flex_col().justify_end().gap(px(16.0)).pt(px(HEAD + top)).pb(px(6.0)).children(all));
@@ -107,9 +111,52 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
     div().id("agent-page").size_full().flex().flex_col().px(px(14.0)).pb(px(14.0)).gap(px(8.0))
         .drag_over::<ExternalPaths>(move |s, _, _, _| s.bg(l.ink.opacity(0.04)))
         .on_drop(cx.listener(move |room, paths: &ExternalPaths, _, cx| { attach(room, &owner, paths.paths().to_vec(), cx) }))
-        .child(div().flex_1().min_h_0().relative().child(under(list)).child(div().absolute().top(px(top)).left_0().right_0().child(head)))
+        .child(div().flex_1().min_h_0().relative().child(under(list)).child(div().absolute().top(px(top)).left_0().right_0().child(head))
+            // In the margin of the page, at the edge of the window, as in a conversation.
+            .children(guide.map(|g| div().absolute().top_0().bottom_0().right(px(-14.0)).child(div().relative().h_full().child(g)))))
         .child(div().flex_none().flex().justify_center().child(div().w_full().max_w(wide).flex().flex_col().gap(px(8.0)).children(away).children(dock).children(warning).child(field)))
         .into_any_element()
+}
+
+/// Keeps how far down a message is.
+fn spotted(end: &super::End, id: String, row: AnyElement) -> AnyElement {
+    let (spots, scroll) = (end.spots.clone(), end.scroll.clone());
+    div().w_full().relative().child(canvas(move |b, _, _| { spots.borrow_mut().insert(id, f32::from(b.origin.y - scroll.bounds().origin.y - scroll.offset().y)); }, |_, _, _, _| {}).absolute().inset_0()).child(row).into_any_element()
+}
+/// Goes to the message that was asked for, under the head, once it is known where it is.
+fn go_on(room: &mut Room, place: &str, head: f32, window: &mut Window) {
+    let Some(end) = room.parts.crew.ends.get_mut(place) else { return };
+    let Some((id, left)) = end.going.take() else { return };
+    let spot = end.spots.borrow().get(&id).copied();
+    match spot {
+        Some(y) => end.scroll.set_offset(point(px(0.0), px(-(y - head).max(0.0)))),
+        None if left > 0 => { end.going = Some((id, left - 1)); window.request_animation_frame(); }
+        None => {}
+    }
+}
+/// The message being read, of those whose place is known: the last one that starts by the top. The ones not drawn yet go before them all.
+fn reading(spots: &[Option<f32>], scrolled: f32, head: f32, end: bool) -> usize {
+    let last = spots.len().saturating_sub(1);
+    if end { return last; }
+    spots.iter().rposition(|y| y.is_some_and(|y| y - scrolled <= head + 24.0)).or_else(|| spots.iter().position(Option::is_some)).unwrap_or(last)
+}
+/// The guide of a conversation (`room::guide`), here too. A message that is not drawn yet brings the ones before it.
+fn guide_of(room: &Room, id: &str, now: &Now, head: f32, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let place = place(id, true);
+    let end = room.parts.crew.ends.get(&place)?;
+    let spots: Vec<Option<f32>> = { let known = end.spots.borrow(); now.asked.iter().map(|(at, id)| known.get(id).copied().filter(|_| *at >= now.total.saturating_sub(room.parts.crew.shown))).collect() };
+    let scrolled = -f32::from(end.scroll.offset().y);
+    let here = reading(&spots, scrolled, head, f32::from(end.scroll.max_offset().y) - scrolled < 2.0);
+    let words = |n: usize| room.desk.read(|s| s.crew.items(id).and_then(|all| all.iter().find(|i| i.id == now.asked[n].1)).map(|i| guide::brief(&Quote::unwrap(&i.text).map_or_else(|| i.text.clone(), |q| q.1)))).unwrap_or_default();
+    let (all, total) = (now.asked.clone(), now.total);
+    let go = std::rc::Rc::new(move |room: &mut Room, n: usize, cx: &mut Context<Room>| {
+        let (at, id) = &all[n];
+        let c = &mut room.parts.crew;
+        c.shown = c.shown.max(total - at);
+        if let Some(end) = c.ends.get_mut(&place) { end.going = Some((id.clone(), 10)); }
+        cx.notify();
+    });
+    room.guide_of(id, (now.asked.len(), here), &words, go, window, cx)
 }
 
 /// Drafts and completed replies share the same column, including wide code and files.
@@ -151,15 +198,20 @@ fn hovered(room: &mut Room, id: &str, part: usize, on: bool, cx: &mut Context<Ro
         let _ = this.update(cx, |room, cx| { room.parts.crew.over = None; cx.notify(); });
     }));
 }
+/// Whether an answer is so long that its top is far from where one ends reading it.
+fn long(text: &str) -> bool { text.lines().map(|l| 1 + l.chars().count() / 74).sum::<usize>() > 14 }
 /// What can be done with a message, over its top corner while the pointer is on it. It stays while its menu or the emoji are open.
-struct Bar { id: String, mine: bool, text: String, author: String, model: String, redo: Option<(String, String)> }
+/// Under a long answer it is a quiet line of its own (`foot`), which the last one always shows.
+struct Bar { id: String, mine: bool, foot: Option<bool>, text: String, author: String, model: String, redo: Option<(String, String)> }
 
 fn bar(room: &mut Room, agent: &str, b: Bar, cx: &mut Context<Room>) -> Option<AnyElement> {
     let l = Look::of(cx);
     let mark = format!("agent-c{}", b.id);
     let copied = room.parts.speech.copied.contains_key(&mark);
     let kept = room.parts.crew.barred.as_deref() == Some(b.id.as_str()) && room.parts.speech.menu.is_some();
-    if !kept && room.parts.crew.over.as_deref() != Some(b.id.as_str()) { return None; }
+    let shown = kept || copied || b.foot == Some(true) || room.parts.crew.over.as_deref() == Some(b.id.as_str());
+    // Its place is kept, so that nothing moves as the pointer goes by.
+    if !shown { return b.foot.map(|_| div().h(px(26.0)).flex_none().into_any_element()); }
     let small = |id: String, name: &'static str| tap(SharedString::from(id), move |p, _, _| div().size(px(26.0)).flex().items_center().justify_center().rounded(px(8.0)).bg(l.ink.opacity(0.08 * p.light)).child(glyph(name, 18.0 * p.scale, l.ink.opacity(0.7 + 0.3 * p.light)))).size(px(26.0));
     let over = |e: &ClickEvent| e.position() - point(px(0.0), px(4.0));
     let feel = { let id = b.id.clone(); small(format!("agent-f{}", b.id), "face-slightly-smiling").on_click(cx.listener(move |room, e: &ClickEvent, _, cx| { room.parts.crew.barred = Some(id.clone()); room.react_at(&id, over(e), cx); })) };
@@ -184,14 +236,15 @@ fn bar(room: &mut Room, agent: &str, b: Bar, cx: &mut Context<Room>) -> Option<A
     });
     let named = |key: &str, words: &'static str| tip(SharedString::from(format!("tip {key} {}", b.id)), words);
     let held = b.id.clone();
-    let bar = floating(&l, 10.0, 0.1).id(SharedString::from(format!("agent-bar{}", b.id))).absolute().map(|d| if b.mine { d.w(px(86.0)).right(relative(1.0)).mr(px(6.0)) } else { d.right(px(10.0)) }).top_0().p(px(2.0)).flex().gap(px(1.0)).shadow(vec![shadow(0.12, 10.0, 3.0)]).occlude()
-        .on_hover(cx.listener(move |room, on: &bool, _, cx| hovered(room, &held, 1, *on, cx)))
-        .child(named("feel", t!("Reaccionar")).child(feel)).child(named("answer", t!("Responder")).child(answer))
+    let ground = if b.foot.is_some() { div().h(px(26.0)).flex_none().ml(px(-6.0)).flex().gap(px(1.0)).id(SharedString::from(format!("agent-foot{}", b.id))) } else { floating(&l, 10.0, 0.1).id(SharedString::from(format!("agent-bar{}", b.id))).absolute().map(|d| if b.mine { d.w(px(86.0)).right(relative(1.0)).mr(px(6.0)) } else { d.right(px(10.0)) }).top_0().p(px(2.0)).flex().gap(px(1.0)).shadow(vec![shadow(0.12, 10.0, 3.0)]).occlude()
+        .on_hover(cx.listener(move |room, on: &bool, _, cx| hovered(room, &held, 1, *on, cx))) };
+    let bar = ground.child(named("feel", t!("Reaccionar")).child(feel)).child(named("answer", t!("Responder")).child(answer))
         .child(named("copy", if copied { t!("Copiado") } else { t!("Copiar") }).child(copy))
         .children(aloud.map(|b| named("aloud", t!("Escuchar")).child(b)))
         .children(dots.map(|b| named("more", t!("Más acciones")).edge(Edge::Trailing).child(b)));
-    Some(if cx.reduce_motion() { bar.into_any_element() } else {
-        bar.with_animation(SharedString::from(format!("agent-bar-in{}", b.id)), Animation::new(Duration::from_millis(130)).with_easing(crate::feel::ease_out), move |d, t| d.opacity(t).top(px(4.0 * (1.0 - t)))).into_any_element()
+    let foot = b.foot.is_some();
+    Some(if cx.reduce_motion() || b.foot == Some(true) { bar.into_any_element() } else {
+        bar.with_animation(SharedString::from(format!("agent-bar-in{}", b.id)), Animation::new(Duration::from_millis(130)).with_easing(crate::feel::ease_out), move |d, t| if foot { d.opacity(t) } else { d.opacity(t).top(px(4.0 * (1.0 - t))) }).into_any_element()
     })
 }
 /// Answers one message in this same chat.
@@ -220,13 +273,13 @@ fn question(room: &mut Room, agent: &str, mut item: Item, window: &mut Window, c
             crate::cards::files::offered(std::path::Path::new(f), white(), cx).bg(white().opacity(0.18)).into_any_element()
         }))))
         .children(quote.map(|q| div().max_w_full().min_w_0().flex().child(replies::piece(SharedString::from(format!("piece {key}")), q.name().to_owned(), &q.text, white(), false).bg(white().opacity(0.16)))))
-        .when(!hide_caption && !words.is_empty(), |d| d.child(room.said(&key, &words, window, cx)));
+        .when(!hide_caption && !words.is_empty(), |d| d.child(room.said(&key, &words, cx)));
     let felt = replies::pills(&item, Some(crate::look::ground(&Look::of(cx))), cx);
     let held = item.id.clone();
     // Asked by another agent and not by the user: it says who, and does not wear the blue of the user's own words.
     let l = Look::of(cx);
     let from = Some(item.agent.clone()).filter(|a| !a.is_empty());
-    let bar = bar(room, agent, Bar { id: item.id.clone(), mine: true, text: words, author: from.clone().unwrap_or_else(|| "Tú".into()), model: String::new(), redo: None }, cx);
+    let bar = bar(room, agent, Bar { id: item.id.clone(), mine: true, foot: None, text: words, author: from.clone().unwrap_or_else(|| "Tú".into()), model: String::new(), redo: None }, cx);
     let balloon = if from.is_some() { bits::balloon(l.ink.opacity(0.07), div().text_color(l.ink).child(inner)) } else { bits::balloon(rgb(0x0071ea).into(), div().text_color(white()).child(inner)) };
     let sender = from.map(|name| div().pr(px(10.0)).text_size(text::SMALL).text_color(l.soft).child(tf!("{name} pide ayuda", name = name)));
     let row = div().w_full().flex().justify_end().pl(px(96.0)).pb(px(5.0))
@@ -239,8 +292,8 @@ fn question(room: &mut Room, agent: &str, mut item: Item, window: &mut Window, c
         }).into_any_element()
 }
 
-/// One signed reply. Hover actions live beside the author, clear of the text.
-fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+/// One signed reply. Hover actions live beside the author, clear of the text, and under it when it is long.
+fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, last: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     // A turn interrupted by a follow-up may only have text in its last note.
     if item.files.is_empty() && item.text.trim().is_empty() && let Some(note) = item.steps.iter().rev().find(|s| s.kind == Kind::Note && !s.is_compacted() && !s.detail.trim().is_empty()) {
@@ -269,8 +322,10 @@ fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, window: &mu
     let held = item.id.clone();
     let place = format!("{}{agent}", bruh_core::crew::ASKS);
     let redo = item.changes.as_ref().is_some_and(|c| c.undone && !c.mixed && crate::room::code_changes(c).is_some()).then(|| (place.clone(), item.id.clone()));
-    let bar = bar(room, agent, Bar { id: item.id.clone(), mine: false, text: action_text, author: name.clone(), model: item.model.clone(), redo }, cx);
+    let foot = long(&item.text).then_some(last);
+    let bar = bar(room, agent, Bar { id: item.id.clone(), mine: false, foot, text: action_text, author: name.clone(), model: item.model.clone(), redo }, cx);
     let model = if item.model.is_empty() { String::new() } else { model_name(client, &item.model) };
+    let (bar, under) = if foot.is_some() { (None, bar) } else { (bar, None) };
     let header = div().relative().w_full().when(bar.is_some(), |d| d.pr(px(154.0)))
         .child(super::helpers::signed(mark, &name, model, cx)).children(bar);
     // The same card as in a conversation: review, and undo that answer's code files.
@@ -284,6 +339,7 @@ fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, window: &mu
         .children(words)
         .children(replies::pills(&item, None, cx))
         .children(changed)
+        .children(under)
         .into_any_element()
 }
 
@@ -454,4 +510,20 @@ pub fn send(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     room.desk.agent_say(&id, &text, files, workspace);
     field.update(cx, |f, cx| f.set_value("", window, cx));
     cx.notify();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{long, reading};
+    #[test]
+    fn only_a_long_answer_has_its_actions_under_it() {
+        assert!(!long("Hecho.") && !long(&"Una línea.\n".repeat(14)));
+        assert!(long(&"Una línea.\n".repeat(15)) && long(&"palabra ".repeat(200)));
+    }
+    #[test]
+    fn the_guide_knows_what_is_read_though_the_oldest_are_not_drawn() {
+        let spots = [None, Some(110.0), Some(500.0), Some(900.0)];
+        assert_eq!([0.0, 300.0, 400.0, 850.0].map(|y| reading(&spots, y, 110.0, false)), [1, 1, 2, 3]);
+        assert_eq!((reading(&spots, 0.0, 110.0, true), reading(&spots, 0.0, 10.0, false), reading(&[None, None], 0.0, 110.0, false)), (3, 1, 1));
+    }
 }

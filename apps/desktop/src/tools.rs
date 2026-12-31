@@ -25,7 +25,7 @@ pub fn offered() -> Vec<Value> {
 /// A file a model may read: what the user could see, and what came into Bruh's own folder for the conversation.
 pub fn readable(home: &Path, raw: &Value) -> Result<PathBuf, String> {
     let text = raw.as_str().unwrap_or("");
-    let own = Path::new(text).canonicalize().ok().filter(|p| ["adjuntos", "charla", "trabajo"].iter().any(|d| home.join(d).canonicalize().is_ok_and(|d| p.starts_with(d))));
+    let own = Path::new(text).canonicalize().ok().filter(|p| ["adjuntos", "charla", "trabajo", bruh_core::pictures::FOLDER].iter().any(|d| home.join(d).canonicalize().is_ok_and(|d| p.starts_with(d))));
     match own { Some(path) => Ok(path), None => bruh_hands::files::file(raw) }
 }
 

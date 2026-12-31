@@ -17,6 +17,7 @@ mod hovercard;
 mod list;
 mod loom;
 pub mod team;
+mod solid;
 mod typist;
 pub(crate) mod templates;
 pub mod mention;
@@ -61,7 +62,11 @@ pub struct Fields {
 /// Where a page that grows is. Each page has its own: the chat of an agent and its helper are seen side by side, and with one
 /// place for both the shorter one dragged the other up to where it ended, at every frame.
 #[derive(Default)]
-struct End { scroll: ScrollHandle, held: Option<(usize, usize)> }
+struct End { scroll: ScrollHandle, held: Option<(usize, usize)>,
+    /// How far down each message of the user is, by its id, as it was last drawn: the guide of the chat reads it.
+    spots: std::rc::Rc<std::cell::RefCell<HashMap<String, f32>>>,
+    /// The message to go to once it is drawn, and how many frames it is waited for.
+    going: Option<(String, u8)> }
 impl End {
     /// Goes to the end when what it holds changed and the end was already in sight, or when `mine`: who reads further up stays there.
     fn follow(&mut self, held: (usize, usize), mine: bool) -> ScrollHandle {

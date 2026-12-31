@@ -60,7 +60,7 @@ async fn run(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, t
     let script = script(tool, input).ok_or("No conozco esa herramienta.")?;
     if tool == "web_open" {
         let url = input["url"].as_str().unwrap_or("").to_owned();
-        this.back_in(cx, |room, window, cx| { let done = logins::open(room, chat, &url, window); cx.notify(); done }).map_err(gone)??;
+        this.back_in(cx, |room, window, cx| { let done = logins::open(room, chat, &url, window); if done.is_ok() { room.show_web(chat); } cx.notify(); done }).map_err(gone)??;
         cx.background_executor().timer(Duration::from_millis(350)).await;
         // Until the page is there, or ten seconds.
         for _ in 0..40 {
@@ -106,12 +106,20 @@ async fn look(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, 
     let (size, png) = taken?;
     // It may have gone elsewhere while its picture was taken.
     this.update(cx, |room, _| theirs(room, chat)).map_err(gone)??;
-    let jpeg = cx.background_executor().spawn(async move { jpeg(&png) }).await.ok_or("No pude hacer la foto de la página.")?;
-    Ok(vec![Part::Text(format!("Lo que se ve de la página, a {size} px.")), Part::Jpeg(jpeg)])
+    let kept = this.update(cx, |room, _| room.desk.home.clone()).map_err(gone)?;
+    let (jpeg, at) = cx.background_executor().spawn(async move {
+        let jpeg = jpeg(&png)?;
+        // Left as a file too, so that the model can hand it over with its answer.
+        let at = bruh_core::pictures::keep(&kept, &json!([{"type": "image", "data": jpeg}])).pop().map(|p| p.path);
+        Some((jpeg, at))
+    }).await.ok_or("No pude hacer la foto de la página.")?;
+    let at = at.map(|at| format!(" Está guardada en {at}: entrégala con show_files.")).unwrap_or_default();
+    Ok(vec![Part::Text(format!("Lo que se ve de la página, a {size} px.{at}")), Part::Jpeg(jpeg)])
 }
 async fn picture(this: &WeakEntity<Room>, cx: &mut AsyncWindowContext, chat: &str, moved: bool) -> Result<(String, Vec<u8>), String> {
     // Time to lay itself out again: what moves with the width moves for a while.
     cx.background_executor().timer(Duration::from_millis(if moved { 650 } else { 120 })).await;
+    ask(this, cx, chat, "window.__bruh.settle()").await?;
     let size = ask(this, cx, chat, "window.__bruh.size()").await?;
     let taken = this.update(cx, |room, _| {
         let (send, hear) = oneshot::channel();

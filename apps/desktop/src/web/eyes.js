@@ -74,10 +74,13 @@
     if (send) { const last = box || who, form = last.form, button = form?.querySelector('button[type=submit],input[type=submit],button:not([type])'); if (button) button.click(); else { enter(last); form?.requestSubmit() } }
     return !box ? 'user' : send ? 'sent' : 'filled';
   };
+  // A page out of sight is asleep: what enters with an animation stays at its first frame, often invisible. It is taken to its end;
+  // what goes round for ever has none.
+  const settle = () => { if (document.hidden) for (const a of document.getAnimations()) if (a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish(); return 'ok' };
   let cover = null;
   const mask = on => { cover?.remove(); cover = null; if (on) { cover = document.createElement('style'); cover.textContent = 'input,textarea{-webkit-text-security:disc!important}'; document.documentElement.appendChild(cover) } return 'ok' };
   const all = {
-    home, scroll, fill, mask, size: () => innerWidth + ' × ' + innerHeight,
+    home, scroll, fill, mask, settle, size: () => innerWidth + ' × ' + innerHeight,
     read, console: () => log.slice(-80).join('\n') || 'La consola está vacía.',
     click: k => { find(k).click(); return 'ok' },
     type: (k, text, submit) => { const e = find(k); if (secret(e)) throw 'Las contraseñas las escribe el usuario, o Bruh con web_login.'; put(e, text); if (submit) { enter(e); e.form?.requestSubmit() } return 'ok' },

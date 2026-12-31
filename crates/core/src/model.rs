@@ -41,7 +41,7 @@ impl Client {
     }
     /// What it may do in a project.
     pub fn editing(self) -> &'static str {
-        match self { Client::Codex | Client::Claude | Client::Antigravity => t!("Edita y ejecuta comandos en su carpeta"), Client::Grok => t!("Edita archivos, sin ejecutar comandos"), Client::Devin => t!("Edita archivos"), Client::Opencode => t!("Edita archivos; solo comandos de consulta"), Client::Cursor => t!("Cursor solo funciona en modo lectura"), Client::Perplexity => t!("Trabaja en su nube: no ve ni cambia tu carpeta") }
+        match self { Client::Codex | Client::Claude | Client::Antigravity => t!("Edita y ejecuta comandos en su carpeta"), Client::Grok => t!("Edita archivos, sin ejecutar comandos"), Client::Devin => t!("Edita archivos"), Client::Opencode => t!("Edita archivos; solo comandos de consulta"), Client::Cursor => t!("Cursor solo funciona en modo lectura"), Client::Perplexity if cfg!(unix) => t!("Trabaja en tu carpeta con «Acceso total»; si no, en su nube"), Client::Perplexity => t!("Trabaja en su nube: no ve ni cambia tu carpeta") }
     }
     /// It takes what is written while it works, through the unified global steering layer.
     pub fn steers(self) -> bool { self != Client::Perplexity }
@@ -198,6 +198,8 @@ pub struct Changes {
     pub made: Option<Vec<String>>,
     /// Files already put back one by one.
     pub back: Vec<String>,
+    /// `files` has only what this turn touched itself (`outputs::own_only`), and not all that changed in the folder meanwhile.
+    pub own: bool,
 }
 impl Changes {
     pub fn added(&self) -> u64 { self.files.iter().map(|f| f.added).sum() }

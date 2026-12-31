@@ -1,0 +1,7 @@
+---
+const all = [['Claude Code', 'claude.svg'], ['Codex', 'codex.svg'], ['Antigravity', 'app/antigravity.svg'], ['OpenCode', 'app/opencode.svg', 1], ['Cursor', 'app/cursor.svg', 1], ['Devin', 'app/devin.svg', 1], ['Perplexity', 'app/perplexity.webp']];
+---
+<section class="uses wrap" aria-label="Agents that work in Bruh">
+  <p>Uses the accounts you already have</p>
+  {all.map(([name, icon, mono]) => <span><img class={mono ? 'mono' : ''} src={`/assets/${icon}`} width="22" height="22" alt="">{name}</span>)}
+</section>

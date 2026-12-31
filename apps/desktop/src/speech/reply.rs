@@ -1,7 +1,7 @@
 //! An answer on the screen, block by block (`ReplyText.swift`, `ReplyRow`). What was read once is kept: while it grows, only the
 //! end is read and shaped again.
 use super::{cites, pills, blocks::{self, Block, Line, Parsed}, words::{MONO, Words}};
-use crate::{cards::code, look::*, math::{self, find}, room::Room};
+use crate::{cards::code, crew::avatar::Named, look::*, math::{self, find}, room::Room};
 use gpui::{prelude::*, *};
 use gpui_component::text::TextView;
 use bruh_core::{pulls::Repo, webs::Web};
@@ -65,6 +65,12 @@ pub(crate) fn formulas(key: &str, at: usize, text: &str, size: f32, cx: &mut App
     div().w_full().min_w_0().flex().flex_col().gap(px(3.0)).children(all).into_any_element()
 }
 
+/// The agents named in a line of an answer, but not inside of code nor of a link.
+fn called(line: &Line, cx: &App) -> Vec<Named> {
+    let mut named = crate::crew::mention::agents(&line.text, cx);
+    named.retain(|n| !line.marks.iter().filter(|m| m.1.code).map(|m| &m.0).chain(line.links.iter().map(|l| &l.0)).any(|r| r.start < n.range.end && n.range.start < r.end));
+    named
+}
 /// One piece of an answer, the same while it is written and once it is done.
 fn row(block: &Block, line: &Line, space: f32, quote_join: (bool, bool), words: Words, l: &Look, window: &mut Window) -> AnyElement {
     if block.rule { return div().w_full().h(px(1.0)).mt(px(space)).bg(l.ink.opacity(0.1)).into_any_element(); }
@@ -73,7 +79,7 @@ fn row(block: &Block, line: &Line, space: f32, quote_join: (bool, bool), words: 
     let spare = (high - size * 1.21) / 2.0;
     // Consecutive quote lines bridge the 6 px stack gap less each row's `spare` offset so the bar reads as one piece.
     let seam = 3.0 - spare;
-    let bullet_high = if block.bullet.is_some() { super::words::line_height(line, size, high, window).unwrap_or(high) } else { high };
+    let bullet_high = if block.bullet.is_some() { super::words::line_height(line, size, high, window).unwrap_or(words.row(high)) } else { high };
     div().w_full().flex().items_start().gap(px(8.0)).mt(px(space - spare)).mb(px(-spare)).pl(px(18.0 * block.depth as f32)).text_size(px(size)).line_height(px(high))
         .when(block.heading, |d| d.font_weight(FontWeight::SEMIBOLD))
         .when(block.quote, |d| {
@@ -109,7 +115,7 @@ impl Prose {
             if block.stands() { return div().w_full().mt(px(space)).child(standing(key, from + i, block, code.as_ref(), cx)).into_any_element(); }
             let prev = i > 0 && self.0[i - 1].0.quote && !self.0[i - 1].0.math && !self.0[i - 1].0.stands() && space == 0.0;
             let next = i + 1 < count && self.0[i + 1].0.quote && !self.0[i + 1].0.math && !self.0[i + 1].0.stands() && self.0[i + 1].0.space == 0.0;
-            row(block, line, space, (prev, next), Words::new(line.clone(), pick.clone(), shared.clone(), from + i), &l, window)
+            row(block, line, space, (prev, next), Words::new(line.clone(), pick.clone(), shared.clone(), from + i).named(called(line, cx)), &l, window)
         }).collect();
         div().w_full().flex().flex_col().gap(px(6.0)).children(rows).into_any_element()
     }
@@ -118,12 +124,12 @@ impl Prose {
 impl Room {
     /// What the user wrote, line by line and as it is, ready to be selected.
     /// With a face before each agent it names, and a pill for each pull request and each address.
-    pub(crate) fn said(&mut self, key: &str, text: &str, window: &Window, cx: &mut App) -> AnyElement {
+    pub(crate) fn said(&mut self, key: &str, text: &str, cx: &mut App) -> AnyElement {
         let pick = self.parts.speech.pick();
         let key: SharedString = key.to_owned().into();
         let home = if text.contains('#') { crate::pulls::field::repo(self, cx) } else { None };
         let lines: Vec<Line> = text.split('\n').map(|line| pills::asked(if line.is_empty() { " " } else { line }, home.as_ref(), |at| crate::pulls::known::look(at, cx))).collect();
-        let named: Vec<_> = lines.iter().map(|line| crate::crew::mention::agents(self, &line.text, window)).collect();
+        let named: Vec<_> = lines.iter().map(|line| crate::crew::mention::agents(&line.text, cx)).collect();
         div().flex().flex_col().children(lines.into_iter().zip(named).enumerate().map(|(i, (line, named))| Words::new(Rc::new(line), pick.clone(), key.clone(), i).named(named))).into_any_element()
     }
     /// The text of `key`. With `reveal`, it is being written by the turn of that name and its last line comes in.
@@ -165,7 +171,7 @@ impl Room {
             let prev = i > 0 && doc.parsed.blocks[i - 1].quote && !doc.parsed.blocks[i - 1].math && !doc.parsed.blocks[i - 1].stands() && space == 0.0;
             let next = i + 1 < count && doc.parsed.blocks[i + 1].quote && !doc.parsed.blocks[i + 1].math && !doc.parsed.blocks[i + 1].stands() && doc.parsed.blocks[i + 1].space == 0.0;
             let line = doc.line(i, last);
-            let mut words = Words::new(line.clone(), pick.clone(), shared.clone(), i);
+            let mut words = Words::new(line.clone(), pick.clone(), shared.clone(), i).named(called(&line, cx));
             if let (false, Some(turn)) = (still, reveal) {
                 if let Some(wake) = self.parts.speech.reveals.get_mut(turn).and_then(|r| r.front.wake(i, line.text.chars().count(), last, now)) { words = words.wake(wake); }
             }

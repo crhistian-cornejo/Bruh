@@ -4,6 +4,16 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- The chat of an agent has the guide of the conversations at its right edge: a line for each message of yours, with what you asked under the pointer, and a click goes there. Under a long answer are its actions (react, reply, copy, listen), so there is no going back up for them.
+- An answer of an agent lists only the code that agent touched. Before, one that read your mail in the folder of a project signed what others were writing there meanwhile, and could take it back. Your saved answers are put right too.
+- An agent named with @ is a pill of its own colour, with its face and its name, in the message field, in what you send and in the answers. In the field it is erased in one go.
+- The faces in the cover of a group go round in a circle: every four seconds each takes the place of the next, and they do not stop while somebody of the group works. They stay still with Reduce motion, in Low Power Mode and behind other windows. A group with an emblem stays as it was.
+- The icon in the Dock is always the one of the app. It no longer moves while he works, and its switch in the settings is gone. The number of what waits for you stays.
+- Bruh takes less from the computer. The moving icon was what spent most while an agent worked. The pictures of the backgrounds are let go a minute after the settings close, and on the Mac the memory that is no longer used goes back to the system.
+- The files of the project are in the side panel, as a tree with the icon of each format and folder. What is new or changed in git is marked, what git ignores is dimmed, and it follows the disk while an agent works. Find a file by its name, or go through them with the arrows. A file opens at the left with the tree beside it.
+- An agent can have a geometric body: the twelve of the subagents (hexagon, diamond, triangle, cross, step, bridge, clover, capsule, gear, leaf, crown and spool) are now among its faces, in every colour and with the same gestures at rest and at work.
+- A new conversation with the tools in its side panel no longer has tabs over them.
+- The keyboard of Bruh, where he types while he directs his subagents, is turned to him: the space bar on his side and his paws on WASD. It is a whole gaming board of 61 keys now, with light under them.
 - Agents can be in groups. A group has its name, its cover (the faces of its members, or one of twelve emblems with them at its foot) and its chat, and is kept in the bar and in the page of the agents. Everyone answers, or only the one you choose, who asks the others for help. With @ you speak to one alone. Its message field is a single line: attach, write, dictate and send.
 - Your agents are alive when they rest: now and then they look around, tilt their head, blink or hop, and they hop when the pointer comes over them and when they finish something. They stay still with Reduce motion, in Low Power Mode, behind other windows and when nobody is at the computer.
 - The canvas draws better things. The model starts from the pictures you give it, sees them beside its own design and corrects what does not match. It has gradients, nineteen materials (meshes, auroras, contour lines, halftones, dunes, patterns…) that are vectors, and can draw its own.
@@ -40,6 +50,10 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 - The key that pairs phones is kept in the system keychain, and a new phone cannot approve until you allow it.
 - The canvas measures each design and tells the model what is wrong, and you see it in the inspector: what is out of the page, text cut or over other text, type too small, empty boxes and corners that do not follow each other.
 - The models of Perplexity are called by their names, and its steps are said in the language of the app: what it thinks is no longer counted as a tool.
+- The models of Perplexity work on your computer in a conversation with full access: in its folder, installing what is missing, starting the server and using Bruh's browser. The first time, Perplexity asks you for permission in your browser. Your computer is connected only while they work, and they are given none of the tools that tell about you, such as mail, agenda or memory. With less access they stay in their cloud, and say so.
+- Ask any model for a web app and it comes working: dependencies installed, its server on, open in Bruh's browser and checked there, with a real picture of it in the answer. The browser comes up by itself the first time in each conversation, and if you close it, it stays closed.
+- The picture a model takes of a page is right with the browser closed too. What enters with an animation came out invisible.
+- The website is new, made with Astro. Its opening is Bruh itself, and it plays by itself until you take it: it picks a model, writes, edits code, calls subagents and opens each thread as it happened. Its agents answer you at length, and the backdrops change from the window. Under it, the team at work, documents that are read and filled, the notch by moments, the phone, what you spend, and a footer with the agents behind its letters.
 
 ## 0.0.1
 

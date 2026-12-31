@@ -412,7 +412,7 @@ pub fn start(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) {
     shelf(cx).desk = Some(room.desk.clone());
     code::read_wrap(room);
     // What may be handed over in the chat is what Bruh's tools may open.
-    room.desk.shows(bruh_hands::files::file);
+    room.desk.shows(|raw| crate::tools::readable(&bruh_core::store::home(), raw));
 }
 /// Something of the desk changed.
 pub fn changed(_: &mut Room, _: &mut Window, _: &mut Context<Room>) {}

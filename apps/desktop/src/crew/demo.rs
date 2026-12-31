@@ -138,7 +138,7 @@ fn changed(home: &std::path::Path, folder: &str) -> Option<Changes> {
     write("Audio/Rampa.swift", "func ramp(over seconds: Double) {}\n");
     let after = album.take().ok()?;
     let files = album.between(&before, &after).ok()?;
-    Some(Changes { folder: folder.into(), before, after, files, undone: false, mixed: false, made: None, back: vec![] })
+    Some(Changes { folder: folder.into(), before, after, files, ..Changes::default() })
 }
 
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {

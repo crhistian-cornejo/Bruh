@@ -1,5 +1,6 @@
 //! Bruh's head in the colours of an agent (`Tone` and `AgentFace` of `Dither.swift`), drawn once by the same renderer in a thread
 //! of its own and kept at the size it is shown.
+use super::solid::{self, Stand};
 use crate::{look::*, room::Room, typing::controls};
 use bruh_core::{crew::Profile, model::Client};
 use bruh_figure::{Figure, Mood, Palette, Pose, Renderer, Shape, rest, work};
@@ -32,15 +33,29 @@ pub struct Faces {
     loops: HashMap<Key, (Arc<RenderImage>, Rc<Cell<Instant>>)>,
     /// When the pointer came over each one: it answers with a gesture.
     poked: HashMap<usize, Instant>,
+    /// Where the turn of each cover of a group was last seen, and when.
+    pub turns: HashMap<String, Rc<Cell<Option<(f32, Instant)>>>>,
 }
 
 /// How an agent looks, in one number, so that it goes wherever its tone went: the tone, a thousand for each place of its silhouette
 /// in `SHAPES` and a hundred thousand for each of its colour in `SKINS`, both counted from one. Without them, the ones of its tone.
+/// Ten millions for each place of a geometric body in `solid::NAMES`, which goes instead of the silhouette.
 pub fn guise(p: &Profile) -> usize {
-    let shape = Shape::of(&p.shape).and_then(|s| SHAPES.iter().position(|o| *o == s)).map_or(0, |at| at + 1);
+    let shape = offered().position(|(key, _)| key == p.shape).map_or(0, |at| at + 1);
     with_portrait(dressed(p.tone.unwrap_or(0), shape, p.skin.filter(|s| *s < SKINS.len()).map_or(0, |s| s + 1)), p.portrait)
 }
-pub fn dressed(tone: usize, shape: usize, skin: usize) -> usize { tone % 1000 + 1000 * shape + 100_000 * skin }
+/// `shape` counts, from one, in the order of `offered`.
+pub fn dressed(tone: usize, shape: usize, skin: usize) -> usize {
+    let (head, solid) = if shape > SHAPES.len() { (0, shape - SHAPES.len()) } else { (shape, 0) };
+    tone % 1000 + 1000 * head + 100_000 * skin + 10_000_000 * solid
+}
+/// Every body an agent may have, by its key and its name: the heads and, after them, the geometric ones.
+pub fn offered() -> impl Iterator<Item = (&'static str, &'static str)> { SHAPES.iter().map(|s| (s.key(), s.title())).chain(solid::NAMES) }
+/// Its place in `offered`, also for who chose none.
+pub fn worn(n: usize) -> usize { geometry(n).map_or_else(|| SHAPES.iter().position(|s| *s == stance(n).0).unwrap_or(0), |at| SHAPES.len() + at) }
+fn geometry(n: usize) -> Option<usize> { (n / 10_000_000).checked_sub(1).filter(|at| *at < solid::NAMES.len()) }
+/// The place of its colour in `SKINS`, counted from one; zero is the one of its tone.
+pub fn skin_of(n: usize) -> usize { n / 100_000 % 100 }
 /// What an agent may be given. The ears go last: they are the ones of Bruh, and nobody has them without being asked.
 pub const SHAPES: [Shape; 6] = [Shape::Lock, Shape::Stone, Shape::Bear, Shape::Rabbit, Shape::Antenna, Shape::Ears];
 /// The ten hues by their names, and three of the palettes of Bruh with the one of ink.
@@ -51,10 +66,10 @@ const LOOKS: [([u32; 7], f32, f32); 4] = [
     ([0xe4ffd8, 0x5ce2b5, 0x16b1aa, 0x2ee385, 0xe0ff77, 0x368a87, 0x95fcdc], 0.45, 1.0),
     ([0x8a8698, 0x34313f, 0x1d1b25, 0x131119, 0x0b0a10, 0x4a4658, 0x2a2734], 0.70, 0.12),
 ];
-fn look(n: usize) -> Option<&'static ([u32; 7], f32, f32)> { (n / 100_000).checked_sub(11).and_then(|i| LOOKS.get(i)) }
+fn look(n: usize) -> Option<&'static ([u32; 7], f32, f32)> { skin_of(n).checked_sub(11).and_then(|i| LOOKS.get(i)) }
 
 fn parts(n: usize) -> (f32, f32, f32) {
-    let n = match n / 100_000 { 0 => n % 1000, skin => skin - 1 };
+    let n = match skin_of(n) { 0 => n % 1000, skin => skin - 1 };
     let band = n / 10;
     let hue = if band < 3 { HUES[n % 10] + band as f32 * 0.033 } else { (n as f32 * 0.61803).fract() };
     (hue, [1.0, 0.76, 0.92][band % 3], [1.0, 1.0, 0.62][band % 3])
@@ -179,20 +194,27 @@ pub(super) fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>
 
 fn draw(renderer: &mut Renderer, (tone, _, side): Key, mood: Mood) -> Option<Vec<u8>> {
     let pose = pose(tone, mood);
+    if let Some(form) = geometry(tone) { return outline(form, tone, pose.mood, solid::still(&pose), side, None); }
     let mut figure = Figure::new();
     for _ in 0..60 { figure.advance(&pose, 1.0 / 60.0); }
     portrait(renderer, figure.uniforms(), side, None)
 }
+enum Poses { Head(Vec<bruh_figure::Uniforms>), Solid(usize, Mood, Vec<Stand>) }
 /// The whole turn of a face at work, drawn one frame after another.
-struct Labour { key: Key, poses: Vec<bruh_figure::Uniforms>, drawn: Vec<Vec<u8>>, shines: bool }
+struct Labour { key: Key, poses: Poses, drawn: Vec<Vec<u8>>, shines: bool }
 impl Labour {
-    fn new(key: Key) -> Labour { Labour { key, poses: work::frames(&pose(key.0, Mood::Thinking), FRAMES), drawn: vec![], shines: true } }
-    fn rest(key: Key, mood: Mood, kind: usize) -> Labour { Labour { key, poses: rest::frames(&pose(key.0, mood), kind, SOME), drawn: vec![], shines: false } }
+    fn new(key: Key) -> Labour { Labour { key, poses: { let pose = pose(key.0, Mood::Thinking); match geometry(key.0) { Some(form) => Poses::Solid(form, pose.mood, solid::working(&pose, FRAMES)), None => Poses::Head(work::frames(&pose, FRAMES)) } }, drawn: vec![], shines: true } }
+    fn rest(key: Key, mood: Mood, kind: usize) -> Labour { Labour { key, poses: { let pose = pose(key.0, mood); match geometry(key.0) { Some(form) => Poses::Solid(form, pose.mood, solid::resting(&pose, kind, SOME)), None => Poses::Head(rest::frames(&pose, kind, SOME)) } }, drawn: vec![], shines: false } }
     /// Draws one more and says whether it was the last. Nothing when it cannot be drawn.
     fn step(&mut self, renderer: &mut Renderer) -> Option<bool> {
         let n = self.drawn.len();
-        self.drawn.push(portrait(renderer, &self.poses[n], self.key.2, self.shines.then(|| work::shine(n as f32 / FRAMES as f32)))?);
-        Some(self.drawn.len() == self.poses.len())
+        let light = self.shines.then(|| work::shine(n as f32 / FRAMES as f32));
+        let (one, all) = match &self.poses {
+            Poses::Head(all) => (portrait(renderer, &all[n], self.key.2, light)?, all.len()),
+            Poses::Solid(form, mood, all) => (outline(*form, self.key.0, *mood, all[n], self.key.2, light)?, all.len()),
+        };
+        self.drawn.push(one);
+        Some(self.drawn.len() == all)
     }
 }
 /// A soft band of light across the head, leaning as the one of the words that shine. The colours are multiplied by their alpha, so
@@ -220,20 +242,34 @@ fn portrait(renderer: &mut Renderer, uniforms: &bruh_figure::Uniforms, side: u32
     Some(small)
 }
 
+/// The same picture for a geometric body. Under these pixels there is no room for its eyes as they are, and they grow.
+fn outline(form: usize, tone: usize, mood: Mood, stand: Stand, side: u32, light: Option<(f32, f32)>) -> Option<Vec<u8>> {
+    let small = side < 68;
+    let side = wide(side);
+    let mut bytes = solid::picture(form, colors(tone), pale(tone), mood, stand, side, small)?;
+    if let Some(light) = light { glint(&mut bytes, side, light); }
+    crate::face::straight(&mut bytes);
+    Some(bytes)
+}
+
+/// How a face is painted where it is told, at the moment it is. It asks by itself to be drawn again when it moves.
+pub type Drawn = Rc<dyn Fn(Bounds<Pixels>, &mut Window, &mut App)>;
+fn placed(face: Drawn) -> impl IntoElement { canvas(|_, _, _| {}, move |b, _, window, cx| face(b, window, cx)).size_full() }
+
 /// The loop of a face at work, at the moment all of them share. It asks for its next frame only while it is painted.
-fn working(frames: Arc<RenderImage>, seen: Rc<Cell<Instant>>) -> impl IntoElement {
-    canvas(|_, _, _| {}, move |b, _, window, cx| {
+fn working(frames: Arc<RenderImage>, seen: Rc<Cell<Instant>>) -> Drawn {
+    Rc::new(move |b, window, cx| {
         seen.set(Instant::now());
         let at = (crate::scenery::beat::turn(work::TURN as f64) * FRAMES as f32) as usize % FRAMES;
         let _ = window.paint_image(b, b, Corners::default(), frames.clone(), at, false);
         crate::speech::beat(24, window, cx);
-    }).size_full()
+    })
 }
 
 /// A face with nothing to do: its still picture, and now and then one of its gestures. While it is still nothing is drawn: it only
 /// asks to be looked at again when the next one begins.
-fn alive(tone: usize, still: Arc<RenderImage>, loops: [(usize, Arc<RenderImage>); 2], poked: Option<Instant>) -> impl IntoElement {
-    canvas(|_, _, _| {}, move |b, _, window, cx| {
+fn alive(tone: usize, still: Arc<RenderImage>, loops: [(usize, Arc<RenderImage>); 2], poked: Option<Instant>) -> Drawn {
+    Rc::new(move |b, window, cx| {
         let answers = poked.map(|at| at.elapsed().as_secs_f32() / rest::LONG).filter(|t| *t < 1.0).map(|t| (rest::own(tone)[1], t));
         // Behind other windows it is still. Coming back to the front draws the window, and from there it goes on.
         let now = match answers { Some(now) => Ok(now), None if in_front(window) && !bruh_ui::beat::sparing() => rest::at(tone, bruh_ui::beat::clock()), None => Err(rest::ROUND) };
@@ -253,10 +289,10 @@ fn alive(tone: usize, still: Arc<RenderImage>, loops: [(usize, Arc<RenderImage>)
                 if in_front(window) { bruh_ui::beat::later(wait, window, cx); }
             }
         }
-    }).size_full()
+    })
 }
 /// The window of the scripts is never in front, and there it is as if it were.
-fn in_front(window: &Window) -> bool { cfg!(feature = "puppet") || window.is_window_active() }
+pub fn in_front(window: &Window) -> bool { cfg!(feature = "puppet") || window.is_window_active() }
 /// The pointer is over an agent, or it has just ended something: it hops, once.
 pub fn poke(room: &mut Room, tone: usize) {
     let poked = &mut room.parts.crew.faces.poked;
@@ -273,10 +309,18 @@ fn still(room: &mut Room, tone: usize, mood: Mood, size: f32, window: &Window) -
     (key, picture.or_else(|| faces.made.iter().find(|(k, _)| k.0 == key.0 && k.2 == key.2).map(|(_, p)| p.clone())))
 }
 
-/// How big a face is in the middle of the words, where it takes the place of the «@».
-const IN_WORDS: f32 = 14.5;
-/// How far it goes back into the space before, so that it does not touch the first letter of the name.
-const BACK: f32 = 1.5;
+/// How big a face is in the middle of the words.
+const IN_WORDS: f32 = 15.0;
+/// The air of the pill of a name: before its face, between the face and the name, and after the name.
+const PILL: [f32; 3] = [5.0, 5.0, 10.0];
+/// The highest a pill is, however high its row.
+const HIGH: f32 = 22.0;
+/// The ground and the edge of that pill, in the colour of the agent.
+fn coat(tone: usize, strong: bool, cx: &App) -> (Hsla, Hsla) {
+    let ink = ink(tone, cx);
+    let (ground, edge) = if dark(cx) { (0.24, 0.62) } else { (0.13, 0.46) };
+    (ink.opacity(if strong { ground + 0.16 } else { ground }), ink.opacity(if strong { 0.95 } else { edge }))
+}
 /// An agent named in some words: which ones, «@» and all, and its face.
 #[derive(Clone)]
 pub struct Named { pub range: std::ops::Range<usize>, tone: usize, picture: Option<Arc<RenderImage>> }
@@ -284,20 +328,41 @@ impl Named {
     pub fn new(room: &mut Room, range: std::ops::Range<usize>, tone: usize, window: &Window) -> Named { let picture = still(room, tone, Mood::Warm, IN_WORDS, window).1; Named { range, tone, picture } }
     /// The «@», which gives its place to the face.
     pub fn at(&self) -> std::ops::Range<usize> { self.range.start..self.range.start + 1 }
-    /// The pill of the name, under each row it takes, and the face over the «@», which is not painted by whoever writes the words.
-    pub fn paint(&self, rows: &[Bounds<Pixels>], at: Bounds<Pixels>, window: &mut Window) {
-        for row in rows {
-            let high = (f32::from(row.size.height)).min(21.0);
-            let pill = Bounds::new(point(row.origin.x - px(BACK + 1.0), row.center().y - px(high / 2.0)), size(row.size.width + px(BACK + 4.0), px(high)));
-            window.paint_quad(fill(pill, plain(self.tone).opacity(0.18)).corner_radii(px(high / 2.0)));
+    /// Whether it is painted as that one.
+    pub fn same(&self, other: &Named) -> bool { self.tone == other.tone && self.picture.as_ref().map(|p| p.id) == other.picture.as_ref().map(|p| p.id) }
+    /// How the field knows its piece.
+    pub fn id(&self) -> String { format!("agent {}", self.tone) }
+    /// The room its pill needs in a line: from its edge to the name, and after the name.
+    pub fn room() -> (f32, f32) { (PILL[0] + IN_WORDS + PILL[1], PILL[2]) }
+    /// Its pill under the words of a line, which already have that room, with the face at its start. One for each row it takes.
+    pub fn paint(&self, rows: &[Bounds<Pixels>], light: f32, window: &mut Window, cx: &App) {
+        let (ground, edge) = coat(self.tone, false, cx);
+        for (n, row) in rows.iter().enumerate() {
+            // A point less than its row, so that two of them, one over the other, do not touch.
+            let high = (f32::from(row.size.height) - 1.0).min(HIGH);
+            let pill = Bounds::new(point(row.origin.x, row.center().y - px(high / 2.0)), size(row.size.width, px(high)));
+            window.paint_quad(quad(pill, px(high / 2.0), ground.opacity(light), px(1.0), edge.opacity(light), BorderStyle::Solid));
+            if n > 0 || light < 0.5 { continue; }
+            let side = IN_WORDS.min(high - 3.0);
+            let middle = point(row.origin.x + px(PILL[0] + IN_WORDS / 2.0), row.center().y);
+            match &self.picture {
+                Some(p) => { let side = px(side * (1.0 + 2.0 * ROOM)); let face = Bounds::centered_at(middle, size(side, side)); let _ = window.paint_image(face, face, Corners::default(), p.clone(), 0, false); }
+                None => { let dot = Bounds::centered_at(middle, size(px(side - 3.0), px(side - 3.0))); window.paint_quad(fill(dot, plain(self.tone)).corner_radii(px(side / 2.0))); }
+            }
         }
-        let side = px(IN_WORDS * (1.0 + 2.0 * ROOM));
-        let middle = at.center() - point(px(BACK), px(0.0));
-        let face = Bounds::centered_at(middle, size(side, side));
-        match &self.picture {
-            Some(p) => { let _ = window.paint_image(face, face, Corners::default(), p.clone(), 0, false); }
-            None => { let dot = Bounds::centered_at(middle, size(px(IN_WORDS - 3.0), px(IN_WORDS - 3.0))); window.paint_quad(fill(dot, plain(self.tone)).corner_radii(px(IN_WORDS / 2.0))); }
-        }
+    }
+    /// The same pill as a piece of the field, `high` as its row and never wider than `most`.
+    pub fn chip(&self, name: SharedString, chosen: bool, high: Pixels, most: Pixels, cx: &App) -> AnyElement {
+        let (ground, edge) = coat(self.tone, chosen, cx);
+        let out = px(-IN_WORDS * ROOM);
+        let face = match &self.picture {
+            Some(p) => div().absolute().top(out).bottom(out).left(out).right(out).child(img(ImageSource::Render(p.clone())).size_full()),
+            None => div().size_full().rounded_full().bg(plain(self.tone)),
+        };
+        let pill = div().h((high - px(1.0)).min(px(HIGH))).max_w(most).pl(px(PILL[0] - 1.0)).pr(px(PILL[2] - 1.0)).flex().items_center().gap(px(PILL[1])).rounded_full().bg(ground).border_1().border_color(edge)
+            .font_weight(FontWeight::MEDIUM).text_color(Look::of(cx).ink)
+            .child(div().relative().flex_none().size(px(IN_WORDS)).child(face)).child(div().min_w_0().truncate().child(name));
+        div().h(high).flex().items_center().child(pill).into_any_element()
     }
 }
 
@@ -307,6 +372,20 @@ pub fn face(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<
 pub fn lively(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Client>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement { shown(room, tone, mood, size, client, true, window, cx) }
 #[allow(clippy::too_many_arguments)]
 fn shown(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Client>, lives: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let face = drawn(room, tone, mood, size, lives, window, cx);
+    let ground = crate::look::ground(&Look::of(cx));
+    let badge = client.map(|c| {
+        let (logo, pad) = (size * 0.30, size * 0.055);
+        div().absolute().right(px(-size * 0.12)).bottom(px(-size * 0.08)).size(px(logo + pad * 2.0)).rounded_full().bg(ground).flex().items_center().justify_center().child(controls::logo(c, logo))
+    });
+    let out = px(-size * ROOM);
+    div().relative().size(px(size)).flex_none().child(div().absolute().top(out).bottom(out).left(out).right(out).child(placed(face))).children(badge).into_any_element()
+}
+/// The place its picture takes, for a face of `size` with its middle there.
+pub fn around(middle: Point<Pixels>, size: f32) -> Bounds<Pixels> { let side = px(size * (1.0 + 2.0 * ROOM)); Bounds::centered_at(middle, size_of(side)) }
+/// The same face without a place of its own, for who paints several and moves them (`bands::cover`).
+#[allow(clippy::too_many_arguments)]
+pub fn drawn(room: &mut Room, tone: usize, mood: Mood, size: f32, lives: bool, window: &mut Window, cx: &mut Context<Room>) -> Drawn {
     let (key, picture) = still(room, tone, mood, size, window);
     let faces = &mut room.parts.crew.faces;
     // At work it moves, unless who looks asked for less of that.
@@ -323,18 +402,14 @@ fn shown(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Cli
     } else { None };
     let old: Vec<Key> = faces.loops.iter().filter(|(_, l)| l.1.get().elapsed() > KEPT).map(|(k, _)| *k).collect();
     for k in old { faces.asked.remove(&k); if let Some((frames, _)) = faces.loops.remove(&k) { cx.drop_image(frames, Some(window)); } }
-    let ground = crate::look::ground(&Look::of(cx));
-    let badge = client.map(|c| {
-        let (logo, pad) = (size * 0.30, size * 0.055);
-        div().absolute().right(px(-size * 0.12)).bottom(px(-size * 0.08)).size(px(logo + pad * 2.0)).rounded_full().bg(ground).flex().items_center().justify_center().child(controls::logo(c, logo))
-    });
-    let out = px(-size * ROOM);
-    let around = div().absolute().top(out).bottom(out).left(out).right(out);
-    div().relative().size(px(size)).flex_none()
-        .map(|d| match (busy, picture) { (Some((frames, seen)), _) => d.child(around.child(working(frames, seen))),
-            (None, Some(p)) if idle.is_some() => { let (loops, poked) = idle.unwrap(); d.child(around.child(alive(tone, p, loops, poked))) } (None, Some(p)) => d.child(around.child(img(ImageSource::Render(p)).size_full())), (None, None) => d.child(div().size_full().rounded_full().bg(plain(tone))) })
-        .children(badge).into_any_element()
+    match (busy, picture) {
+        (Some((frames, seen)), _) => working(frames, seen),
+        (None, Some(p)) => match idle { Some((loops, poked)) => alive(tone, p, loops, poked), None => Rc::new(move |b, window, _| { let _ = window.paint_image(b, b, Corners::default(), p.clone(), 0, false); }) },
+        // Not drawn yet: a dot of its colour, as big as the head.
+        (None, None) => Rc::new(move |b, window, _| { let head = b.size.width / (1.0 + 2.0 * ROOM); window.paint_quad(fill(Bounds::centered_at(b.center(), size_of(head)), plain(tone)).corner_radii(head / 2.0)); }),
+    }
 }
+fn size_of(side: Pixels) -> Size<Pixels> { size(side, side) }
 
 #[cfg(test)]
 mod tests {
@@ -408,6 +483,16 @@ mod tests {
         assert_eq!(stance(guise(&p)).1, stance(3).1);
         assert_eq!(guise(&Profile { tone: Some(3), shape: "nube".into(), skin: Some(99), ..Profile::default() }), 3);
         assert_eq!(colors(dressed(0, 0, SKINS.len())), super::LOOKS[3].0);
+    }
+    #[test]
+    fn a_geometric_body_keeps_its_colour_its_portrait_and_its_place() {
+        for (i, (key, _)) in super::offered().enumerate() {
+            let p = Profile { tone: Some(7), shape: key.into(), skin: Some(13), portrait: 4, ..Profile::default() };
+            let n = guise(&p);
+            assert_eq!((super::worn(n), super::skin_of(n), colors(n), super::geometry(n)), (i, 14, colors(dressed(0, 0, 14)), i.checked_sub(SHAPES.len())), "{key}");
+            assert_eq!(super::pose(n, bruh_figure::Mood::Calm).mood, super::PORTRAITS[3].0);
+        }
+        assert_eq!(super::offered().map(|o| o.0).collect::<std::collections::HashSet<_>>().len(), 18);
     }
     #[test]
     fn the_phone_hears_the_silhouette_over_the_first_colour() {

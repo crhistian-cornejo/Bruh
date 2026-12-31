@@ -1,0 +1,14 @@
+---
+import Land from './Land.astro';
+import Icon from './Icon.astro';
+const beats = [['Working', 'Everyone at a glance: who is at it, on what and for how long.'], ['Asks', 'A command waits for you. Allow it from any app.'], ['Ready', 'Finished work comes to you, with one button to review it.'], ['Playing', 'When nobody needs you, it is your music.']];
+---
+<section class="part above" id="notch"><div class="scene sky" data-live="notch">
+  <Land name="sky" />
+  <div class="menubar" aria-hidden="true"><b>Bruh</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="r"><Icon name="wifi-high" /><span>Wed Dec 30</span><span>9:41 PM</span></span></div>
+  <div class="film"><video muted playsinline preload="none" width="546" height="354" aria-label="Recording of Bruh in the Mac notch: three agents at work, a command waiting for permission, work ready to review and music"></video><button type="button" class="hot allow" data-hot="1" aria-label="Allow the command" hidden></button><button type="button" class="hot review" data-hot="2" aria-label="Review the work" hidden></button></div>
+  <div class="under-it">
+    <div><h2>The notch tells you who needs you.</h2><p class="lead-text">Follow every agent, allow a command and open finished work without leaving the app you are in. This is a recording of the real thing.</p></div>
+    <div class="beats" role="group" aria-label="Moments of the notch">{beats.map(([name, says], n) => <button type="button" aria-pressed={n === 0 ? 'true' : 'false'}><b>{name}</b><span><span>{says}</span></span><i></i></button>)}</div>
+  </div>
+</div></section>

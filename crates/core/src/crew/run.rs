@@ -176,6 +176,7 @@ impl Said<'_> {
             if *web && last.is_none() { format!("Tienes las herramientas de Bruh para usar este {}: ver la ventana de delante, señalar, pulsar, escribir, abrir apps y páginas. Úsalas cuando el usuario pida algo de su pantalla o de sus apps, no para trabajar en el código.", if cfg!(windows) { "PC" } else { "Mac" }) } else { String::new() },
             if *sharing && *writes { "Otro agente trabaja ahora en la misma carpeta. Relee cada archivo antes de editarlo y conserva sus cambios.".into() } else { String::new() },
             if !task.of_the_user() { String::new() } else if *housed { gifs.now().trim_start().into() } else { gifs.hint() },
+            if *web && (last.is_none() && task.folder.is_some() || crate::desk::brief::web(&task.text)) { crate::desk::brief::WEB.into() } else { String::new() },
             if *web && (last.is_none() && task.folder.is_some() || crate::stray::about(&task.text)) { crate::stray::RULE.into() } else { String::new() },
             if *web && last.is_none() { crate::desk::PAPERS.into() } else { String::new() },
             if last.is_none() || crate::desk::paged(&task.text) { crate::desk::ARTIFACT.into() } else { String::new() },
@@ -348,7 +349,9 @@ impl Desk {
             let files = album.between(&before, &after).ok()?;
             let shared = sharing || self.read(|s| s.crew.live.iter().any(|(o, r)| o != agent && r.writes && r.folder == folder));
             let made = self.own(agent, &folder, &files, &end.text);
-            (!files.is_empty()).then(|| Changes { folder: at.clone(), before, after, files, undone: false, mixed: shared, made, back: vec![] })
+            if files.is_empty() { return None; }
+            let (_, steps, said) = self.did(agent, &end.text)?;
+            crate::outputs::own_only(Changes { folder: at.clone(), before, after, files, mixed: shared, made, ..Changes::default() }, &steps, &said)
         });
         self.count(profile.client, &end, true);
         let mut end = end;

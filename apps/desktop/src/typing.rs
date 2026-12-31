@@ -39,6 +39,7 @@ impl AssetSource for Assets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         if let Some((_, bytes)) = OWN.iter().find(|(name, _)| *name == path) { return Ok(Some(Cow::Borrowed(*bytes))); }
         if let Some(logo) = crate::speech::brand::asset(path) { return Ok(Some(Cow::Borrowed(logo))); }
+        if let Some(icon) = crate::explorer::icons::asset(path) { return Ok(Some(Cow::Borrowed(icon))); }
         if let Some(drawn) = crate::symbols::load(path) { return Ok(Some(drawn)); }
         gpui_kit_assets::AllAssets.load(path)
     }
@@ -230,7 +231,7 @@ pub fn head_of(room: &mut Room, folder: &std::path::Path, cx: &mut Context<Room>
 
 /// What is offered for the word being typed, if any.
 pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
-    crate::crew::mention::mark(room, window, cx);
+    crate::crew::mention::mark(room, cx);
     if let Some(agents) = crate::crew::mention::suggestions(room, window, cx) { return Some(agents); }
     let text = room.fields.text.read(cx).value().to_string();
     let typed = suggest::token(&text).filter(|_| room.parts.typing.dismissed.as_deref() != Some(text.as_str()));

@@ -77,6 +77,8 @@ pub struct Ask {
     /// Where what the tools of a connector give back is left whole, for who wants it as it came and not as a model tells it:
     /// `asked` is what the tool was given and `gave` what it returned.
     pub raw: Option<Arc<std::sync::Mutex<Vec<serde_json::Value>>>>,
+    /// Perplexity works in the folder, on this computer, and not in its cloud.
+    pub here: bool,
     /// The program. The tests put theirs.
     pub program: Option<PathBuf>,
     pub kept: Option<Arc<dyn Kept>>,

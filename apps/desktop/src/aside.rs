@@ -194,7 +194,7 @@ fn said(room: &mut Room, c: &Chat, window: &mut Window, cx: &mut Context<Room>) 
     let own = c.own();
     let last = own.len() - 1;
     let mut all: Vec<AnyElement> = vec![];
-    for (n, i) in own.iter().enumerate() { all.push(if i.mine { mine(room, i, window, cx) } else { answer(room, &c.id, i, n == last, window, cx) }); }
+    for (n, i) in own.iter().enumerate() { all.push(if i.mine { mine(room, i, cx) } else { answer(room, &c.id, i, n == last, window, cx) }); }
     all.extend(room.working(&c.id, window, cx));
     // It is followed at its end while it grows.
     let grown = room.desk.read(|s| s.live.get(&c.id).map_or(0, |l| l.draft.len() + l.steps.len() + 1) + s.approvals.iter().filter(|a| a.chat == c.id).count());
@@ -204,9 +204,9 @@ fn said(room: &mut Room, c: &Chat, window: &mut Window, cx: &mut Context<Room>) 
     div().id(SharedString::from(format!("aside-{}", c.id))).size_full().overflow_y_scroll().track_scroll(&scroll).flex().flex_col().items_center()
         .child(div().w_full().max_w(px(WIDE)).flex_none().flex().flex_col().gap(px(12.0)).px(px(14.0)).pt(px(6.0)).pb(px(12.0)).children(all)).into_any_element()
 }
-fn mine(room: &mut Room, i: &Item, window: &Window, cx: &mut Context<Room>) -> AnyElement {
+fn mine(room: &mut Room, i: &Item, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    let words = room.said(&format!("u{}", i.id), &i.text, window, cx);
+    let words = room.said(&format!("u{}", i.id), &i.text, cx);
     div().w_full().pl(px(28.0)).flex().flex_col().items_end().gap(px(4.0))
         .when(!i.files.is_empty(), |d| d.child(div().max_w_full().flex().flex_wrap().justify_end().gap(px(6.0)).children((0..i.files.len()).map(|n| crate::room::attached(&format!("aside·{}", i.id), &i.files, n, cx)))))
         .child(div().min_w_0().max_w_full().px(px(13.0)).py(px(9.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).text_size(px(13.5)).line_height(px(19.0)).child(words)).into_any_element()

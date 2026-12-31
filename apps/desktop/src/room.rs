@@ -4,7 +4,7 @@ mod bond;
 mod divide;
 mod field;
 pub(crate) use field::rim;
-mod guide;
+pub(crate) mod guide;
 mod found;
 pub(crate) mod panel;
 pub mod settings;
@@ -32,7 +32,7 @@ use serde_json::Value;
 use std::{collections::{HashMap, HashSet}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Side { Changes, Web, Routines, Settings, Home, Canvas, Terminal, Simulator, Computer, File, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
+pub enum Side { Changes, Web, Routines, Settings, Home, Canvas, Terminal, Simulator, Computer, File, /** The files of the project. */ Files, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
 /// What a tool gave, as the door sends it.
 fn parts(all: Vec<Content>) -> Vec<Part> { all.into_iter().map(|c| match c { Content::Text(t) => Part::Text(t), c => Part::Jpeg(c.json()["data"].as_str().unwrap_or("").into()) }).collect() }
 /// What the tools of the agents ask of the window, from their own threads.
@@ -717,6 +717,11 @@ impl Room {
         if !self.web.opened() { self.fields.address.update(cx, |f, cx| f.focus(window, cx)); }
         cx.notify();
     }
+    /// A model opened a page for the conversation in front: the user sees it. Only the first time in each one, so that a panel they
+    /// shut stays shut.
+    pub fn show_web(&mut self, chat: &str) {
+        if self.chat.as_deref() == Some(chat) && self.parts.sides.agent.is_none() && self.web.seen.insert(chat.to_owned()) { self.side = Some(Side::Web); }
+    }
     pub fn visit(&mut self, to: &str, window: &mut Window, cx: &mut Context<Self>) {
         match self.web.open(to, window) {
             Ok(()) => self.side = Some(Side::Web),
@@ -788,6 +793,7 @@ impl Render for Room {
         let l = Look::of(cx);
         let s = &self.parts.stage;
         let (roomy, card, glow, lay, arrow) = (s.roomy(), s.shape != Shape::Room, s.glow, s.lay, s.arrow);
+        crate::crew::mention::gather(self, window, cx);
         stage::frost(self, cx);
         crate::scenery::shaped(card, window, cx);
         // Put away it only keeps what it had: nothing is laid out for nobody.

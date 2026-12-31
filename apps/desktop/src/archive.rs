@@ -750,7 +750,7 @@ fn detail_message(room: &mut Room, meta_id: &str, item: &bruh_core::model::Item,
                 .children((0..item.files.len()).map(|n| crate::room::attached(&format!("arch·{meta_id}·{idx}"), &item.files, n, cx)))))
             .when_some(quote, |d, q| d.child(div().max_w_full().min_w_0().flex()
                 .child(crate::speech::replies::piece(SharedString::from(format!("arch-piece-{key}")), q.name().to_owned(), &q.text, l.ink, false))))
-            .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(room.said(&key, &words, window, cx))));
+            .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(room.said(&key, &words, cx))));
         let felt = reaction_pills(item, Some(crate::look::ground(&l)), &l);
         let under = div().relative().max_w_full().flex().flex_col().items_end()
             .when(felt.is_some(), |d| d.pb(px(16.0)))

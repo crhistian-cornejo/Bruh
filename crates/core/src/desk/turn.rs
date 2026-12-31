@@ -1,5 +1,6 @@
 //! A turn at work: how it starts, what it says while it goes on and how it ends.
 use super::*;
+use crate::clients::perplexity::here;
 
 /// Only the appended bytes can introduce a new mark. A replacement or a steer starts over.
 #[derive(Default)]
@@ -154,7 +155,14 @@ impl Desk {
         let mut follow: Option<String> = None;
         let end = if let Some((_, end)) = organized { end } else { loop {
             // Only Claude and Codex ask before they change something.
-            let tooled = clients::tooled(engine.client, chat.project.is_some(), writable);
+            // Perplexity is another company's cloud: it is told nothing of the user, and has none of the tools that would.
+            let out = engine.client == Client::Perplexity;
+            let cloud = self.connections.perplexity_line().filter(|_| out);
+            let here = out && cfg!(unix) && access == Access::Full && writable && chat.automation.is_none() && cloud.as_ref().is_some_and(|l| l.program().is_some());
+            let lent = here.then(|| self.door.lock().unwrap().as_ref().and_then(|d| d.pass_out(id).ok())).flatten();
+            // One that began in its cloud has never seen this computer: it begins again, with what was said as text.
+            if out && session.as_ref().is_some_and(|s| here::is(&s.id) != here) { session = None; }
+            let tooled = !out && clients::tooled(engine.client, chat.project.is_some(), writable);
             let helps = matches!(engine.client, Client::Claude | Client::Codex);
             let own = source.as_ref().and_then(|c| c.own(engine.client, &claude));
             // The model answers also with a connector it lacks: it asks for it with use_connector.
@@ -166,7 +174,7 @@ impl Desk {
             let linked = (!links.is_empty() || !chat.awaits.is_empty()).then(|| self.links_told(id, &links, pass.is_some() && tooled));
             let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), unready.clone(), science, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
             // What is known of the user goes in every conversation. A session that goes on only hears what is new.
-            let known = self.known(session.as_ref().map(|s| chat.items.iter().find(|i| i.id == s.last).map_or(0.0, |i| i.created - i.seconds)), pass.is_some() && tooled, asked);
+            let known = if out { None } else { self.known(session.as_ref().map(|s| chat.items.iter().find(|i| i.id == s.last).map_or(0.0, |i| i.created - i.seconds)), pass.is_some() && tooled, asked) };
             let way = Some(way).filter(|w| !w.is_empty()).into_iter().chain(known).reduce(|a, b| a + "\n\n" + &b);
             let apps = reach(&chat, engine.client, own, &claude, &self.connections.codex_ready(), asked);
             let team = pass.as_ref().filter(|_| source.is_none() && tooled).and_then(|_| [self.team_hint(engine.client), self.mates_hint(None)].into_iter().flatten().reduce(|a, b| format!("{a}\n\n{b}")));
@@ -184,22 +192,29 @@ impl Desk {
             };
             let asked = &asked_full;
             let files: Vec<String> = files.iter().cloned().chain(added.into_iter().flat_map(|i| i.files)).collect();
+            let way = if here { Some(self.house(session.is_none(), lent.as_ref(), way)) } else { way };
             let rules = if crate::charter::takes(engine.client) { crate::charter::talk(engine.client, pass.is_some() && tooled) } else { String::new() };
             let mut ask = Ask {
-                engine: engine.clone(), rules: rules.clone(), prompt: if let Some(words) = &follow { words.clone() } else { let text = told(&chat, asked, session.as_ref().map(|s| s.last.as_str()), pass.is_some() && tooled, writable, &skills.iter().filter(|s| s.scope == "external" || engine.client != Client::Codex).collect::<Vec<_>>(), way.as_deref(), team, felt.as_deref(), skills_hint.as_deref(), connectors_hint.as_deref(), !rules.is_empty()); if let Some(known) = &voice { format!("{SPOKEN}\n\n{known}\n\n{text}") } else { text } }, skills: skills.clone(), folder: folder.clone(), access, writable, apps: Some(apps),
+                engine: engine.clone(), rules: rules.clone(), prompt: if let Some(words) = &follow { words.clone() } else { let text = told(&chat, asked, session.as_ref().map(|s| s.last.as_str()), pass.is_some() && tooled || lent.is_some(), writable, &skills.iter().filter(|s| s.scope == "external" || engine.client != Client::Codex).collect::<Vec<_>>(), way.as_deref(), team, felt.as_deref(), skills_hint.as_deref(), connectors_hint.as_deref(), here || !rules.is_empty()); match &voice { Some(_) if here => format!("{SPOKEN}\n\n{text}"), Some(known) => format!("{SPOKEN}\n\n{known}\n\n{text}"), None => text } }, skills: skills.clone(), folder: folder.clone(), access, writable, apps: Some(apps),
                 kept: self.kept.lock().unwrap().clone(), home: self.home.clone(),
-                resume: session.as_ref().map(|s| s.id.clone()), fork: session.as_ref().is_some_and(|s| s.fork), compact: false, peek: false, fast: false, alone: false, draws: false, door: pass.as_ref().map(|p| p.path.clone()), files: if follow.is_some() { vec![] } else { files.clone() }, raw: None, program: self.programs.get(&engine.client).cloned(), keep: source.is_none() && chat.automation.is_none(), sums: self.read(|s| s.prefs.sums()),
+                resume: session.as_ref().map(|s| s.id.clone()), fork: session.as_ref().is_some_and(|s| s.fork), compact: false, peek: false, fast: false, alone: false, draws: false, door: pass.as_ref().map(|p| p.path.clone()), files: if follow.is_some() { vec![] } else { files.clone() }, raw: None, here, program: self.programs.get(&engine.client).cloned(), keep: source.is_none() && chat.automation.is_none(), sums: self.read(|s| s.prefs.sums()),
                 window: self.holds(&chat, session.is_some(), &engine),
             };
-            // It is another company's cloud: only the words of this conversation go there, with none of the orders of the house.
-            let cloud = self.connections.perplexity_line().filter(|_| engine.client == Client::Perplexity);
-            if engine.client == Client::Perplexity {
-                (ask.prompt, ask.rules) = (brief::plain(&chat, asked, session.as_ref().map(|s| s.last.as_str())), String::new());
+            let mut held = None;
+            if out {
+                // In its cloud, only the words of this conversation go there, with none of the orders of the house.
+                if !here { ask.prompt = brief::plain(&chat, asked, session.as_ref().map(|s| s.last.as_str())); }
                 ask.program = cloud.as_ref().and_then(|l| l.program());
                 ask.engine = crate::catalog::sent(&Engine { effort: self.offered(&engine), ..engine.clone() });
                 // Its session keeps the model it began with.
                 ask.fork |= session.is_some() && chat.items.iter().rev().find(|i| i.client == Some(Client::Perplexity)).is_some_and(|i| i.model != ask.engine.model);
-                self.during(id, turn, |l| l.phase = t!("Perplexity trabaja en su nube…").into());
+                if let (true, Some(program)) = (here, &ask.program) {
+                    match here::hold(program, &folder, &hand, &connectors::open, &|| { self.during(id, turn, |l| l.phase = t!("Acepta en el navegador que Perplexity trabaje en este equipo…").into()); }) {
+                        Ok(line) => held = Some(line),
+                        Err(why) => break End { text: why, model: ask.engine.model.clone(), stopped: hand.stopped(), missed: hand.missed(), ..End::default() },
+                    }
+                }
+                self.during(id, turn, |l| l.phase = if here { t!("Perplexity trabaja en este equipo…") } else { t!("Perplexity trabaja en su nube…") }.into());
             }
             let account = self.account_now(engine.client);
             self.during(id, turn, |l| l.flown.account = account);
@@ -217,6 +232,12 @@ impl Desk {
                     self.during(id, turn, |l| Draft::append(&mut l.draft, text, from));
                 }
             }) };
+            drop((held, lent));
+            let mut end = end;
+            // It cannot start or change anything of the user from there, and they have to know why.
+            if out && !here && end.ok && source.is_none() && chat.automation.is_none() && (brief::web(asked) || chat.project.is_some()) && intent::edits(asked, false) {
+                end.text += &format!("\n\n{}", if cfg!(unix) && cloud.as_ref().is_some_and(|l| l.program().is_some()) { t!("Perplexity lo hizo en su nube, no en este equipo. Para que instale, arranque y cambie cosas aquí, elige «Acceso total» y vuelve a pedirlo.") } else { t!("Perplexity lo hizo en su nube, no en este equipo. Para trabajar aquí, elige otro modelo.") });
+            }
             if !end.files.is_empty() { self.hand_over(id, end.files.clone()); }
             if let Some(line) = &cloud { line.spent(); }
             // The session it remembered is gone: it starts another, with what was said as text.
@@ -277,13 +298,19 @@ impl Desk {
             // Also when the other began and ended while this one worked.
             let shared = mixed || self.read(|s| s.live.get(id).is_some_and(|l| l.mixed) || s.live.iter().any(|(o, l)| o != id && l.writes && l.folder == folder));
             let made = self.own(id, &folder, &files, &end.text);
-            (!files.is_empty()).then(|| Changes { folder: folder.to_string_lossy().into(), before, after, files, undone: false, mixed: shared, made, back: vec![] })
+            (!files.is_empty()).then(|| Changes { folder: folder.to_string_lossy().into(), before, after, files, mixed: shared, made, ..Changes::default() })
         });
         let halted = end.halted();
         self.finish(id, turn, engine.client, end, changes, true, folder.to_string_lossy().into());
         // Another model was chosen while this one worked, for what came next: this is what comes next.
         if halted && switched { self.carry_with(id, true); }
         else if halted && self.read(|s| s.chat(id).is_some_and(|c| c.engine != chat.engine)) { self.carry_on(id); }
+    }
+    /// What Perplexity is told to work here: how to use the tools each time, as their file ends with each turn, and the rest once.
+    fn house(&self, first: bool, lent: Option<&Pass>, way: Option<String>) -> String {
+        let tools = lent.map(|p| here::hint(&std::env::current_exe().unwrap_or_default(), &p.path));
+        let rules = if first { vec![crate::charter::WORK, files::HINT, crate::ui::HINT] } else { vec![] };
+        rules.into_iter().map(str::to_owned).chain(tools).chain(way).collect::<Vec<_>>().join("\n\n")
     }
     pub(super) fn hear(&self, id: &str, turn: &str, client: Client, heard: Heard) {
         match heard {
@@ -315,7 +342,7 @@ impl Desk {
             Heard::Context(c) => {
                 if c.window > 0 && let Some(engine) = self.read(|s| s.live.get(id).map(|l| l.engine.clone())).filter(|e| e.client == client) { self.measured(&engine, c.window); }
                 if c.used > 0 { self.during(id, turn, |l| if let Some((_, after @ 0)) = &mut l.summed { *after = c.used; }); }
-                self.edit(id, |chat| {
+                self.tally(id, |chat| {
                 let old = chat.context.unwrap_or_default();
                 let window = if c.window > 0 { c.window } else { old.window };
                 let used = if c.used > 0 { c.used } else { old.used };
@@ -324,9 +351,9 @@ impl Desk {
                 if chat.makeup.as_ref().is_some_and(|m| m.client != client) { chat.makeup = None; }
                 });
             }
-            Heard::Makeup(all) => self.edit(id, |chat| chat.makeup = Some(all)),
+            Heard::Makeup(all) => self.tally(id, |chat| chat.makeup = Some(all)),
             Heard::Again(_) => {}
-            Heard::Cached(hour) => self.edit(id, |chat| chat.warm = hour.then(now)),
+            Heard::Cached(hour) => self.tally(id, |chat| chat.warm = hour.then(now)),
             Heard::Compacting(on) => {
                 self.during(id, turn, |l| {
                     l.compacting = on;

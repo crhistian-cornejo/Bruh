@@ -83,12 +83,6 @@ impl Room {
         let icons_control = icon_style_picker(window, cx);
         let (letters, corners) = (crate::dressing::letters(cx), crate::dressing::corners(cx));
         let pointer = kit::switch("own-pointer", self.body.prefs.on("ownPointer", true), window, cx, |room, on, _, _| { room.body.prefs.set("ownPointer", on); crate::cursor::wear(on); });
-        #[cfg(target_os = "macos")]
-        let dock = kit::switch("dock-live", self.body.prefs.on(crate::dock::PREF, true), window, cx, |room, on, _, cx| crate::dock::choose(room, on, cx));
-        #[cfg(target_os = "macos")]
-        let dock = Some(kit::row(t!("Icono vivo en el Dock"), t!("Muestra si trabaja, te necesita, terminó o duerme."), None, Some(dock), self.lit("Icono vivo en el Dock"), cx));
-        #[cfg(not(target_os = "macos"))]
-        let dock = None;
         let zoom = kit::menu("zoom", crate::zoom::KEY, crate::zoom::STEPS.map(|p| (p.to_string().into(), format!("{p} %").into())).to_vec(), crate::zoom::percent().to_string().into(), cx, |room, key, choice, cx| {
             let Ok(percent) = choice.parse::<u32>() else { return };
             room.body.prefs.set(key, percent);
@@ -125,9 +119,8 @@ impl Room {
                 kit::row(t!("Tipo de letra"), t!("La del código no cambia."), None, Some(letters), self.lit("Tipo de letra"), cx),
                 kit::row(t!("Esquinas"), "", None, Some(corners), self.lit("Esquinas"), cx),
                 kit::row(t!("Iconos"), "", None, Some(icons_control), self.lit("Iconos"), cx),
-            ].into_iter().chain(dock).chain([
                 kit::row(t!("Puntero de Bruh"), t!("La flecha con su cara dentro de la app."), None, Some(pointer), self.lit("Puntero de Bruh"), cx),
-            ]).collect(), "", cx).into_any_element(),
+            ], "", cx).into_any_element(),
             kit::group(t!("Comportamiento"), None, vec![
                 kit::row(t!("Idioma"), "", None, Some(language), self.lit("Idioma"), cx),
                 kit::row(t!("Abrir al iniciar sesión"), login_note, None, Some(login), self.lit("Abrir al iniciar sesión"), cx),

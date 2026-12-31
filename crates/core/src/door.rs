@@ -1,5 +1,7 @@
 //! The browser for the agent. Its client starts `bruh-native mcp <file>`, which talks to the open app through a door on this
 //! same computer. The file has the port and a pass that only lasts for that turn, and nobody else can read it.
+pub mod shell;
+
 use crate::{Done, store, text};
 use serde_json::{Value, json};
 use std::{collections::HashMap, io::{BufRead, BufReader, Write}, net::{TcpListener, TcpStream}, path::{Path, PathBuf}, sync::{Arc, Mutex}, time::Duration};
@@ -10,6 +12,8 @@ pub type Page = Arc<dyn Fn(&str, &str, &Value) -> Done<Vec<Part>> + Send + Sync>
 pub enum Part { Text(String), Png(String), Jpeg(String) }
 impl From<String> for Part { fn from(text: String) -> Part { Part::Text(text) } }
 pub struct Door { tools: Value, port: u16, folder: PathBuf, passes: Passes }
+/// How the file of the pass of a client of outside begins (`clients::perplexity::here`).
+pub(crate) const OUT: &str = "afuera-";
 /// Each pass: for whom, and the only tools it may use when it is not all of them.
 type Passes = Arc<Mutex<HashMap<String, (String, Option<&'static [&'static str]>)>>>;
 impl Door {
@@ -28,6 +32,7 @@ impl Door {
                 let ask: Value = serde_json::from_str(&line).unwrap_or_default();
                 let who = known.lock().unwrap().get(text(&ask, "pass")).cloned();
                 let reply = match who {
+                    Some((_, Some(only))) if only == crate::clients::perplexity::here::TOOLS && !only.contains(&text(&ask, "tool")) => Err("Esa herramienta no se usa desde aquí.".into()),
                     Some((_, Some(only))) if !only.contains(&text(&ask, "tool")) => Err("En una automatización no hay nadie delante, así que esa herramienta no se usa.".into()),
                     Some((chat, _)) => page(&chat, text(&ask, "tool"), &ask["input"]),
                     None => Err("Ese permiso ya no sirve.".into()),
@@ -46,6 +51,9 @@ impl Door {
     /// The same, always in the same file: the program of a conversation waits between turns and was started with that path. The
     /// pass in it is new each time and goes away with its turn, so while it waits it can use nothing.
     pub fn pass_again(&self, chat: &str) -> Done<Pass> { self.write(chat, None, self.folder.join(format!("charla-{chat}.json"))) }
+    /// The one of a client that works here from its own cloud: only the tools of the work, and always in the same file, that is
+    /// not the one of the others. Its session was told where it is.
+    pub fn pass_out(&self, chat: &str) -> Done<Pass> { self.write(chat, Some(crate::clients::perplexity::here::TOOLS), self.folder.join(format!("{OUT}{chat}.json"))) }
     /// The same, for some tools only: the others are neither listed nor obeyed.
     pub fn pass_for(&self, chat: &str, only: Option<&'static [&'static str]>) -> Done<Pass> {
         self.write(chat, only, self.folder.join(format!("{}.json", crate::model::id())))

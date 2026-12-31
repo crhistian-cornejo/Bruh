@@ -217,7 +217,7 @@ impl Room {
             Some(i) if i.compacted => Some(div().child(speech::compacted::line(&i.id, &i.text, i.created, window, cx))),
             // What others left is said by its card, and not by the words that woke it.
             Some(i) if i.mine && crate::waits::back(self, &i, cx).is_some() => { let t = self.entrance(&i.id, window, cx); Some(div().relative().top(px((1.0 - t) * 12.0)).opacity(t).children(crate::waits::back(self, &i, cx))) }
-            Some(i) if i.mine => { let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window)); Some(shine(lit, cx).relative().top(px((1.0 - t) * 26.0)).opacity(t).child(self.mine(i, window, cx))) }
+            Some(i) if i.mine => { let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window)); Some(shine(lit, cx).relative().top(px((1.0 - t) * 26.0)).opacity(t).child(self.mine(i, cx))) }
             Some(i) => {
                 let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window));
                 let mut words = self.answer(id, i, at + 1 == all, window, cx);
@@ -250,7 +250,7 @@ impl Room {
             .into_any_element()
     }
     /// A message of the user: independent social post card(s) above when attached, and a quiet prompt bubble below (`QuestionRow`).
-    fn mine(&mut self, i: Item, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    fn mine(&mut self, i: Item, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
         let (id, asks) = (i.id.clone(), self.back.as_ref() == Some(&i.id));
         let (quote, words) = match Quote::unwrap(&i.text).or_else(|| crate::canvas::pointed_sent(&i.text)) { Some((q, rest)) => (Some(q), rest), None => (None, i.text.clone()) };
@@ -277,7 +277,7 @@ impl Room {
                     // In a row of its own, which lets it be narrower than its words.
                     d.child(div().max_w_full().min_w_0().flex().child(replies::piece(SharedString::from(format!("piece {key}")), crate::cards::files::middle(q.name(), 48), &q.text, l.ink, true).on_click(cx.listener(move |room, _, _, cx| room.go_to_piece(&here, "", &text, cx)))))
                 })
-                .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(self.said(&key, &words, window, cx))))
+                .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(self.said(&key, &words, cx))))
                 .children(crate::waits::chips(&i, cx))
         });
 
@@ -597,7 +597,7 @@ impl Room {
         });
         div().w_full().flex().flex_col().rounded(px(14.0)).overflow_hidden().bg(l.ink.opacity(0.045)).border_1().border_color(l.ink.opacity(0.07)).text_size(px(12.0))
             .child(crate::feel::stir(SharedString::from(format!("head {item}")), head))
-            .when(c.mixed && !folded, |d| d.child(div().px(px(11.0)).pb(px(7.0)).text_color(l.wait).child(t!("Otra conversación trabajó a la vez aquí, así que no sé de quién es cada cambio."))))
+            .when(c.mixed && !folded, |d| d.child(div().px(px(11.0)).pb(px(7.0)).text_color(l.wait).child(if c.own { t!("Otra conversación trabajó a la vez aquí: estos archivos pueden llevar también cambios suyos.") } else { t!("Otra conversación trabajó a la vez aquí, así que no sé de quién es cada cambio.") })))
             .children(failed.map(|why| div().px(px(11.0)).pb(px(7.0)).text_color(l.wait).child(why)))
             .child(drawer(SharedString::from(format!("files {item}")), !folded, move |_, _| div().w_full().child(div().h(px(1.0)).bg(l.ink.opacity(0.06))).child(div().py(px(4.0)).flex().flex_col().children(list).children(more)).into_any_element()))
             .into_any_element()
@@ -831,7 +831,7 @@ pub(crate) fn is_code_path(path: &std::path::Path) -> bool {
 /// Asked on every frame, so only what stays is copied: a turn that renders a film leaves thousands of files.
 pub(crate) fn code_changes(c: &Changes) -> Option<Changes> {
     let files: Vec<_> = c.files.iter().filter(|f| is_code_path(std::path::Path::new(&f.path))).cloned().collect();
-    (!files.is_empty()).then(|| Changes { files, folder: c.folder.clone(), before: c.before.clone(), after: c.after.clone(), undone: c.undone, mixed: c.mixed, made: c.made.clone(), back: c.back.clone() })
+    (!files.is_empty()).then(|| Changes { files, folder: c.folder.clone(), before: c.before.clone(), after: c.after.clone(), undone: c.undone, mixed: c.mixed, made: c.made.clone(), back: c.back.clone(), own: c.own })
 }
 
 /// Whether a file of the user shows as a small picture.

@@ -18,7 +18,7 @@ fn tab_limit(wide: f32, side: Side, browser: bool) -> usize {
     let tools = match side {
         Side::Web if browser => 106.0,
         Side::Home | Side::Web => 0.0,
-        Side::Threads | Side::Library => 0.0,
+        Side::Threads | Side::Library | Side::Files => 0.0,
         Side::Tasks | Side::Terminal => 76.0,
         Side::Pulls | Side::Pull => 40.0,
         _ => 132.0,
@@ -33,7 +33,8 @@ impl Room {
         if side == Side::Canvas { return crate::canvas::width(marks.widths.get(sides::kind(side)).copied().unwrap_or_else(|| sides::usual(side)), f32::from(window.viewport_size().width), marks.rail && !crate::canvas::lone(self), crate::canvas::lone(self)); }
         // A page that is going needs what the browser does, until the user says another width.
         let usual = if side == Side::File && crate::outputs::going(self) { Side::Web } else { side };
-        let wanted = marks.widths.get(sides::kind(side)).copied().unwrap_or_else(|| sides::usual(usual));
+        let usual = if crate::explorer::beside(self) && side == Side::File { crate::explorer::WIDE } else { sides::usual(usual) };
+        let wanted = marks.widths.get(sides::kept_as(self, side)).copied().unwrap_or(usual);
         geometry::side_width(wanted, f32::from(window.viewport_size().width), marks.rail)
     }
     /// The place of the panel: as wide as what has come in of it. The panel is laid out once at its whole width and slides in
@@ -70,7 +71,8 @@ impl Room {
             }))
             .on_mouse_down(MouseButton::Left, cx.listener(move |room, e: &MouseDownEvent, window, cx| {
                 if e.click_count == 2 {
-                    room.parts.sides.marks.widths.remove(sides::kind(side));
+                    let key = sides::kept_as(room, side);
+                    room.parts.sides.marks.widths.remove(key);
                     let usual = room.side_width(side, window);
                     if cx.reduce_motion() { room.parts.sides.width.jump(usual) } else { room.parts.sides.width.ease(usual, 0.2, crate::feel::ease_out) }
                     room.parts.sides.keep();
@@ -86,7 +88,7 @@ impl Room {
         if side == Side::Canvas { return crate::canvas::panel(self, wide, window, cx); }
         let body = match side {
             Side::Home => self.home(wide, cx), Side::Tasks => self.tasks(window, cx), Side::Threads => self.threads(cx), Side::Pulls | Side::Pull => crate::pulls::beside(self, side == Side::Pull, wide, window, cx), Side::Changes if self.parts.review.shipping => self.changes(chat, window, cx), Side::Changes => crate::review::page(self, window, cx), Side::Web => crate::web::bar::page(self, wide, window, cx),
-            Side::Terminal => crate::terminal::stage(self, window, cx), Side::Simulator => crate::simulator::page(self, window, cx), Side::Computer => crate::computer::page(self, window, cx), Side::File => crate::outputs::page(self, window, cx), Side::Library => crate::library::page(self, window, cx), Side::Aside => crate::aside::panel(self, window, cx),
+            Side::Terminal => crate::terminal::stage(self, window, cx), Side::Simulator => crate::simulator::page(self, window, cx), Side::Computer => crate::computer::page(self, window, cx), Side::File => crate::outputs::page(self, window, cx), Side::Files => crate::explorer::page(self, window, cx), Side::Library => crate::library::page(self, window, cx), Side::Aside => crate::aside::panel(self, window, cx),
             // Automations and settings take the whole window: they are never drawn here.
             Side::Routines | Side::Settings | Side::Canvas => div().into_any_element(),
         };
@@ -103,6 +105,8 @@ impl Room {
     /// The tabs of the panel (`PanelTabs`, `PanelTabStyle`): the chosen one is a capsule of the ground of a control.
     fn tabs(&mut self, side: Side, wide: f32, cx: &mut Context<Self>) -> AnyElement {
         let line = div().h(px(34.0)).flex_none().flex().items_center().gap(px(10.0)).pl(px(12.0)).pr(px(geometry::CORNER + 10.0)).window_control_area(WindowControlArea::Drag);
+        // A new conversation has nothing open yet: its tools are all below, and tabs would only say them twice. The line stays to drag the window.
+        if side == Side::Home && self.chat.is_none() && self.parts.sides.agent.is_none() { return line.into_any_element(); }
         let (capsule, _) = self.tab_capsule(side, wide, cx);
         line.child(capsule).into_any_element()
     }
@@ -127,6 +131,8 @@ impl Room {
         // With nothing of it seen before it is in the home of the panel, and not one more tab for everybody.
         if side == Side::Computer || self.parts.computer.shared.as_ref().is_some_and(|s| s.keeper.any()) { all.push((Side::Computer, "monitor", t!("Computadora"))); }
         if side == Side::Aside || !agent && crate::aside::many(self) > 0 { all.push((Side::Aside, "messages-square", t!("Al margen"))); }
+        // The first of them: in a narrow panel the last ones go, and from a file this is the way back to the tree.
+        if side == Side::Files || !agent && crate::explorer::used(self) { all.insert(0, (Side::Files, "folder", t!("Archivos"))); }
         if side == Side::Library { all.push((Side::Library, "files", t!("Documentos"))); }
         let task_dot = jobs::indicator(self, &l);
         if side == Side::Tasks || !agent && jobs::any(self) { all.push((Side::Tasks, "activity", t!("Tareas en segundo plano"))); }
@@ -167,6 +173,7 @@ impl Room {
         let tab = 30.0;
         let title = match side {
             Side::Tasks => Some(t!("Tareas")),
+            Side::Files => Some(t!("Archivos")),
             Side::Library => Some(t!("Documentos")),
             Side::Terminal if space >= 90.0 => Some(t!("Terminal")),
             Side::Web if space >= 90.0 && (!browser || space >= 196.0) => Some(t!("Navegador")),
@@ -174,7 +181,7 @@ impl Room {
         };
         let plus_open = self.parts.sides.plus.open && side != Side::Home;
         let plus_anchor = self.parts.sides.plus.anchor.clone();
-        let capsule = div().flex().map(|d| if matches!(side, Side::File | Side::Changes | Side::Terminal | Side::Simulator | Side::Computer | Side::Tasks | Side::Web | Side::Threads | Side::Library | Side::Pulls | Side::Pull) { d.flex_1().min_w_0() } else { d.flex_none() }).items_center().gap(px(10.0)).child(div().flex().flex_none().gap(px(1.0))
+        let capsule = div().flex().map(|d| if matches!(side, Side::File | Side::Changes | Side::Terminal | Side::Simulator | Side::Computer | Side::Tasks | Side::Web | Side::Threads | Side::Files | Side::Library | Side::Pulls | Side::Pull) { d.flex_1().min_w_0() } else { d.flex_none() }).items_center().gap(px(10.0)).child(div().flex().flex_none().gap(px(1.0))
             .children(all.into_iter().map(|(to, name, title)| {
                 let is_plus = to == Side::Home;
                 let on = to == selected;
@@ -400,7 +407,7 @@ fn panel_valid_for_thread(side: Side, ctx: ThreadPanelContext) -> bool {
         Side::Canvas => false,
         Side::Computer => crate::computer::possible(),
         Side::Threads => ctx.has_threads,
-        Side::Pulls | Side::Library => ctx.has_project,
+        Side::Pulls | Side::Files | Side::Library => ctx.has_project,
         Side::Pull => ctx.has_pull,
         Side::Settings | Side::Routines => false,
     }
@@ -483,6 +490,9 @@ mod panel_switch_tests {
         assert_eq!(choose_panel(Some(Side::Threads), None, project), Some(Side::Home));
         assert_eq!(choose_panel(Some(Side::Pull), None, project), Some(Side::Pulls));
         assert_eq!(choose_panel(Some(Side::Pulls), None, project), Some(Side::Pulls));
+        // The files are of a project: without one there is nothing to show.
+        assert_eq!(choose_panel(Some(Side::Files), None, project), Some(Side::Files));
+        assert_eq!(choose_panel(Some(Side::Files), None, ThreadPanelContext::default()), Some(Side::Home));
         assert_eq!(choose_panel(Some(Side::Pull), None, ThreadPanelContext::default()), Some(Side::Home));
         // What it had open before goes first.
         assert_eq!(choose_panel(Some(Side::Threads), Some(Side::Terminal), ship), Some(Side::Terminal));

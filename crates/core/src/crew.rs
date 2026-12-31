@@ -200,6 +200,8 @@ impl Crew {
         paint(&mut members);
         for m in &mut members {
             for item in m.everything_mut() { run::clean_history(item); }
+            crate::outputs::settle(&mut m.items);
+            for seat in &mut m.seats { crate::outputs::settle(&mut seat.items); }
         }
         Crew { members, ..Crew::default() }
     }

@@ -197,7 +197,9 @@ impl Desk {
         let changes = Changes { folder: c.folder.clone(), before: before.clone(), after, mixed: files.iter().any(late), files, ..Changes::default() };
         self.change(|s| {
             let items = match agent { Some(a) => s.crew.member_mut(a).map(|m| m.log_mut(a)), None => s.chat_mut(who).map(|c| &mut c.items) };
-            if let Some(i) = items.and_then(|all| all.iter_mut().find(|i| i.id == item)) { i.changes = Some(changes); }
+            let Some(items) = items else { return };
+            if let Some(i) = items.iter_mut().find(|i| i.id == item) { i.changes = Some(changes); }
+            if agent.is_some() { crate::outputs::settle(items); }
         });
     }
     /// Whether that conversation, or agent with `ASKS`, was cut and waits to go on.

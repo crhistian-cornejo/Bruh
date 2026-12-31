@@ -1,0 +1,40 @@
+---
+import '../styles/global.css';
+import '../styles/app.css';
+import symbols from '../app/icons.svg?raw';
+---
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bruh | All your coding agents in one app</title>
+  <meta name="description" content="Run Claude Code, Codex and more together in Bruh. Group your agents, follow subagents and review changes in a native app for Mac and Windows.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#d3e6ee">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#010d1c">
+  <meta property="og:title" content="Bruh | All your coding agents in one app">
+  <meta property="og:description" content="Run Claude Code, Codex and others side by side, watch them work and review what they change.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/icon.png">
+  <link rel="preload" as="font" type="font/woff2" href="/assets/Medium.woff2" crossorigin>
+  <script is:inline>
+    let dark = matchMedia('(prefers-color-scheme: dark)').matches;
+    try { const pref = localStorage.getItem('bruh-theme'); if (pref) dark = pref === 'dark' } catch {}
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    // The landscape of the opening, before anything else, and only the one of this theme.
+    const land = document.createElement('link'), at = `/assets/scenes/${dark ? 'night' : 'day'}`;
+    Object.assign(land, { rel: 'preload', as: 'image', imageSrcset: `${at}-1120.webp 1120w, ${at}-2240.webp 2240w`, imageSizes: '100vw', fetchPriority: 'high' });
+    document.head.append(land);
+  </script>
+  <meta name="generator" content={Astro.generator} />
+</head>
+<body id="top">
+  <div hidden aria-hidden="true" set:html={symbols}></div>
+  <slot />
+</body>
+</html>
