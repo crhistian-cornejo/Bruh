@@ -27,7 +27,7 @@ const facts = [
 ];
 const shown = (key, field) => field.data ? defaults[key].length + ' samples' : String(defaults[key]).startsWith('data:') ? 'A sample picture' : field.long ? defaults[key].split('\n').length + ' lines' : String(defaults[key]);
 ---
-<SiteLayout title={name + ' component for React, Vue and Svelte | Bruh'} says={description + ' Adjust it live and copy the code for React, Vue, Svelte, HTML or TypeScript.'} about={facts}>
+<SiteLayout title={name + ' component for React, Vue and Svelte | Bruh'} says={description + ' Adjust it live and copy the code for React, Vue, Svelte, HTML or TypeScript.'} about={facts} later={['copy', 'caret-down']}>
   <Header />
   <main class="workshop wrap">
     <aside>

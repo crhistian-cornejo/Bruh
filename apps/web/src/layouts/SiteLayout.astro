@@ -2,10 +2,11 @@
 import '../styles/global.css';
 import ScreenFilters from '../components/ScreenFilters.astro';
 import symbols from '../app/icons.svg?raw';
-const { title = 'Bruh | A calm place for busy agents', says = 'Claude Code, Codex and your other agents in one tidy window, for code, automations and everyday work. Bruh is a native app for Mac and Windows.', about = [], app = false, hidden = false } = Astro.props;
+const { title = 'Bruh | A calm place for busy agents', says = 'Claude Code, Codex and your other agents in one tidy window, for code, automations and everyday work. Bruh is a native app for Mac and Windows.', about = [], app = false, later = [], hidden = false } = Astro.props;
 const inside = await Astro.slots.render('default');
-// The app draws its icons as it goes, so its pages take all of them. The others take the ones they show, and the two of the theme.
-const shown = new Set(['sun', 'moon', ...[...inside.matchAll(/#i-([\w-]+)/g)].map((it) => it[1])]);
+// The app draws its icons as it goes, so its pages take all of them. The others take the ones they show, the two of the theme
+// and the ones of what comes `later`.
+const shown = new Set(['sun', 'moon', ...later, ...[...inside.matchAll(/#i-([\w-]+)/g)].map((it) => it[1])]);
 const icons = app ? symbols : symbols.replace(/<symbol id="i-([\w-]+)".*?<\/symbol>/gs, (all, name) => (shown.has(name) ? all : ''));
 // The address of the web, when it is known (astro.config.mjs). Search engines and previews take nothing relative.
 const at = (path) => Astro.site && new URL(path, Astro.site).href, here = at(Astro.url.pathname);
