@@ -34,12 +34,21 @@ pub struct Draft { chat: Option<String>, band: Band }
 
 /// One in a cover.
 #[derive(Clone)]
-struct Member { id: String, name: String, tone: usize, busy: bool }
+struct Member { id: String, name: String, tone: usize, busy: bool, asks: bool }
 fn members(s: &Desk, chat: Option<&str>, band: &Band) -> Vec<Member> {
     band.members.iter().filter_map(|id| s.crew.member(id)).map(|m| Member {
         id: m.profile.id.clone(), name: m.profile.name.clone(), tone: avatar::guise(&m.profile),
         busy: chat.is_some_and(|chat| s.crew.runs(&m.profile.id).any(|(who, _)| bruh_core::crew::talk_of(who) == Some(chat))),
+        asks: chat.is_some_and(|chat| { let place = bruh_core::crew::seat(&m.profile.id, chat); s.approvals.iter().any(|a| bruh_core::crew::ask::of_place(&a.chat, &place)) }),
     }).collect()
+}
+/// What a group does, in a few words: who needs the user or who works. Nothing when it rests.
+fn doing(all: &[Member]) -> Option<(String, bool)> {
+    let names = |of: fn(&&Member) -> bool| all.iter().filter(of).map(|m| m.name.clone()).collect::<Vec<_>>();
+    let asks = names(|m| m.asks);
+    if !asks.is_empty() { return Some((match &asks[..] { [one] => tf!("{name} te necesita", name = one), some => tf!("{names} te necesitan", names = listed(some)) }, true)); }
+    let busy = names(|m| m.busy);
+    match &busy[..] { [] => None, [one] => Some((tf!("{name} está trabajando", name = one), false)), [_, _] => Some((tf!("{names} trabajan", names = listed(&busy)), false)), _ => Some((tf!("{n} están trabajando", n = busy.len()), false)) }
 }
 
 fn drawing(name: &str, side: f32, window: &Window) -> Option<Arc<RenderImage>> {
@@ -136,8 +145,35 @@ pub fn cover_of(room: &mut Room, chat: &Chat, side: f32, window: &mut Window, cx
     Some(cover(room, &chat.id, &all, &band.emblem, side, window, cx))
 }
 
+/// Whether the chat of a group has its floating head, as the one of an agent. With nothing said its welcome already has the cover, and
+/// beside another thread each one has its own line.
+pub fn floats(room: &Room, chat: Option<&Chat>, roomy: bool) -> bool { roomy && !room.divided() && chat.is_some_and(|c| c.band.is_some() && !c.items.is_empty()) }
+/// How much of the head goes over the words, that begin under the line of the header.
+pub const OVER: f32 = super::chat::HEAD - 44.0;
+/// The floating head of a group: its cover in glass, its name and what it does now. Pressing it changes the group. `field` is the name
+/// while it is being written.
+pub fn head(room: &mut Room, chat: &Chat, field: Option<AnyElement>, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let l = Look::of(cx);
+    let band = chat.band.clone()?;
+    let all = room.desk.read(|s| members(s, Some(&chat.id), &band));
+    let picture = cover(room, &chat.id, &all, &band.emblem, 42.0, window, cx).into_any_element();
+    let detail = doing(&all).map(|d| d.0).unwrap_or_else(|| if all.len() == 1 { t!("1 agente").into() } else { tf!("{n} agentes", n = all.len()) });
+    let working = all.iter().any(|m| m.busy).then(|| l.ink.opacity(0.7));
+    let writes = field.is_some();
+    let name = field.unwrap_or_else(|| div().max_w_full().truncate().child(crate::decode::name(&chat.id, chat.title.clone())).into_any_element());
+    let (badge, id) = (super::chat::badge(picture, name, detail, working, cx), chat.id.clone());
+    if writes { return Some(badge.into_any_element()); }
+    Some(tip("tip band-head", t!("Editar grupo")).below().child(badge.id("band-head").cursor_pointer().aria_label(t!("Editar grupo"))
+        // The header behind it moves the window.
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(cx.listener(move |room, _, window, cx| edit(room, &id, window, cx)))).into_any_element())
+}
+
+/// Who answers for it: the one it was given or the first. Nobody when all of them do.
+fn leading<'a>(band: &Band, all: &'a [Member]) -> Option<&'a Member> { if band.all { return None; } all.iter().find(|m| band.lead.as_ref() == Some(&m.id)).or(all.first()) }
+
 /// «ana, leo y mia».
-fn listed(names: &[String]) -> String {
+pub(super) fn listed(names: &[String]) -> String {
     match names { [] => String::new(), [one] => one.clone(), [first @ .., last] => tf!("{names} y {last}", names = first.join(", "), last = last) }
 }
 
@@ -154,9 +190,12 @@ impl Row {
     }
     /// What goes under the name: what is happening, what was said last or, with nothing said yet, who is in it.
     fn says(&self, l: &Look) -> AnyElement {
-        let busy: Vec<&Member> = self.all.iter().filter(|m| m.busy).collect();
-        if self.asks { return div().text_color(l.ink).child(t!("Te necesita")).into_any_element(); }
-        match busy[..] { [] => {} [one] => return shimmer(tf!("{name} está trabajando", name = one.name)).into_any_element(), _ => return shimmer(tf!("{n} están trabajando", n = busy.len())).into_any_element() }
+        match doing(&self.all) {
+            Some((words, true)) => return div().text_color(l.ink).child(words).into_any_element(),
+            _ if self.asks => return div().text_color(l.ink).child(t!("Te necesita")).into_any_element(),
+            Some((words, _)) => return shimmer(words).into_any_element(),
+            None => {}
+        }
         match &self.last {
             Some((who, words)) => div().child(format!("{who}: {words}")).into_any_element(),
             None => div().child(listed(&self.all.iter().map(|m| m.name.clone()).collect::<Vec<_>>())).into_any_element(),
@@ -271,10 +310,10 @@ pub fn welcome(room: &mut Room, chat: &Chat, roomy: bool, window: &mut Window, c
     let all = room.desk.read(|s| members(s, Some(&chat.id), &band));
     let cover = cover(room, &chat.id, &all, &band.emblem, if roomy { 104.0 } else { 76.0 }, window, cx);
     let names: Vec<String> = all.iter().map(|m| m.name.clone()).collect();
-    let lead = band.lead.as_ref().and_then(|id| all.iter().find(|m| m.id == *id));
+    let lead = leading(&band, &all);
     let how = match (lead, names.first()) {
         (_, None) => t!("Ya no queda nadie en el grupo. Edítalo para añadir agentes.").to_owned(),
-        (Some(lead), _) => tf!("Contesta {name}, y pide ayuda a los demás si hace falta. Con @ hablas con uno solo.", name = lead.name),
+        (Some(lead), _) => tf!("{name} contesta y reparte el trabajo entre los demás. Con @ hablas con uno solo.", name = lead.name),
         (None, Some(one)) => tf!("Contestan todos. Para hablar con uno solo, escribe @{name}.", name = one),
     };
     Some(div().w_full().flex().flex_col().items_center().text_center().gap(px(5.0)).child(cover.mb(px(9.0)))
@@ -291,6 +330,7 @@ pub fn edit(room: &mut Room, chat: &str, window: &mut Window, cx: &mut Context<R
 fn form_of(room: &mut Room, draft: Draft, name: String, window: &mut Window, cx: &mut Context<Room>) {
     let Some(f) = &room.parts.crew.fields else { return };
     let new = draft.chat.is_none();
+    f.memory.clone().update(cx, |f, cx| f.set_value(draft.band.memory.clone(), window, cx));
     f.band.clone().update(cx, |f, cx| { f.set_value(name, window, cx); if new { f.focus(window, cx); } });
     room.parts.crew.band = draft;
     if room.parts.crew.at == At::Band { room.parts.crew.at = At::List; }
@@ -301,7 +341,10 @@ fn form_of(room: &mut Room, draft: Draft, name: String, window: &mut Window, cx:
 pub fn save(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if room.parts.crew.at != At::Band { return; }
     let Some(f) = room.parts.crew.fields() else { return };
-    let (name, draft) = (f.band.read(cx).value().to_string(), room.parts.crew.band.clone());
+    let (name, mut draft) = (f.band.read(cx).value().to_string(), room.parts.crew.band.clone());
+    // Left as it was, it may have learnt something meanwhile.
+    let written = f.memory.read(cx).value().trim().to_owned();
+    draft.band.memory = if written != draft.band.memory.trim() { written } else { draft.chat.as_ref().and_then(|id| room.desk.read(|s| Some(s.chat(id)?.band.as_ref()?.memory.clone()))).unwrap_or(written) };
     match room.desk.put_band(draft.chat.as_deref(), &name, draft.band) {
         Ok(id) => { go(room, At::List, window, cx); room.show(Some(id), window, cx) }
         Err(why) => { room.parts.crew.problem = why; cx.notify(); }
@@ -311,7 +354,7 @@ pub fn save(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 /// The form: the cover as it will be with its name, who is in it, its emblem and who answers.
 pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    let Some(name) = room.parts.crew.fields().map(|f| f.band.clone()) else { return div().into_any_element() };
+    let Some((name, memory)) = room.parts.crew.fields().map(|f| (f.band.clone(), f.memory.clone())) else { return div().into_any_element() };
     let Draft { chat, band } = room.parts.crew.band.clone();
     let everyone: Vec<Profile> = room.desk.read(|s| s.crew.members.iter().map(|m| m.profile.clone()).collect());
     let inside = room.desk.read(|s| members(s, None, &band));
@@ -356,20 +399,25 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     }).collect();
     let art = inset(&l).flex().flex_col().gap(px(9.0)).child(small(t!("Portada"))).child(div().flex().flex_wrap().gap(px(4.0)).mx(px(-4.0)).children(emblems));
 
-    let lead = band.lead.as_ref().and_then(|id| inside.iter().find(|m| m.id == *id));
-    let (me, now, choices) = (cx.weak_entity(), band.lead.clone(), inside.clone());
+    let lead = leading(&band, &inside);
+    let (me, now, choices) = (cx.weak_entity(), lead.map(|m| m.id.clone()), inside.clone());
     let leads = move |_: &mut Window, _: &mut App| {
-        let set = |to: Option<String>| { let me = me.clone(); move |_: &mut Window, cx: &mut App| { let _ = me.update(cx, |room, cx| { room.parts.crew.band.band.lead = to.clone(); cx.notify(); }); } };
-        let mut all = vec![Entry::row(t!("Todos"), set(None)).sf("person.2", "users").on(now.is_none()), Entry::line()];
-        all.extend(choices.iter().map(|m| Entry::row(m.name.clone(), set(Some(m.id.clone()))).on(now.as_ref() == Some(&m.id))));
+        let set = |to: Option<String>| { let me = me.clone(); move |_: &mut Window, cx: &mut App| { let _ = me.update(cx, |room, cx| { (room.parts.crew.band.band.all, room.parts.crew.band.band.lead) = (to.is_none(), to.clone()); cx.notify(); }); } };
+        let mut all: Vec<Entry> = choices.iter().map(|m| Entry::row(m.name.clone(), set(Some(m.id.clone()))).on(now.as_ref() == Some(&m.id))).collect();
+        all.extend([Entry::line(), Entry::row(t!("Todos"), set(None)).sf("person.2", "users").on(now.is_none())]);
         all
     };
     // Each answer is paid by the account of who gives it: that is said here, where it is decided.
-    let cost = match lead { Some(m) => tf!("{name} contesta y pide ayuda a los demás si hace falta", name = m.name), None if inside.len() >= LEAST => tf!("Cada mensaje lo contestan {n} agentes, y cada uno gasta sus tokens", n = inside.len()), None => t!("Cada agente gasta sus tokens al contestar").to_owned() };
+    let cost = match lead { Some(m) => tf!("{name} contesta y reparte el trabajo entre los demás", name = m.name), None if inside.len() >= LEAST => tf!("Cada mensaje lo contestan {n} agentes, y cada uno gasta sus tokens", n = inside.len()), None => t!("Cada agente gasta sus tokens al contestar").to_owned() };
     let how = inset(&l).flex().flex_col().gap(px(9.0)).text_size(px(11.0)).line_height(px(13.0))
         .child(div().w_full().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0)).child(t!("Quién contesta")).child(soft(cost)))
             .child(bits::menu_field("band-lead", lead.map_or_else(|| t!("Todos").to_owned(), |m| m.name.clone()), None, leads, cx)))
         .child(hairline(&l)).child(soft(t!("Si nombras a uno con @, contesta solo ese.").to_owned()));
+
+    let empty = memory.read(cx).value().is_empty();
+    let memory = inset(&l).flex().flex_col().gap(px(5.0)).child(small(t!("Memoria del grupo")))
+        .child(div().relative().mx(px(-4.0)).text_size(px(11.0)).line_height(px(13.0)).when(empty, |d| d.child(div().absolute().top_0().left(px(4.0)).right(px(4.0)).text_color(l.soft).child(t!("Lo que el grupo acuerda y aprende. Se escribe solo mientras trabaja."))))
+            .child(plain_area(&memory).text_size(px(11.0)).line_height(px(13.0)).py(px(0.0)).aria_label(t!("Memoria del grupo"))));
 
     let problem = room.parts.crew.problem.clone();
     let mut foot = div().flex_none().w_full().flex().items_center().gap(px(8.0));
@@ -384,7 +432,7 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             .child(bits::button("band-cancel", t!("Cancelar"), l.ink, cx).on_click(cx.listener(move |room, _, window, cx| { go(room, At::List, window, cx); if back.is_some() { room.show(back.clone(), window, cx); } })))
             .child(bits::prominent("band-save", if chat.is_some() { t!("Guardar") } else { t!("Crear grupo") }, window, cx).on_click(cx.listener(|room, _, window, cx| save(room, window, cx))));
     }
-    let panels = div().id("band-form").flex().flex_col().gap(px(10.0)).children([who, team, art, how].map(|d| div().flex_none().child(d)));
+    let panels = div().id("band-form").flex().flex_col().gap(px(10.0)).children([who, team, art, how, memory].map(|d| div().flex_none().child(d)));
     div().flex_1().min_h_0().flex().flex_col().gap(px(10.0))
         .child(bits::faded("band-form-scroll", panels, window, cx))
         .children((!problem.is_empty()).then(|| div().flex_none().w_full().text_center().text_size(px(10.0)).line_height(px(13.0)).text_color(rgb(0xff9f0a)).child(problem)))

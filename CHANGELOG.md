@@ -4,6 +4,27 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- The bar over the message field has a button with the next step in git: commit, commit and push, commit and pull request, push, pull, sync, update from the main branch or open the pull request. Its menu has the rest, each with the reason when it cannot be done. The message of the commit is written from what changed. Environment has the same button with how the branch stands.
+- Bruh asks the server for new commits every minute while you are looking, and new worktrees start from the latest of it. Turn it off with **Follow the server** in the settings.
+- A branch can be brought up to date. One that only you have is rebased, and one that is already on the server gets a merge, so what others have is never rewritten. When there are conflicts the branch stays as it was, and Bruh offers to have the agent resolve them.
+- Changing branch, pulling and updating wait while any conversation or agent works in that folder, and the errors of git say what to do.
+- When a command takes long, Bruh runs and jumps over what is typed in a terminal in the window where the code goes. Click to jump yourself. It is not there with Reduce motion.
+- The live code says which file it shows, the folder it is in and whether it is read, edited or written.
+- The chat of a group has its cover in glass at the center of its head, with who works or who needs you. Its environment says who waits for whom, who asks for leave, who has given no sign for a while, what each one answered last and what the group remembers.
+- Whoever leads a group no longer leaves the work of the others half done: it waits for them and closes with what they did. What you write while it answers goes into its task. Two that finish at once no longer erase each other's notes in the memory of the group.
+- When the service of a model is busy or the net fails before it did anything, Bruh asks again after 2, 20 and 90 seconds and says which try it is. The tries that Claude and Codex make by themselves are told too, instead of a silence.
+- A task that fails goes on in the same session with your next message, without telling the model everything again. Only one that fails twice in a row, or that no longer fits, starts anew.
+- What you had in the queue behind a task that failed is held until you send it or write again, and it is still there if you close Bruh. The messages in the queue can be moved up and down.
+- **Continue when the quota is back**, in the settings, resumes by itself what stopped for lack of it. It is off unless you turn it on.
+- Going back to a long conversation after more than an hour says how much will be read again, with a button to compact it first.
+- The settings have fewer pages: connectors and passwords are one, the screen, the browser and the control of the computer are another, and projects and Git another.
+- The bar over the message field shows what happens in git. When the branch changes, its name goes out of focus and the new one comes in. The counts of what is not committed leave when they are in a commit, with its title in their place for a moment, and beside the branch are the commits to push (↑) and to pull (↓). It says so when they are pushed or pulled.
+- A worktree goes away by itself once its branch is merged, however it was merged: from Bruh, by the agent you asked, in the terminal or on GitHub, also with squash. Its branch goes with it. What has work that is not merged, or somebody at work in it, stays.
+- The branches Bruh makes have short names: `bruh/` and two or three words of the task. The branch of a conversation takes the name of its title once it has one, if nobody has pushed it.
+- A group of agents has one voice. One of them, the first unless you choose another, answers and shares out the work. The others work in their place of the group and not in their own chat. The group has its own memory, which you can read and change in its form, and works all in one folder. “Everyone answers” is still there.
+- The environment of a group shows each agent: what it does, the files it is changing with their lines, and the subagents it launched. The stop button stops all of them.
+- Environment is on or off for each conversation, agent and group, as the side panel already was.
+- The chat of a subagent also has its steps in one line with **Group the steps**.
 - The web of your project starts with a button. Bruh finds it (Astro, Next.js, Nuxt, Vite, React, Angular and others, or a plain page), and Environment and the start of the browser offer to launch it: it installs what is missing, starts its server and opens the page.
 - The pages of your computer are always at `localhost`, with the usual port of each tool, and no longer at a number such as 127.0.0.1.
 - What you point at in a page goes to the message field, with your comment or alone, so you can go on writing before you send it. Its button in the browser is now called Point.

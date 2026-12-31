@@ -3,6 +3,10 @@ use crate::{Done, cloud, process::{self, Ran}, text};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
+pub mod next;
+pub mod server;
+pub mod words;
+
 const COAUTHOR: &str = "Co-authored-by: Bruh <bruh@localhost.invalid>";
 const THREAD: &str = "bruh://thread/";
 
@@ -13,10 +17,12 @@ pub struct Options {
     pub fix: bool,
     pub link: bool,
     pub prefix: String,
+    /// The server is looked at now and then, and a new worktree begins with what it has.
+    pub fresh: bool,
 }
 
 impl Default for Options {
-    fn default() -> Self { Self { coauthor: false, fix: false, link: false, prefix: "bruh".into() } }
+    fn default() -> Self { Self { coauthor: false, fix: false, link: false, prefix: "bruh".into(), fresh: true } }
 }
 
 impl Options {
@@ -89,14 +95,36 @@ pub(crate) fn count(folder: &Path, range: &str) -> u64 {
 }
 /// Letters and numbers with hyphens, to name a branch or a folder.
 pub fn slug(name: &str) -> String {
+    let out = letters(name, 38);
+    if out.is_empty() { "tarea".into() } else { out }
+}
+fn letters(name: &str, most: usize) -> String {
     let mut out = String::new();
     for c in name.to_lowercase().chars() {
         let c = match c { 'á' | 'à' | 'ä' | 'â' => 'a', 'é' | 'è' | 'ë' | 'ê' => 'e', 'í' | 'ì' | 'ï' | 'î' => 'i', 'ó' | 'ò' | 'ö' | 'ô' => 'o', 'ú' | 'ù' | 'ü' | 'û' => 'u', 'ñ' => 'n', c => c };
         if c.is_ascii_alphanumeric() { out.push(c) } else if !out.is_empty() && !out.ends_with('-') { out.push('-') }
-        if out.len() >= 38 { break; }
+        if out.len() >= most { break; }
     }
-    let out = out.trim_matches('-');
-    if out.is_empty() { "tarea".into() } else { out.to_owned() }
+    out.trim_matches('-').to_owned()
+}
+
+/// Words that say nothing in the name of a branch: how one asks for things, and what joins the rest.
+const ASIDE: [&str; 95] = ["quiero", "quisiera", "necesito", "puedes", "podrias", "hola", "oye", "favor", "haz", "hazme", "dame", "ayudame", "bruh", "lo", "siguiente", "me", "te", "le", "les", "nos", "eso", "esto", "esta", "este", "estos", "estas", "ese", "esa", "como", "cuando", "donde", "si", "ya", "muy", "mas", "es", "son", "ser", "sea", "hay", "tambien", "ahora", "luego", "entonces", "pues", "ok", "sobre", "desde", "hasta", "sin", "entre", "cada", "todo", "toda", "todos", "todas", "tu", "sus", "mis", "sirve", "please", "want", "need", "can", "you", "could", "would", "it", "this", "that", "these", "those", "i", "we", "be", "are", "was", "at", "by", "from", "as", "so", "when", "how", "all", "some", "hi", "hello", "hey", "let", "lets", "us", "me", "also", "just"];
+/// The name of a branch: the two or three words that say what it is for, and no more than what is read at a glance.
+pub fn brief(name: &str) -> String {
+    const WORDS: usize = 3;
+    const LONG: usize = 28;
+    let whole = letters(name, usize::MAX);
+    let all: Vec<&str> = whole.split('-').filter(|w| !w.is_empty()).collect();
+    let says: Vec<&str> = all.iter().copied().filter(|w| !ASIDE.contains(w) && !crate::titles::LOOSE.contains(w)).collect();
+    let mut out = String::new();
+    for word in if says.is_empty() { all } else { says }.into_iter().take(WORDS) {
+        if !out.is_empty() && out.len() + 1 + word.len() > LONG { break; }
+        if !out.is_empty() { out.push('-'); }
+        out.push_str(word);
+    }
+    out.truncate(38);
+    if out.is_empty() { "tarea".into() } else { out }
 }
 
 fn state(folder: &Path) -> Done<Value> {
@@ -131,7 +159,7 @@ fn commit(folder: &Path, message: &str, onto: &str) -> Done<Value> {
 }
 /// A new branch with what there is now, also what is not committed.
 fn fresh(root: &Path, name: &str) -> Done<String> {
-    let base = if name.contains('/') { name.to_owned() } else { "bruh/".to_owned() + &slug(name) };
+    let base = if name.contains('/') { name.to_owned() } else { "bruh/".to_owned() + &brief(name) };
     for n in 1..100 {
         let name = if n == 1 { base.clone() } else { format!("{base}-{n}") };
         if say(root, &["rev-parse", "-q", "--verify", &format!("refs/heads/{name}")]).is_err() {
@@ -145,15 +173,20 @@ fn fresh(root: &Path, name: &str) -> Done<String> {
 fn switch(folder: &Path, name: &str, remote: bool) -> Done<Value> {
     let root = root(folder)?;
     if name.is_empty() || name.starts_with('-') { return Err(t!("Esa rama ya no está.").into()); }
+    if let Some(what) = server::paused(&root) { return Err(tf!("Hay un {what} a medias en esta carpeta. Termínalo o cancélalo antes.", what = what)); }
     let mut args = vec!["-c", if cfg!(windows) { "core.hooksPath=NUL" } else { "core.hooksPath=/dev/null" }, "switch", "-q"];
-    if remote { args.push("--track"); }
-    args.push(name);
+    // One that is here already with that name is the one that follows it.
+    let own = remote.then(|| name.split_once('/').map(|n| n.1)).flatten().filter(|n| say(&root, &["rev-parse", "-q", "--verify", &format!("refs/heads/{n}")]).is_ok());
+    if remote && own.is_none() { args.push("--track"); }
+    // A name that is gone is not looked for in the servers.
+    if !remote { args.push("--no-guess"); }
+    args.push(own.unwrap_or(name));
     let ran = raw(&root, &args)?;
     if ran.ok { return Ok(json!({"branch": branch(&root)})); }
     let why = ran.why();
     // The files it names come one a line, after a tab.
     let files: Vec<&str> = why.lines().filter_map(|l| l.strip_prefix('\t')).map(str::trim).take(3).collect();
-    Err(if files.is_empty() { tf!("No pude cambiar de rama: {why}", why = why) }
+    Err(if files.is_empty() { let said = server::told(&why); if said == why { tf!("No pude cambiar de rama: {why}", why = why) } else { said } }
         else { tf!("No cambié de rama: tienes cambios sin confirmar en {}, y esa rama los pisaría.", files.join(", ")) })
 }
 /// Every branch, the last one used first, and every worktree but the folder itself.
@@ -189,7 +222,7 @@ fn push(folder: &Path) -> Done<Value> {
     if say(&root, &["remote", "get-url", "origin"]).is_err() { return Err(t!("El proyecto no tiene un repositorio remoto.").into()); }
     // Never forced: when the server has something else, it says so.
     let ran = process::run("git", &["push", "-u", "origin", &branch], &root, 600)?;
-    if ran.ok { Ok(json!({"branch": branch})) } else { Err(ran.why()) }
+    if ran.ok { Ok(json!({"branch": branch})) } else { Err(server::told(&ran.why())) }
 }
 
 pub fn answer(op: &str, ask: &Value) -> Done<Value> {
@@ -198,6 +231,10 @@ pub fn answer(op: &str, ask: &Value) -> Done<Value> {
         "state" => state(folder),
         "commit" => commit(folder, text(ask, "message"), text(ask, "branch")),
         "push" => push(folder),
+        "pull" => server::pull(folder).map(|n| json!({"commits": n})),
+        "sync" => server::sync(folder).map(|n| json!({"commits": n})),
+        "update" => server::update(folder).map(|(n, again)| json!({"commits": n, "again": again})),
+        "abort" => server::abort(folder).map(|()| json!({})),
         "switch" => switch(folder, text(ask, "branch"), ask["remote"] == true),
         "places" => places(folder),
         "branch" => fresh(&root(folder)?, text(ask, "name")).map(|name| json!({"branch": name})),
@@ -219,7 +256,7 @@ pub fn answer(op: &str, ask: &Value) -> Done<Value> {
             let stat = say(&root, &["diff", "--stat=120", "--no-ext-diff", against])?;
             let patch = say(&root, &["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U2", against])?;
             let new = say(&root, &["ls-files", "--others", "--exclude-standard"])?;
-            Ok(json!({"stat": stat, "patch": patch.chars().take(24_000).collect::<String>(), "new": new.lines().take(60).collect::<Vec<_>>()}))
+            Ok(json!({"stat": stat, "patch": patch.chars().take(ask["most"].as_u64().unwrap_or(24_000) as usize).collect::<String>(), "new": new.lines().take(60).collect::<Vec<_>>()}))
         }
         _ => Err(t!("No conozco esa operación de git.").into()),
     }
@@ -250,6 +287,17 @@ mod git_preferences {
         assert_eq!(opts.body(&id, &url), url);
     }
 
+    #[test]
+    fn a_branch_is_named_in_two_or_three_words() {
+        assert_eq!(brief("Arreglar el inicio de sesión"), "arreglar-inicio-sesion");
+        assert_eq!(brief("Quiero lo siguiente: que el chat borre sus copias al unir la rama"), "chat-borre-copias");
+        assert_eq!(brief("Fix the login of the shop, please"), "fix-login-shop");
+        assert_eq!(brief("Grupos"), "grupos");
+        // With nothing that says something, what there is; and with no letters of ours, a word that works.
+        assert_eq!((brief("quiero que me lo"), brief("修复登录"), brief("")), ("quiero-que-me".into(), "tarea".into(), "tarea".into()));
+        assert_eq!(brief("internacionalizacion desinstitucionalizacion ya"), "internacionalizacion");
+        assert!(brief(&"a".repeat(90)).len() <= 38);
+    }
     #[test]
     fn safe_branch_components() {
         for name in ["bruh", "equipo/qa_1", "pruebas-2"] { assert!(Options::valid_prefix(name)); }

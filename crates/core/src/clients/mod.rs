@@ -88,7 +88,11 @@ pub struct Ask {
     pub keep: bool,
     /// SumUp it leaves room by itself, and how much its head holds, if it is known.
     pub sums: crate::compact::SumUp, pub window: u64,
+    /// Told when its client asks its service again because it does not answer: which try it is and of how many, 0 when it does not
+    /// say. Nothing once it answers.
+    pub tries: Option<Tries>,
 }
+pub type Tries = Arc<dyn Fn(Option<(u64, u64)>) + Send + Sync>;
 pub enum Heard { Draft(String), Todos(Vec<crate::todo::Todo>), Step(Step), Asks(Approval), Withdrawn(String), Context(Head), Makeup(crate::makeup::Makeup), Compacting(bool),
     /// What of the count that comes next was only read again from the cache, from who says it.
     Again(u64),
@@ -109,6 +113,10 @@ pub struct End {
     pub ok: bool, pub text: String, pub model: String, pub session: Option<String>, pub steps: Vec<Step>,
     /// The session it had to go on with is gone.
     pub lost: bool, pub stopped: bool,
+    /// Its session cannot be gone on with: it is not there, or no longer fits in the model.
+    pub stale: bool,
+    /// It failed for something that passes by itself, as a busy service or the net, before it said or did anything: it can be asked again.
+    pub fleeting: bool,
     /// The underlying provider compacted the session during this turn (e.g. Claude `compact_boundary` or Codex `contextCompaction`).
     pub compacted: bool,
     /// Out of quota, and when it comes back if it says it.
@@ -310,6 +318,7 @@ fn run_with<'a>(ask: &'a Ask, hand: &'a Arc<Hand>, hear: &mut dyn FnMut(Heard), 
     let done = read.done;
     // What it could not do is told in the user's words, in place of the answer.
     if !(done && read.out.ok) && !hand.stopped() {
+        read.out.fleeting = read.passing && !read.did && !read.before && !read.out.halted();
         if !done || !matches!(client, Client::Claude) || !ask.compact { read.out.text = read.verdict(); }
         read.out.ok = false;
     }

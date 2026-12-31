@@ -428,6 +428,8 @@ impl Desk {
             let at = q.iter().position(|e| e.id == id)?;
             let one = q.remove(at);
             if q.is_empty() { s.queue.remove(chat); }
+            // Held with nothing at work, it is kept with its conversation.
+            s.dirty.insert(chat.into());
             if let Some(all) = s.quick.get_mut(chat) {
                 let mut kept = Vec::with_capacity(all.len());
                 for item in all.drain(..) {
@@ -443,6 +445,17 @@ impl Desk {
         });
         for qh in stop_quick { qh.stop(); }
         removed
+    }
+    /// Moves one that waits for the end a place towards the front, or back. False when there is nowhere to go, or it already went.
+    pub fn move_queued(&self, chat: &str, id: &str, up: bool) -> bool {
+        self.change(|s| {
+            let Some(q) = s.queue.get_mut(chat) else { return false };
+            let Some(at) = q.iter().position(|e| e.id == id) else { return false };
+            let Some(to) = (if up { at.checked_sub(1) } else { Some(at + 1).filter(|&to| to < q.len()) }) else { return false };
+            q.swap(at, to);
+            s.dirty.insert(chat.into());
+            true
+        })
     }
     /// Another model was chosen: if the one before could not go on, this one takes what it left, without the user saying it again.
     /// Nothing happens when nothing is owed, or when the new one cannot go on either.
@@ -485,7 +498,7 @@ impl Desk {
             }
             c.items.push(Item { threads: one.threads, id: if notice.is_some() || thread_review || back { self::id() } else { one.id }, auto, files: one.files, posts: one.posts, source: one.source, ..Item::mine(&one.text) });
             (c.updated, c.news) = (now(), false);
-            let mut live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: t!("Preparando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: !c.access.looks() && c.aside.is_none(), writable: false, engine: c.engine.clone(), repair, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() };
+            let mut live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: t!("Preparando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: !c.access.looks() && c.aside.is_none(), writable: false, engine: c.engine.clone(), repair, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() };
             // Told by the user, it is another turn; gone on with, it remembers how many times it was cut.
             if let Some(c) = s.cuts.remove(chat).filter(|_| auto) { (live.flown.tries, live.flown.by) = (c.tries, c.by()); }
             s.live.insert(chat.into(), live);

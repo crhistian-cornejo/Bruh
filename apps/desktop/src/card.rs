@@ -104,6 +104,7 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
             let talk = if room.parts.panes.parted { div().flex_1().min_h_0().child(crate::pane::of(room, crate::pane::Kind::Talk, cx)).into_any_element() } else { talk(room, chat, roomy, window, cx) };
             let talk = sides::switch(room.chat.as_deref(), talk, cx);
             let field = if apart { crate::pane::tall(room, crate::pane::Kind::Field, cx) } else { room.composer(chat, window, cx).into_any_element() };
+            let badge = chat.filter(|c| crate::crew::bands::floats(room, Some(c), roomy)).and_then(|c| { let field = naming(room, Some(&c.id), cx).map(|f| f.w(px(200.0)).into_any_element()); crate::crew::bands::head(room, c, field, window, cx) });
             let rivals = chat.and_then(|c| c.group.clone()).map(|g| room.rivals(&g, cx));
             // The landscape goes first, behind header and field alike.
             let scenery = (shows && !room.parts.panes.lifted).then(|| crate::landscape::behind(room, !empty, window, cx)).flatten();
@@ -121,7 +122,9 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
                 (div().relative().flex_none().child(told(tall)).child(field).into_any_element(), Some((measure, div().flex_none().h(px(lift)))))
             } else { crate::landscape::ground(None, window, cx); (field, None) };
             let (measure, foot) = foot.unzip();
-            frame.relative().children(measure).child(crate::scenery::beam(crate::scenery::Spot::Chat, cx)).children(scenery).children(rivals).child(div().h(px(10.0)).flex_none()).child(talk).child(div().absolute().left_0().right_0().bottom_0().top(px(top + 44.0)).child(crate::scenery::wave(crate::scenery::Spot::Chat))).child(field).children(foot).into_any_element()
+            frame.relative().children(measure).child(crate::scenery::beam(crate::scenery::Spot::Chat, cx)).children(scenery).children(rivals).child(div().h(px(10.0)).flex_none()).child(talk).child(div().absolute().left_0().right_0().bottom_0().top(px(top + 44.0)).child(crate::scenery::wave(crate::scenery::Spot::Chat))).child(field).children(foot)
+                // Over the words, that go up behind it.
+                .children(badge.map(|b| div().absolute().top(px(top)).left_0().right_0().px(px(96.0)).flex().justify_center().child(b))).into_any_element()
         }
         View::List => {
             let list = room.listing(window, cx);
@@ -132,6 +135,15 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
     }
 }
 
+/// The field where the title of a conversation is written, while it is.
+fn naming(room: &Room, known: Option<&str>, cx: &mut Context<Room>) -> Option<TextField> {
+    let s = &room.parts.sides;
+    let field = s.rename.clone().filter(|_| s.heading && s.renaming.is_some() && s.renaming.as_deref() == known)?;
+    Some(TextField::new(&field, cx).w(px(320.0)).min_w_0().rounded(px(8.0)).font_weight(FontWeight::SEMIBOLD)
+        // The header moves the window: not while a hand is on the field.
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.stop_propagation(); cx.notify(); })))
+}
 pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     // In the big one the buttons of the window take the left while the bar is away, and the one of the panel the right corner.
@@ -169,17 +181,11 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
         View::Chat => {
             let name = chat.filter(|c| !c.items.is_empty() || c.band.is_some()).map(|c| c.title.clone()).filter(|t| !t.is_empty()).unwrap_or(t!("Nueva conversación").into());
             let known = chat.filter(|c| !c.items.is_empty() || c.band.is_some()).map(|c| c.id.clone());
-            let s = &room.parts.sides;
-            let field = s.rename.clone().filter(|_| s.heading && s.renaming.is_some() && s.renaming == known);
-            let name = match field {
-                Some(field) => TextField::new(&field, cx).w(px(320.0)).min_w_0().ml(px(-8.0)).rounded(px(8.0)).font_weight(FontWeight::SEMIBOLD)
-                    // The header moves the window: not while a hand is on the field.
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.stop_propagation(); cx.notify(); })).into_any_element(),
-                None => div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).min_w_0().truncate().child(crate::decode::name(known.as_deref().unwrap_or_default(), name)).into_any_element(),
-            };
-            let cover = chat.and_then(|c| crate::crew::bands::cover_of(room, c, 26.0, window, cx));
-            let more = div().flex_none().ml(px(-6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(room.title_menu(known.as_deref().unwrap_or_default(), cx));
+            let floats = crate::crew::bands::floats(room, chat, roomy);
+            let field = if floats { None } else { naming(room, known.as_deref(), cx).map(|f| f.ml(px(-8.0)).into_any_element()) };
+            let name = field.unwrap_or_else(|| div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).min_w_0().truncate().child(crate::decode::name(known.as_deref().unwrap_or_default(), name)).into_any_element());
+            let cover = chat.filter(|_| !floats).and_then(|c| crate::crew::bands::cover_of(room, c, 26.0, window, cx));
+            let more = div().flex_none().ml(px(if floats { 0.0 } else { -6.0 })).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(room.title_menu(known.as_deref().unwrap_or_default(), cx));
             let heading = div().min_w_0().ml(px(if corner { -10.0 * (1.0 - away) } else { 0.0 })).flex().items_center();
             // With two on screen, the title of the one that has the keyboard stands on a plate of its own.
             let heading = if room.divided() {
@@ -187,7 +193,7 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
                     .on_click(cx.listener(|room, _, window, cx| room.leave_side(window, cx))));
                 heading.child(floating(&l, 10.0, 0.1).min_w_0().h(px(30.0)).pl(px(10.0)).pr(px(2.0)).flex().items_center().gap(px(8.0)).child(name).child(more)
                     .child(div().flex_none().ml(px(-6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).child(shut)))
-            } else { heading.gap(px(10.0)).children(cover).child(name).child(more) };
+            } else if floats { heading.child(more) } else { heading.gap(px(10.0)).children(cover).child(name).child(more) };
             line.children(corner.then(|| sides::rail_button(room, cx))).child(heading).child(div().flex_1()).children(elsewhere(room, cx)).children(room.divided().then(|| sides::own_corner(room, window, cx))).into_any_element()
         }
         View::List => line.child(back(cx)).child(title(t!("Hilos"))).child(div().flex_1()).child(tool("list-new", "square-pen", t!("Nueva conversación"), &hotkeys::label(Act::New), Edge::Trailing, cx, new_chat)).into_any_element(),

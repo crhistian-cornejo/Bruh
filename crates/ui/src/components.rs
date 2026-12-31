@@ -38,7 +38,7 @@ pub use choices::{Choices, Manner};
 pub use dialog::{Dialog, sheet};
 pub use drawer::{Drawer, drawer};
 pub use empty_state::EmptyState;
-pub use live_code::{Bar, HIGH, Hands, LINE, LiveCode, Page, Piece, Scene, Sheet, Told, band};
+pub use live_code::{Bar, HEAD, HIGH, Hands, LINE, LiveCode, Page, Piece, Scene, Sheet, Told, band};
 pub use page::{Lit, blue, cards, choice, done, group, group_icon, keys, row, section};
 pub use progress::Progress;
 pub use search::SearchField;

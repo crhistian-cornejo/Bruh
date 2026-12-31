@@ -83,7 +83,7 @@ impl Room {
         let here = self.parts.stage.page == Page::Chat;
         let stopped = if self.parts.stage.page == Page::Agents || crate::crew::helpers::inside(self).is_some() { crate::crew::halt(self) }
             else if let Some(id) = beside.filter(|_| here && (crate::aside::focused(self, window, cx) || !self.live())) { self.desk.stop(&id); true }
-            else if here && self.live() { self.stop(cx); true }
+            else if here && self.answering_here() { self.stop(cx); true }
             else { false };
         if stopped { self.body.chimes.play(bruh_system::chime::Chime::Stop); cx.notify(); }
     }

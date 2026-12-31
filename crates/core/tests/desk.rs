@@ -1,6 +1,6 @@
 //! The whole engine with a client that only pretends, on real folders and a real git.
 #![cfg(unix)]
-use bruh_core::{desk::*, goal::State as Goal, model::*, routine::{Routine, When}};
+use bruh_core::{desk::*, hand::Extra, goal::State as Goal, model::*, routine::{Routine, When}};
 use std::{collections::HashMap, fs, path::PathBuf, process::Command, sync::{Arc, Once}, time::{Duration, Instant}};
 
 struct Place { base: PathBuf, desk: Arc<Desk> }
@@ -1274,4 +1274,130 @@ fn what_was_stopped_goes_on_in_its_session() {
     let c = p.get(&id);
     assert!(!c.items.last().unwrap().failed);
     assert_eq!(c.sessions.iter().find(|s| s.client == Client::Claude).unwrap().id, kept.id, "la misma, no otra nueva");
+}
+fn session(c: &Chat) -> Option<(String, String)> { c.sessions.iter().find(|s| s.client == Client::Claude).map(|s| (s.id.clone(), s.last.clone())) }
+/// A turn that fails does not throw away what its client had read. Failing twice in a row, it may be the session that fails.
+#[test]
+fn a_failed_turn_keeps_its_session_until_it_fails_again() {
+    let p = Place::new("falla-y-sigue");
+    let id = p.chat(Access::Auto, false);
+    let first = p.run(&id, "di primero");
+    let kept = session(&p.get(&id)).unwrap();
+    assert_eq!(kept.1, first.id);
+    // It did something: its client wrote it down, and only what comes after is told.
+    let half = p.run(&id, "a medias falla");
+    assert!(half.failed && half.steps.len() == 1);
+    assert_eq!(session(&p.get(&id)), Some((kept.0.clone(), half.id.clone())));
+    let next = p.run(&id, "di segundo");
+    assert_eq!((next.failed, session(&p.get(&id))), (false, Some((kept.0.clone(), next.id.clone()))));
+    // It did nothing: the session stays where it was, and what was asked is told again.
+    assert!(p.run(&id, "falla").failed);
+    assert_eq!(session(&p.get(&id)), Some((kept.0.clone(), next.id.clone())));
+    assert!(p.run(&id, "falla").failed);
+    assert_eq!(session(&p.get(&id)), None, "dos seguidas");
+    assert!(!p.run(&id, "di tercero").failed);
+    assert_ne!(session(&p.get(&id)).unwrap().0, kept.0);
+}
+/// A session that is not there is not kept, and nobody notices.
+#[test]
+fn a_session_that_is_gone_is_not_kept() {
+    let p = Place::new("sesion-perdida");
+    let id = p.chat(Access::Auto, false);
+    p.run(&id, "di primero");
+    let old = session(&p.get(&id)).unwrap().0;
+    fs::remove_file(base().join("sesiones").join(&old)).unwrap();
+    assert!(!p.run(&id, "di segundo").failed);
+    assert_ne!(session(&p.get(&id)).unwrap().0, old);
+}
+/// What waits behind a failure is held, in the order the user wants, also after closing. Writing or sending one lets it go on.
+#[test]
+fn the_queue_is_held_after_a_failure() {
+    let p = Place::new("cola-retenida");
+    let id = p.chat(Access::Auto, false);
+    p.desk.send(&id, "tarda 0.6\nfalla");
+    for one in ["di uno", "di dos", "di tres"] { p.desk.send_after(&id, one, vec![], None); }
+    let order = |p: &Place| p.desk.read(|s| s.queue.get(&id).into_iter().flatten().map(|e| e.text.clone()).collect::<Vec<_>>());
+    p.until("falla", |s| s.live.is_empty());
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!((order(&p), p.get(&id).items.len(), p.desk.read(|s| (s.holds_back(&id), s.over(&id).is_some()))), (vec!["di uno".to_owned(), "di dos".into(), "di tres".into()], 2, (true, true)));
+    let key = |p: &Place, words: &str| p.desk.read(|s| s.queue[&id].iter().find(|e| e.text == words).unwrap().id.clone());
+    assert!(p.desk.move_queued(&id, &key(&p, "di tres"), true) && p.desk.move_queued(&id, &key(&p, "di uno"), false));
+    assert_eq!(order(&p), ["di tres", "di uno", "di dos"]);
+    assert!(!p.desk.move_queued(&id, &key(&p, "di tres"), true) && !p.desk.move_queued(&id, &key(&p, "di dos"), false) && !p.desk.move_queued(&id, "otro", true));
+    p.desk.close();
+    let p = Place { desk: Desk::open(p.base.join("casa"), programs()), base: p.base.clone() };
+    assert_eq!(order(&p), ["di tres", "di uno", "di dos"]);
+    assert!(p.desk.read(|s| s.live.is_empty() && s.chat(&id).unwrap().held.is_empty()));
+    p.desk.send(&id, "di cuatro");
+    p.until("la última", |s| s.live.is_empty() && s.chat(&id).unwrap().items.last().unwrap().text == "cuatro");
+    assert_eq!(p.get(&id).items.iter().filter(|i| !i.mine && !i.failed).map(|i| i.text.as_str()).collect::<Vec<_>>(), ["tres", "uno", "dos", "cuatro"]);
+}
+/// A busy service is asked again by Bruh, saying which try it is, and only while nothing had been done.
+#[test]
+fn what_passes_by_itself_is_asked_again() {
+    let p = Place::new("reintenta");
+    let id = p.chat(Access::Auto, false);
+    p.run(&id, "di primero");
+    let kept = session(&p.get(&id)).unwrap().0;
+    p.desk.send(&id, "ocupado una 1\ndi listo");
+    p.until("el reintento", |s| s.live.get(&id).is_some_and(|l| l.doing() == "Claude no responde. Reintento 1 de 3…" && l.steps.is_empty()));
+    p.until("contesta", |s| s.live.is_empty());
+    let c = p.get(&id);
+    assert_eq!((c.items.len(), c.items[3].text.as_str(), c.items[3].failed, session(&c).unwrap().0), (4, "listo", false, kept));
+    // It had used a tool: it could do it twice.
+    let start = Instant::now();
+    assert!(p.run(&id, "a medias falla").failed && start.elapsed() < Duration::from_secs(2));
+    // The user does not have to wait for it.
+    p.desk.send(&id, "ocupado dos 9");
+    p.until("el segundo", |s| s.live.get(&id).is_some_and(|l| l.doing() == "Claude no responde. Reintento 2 de 3…"));
+    let start = Instant::now();
+    p.until("lo intenta y vuelve a esperar", |_| fs::read_to_string(base().join("ocupado-dos")).is_ok_and(|n| n == "2"));
+    p.desk.stop(&id);
+    p.until("detenida", |s| s.live.is_empty());
+    assert!(start.elapsed() < Duration::from_secs(5) && p.get(&id).items.last().unwrap().stopped);
+}
+/// The client that asks again by itself is told where what it does is told, and what is written meanwhile still goes in.
+#[test]
+fn the_tries_of_the_client_are_seen() {
+    let p = Place::new("insiste");
+    let id = p.chat(Access::Auto, false);
+    p.desk.send(&id, "insiste");
+    p.until("el reintento", |s| s.live.get(&id).is_some_and(|l| l.doing() == "Claude no responde. Reintento 3 de 10…"));
+    assert!(p.desk.may_go(&id, &Extra::new("y esto", vec![])));
+    p.until("contesta", |s| s.live.get(&id).is_some_and(|l| l.draft == "Voy" && l.trying.is_empty()));
+    p.until("acaba", |s| s.live.is_empty());
+    assert!(!p.get(&id).items.last().unwrap().failed);
+}
+/// With no goal, it only comes back by itself when the user turned that on, and turning it off forgets it.
+#[test]
+fn goes_on_by_itself_when_the_quota_is_back_if_asked() {
+    let p = Place::new("cuota-sola");
+    let id = p.chat(Access::Auto, false);
+    assert!(!p.desk.read(|s| s.prefs.await_quota) && !serde_json::from_str::<Prefs>("{}").unwrap().await_quota);
+    assert!(p.run(&id, "cuota").halted && p.get(&id).wake.is_none());
+    let far = || p.get(&id).updated + 400.0;
+    p.desk.tick(far());
+    assert!(p.desk.read(|s| s.live.is_empty()));
+    // What was owed is settled, and the next one runs out again.
+    assert!(!p.run(&id, "di algo").failed);
+    p.desk.prefer(|p| p.await_quota = true);
+    // A goal that was over is not begun again by this.
+    p.desk.edit(&id, |c| c.goal = Some(bruh_core::goal::Goal { aim: "ya está".into(), state: Goal::Done, ..Default::default() }));
+    p.desk.send(&id, "tarda 0.1\ncuota");
+    p.until("sin cuota", |s| s.live.is_empty());
+    let last = p.get(&id).items.last().unwrap().clone();
+    let wake = p.get(&id).wake.expect("vuelve");
+    assert!(last.halted && wake >= last.created + 299.0, "nunca antes de cinco minutos");
+    let many = p.get(&id).items.len();
+    p.desk.tick(wake - 1.0);
+    assert!(p.desk.read(|s| s.live.is_empty()));
+    p.desk.tick(wake + 1.0);
+    p.until("retoma", |s| s.live.is_empty() && s.chat(&id).unwrap().items.len() == many + 2);
+    let c = p.get(&id);
+    assert!(c.items.last().unwrap().text.starts_with("retomo: 1. tarda 0.1") && c.wake.is_none() && c.goal.as_ref().unwrap().state == Goal::Done, "{:?}", c.items.last());
+    p.desk.unaim(&id);
+    assert!(p.run(&id, "cuota").text.contains("Sigo por mi cuenta") && p.get(&id).wake.is_some());
+    p.desk.prefer(|p| p.await_quota = false);
+    p.desk.tick(far());
+    assert!(p.get(&id).wake.is_none() && p.desk.read(|s| s.live.is_empty()));
 }

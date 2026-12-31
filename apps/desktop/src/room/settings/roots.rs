@@ -1,4 +1,4 @@
-//! Ajustes › Proyectos, as `ProjectSettings.swift`.
+//! Ajustes › Proyectos y Git, as `ProjectSettings.swift`.
 use super::kit;
 use crate::{life::{copies, projects}, remote::name_of, room::Room};
 use gpui::{prelude::*, *};
@@ -16,7 +16,7 @@ fn choose(cx: &mut Context<Room>) {
 }
 
 impl Room {
-    pub(super) fn projects(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn projects(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         projects::look(self, false, cx);
         let active = self.of(|c| c.project.clone()).flatten().or_else(|| self.new.project.clone());
         let active_path = active.clone();
@@ -46,12 +46,15 @@ impl Room {
             let note = if command.is_empty() { t!("Un comando que instala lo que falta, como npm ci. También sirve .bruh/preparar.sh en el proyecto.").to_owned() } else { command };
             kit::row(t!("Preparar las copias"), note, None, control, self.lit("Preparar las copias"), cx)
         });
+        let [git, trees] = self.git_settings(ready, window, cx);
         copies::measure(self, cx);
         let busy = copies::cleaning(self);
         let free = kit::button("free-copies", t!("Liberar espacio"), false, cx).when(busy, |b| b.opacity(0.45)).when(!busy, |b| b.on_click(cx.listener(|room, _, _, cx| copies::clean(room, cx)))).into_any_element();
         let kept = tf!("Lo que cambió cada respuesta, para verlo y deshacerlo. {now}", now = copies::told(self));
         vec![
-            kit::group("", None, vec![kit::row(t!("Proyecto activo"), note, None, Some(control), self.lit("Proyecto activo"), cx)].into_iter().chain(ready).chain(vec![kit::row(t!("Dónde buscar"), place, None, Some(buttons), self.lit("Dónde buscar"), cx)]).collect(), t!("También puedes cambiarlo desde el chat con #."), cx).into_any_element(),
+            kit::group("", None, vec![kit::row(t!("Proyecto activo"), note, None, Some(control), self.lit("Proyecto activo"), cx), kit::row(t!("Dónde buscar"), place, None, Some(buttons), self.lit("Dónde buscar"), cx)], t!("También puedes cambiarlo desde el chat con #."), cx).into_any_element(),
+            git,
+            trees,
             self.bring_group(cx),
             kit::group("", None, vec![kit::row(t!("Copias para deshacer"), kept.trim_end().to_owned(), None, Some(free), self.lit("Copias para deshacer"), cx)], t!("Se limpian solas una vez al día. Solo se va lo que ninguna conversación puede ya deshacer; tus archivos no se tocan."), cx).into_any_element(),
         ]

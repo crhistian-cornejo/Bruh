@@ -225,6 +225,15 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             push(room, &chat, Item::mine("Busca el mejor formato para las capturas y haz que los pasos suban de uno en uno"));
             play(room, chat, "Listo. Cada paso entra por abajo y sube a los demás, que se apagan hasta salir. Las imágenes hacen lo mismo: suben, se ven grandes y **se apilan en su paso**.".into(), belt(&files), fast, window, cx);
         }
+        // A command that has been going for a while, after two that ended.
+        "espera" => {
+            let chat = chat(room, "Las pruebas tardan", window, cx);
+            push(room, &chat, Item::mine("Pasa todas las pruebas antes de cerrar"));
+            let run = |id: &str, title: &str, ago: f64, over: bool| Step { id: id.into(), tool: "bash".into(), running: !over, began: now() - ago, ended: if over { now() - ago + 4.0 } else { 0.0 }, ..step(Kind::Command, title, "cargo test --workspace", "") };
+            let steps = vec![run("e1", "Ver los cambios", 96.0, true), run("e2", "Compilar la app", 90.0, true), run("e3", "Pasar todas las pruebas del proyecto", 72.0, false)];
+            room.parts.speech.demo = Some((chat.clone(), Now { turn: id(), started: now() - 100.0, steps, ..Now::default() }));
+            room.desk.edit(&chat, |_| {});
+        }
         // Files that are read and changed as they are told: `codigo /folder/guion.jsonl`.
         "codigo" => {
             let chat = chat(room, "El pulso a más de 300", window, cx);

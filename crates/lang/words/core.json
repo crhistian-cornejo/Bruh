@@ -3074,5 +3074,17 @@
   "Corrí «{name}» {times} veces: sin novedades.": [
     "Ran “{name}” {times} times: nothing new.",
     "已运行“{name}” {times} 次：没有新消息。"
+  ],
+  "{name} no responde. Reintento {n} de {of}…": [
+    "{name} isn’t responding. Retry {n} of {of}…",
+    "{name} 没有响应。正在重试 {n}/{of}…"
+  ],
+  "{name} no responde. Reintentando…": [
+    "{name} isn’t responding. Retrying…",
+    "{name} 没有响应。正在重试…"
+  ],
+  "Sigo por mi cuenta cuando vuelva la cuota. Si no quieres esperar, elige otro modelo.": [
+    "I’ll carry on by myself when the quota is back. If you’d rather not wait, choose another model.",
+    "额度恢复后我会自动继续。如果不想等，请换一个模型。"
   ]
 }

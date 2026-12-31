@@ -1,4 +1,4 @@
-//! «Contraseñas»: the logins the user brought, whether an agent may sign in with each and how they come in. None can be seen.
+//! Ajustes › Conectores y contraseñas, the second part: the logins the user brought, whether an agent may sign in with each and how they come in. None can be seen.
 use super::{kit, *};
 use crate::{typing::menu::{self, Entry}, web::logins::book};
 use bruh_system::logins::{Import, Leave, Login, Logins, to_trash};
@@ -63,7 +63,7 @@ impl Room {
             first.push(kit::row(t!("¿Muevo ese CSV a la papelera?"), t!("Tiene tus contraseñas sin cifrar."), None, Some(ask), false, cx));
         }
         if let Some(after) = after { first.push(kit::row(after, "", None, None, false, cx)); }
-        let mut out = vec![kit::group("", None, first, "", cx).into_any_element()];
+        let mut out = vec![kit::group(t!("Contraseñas"), None, first, "", cx).into_any_element()];
 
         if total > 0 {
             out.push(SearchField::new(&field, cx).sign(16.0).px(px(12.0)).gap(px(8.0)).rounded(px(8.0)).into_any_element());
@@ -170,7 +170,7 @@ impl Room {
     /// `vault demo`, `vault empty`, `vault said`, `vault remove` and `vault find words`: the page with invented logins, for photos.
     #[cfg(feature = "puppet")]
     pub(crate) fn vault_order(&mut self, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Self>) -> bool {
-        if what == "bring" { self.bring_demo(cx); self.configure(Some(Page::Projects), window, cx); return true; }
+        if what == "bring" { self.bring_demo(cx); self.configure_setting("Traer conversaciones", Page::Projects, window, cx); return true; }
         if what != "vault" { return false; }
         let (verb, words) = rest.split_once(' ').unwrap_or((rest, ""));
         let now = bruh_core::model::now() as i64;
@@ -186,7 +186,7 @@ impl Room {
             "find" => if let Some(field) = self.parts.sides.nav.vault.search.clone() { field.update(cx, |f, cx| f.set_value(words.to_owned(), window, cx)) },
             _ => eprintln!("vault demo | empty | said | remove | find <palabras>"),
         }
-        self.configure(Some(Page::Vault), window, cx);
+        self.configure_named("vault", window, cx);
         true
     }
 }

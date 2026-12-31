@@ -1,13 +1,14 @@
 //! The code that hangs from the steps that go up: the window where it is read and written (`LiveCode`), and the bars its lines become as
 //! they go up into their row, so that what was done is still seen there, small.
-use super::{Belt, Item, Mode, ROW, TOP, go, rise};
+use super::{Belt, Item, Mode, ROW, TOP, go, race::{self, Race}, rise};
 use crate::{feel::{Moving, ease_out, mix}, look::*, room::Room, speech::{rows::{self, Row, What}, said}};
 use bruh_core::{change::{self, Code}, model::Step};
-use bruh_ui::components::{Bar, Hands, LiveCode, Page, Piece, Scene, Sheet, Told};
+use bruh_ui::components::{Bar, HEAD, HIGH, Hands, LiveCode, Page, Piece, Scene, Sheet, Told};
 use gpui::{prelude::*, *};
 use std::{cell::RefCell, collections::HashMap, rc::Rc, sync::Arc, time::{Duration, Instant}};
 
-pub(super) use bruh_ui::components::HIGH as TALL;
+/// With the name of its file over it.
+pub(super) const TALL: f32 = HIGH + HEAD;
 /// How many bars fit in a row, how wide their place is, and how far each is from the next.
 const BARS: usize = 5;
 pub(super) const WIDE: f32 = 24.0;
@@ -41,12 +42,14 @@ pub(in crate::speech) struct Stage {
     top: Moving, high: Moving, there: Moving,
     /// What is being done now has no code, though its row may not go up.
     pub aside: bool,
+    /// The command that is waited for, the race that is seen meanwhile and how much of it is over the code.
+    long: Option<(String, f64)>, race: Rc<RefCell<Race>>, over: Moving,
 }
 impl Stage {
     /// What was over before it was first seen does not happen again.
     pub fn new(items: &[Item], late: bool) -> Stage {
         let done = items.iter().flat_map(|i| &i.codes).filter(|h| late && h.old).map(|h| h.id.as_str());
-        Stage { scene: Rc::new(RefCell::new(Scene::after(done))), pages: HashMap::new(), strips: vec![], said: HashMap::new(), top: Moving::new(0.0), high: Moving::new(0.0), there: Moving::new(0.0), aside: false }
+        Stage { scene: Rc::new(RefCell::new(Scene::after(done))), pages: HashMap::new(), strips: vec![], said: HashMap::new(), top: Moving::new(0.0), high: Moving::new(0.0), there: Moving::new(0.0), aside: false, long: None, race: Rc::new(RefCell::new(Race::new())), over: Moving::new(0.0) }
     }
     pub fn open(&self) -> bool { self.there.goal() > 0.0 }
     pub fn barred(&self, row: &str) -> bool { self.strips.iter().any(|s| s.row == row && s.light.goal() > 0.0) }
@@ -76,6 +79,17 @@ pub(in crate::speech) fn read(path: &str) -> Sheet {
     text.map_or(Sheet::Missing, |t| Sheet::Here(Arc::new(Page::read(path, &t))))
 }
 
+/// The name of a file and the folder it is in, from the one of the project. What is out of it, or very deep, goes by its last two.
+pub(in crate::speech) fn placed(path: &str, root: Option<&str>) -> (String, String) {
+    let whole = path.replace('\\', "/");
+    let (folder, name) = whole.rsplit_once('/').unwrap_or(("", &whole));
+    let own = root.map(|r| r.replace('\\', "/")).and_then(|r| folder.strip_prefix(r.trim_end_matches('/')).filter(|f| f.is_empty() || f.starts_with('/')).map(|f| f.trim_start_matches('/').to_owned()));
+    let parts: Vec<&str> = own.as_deref().unwrap_or(folder).split('/').filter(|p| !p.is_empty()).collect();
+    let most = if own.is_some() { 4 } else { 2 };
+    let said = if parts.len() > most || own.is_none() && !parts.is_empty() && folder.starts_with('/') { format!("…/{}", parts[parts.len().saturating_sub(most)..].join("/")) } else { parts.join("/") };
+    (name.to_owned(), said)
+}
+
 impl Belt {
     /// Tells the scene what is known. The last of the rows that may go up: the ones after it wait for its change to be seen.
     pub(super) fn tells(&mut self, items: &[Item], mode: Mode, still: bool) -> usize {
@@ -93,7 +107,10 @@ impl Belt {
     pub(super) fn codes(&mut self, items: &[Item], belt: &[usize], full: usize, mode: Mode, still: bool, now: Instant) -> bool {
         let c = &mut self.code;
         let mut scene = c.scene.borrow_mut();
-        let (left, open) = (scene.left(), scene.open() && mode == Mode::Live && self.front.is_none());
+        let live = mode == Mode::Live && self.front.is_none();
+        // With less motion there is nothing to see in it.
+        let long = belt.iter().rev().take(super::SEEN).enumerate().find_map(|(n, i)| items[*i].long.clone().map(|(name, at)| (if n == 0 { String::new() } else { crate::typing::controls::fit(&name, 40) }, at))).filter(|_| live && !still && !scene.open());
+        let (left, open) = (scene.left(), live && (scene.open() || long.is_some()));
         drop(scene);
         let scene = c.scene.borrow();
         c.pages.retain(|id, _| items.iter().flat_map(|i| &i.codes).any(|h| h.id == *id && scene.wants(id, &h.code.path, h.hands())));
@@ -101,7 +118,10 @@ impl Belt {
 
         let top = TOP + full as f32 * ROW + 4.0;
         // Closed, it is already where it will open.
-        if open && c.there.value() <= 0.0 { c.top.jump(top); }
+        if open && c.there.value() <= 0.0 { c.top.jump(top); c.over.jump(if long.is_some() { 1.0 } else { 0.0 }); }
+        // It closes with what it had.
+        if open { go(&mut c.over, if long.is_some() { 1.0 } else { 0.0 }, 0.3, ease_out, still); }
+        if long.is_some() { if c.long.is_none() { c.race = Rc::new(RefCell::new(Race::new())); } c.long = long; } else if c.there.value() <= 0.0 || c.over.value() <= 0.0 { c.long = None; }
         go(&mut c.top, top, 0.52, rise, still);
         go(&mut c.high, if open { TALL } else { 0.0 }, 0.52, rise, still);
         go(&mut c.there, if open { 1.0 } else { 0.0 }, if open { 0.3 } else { 0.2 }, ease_out, still);
@@ -111,7 +131,7 @@ impl Belt {
             // In the list, or with less motion, they are already there.
             let at = if still || mode == Mode::Open { now.checked_sub(Duration::from_secs(9)).unwrap_or(now) } else { now + Duration::from_secs_f32(bar.late) };
             let row = row.id.clone();
-            c.strips.push(Strip { from: c.top.value() + bar.top, row: row.clone(), at, slot: None, light: Moving::new(1.0), bar });
+            c.strips.push(Strip { from: c.top.value() + HEAD + bar.top, row: row.clone(), at, slot: None, light: Moving::new(1.0), bar });
             let mut here: Vec<usize> = (0..c.strips.len()).filter(|n| c.strips[*n].row == row && c.strips[*n].light.goal() > 0.0).collect();
             // Not all of them fit: the oldest of the colour there is most of goes, so that what went away is still told from what came.
             while here.len() > BARS {
@@ -127,16 +147,23 @@ impl Belt {
         // What was undone, or is no longer one of the rows, leaves nothing.
         for s in &mut c.strips { if items.iter().flat_map(|i| &i.codes).any(|h| h.id == s.bar.step && h.failed) { go(&mut s.light, 0.0, 0.2, ease_out, still); } }
         c.strips.retain(|s| (s.light.goal() > 0.0 || s.light.moving()) && (mode == Mode::Open || belt.iter().any(|i| items[*i].id == s.row)));
-        [&c.top, &c.high, &c.there].iter().any(|m| m.moving()) || c.strips.iter().any(|s| now < s.at + Duration::from_secs_f32(RISE) || s.slot.as_ref().is_some_and(Moving::moving) || s.light.moving())
+        [&c.top, &c.high, &c.there, &c.over].iter().any(|m| m.moving()) || c.strips.iter().any(|s| now < s.at + Duration::from_secs_f32(RISE) || s.slot.as_ref().is_some_and(Moving::moving) || s.light.moving())
     }
 }
 impl Room {
     /// The window of the code, and over all of it the lines on their way to their row.
-    pub(super) fn code_drawn(&self, belt: &Belt, now: Instant, cx: &App) -> (Option<AnyElement>, Vec<AnyElement>) {
+    pub(super) fn code_drawn(&mut self, belt: &Belt, now: Instant, window: &mut Window, cx: &mut Context<Self>) -> (Vec<AnyElement>, Vec<AnyElement>) {
         let (l, c) = (Look::of(cx), &belt.code);
-        let (high, seen) = (c.high.value(), c.there.value());
-        let window = (high >= 1.0 && seen > 0.01).then(|| div().absolute().top(px(c.top.value())).left_0().right_0()
-            .child(LiveCode::new(&c.scene).open(high, seen).light(crate::scenery::reading(cx)).font(crate::cards::code::mono()).tones(|tone, cx| { let l = Look::of(cx); crate::scenery::over_scene(crate::cards::code::colour(tone, l.paper.l < 0.5, l), cx) })).into_any_element());
+        let (high, seen, over) = (c.high.value(), c.there.value(), c.over.value());
+        let waits = c.long.as_ref().filter(|_| high >= 1.0 && seen * over > 0.01).map(|(name, since)| {
+            use bruh_figure::Mood;
+            let faces = race::Faces { runs: crate::crew::avatar::drawn(self, race::bruh(), Mood::Warm, 40.0, false, window, cx), fell: crate::crew::avatar::drawn(self, race::bruh(), Mood::Startled, 40.0, false, window, cx) };
+            div().absolute().top(px(c.top.value())).left_0().right_0().h(px(high)).opacity(seen * over).rounded(px(12.0)).bg(l.sheet).border_1().border_color(l.line).overflow_hidden()
+                .child(div().w_full().h(px(TALL)).child(race::view(&c.race, faces, name.clone(), *since, crate::scenery::reading(cx), l))).into_any_element()
+        });
+        let seen = if c.long.is_some() { seen * (1.0 - over) } else { seen };
+        let page = (high >= 1.0 && seen > 0.01).then(|| div().absolute().top(px(c.top.value())).left_0().right_0()
+            .child(LiveCode::new(&c.scene).head(self.code_named(c, &l, cx)).open(high, seen).light(crate::scenery::reading(cx)).font(crate::cards::code::mono()).tones(|tone, cx| { let l = Look::of(cx); crate::scenery::over_scene(crate::cards::code::colour(tone, l.paper.l < 0.5, l), cx) })).into_any_element());
         let wide = belt.wide.get().max(1.0);
         let strips = if belt.mode == Mode::Open { vec![] } else { c.strips.iter().filter_map(|s| {
             let line = belt.lines.get(&s.row)?;
@@ -150,7 +177,21 @@ impl Room {
             let colour = if s.bar.bad { l.bad } else { l.good };
             Some(div().absolute().left(px(mix(0.0, x, side))).top(px(mix(s.from, y, up))).w(px(mix(wide, w, side))).h(px(mix(bruh_ui::components::LINE, 2.0, side))).rounded(px(2.0)).bg(colour.opacity(mix(0.16, 0.92, (up * 1.1).min(1.0)) * light)).into_any_element())
         }).collect() };
-        (window, strips)
+        (page.into_iter().chain(waits).collect(), strips)
+    }
+    /// Which file it is: its badge, its name, the folder it is in and what is being done to it.
+    fn code_named(&self, c: &Stage, l: &Look, cx: &App) -> AnyElement {
+        let scene = c.scene.borrow();
+        let Some((path, hands)) = scene.file() else { return div().into_any_element() };
+        let root = self.of(|c| c.copy.as_ref().map(|k| k.root.clone()).or(c.project.clone())).unwrap_or_else(|| self.new.folder());
+        let (name, folder) = placed(path, root.as_deref());
+        let doing = match hands { Some(Hands::Reads { .. }) => t!("Leyendo"), Some(Hands::Edits) => t!("Editando"), Some(Hands::Writes) => t!("Escribiendo"), None => "" };
+        div().size_full().px(px(11.0)).flex().items_center().gap(px(7.0)).text_size(px(12.5)).line_height(px(17.0))
+            .child(crate::speech::brand::badge(path, 15.0, cx))
+            .child(div().flex_none().max_w(relative(0.6)).truncate().font_weight(FontWeight::MEDIUM).text_color(l.ink).child(name))
+            // Its end says more than its beginning: that is what stays when it does not fit.
+            .child(div().flex_1().min_w_0().truncate().text_size(px(11.5)).text_color(l.soft).child(folder))
+            .child(div().flex_none().text_size(px(11.5)).text_color(l.soft).child(doing)).into_any_element()
     }
     /// Reads the files the steps in sight are about, away from the window.
     pub(in crate::speech) fn code_asked(&self, belt: &mut Belt, name: &str, items: &[Item], cx: &mut Context<Self>) {
@@ -255,6 +296,18 @@ mod tests {
         assert!(b.code.open());
         goes(&mut b, &all, Mode::Open);
         assert!(!b.code.open());
+    }
+    #[test]
+    fn a_file_is_told_from_the_folder_of_its_project() {
+        let of = |path: &str, root: Option<&str>| super::placed(path, root);
+        let two = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+        assert_eq!(of("/p/tienda/src/pago/cobro.rs", Some("/p/tienda")), two("cobro.rs", "src/pago"));
+        assert_eq!(of("/p/tienda/a.rs", Some("/p/tienda/")), two("a.rs", ""));
+        // Another one that begins with the same letters, and one out of any project.
+        assert_eq!(of("/p/tienda-2/src/a.rs", Some("/p/tienda")), two("a.rs", "…/tienda-2/src"));
+        assert_eq!(of("/x/y/z/a.rs", None), two("a.rs", "…/y/z"));
+        assert_eq!(of("/p/t/a/b/c/d/e/f.rs", Some("/p/t")), two("f.rs", "…/b/c/d/e"));
+        assert_eq!((of("A.rs", None), of(r"C:\p\t\src\A.rs", Some(r"C:\p\t"))), (two("A.rs", ""), two("A.rs", "src")));
     }
     #[test]
     fn only_text_is_shown() {

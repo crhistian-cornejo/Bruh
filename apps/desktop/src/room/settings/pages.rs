@@ -11,18 +11,12 @@ impl Room {
     pub(super) fn settings_sheet(&mut self, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
         let page = self.page;
-        cx.default_global::<kit::Lit>().0 = self.parts.sides.nav.lit;
+        *cx.default_global::<kit::Lit>() = kit::Lit(self.parts.sides.nav.lit, self.parts.sides.nav.seek.then(|| self.parts.sides.nav.scroll.clone()));
         let body: Vec<AnyElement> = match page {
             Page::Accounts => self.accounts(window, cx), Page::General => self.general(window, cx), Page::Look => vec![crate::scenery::settings(self, window, cx)],
-            Page::Avatar => crate::float::settings(self, window, cx).into_iter().collect(), Page::Memory => self.memory(cx), Page::Projects => self.projects(cx), Page::Companion => self.companion(window, cx), Page::Connectors => self.connectors(window, cx), Page::Vault => self.vault_page(window, cx),
+            Page::Avatar => crate::float::settings(self, window, cx).into_iter().collect(), Page::Memory => self.memory(cx), Page::Projects => self.projects(window, cx), Page::Companion => self.companion(window, cx), Page::Connectors => { let mut all = self.connectors(window, cx); all.extend(self.vault_page(window, cx)); all }
             Page::Sound => self.sounds(window, cx), Page::Music => crate::tunes::settings(self, window, cx), Page::Trust => self.trust(window, cx), Page::Phone => self.phone_group(window, cx),
-            Page::Git => self.git_settings(window, cx), Page::Browser => self.browser_settings(window, cx), Page::Computer => self.computer_settings(window, cx),
-            Page::Screen => {
-                let key = self.hotkey_row(Act::Capture, cx);
-                let mut groups = vec![kit::group(t!("Atajo"), None, vec![key], t!("Añade una captura al borrador del chat. Tú decides cuándo enviarla."), cx).into_any_element()];
-                if cfg!(target_os = "macos") { groups.push(kit::group(t!("Permisos de macOS"), None, self.window_grants(cx), "", cx).into_any_element()); }
-                groups
-            }, Page::Automations => self.automations(window, cx), Page::Live => self.live_page(window, cx), Page::Keys => self.keys_page(cx),
+            Page::Computer => self.computer_settings(window, cx), Page::Automations => self.automations(window, cx), Page::Live => self.live_page(window, cx), Page::Keys => self.keys_page(cx),
         };
         let width = match page { Page::Look => 848.0, Page::General => 760.0, _ => 660.0 };
         let above = (page == Page::Look).then(|| div().flex_none().w_full().px(px(24.0)).pt(px(8.0)).pb(px(8.0)).flex().justify_center().child(div().w_full().max_w(px(width)).child(crate::scenery::above(self, window, cx))));
@@ -45,7 +39,7 @@ impl Room {
             .child(div().text_size(px(17.0)).font_weight(FontWeight::MEDIUM).child(page.title()));
         div().flex_1().min_w_0().h_full().flex().flex_col()
             .child(header).children(above)
-            .child(div().id(("sheet", page as usize)).track_scroll(&self.parts.sides.nav.scroll).flex_1().min_h_0().overflow_y_scroll().pt(px(8.0)).pb(px(24.0)).px(px(24.0)).flex().flex_col().items_center()
+            .child(div().id(("sheet", page as usize)).track_scroll(&self.parts.sides.nav.scroll).on_scroll(cx.listener(|room, _, _, _| room.parts.sides.nav.seek = false)).flex_1().min_h_0().overflow_y_scroll().pt(px(8.0)).pb(px(24.0)).px(px(24.0)).flex().flex_col().items_center()
                 .child(div().w_full().max_w(px(width)).flex_none().flex().flex_col().gap(px(24.0)).children(body))).into_any_element()
     }
     /// The row the search has just found.
@@ -63,6 +57,7 @@ impl Room {
             kit::menu("crew-cap", "crew-cap", options, now.to_string().into(), cx, |room, _, n, _| { let n = n.parse().unwrap_or(0); room.desk.prefer(|p| p.crew_cap = n); })
         };
         let revive = kit::switch("revive", self.desk.read(|s| s.prefs.revive), window, cx, |room, on, _, _| room.desk.prefer(|p| p.revive = on));
+        let await_quota = kit::switch("await-quota", self.desk.read(|s| s.prefs.await_quota), window, cx, |room, on, _, _| room.desk.prefer(|p| p.await_quota = on));
         let prompt_suggestions = kit::switch("prompt-suggestions", crate::typing::prompts::enabled(self), window, cx, |room, on, _, cx| {
             room.body.prefs.set(crate::typing::prompts::PREF, on);
             if on && let Some(id) = room.chat.clone() && !room.live() { room.desk.suggest_prompts(&id); }
@@ -127,6 +122,7 @@ impl Room {
                 kit::row(t!("Abrir al iniciar sesión"), login_note, None, Some(login), self.lit("Abrir al iniciar sesión"), cx),
                 kit::row(t!("Avisarme cuando termine"), t!("Con una notificación si no ves el chat. Apagado, con su burbuja."), None, Some(notices), self.lit("Avisarme cuando termine"), cx),
                 kit::row(t!("Retomar al abrir"), t!("Sigue solo las tareas que quedaron a medias."), None, Some(revive), self.lit("Retomar al abrir"), cx),
+                kit::row(t!("Seguir cuando vuelva la cuota"), t!("Retoma solo lo que se quedó a medias por falta de cuota."), None, Some(await_quota), self.lit("Seguir cuando vuelva la cuota"), cx),
                 kit::row(t!("Mostrar el proceso"), t!("Razonamiento, comandos y cambios de código."), None, Some(process), self.lit("Mostrar el proceso"), cx),
                 kit::row(t!("Juntar los pasos"), t!("Todo el trabajo en una línea, con su tiempo. Lo que dice por el camino queda dentro."), None, Some(in_one), self.lit("Juntar los pasos"), cx),
                 kit::row(t!("Sugerencias de respuesta"), t!("Propone el siguiente mensaje dentro del campo, en el idioma del hilo."), None, Some(prompt_suggestions), self.lit("Sugerencias de respuesta"), cx),
@@ -284,7 +280,7 @@ impl Room {
         vec![kit::group(t!("Desde cualquier app"), None, everywhere, "", cx).into_any_element(), kit::group(t!("En el chat"), None, inside, t!("Pulsa unas teclas para cambiarlas. ⌫ las quita y Esc lo deja como estaba."), cx).into_any_element()]
     }
     /// What the keys do, the keys, and the way back to the original ones once they are others.
-    fn hotkey_row(&mut self, act: Act, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn hotkey_row(&mut self, act: Act, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
         let recording = self.parts.sides.nav.recording.as_ref().filter(|r| r.act == act);
         let note = match recording { Some(r) => r.said.clone().unwrap_or_default(), None if act.everywhere() && crate::float::keys::taken(act) => bruh_lang::tr(TAKEN).into(), None => String::new() };

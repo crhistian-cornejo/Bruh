@@ -63,9 +63,11 @@ fn tidy(pull: &Value) -> Value {
     json!({"number": pull["number"], "url": pull["url"], "title": pull["title"], "state": pull["state"], "draft": pull["isDraft"], "branch": pull["headRefName"], "base": pull["baseRefName"], "head": pull["headRefOid"],
            "conflict": pull["mergeable"] == "CONFLICTING", "review": pull["reviewDecision"], "requests": reviews, "verdict": verdict(&checks), "checks": checks})
 }
-/// The one of this branch, or nothing.
-fn view(folder: &Path) -> Done<Value> {
-    match read(folder, &["pr", "view", "--json", FIELDS]) {
+/// The one of this branch, or nothing. One that is known is asked for by its number: once it is merged its branch may be gone.
+fn view(folder: &Path, known: Option<u64>) -> Done<Value> {
+    let number = known.map(|n| n.to_string());
+    let args: Vec<&str> = ["pr", "view"].into_iter().chain(number.as_deref()).chain(["--json", FIELDS]).collect();
+    match read(folder, &args) {
         Ok(pull) => Ok(tidy(&pull)),
         Err(why) if why.contains("no pull requests found") => Ok(Value::Null),
         Err(why) => Err(why),
@@ -80,7 +82,7 @@ fn create(folder: &Path, ask: &Value) -> Done<Value> {
     let mut args = vec!["pr", "create", "--title", title, "--body", body, "--base", &trunk, "--head", &branch];
     if ask["draft"] == true { args.push("--draft"); }
     gh(folder, &args)?;
-    view(folder)
+    view(folder, None)
 }
 /// The run and the job in the address of a check of GitHub Actions.
 pub fn run_of(url: &str) -> Option<(String, Option<String>)> {
@@ -92,7 +94,7 @@ pub fn run_of(url: &str) -> Option<(String, Option<String>)> {
 }
 /// The end of what each failed check said, for the model that repairs it.
 fn failures(folder: &Path) -> Done<Value> {
-    let pull = view(folder)?;
+    let pull = view(folder, None)?;
     let mut out = Vec::new();
     for one in pull["checks"].as_array().into_iter().flatten().filter(|c| c["state"] == "failed").take(4) {
         let log = match run_of(text(one, "url")) {
@@ -111,7 +113,7 @@ fn failures(folder: &Path) -> Done<Value> {
 pub fn answer(op: &str, ask: &Value) -> Done<Value> {
     let folder = Path::new(text(ask, "folder"));
     match op {
-        "view" => view(folder),
+        "view" => view(folder, ask["number"].as_u64()),
         "create" => create(folder, ask),
         "failures" => failures(folder),
         "threads" => threads(folder, text(ask, "url")),

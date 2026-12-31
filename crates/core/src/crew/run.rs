@@ -18,6 +18,8 @@ pub struct Run {
     pub(crate) met: bool,
     /// What it takes to go on with it if Bruh closes.
     pub(crate) flown: crate::desk::flight::Flown,
+    /// When its client last said something.
+    heard_at: f64,
 }
 impl Run {
     /// What its hands may do: whether it writes, and whether nobody is there. Who is alone has full access.
@@ -30,7 +32,9 @@ impl Run {
         self.hand.full(access == Access::Full);
     }
     /// A task that no client runs, for the screenshots.
-    pub fn pretend(task: Task, draft: &str, steps: Vec<Step>) -> Run { Run { task, turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, tokens: 0, last: 0, cached: 0, again: None, hand: Arc::default(), folder: PathBuf::new(), writes: false, access: Access::Read, met: false, flown: Default::default() } }
+    pub fn pretend(task: Task, draft: &str, steps: Vec<Step>) -> Run { Run { task, turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, tokens: 0, last: 0, cached: 0, again: None, hand: Arc::default(), folder: PathBuf::new(), writes: false, access: Access::Read, met: false, flown: Default::default(), heard_at: now() } }
+    #[cfg(test)]
+    pub(crate) fn placed(mut self, folder: &str) -> Run { self.folder = folder.into(); self }
     /// One more call to the model. Who does not say what it only read again is taken to have read all there was in the call before.
     fn counted(&mut self, used: u64) {
         if used == 0 || used == self.last { return; }
@@ -44,6 +48,8 @@ impl Run {
     pub(crate) fn writes_in(&self, folder: &Path) -> bool { self.writes && self.folder == folder }
     /// Where it works. Empty until it is ready to open its client: nobody can call for it before that.
     pub fn folder(&self) -> &Path { &self.folder }
+    /// The seconds it has been without a sign, once they are many. A command that runs says nothing for a long while.
+    pub fn stalled(&self) -> Option<f64> { super::helpers::quiet(self.heard_at, self.steps.iter().any(|s| s.running)).map(|q| q.0) }
     /// What it is doing, in the words of `Activity`.
     pub fn activity(&self) -> &'static str {
         match self.steps.iter().rev().find(|s| s.running) {
@@ -60,21 +66,23 @@ pub const ASKS: &str = "agente:";
 const SOUL: &str = "Tienes un alma que conservas entre tareas. Si aprendes algo duradero sobre cómo debes ser o trabajar (tu carácter, el tono, lo que el usuario prefiere de ti), escribe al final de tu respuesta tu alma completa y actualizada, en pocas líneas, entre <alma> y </alma>. Si no cambia, no la escribas. Guarda estos cambios en silencio. Solo habla de actualizar tu alma si el usuario lo pide explícitamente.";
 /// Keep profile updates separate from the public answer, including clients that
 /// stream a partial opening tag before the rest of the note.
-fn soul_in(text: &str, writing: bool) -> (Option<String>, String) {
-    const OPEN: &str = "<alma>";
+fn soul_in(text: &str, writing: bool) -> (Option<String>, String) { kept_in(text, "<alma>", "</alma>", writing) }
+/// The same for what a group keeps. Only its agents know the mark: from any other it is part of the answer.
+fn memory_in(text: &str, band: bool, writing: bool) -> (Option<String>, String) { if band { kept_in(text, "<memoria>", "</memoria>", writing) } else { (None, text.to_owned()) } }
+fn kept_in(text: &str, open: &str, close: &str, writing: bool) -> (Option<String>, String) {
     let (mut soul, mut rest, mut visible) = (None, text, String::new());
-    while let Some((before, tail)) = rest.split_once(OPEN) {
+    while let Some((before, tail)) = rest.split_once(open) {
         visible.push_str(before);
         // A literal tag in inline code is part of the answer.
         if before.ends_with('`') {
-            visible.push_str(OPEN);
+            visible.push_str(open);
             rest = tail;
             continue;
         }
-        let Some((body, after)) = tail.split_once("</alma>") else {
+        let Some((body, after)) = tail.split_once(close) else {
             // Hold back an interrupted update, but preserve a mention in ordinary prose.
             if !writing && !before.rsplit('\n').next().unwrap_or("").trim().is_empty() {
-                visible.push_str(OPEN);
+                visible.push_str(open);
                 visible.push_str(tail);
             }
             return (soul, visible.trim_end().to_owned());
@@ -82,22 +90,22 @@ fn soul_in(text: &str, writing: bool) -> (Option<String>, String) {
         if !body.trim().is_empty() { soul = Some(body.trim().chars().take(4_000).collect()); }
         rest = after;
     }
-    if writing && let Some((before, suffix)) = rest.rsplit_once('<') && "alma>".starts_with(suffix) {
+    if writing && let Some((before, suffix)) = rest.rsplit_once('<') && open[1..].starts_with(suffix) {
         rest = before.trim_end();
     }
     visible.push_str(rest);
-    if text.contains(OPEN) { visible.truncate(visible.trim_end().len()); }
+    if text.contains(open) { visible.truncate(visible.trim_end().len()); }
     (soul, visible)
 }
 
 /// A client can send its final answer twice, once as a note and once as the result.
 /// Only the latter may update the profile. Tool output is never interpreted as a note.
-fn clean_note(step: &mut Step, writing: bool) {
+fn clean_note(step: &mut Step, band: bool, writing: bool) {
     if step.kind != Kind::Note { return; }
     for field in [&mut step.title, &mut step.detail] {
-        if writing || field.contains("<alma>") || field.contains("<reacciona>") || field.contains("<responde>") || field.trim_start().starts_with("<gif>") {
+        if writing || band && field.contains("<memoria>") || field.contains("<alma>") || field.contains("<reacciona>") || field.contains("<responde>") || field.trim_start().starts_with("<gif>") {
             let stripped = reply::strip(field, writing).1;
-            *field = soul_in(gifs::read(&stripped, writing).1, writing).1;
+            *field = memory_in(&soul_in(gifs::read(&stripped, writing).1, writing).1, band, writing).1;
         }
     }
 }
@@ -110,7 +118,7 @@ pub(super) fn clean_history(item: &mut Item) {
     if crate::said_as(last, mark!("_Actualicé mi alma._")) {
         item.text = if body.is_empty() { t!("Listo.").into() } else { body.to_owned() };
     }
-    for step in &mut item.steps { clean_note(step, false); }
+    for step in &mut item.steps { clean_note(step, false, false); }
 }
 
 /// What was said since the session last took part, or the recent messages when it starts (`Threads.context`).
@@ -135,7 +143,7 @@ fn trade(crafts: &[&Skill], web: bool) -> String {
         rows.join("\n"), if web { "con use_skill y su nombre, o abriendo su archivo" } else { "abriendo su archivo" })
 }
 
-struct Said<'a> { /** Its card goes with the orders of its client, not in each message. */ housed: bool, known: Option<String>, profile: &'a Profile, task: &'a Task, writes: bool, sharing: bool, web: bool, reads: &'a [String], crafts: &'a [&'a Skill], skills_hint: String, connectors_hint: String, /** Where it was called from, and what it did in its other places. */ place: String, /** Whom it can put to work, and when. */ team: Option<String>, owed: Option<&'a str>, gifs: gifs::Mood }
+struct Said<'a> { /** Its card goes with the orders of its client, not in each message. */ housed: bool, known: Option<String>, profile: &'a Profile, task: &'a Task, writes: bool, sharing: bool, web: bool, reads: &'a [String], crafts: &'a [&'a Skill], skills_hint: String, connectors_hint: String, /** Where it was called from, and what it did in its other places. */ place: String, /** It works in a group. */ band: bool, /** Whom it can put to work, and when. */ team: Option<String>, owed: Option<&'a str>, gifs: gifs::Mood }
 impl Said<'_> {
     /// Who it is and how it works: the same in every message of a session. Each one was some thousands of letters more to read, and
     /// to read again with all that came after.
@@ -147,8 +155,8 @@ impl Said<'_> {
             if profile.limits.trim().is_empty() { String::new() } else { format!("Límites estrictos (lo que NO debes hacer):\n{}", profile.limits.trim()) },
             if profile.soul.is_empty() { String::new() } else { format!("Tu alma (quién eres y cómo trabajas):\n{}", profile.soul) },
             trade(crafts, *web),
-            // An automation says what it found and does not chat.
-            if task.routine.is_some() { String::new() } else { SOUL.into() },
+            // An automation says what it found and does not chat, and what is learnt in a group is of the group.
+            if task.routine.is_some() || self.band { String::new() } else { SOUL.into() },
             if task.routine.is_some() { String::new() } else { format!("{}\nHabla de forma cercana, sin fingir que eres humano. Da una sola respuesta final. Si algo lleva tiempo, puedes empezar con un avance breve como «Estoy en ello» y contar qué estás haciendo. No repitas avances al terminar. Para algo sencillo responde directamente. Una reacción puede bastar para agradecer o celebrar.", reply::HINT) },
         ].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n")
     }
@@ -158,7 +166,7 @@ impl Said<'_> {
         [crate::charter::WORK.to_owned(), self.card(), if self.task.routine.is_some() { String::new() } else { gifs::Mood::rules() }].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n")
     }
     fn prompt(&self, prior: &[Item], last: Option<&str>, felt: Option<&str>) -> String {
-        let Said { housed, known, profile, task, writes, sharing, web, reads, crafts, skills_hint, connectors_hint, place, team, owed, gifs } = self;
+        let Said { housed, known, profile, task, writes, sharing, web, reads, crafts, skills_hint, connectors_hint, place, team, owed, gifs, .. } = self;
         let parts = [
             if *housed { String::new() } else { self.card() },
             // With none of its own it looks for one; whoever was left with none by the user does not.
@@ -213,7 +221,9 @@ impl Desk {
             if let Some(run) = s.crew.live.get(agent) {
                 // A word of the user goes into what it is doing there. A task with more to it, or of an automation, waits its turn.
                 let plain = |t: &Task| t.routine.is_none();
-                let same = plain(&task) && plain(&run.task) && task.hint.is_empty() && (task.folder.is_none() || task.folder == run.task.folder);
+                // What the user writes where it is already answering them is one more word of the same, though it brings what a new one is told.
+                let there = task.talk.is_some() && task.talk == run.task.talk && task.from.is_none() && run.task.from.is_none();
+                let same = plain(&task) && plain(&run.task) && (task.hint.is_empty() || there) && (task.folder.is_none() || task.folder == run.task.folder);
                 let steers = s.crew.member(agent).is_some_and(|m| m.profile.client.steers());
                 let one = Extra::new(&task.text, task.files.clone());
                 if same && steers && run.hand.add(one.clone()) { s.adding.entry(format!("{ASKS}{agent}")).or_default().push(one); return false; }
@@ -236,7 +246,7 @@ impl Desk {
             s.handed.remove(&format!("{ASKS}{agent}"));
             let going = crate::said_as(&task.text, crate::relay::GO);
             let tries = s.cuts.remove(&format!("{ASKS}{agent}")).filter(|_| going).map_or(0, |c| c.tries);
-            s.crew.live.insert(agent.into(), Run { task, turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], tokens: 0, last: 0, cached: 0, again: None, hand: hand.clone(), folder: PathBuf::new(), writes, access, met: false, flown: crate::desk::flight::Flown { tries, ..Default::default() } });
+            s.crew.live.insert(agent.into(), Run { task, turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], tokens: 0, last: 0, cached: 0, again: None, hand: hand.clone(), folder: PathBuf::new(), writes, access, met: false, flown: crate::desk::flight::Flown { tries, ..Default::default() }, heard_at: now() });
             true
         });
         if !ready { return; }
@@ -255,15 +265,16 @@ impl Desk {
             return self.agent_finish(agent, turn, End { text: tf!("@{} llegó a su tope de tokens de hoy. Súbelo en su ficha o espera a que se libere.", profile.name), ..End::default() }, None, "");
         }
         let task = run.task.clone();
+        let band = self.in_band(agent);
         let folder = match &task.folder {
             Some(f) if !Path::new(f).is_dir() => {
                 let name = Path::new(f).file_name().map_or_else(|| f.clone(), |n| n.to_string_lossy().into_owned());
                 return self.agent_finish(agent, turn, End { text: tf!("No encuentro la carpeta «{name}». Asigna otra a @{}.", profile.name, name = name), ..End::default() }, None, "");
             }
             Some(f) => PathBuf::from(f),
-            // Without a project it works in a folder of its own, so what it makes is not lost.
+            // Without a project it works in a folder of its own, or in the one of its group, so what it makes is not lost.
             None => {
-                let own = self.home.join("trabajo").join(owner(agent));
+                let own = match talk_of(agent).filter(|_| band) { Some(talk) => self.shelf(talk), None => self.home.join("trabajo").join(owner(agent)) };
                 if let Err(e) = std::fs::create_dir_all(&own) { return self.agent_finish(agent, turn, End { text: tf!("No pude crear su carpeta: {e}", e = e), ..End::default() }, None, ""); }
                 own
             }
@@ -306,7 +317,7 @@ impl Desk {
         let connectors_hint = if allow_connectors { crate::connectors::hint(&reachable, full) } else { String::new() };
         let skills_hint = crate::desk::craft::hint(&installed);
         let began = now();
-        let mut said = Said { housed: crate::charter::takes(profile.client), known: None, profile: &profile, task: &task, writes, sharing, web: pass.is_some() && clients::tooled(profile.client, !folder.starts_with(&self.home), writes), reads: &reads, crafts: &crafts, skills_hint, connectors_hint, place: String::new(), team: [self.team_hint(profile.client), self.mates_hint(Some(owner(agent))).filter(|_| task.of_the_user())].into_iter().flatten().reduce(|a, b| format!("{a}\n\n{b}")), owed: owed.as_deref(), gifs: self.gif_mood(agent) };
+        let mut said = Said { housed: crate::charter::takes(profile.client), known: None, profile: &profile, task: &task, writes, sharing, web: pass.is_some() && clients::tooled(profile.client, !folder.starts_with(&self.home), writes), reads: &reads, crafts: &crafts, skills_hint, connectors_hint, place: String::new(), band, team: [self.team_hint(profile.client), self.mates_hint(Some(owner(agent))).filter(|_| task.of_the_user() && !band)].into_iter().flatten().reduce(|a, b| format!("{a}\n\n{b}")), owed: owed.as_deref(), gifs: self.gif_mood(agent) };
         let at = folder.to_string_lossy().into_owned();
         // A session is only good while the conversation it remembers is still here.
         let mut session = member.session_in(agent).cloned().filter(|s| task.routine.is_none() && reads.is_empty() && s.client == profile.client && s.folder == at && s.account == self.account_now(profile.client) && log.iter().any(|i| i.id == s.last));
@@ -326,7 +337,7 @@ impl Desk {
             });
             if end.lost && session.is_some() && !hand.stopped() { (session, follow) = (None, None); hand.again(end.missed); continue; }
             // It closed its answer with others still at work for it: as in a conversation, it waits and goes on with what they found.
-            if end.ok && !hand.stopped() && clients::resumes(profile.client) && end.session.is_some() && self.owes_crew(&who) {
+            if end.ok && !hand.stopped() && clients::resumes(profile.client) && end.session.is_some() && (self.owes_crew(&who) || self.owes_asked(turn)) {
                 let mut end = end;
                 self.count(profile.client, &end, true);
                 hand.again(std::mem::take(&mut end.missed));
@@ -337,7 +348,7 @@ impl Desk {
                     let said = crate::desk::part(&mut run.steps, &mut run.draft, profile.client, &end.model);
                     if let Some(m) = s.crew.member_mut(agent) { let name = m.profile.name.clone(); m.log_mut(agent).extend(said.map(|p| Item { agent: name, ..p })); }
                 });
-                match self.await_crew(&who, turn, &hand) {
+                match if self.owes_asked(turn) { self.await_asked(&who, turn) } else { self.await_crew(&who, turn, &hand) } {
                     Some(words) => {
                         session = end.session.take().map(|id| Session { client: profile.client, id, last: String::new(), folder: at.clone(), fork: false, account: self.account_now(profile.client) });
                         follow = Some(words);
@@ -392,11 +403,11 @@ impl Desk {
         profile.client = client;
         self.agent_apps(&profile, &reads, apart)
     }
-    fn during_agent(&self, agent: &str, turn: &str, make: impl FnOnce(&mut Run)) { self.change(|s| if let Some(r) = s.crew.live.get_mut(agent).filter(|r| r.turn == turn) { make(r) }); }
+    fn during_agent(&self, agent: &str, turn: &str, make: impl FnOnce(&mut Run)) { self.change(|s| if let Some(r) = s.crew.live.get_mut(agent).filter(|r| r.turn == turn) { r.heard_at = now(); make(r) }); }
     fn agent_hear(self: &Arc<Self>, agent: &str, turn: &str, client: Client, hand: &Arc<Hand>, alone: bool, heard: Heard) {
         match heard {
-            Heard::Draft(text) => self.during_agent(agent, turn, |r| { let clean = reply::strip(&crate::desk::automate::lift(&text, true).1, true).1; r.draft = soul_in(gifs::read(&clean, true).1, true).1 }),
-            Heard::Step(mut step) => { clean_note(&mut step, true); self.during_agent(agent, turn, |r| step.join(&mut r.steps)) }
+            Heard::Draft(text) => { let band = self.in_band(agent); self.during_agent(agent, turn, |r| { let clean = reply::strip(&crate::desk::automate::lift(&text, true).1, true).1; r.draft = memory_in(&soul_in(gifs::read(&clean, true).1, true).1, band, true).1 }) }
+            Heard::Step(mut step) => { clean_note(&mut step, self.in_band(agent), true); self.during_agent(agent, turn, |r| step.join(&mut r.steps)) }
             Heard::Asks(mut item) => {
                 let original = item.id.clone();
                 if alone { return hand.answer(&original, &Answer::Deny); }
@@ -442,8 +453,10 @@ impl Desk {
         let mut marks = crate::desk::lifted(&mut end);
         let (gif, body) = gifs::read(&end.text, false);
         let (soul, public) = soul_in(body, false);
+        let band = self.in_band(agent);
+        let (memory, public) = memory_in(&public, band, false);
         end.text = public;
-        for step in &mut end.steps { clean_note(step, false); }
+        for step in &mut end.steps { clean_note(step, band, false); }
         let since = self.read(|s| s.crew.live.get(agent).map_or(f64::MAX, |r| r.started));
         let mut linked = self.linked(&end.text, since);
         // Out of place it becomes its emoji, over the message it answers.
@@ -471,7 +484,7 @@ impl Desk {
             let member = s.crew.member_mut(agent)?;
             let mut said = end.text.clone();
             // What it read on its own never changes who it is.
-            if run.task.of_the_user() && let Some(soul) = soul {
+            if run.task.of_the_user() && !band && let Some(soul) = soul {
                 member.profile.soul = soul;
                 if said.is_empty() && files.is_empty() && end.ok { said = t!("Listo.").into(); }
             }
@@ -502,6 +515,8 @@ impl Desk {
             Some((run.task, item))
         });
         let Some((task, item)) = kept else { return };
+        // Only who answers the user writes what the group keeps: the others would do it all at once.
+        if let Some(memory) = memory.filter(|_| end.ok && task.from.is_none()) { self.band_keeps(agent, memory, &task.hint); }
         // What it asked others and did not wait for is done for nobody.
         self.close_asked(turn);
         self.withdraw(&format!("{ASKS}{agent}/"));
@@ -530,7 +545,8 @@ impl Desk {
     fn agent_report(self: &Arc<Self>, task: &Task, item: &Item, marks: &reply::Marks, stopped: bool) {
         if let Some(routine) = &task.routine { self.routine_report(routine, item, stopped); }
         if let Some(from) = &task.from { self.helped(from, Ok(item)); }
-        let Some(talk) = &task.talk else { return };
+        // Who asked it in a group tells it there: the conversation has one voice.
+        let Some(talk) = task.talk.as_ref().filter(|_| task.from.is_none()) else { return };
         self.change(|s| if let Some(c) = s.chat_mut(talk) { let answers = reply::settle(&mut c.items, marks, &item.agent); c.items.push(Item { reply: answers, stopped: false, ..item.clone() }); c.updated = now(); c.news = true; });
         if !crate::said_as(&item.text, mark!("Tarea cancelada.")) { self.say(talk, &if item.failed { tf!("@{agent} no pudo terminar.", agent = item.agent) } else { tf!("@{agent} terminó.", agent = item.agent) }); }
     }
@@ -589,12 +605,14 @@ impl Desk {
             c.updated = now();
         });
         let brief = self.briefed(chat, text);
+        // A group works all in the same place, whatever each one has for its own chat.
+        let band = self.read(|s| s.is_band(chat));
         for (agent, _, folder) in &members {
             let others: Vec<String> = members.iter().filter(|m| m.0 != *agent).map(|m| format!("@{}", m.1)).collect();
             let hint = if others.is_empty() { String::new() } else { format!("El mensaje también va a {}. Haz solo tu parte.", others.join(", ")) };
             let hint = self.read(|s| s.band_told(chat, agent, others.len())).unwrap_or(hint);
             let hint = brief.iter().cloned().chain(Some(hint).filter(|h| !h.is_empty())).collect::<Vec<_>>().join("\n\n");
-            self.agent_send(agent, Task { text: text.into(), folder: folder.clone().or(workspace.clone()), files: files.clone(), hint, talk: Some(chat.into()), ..Task::default() });
+            self.agent_send(agent, Task { text: text.into(), folder: if band { workspace.clone().or(folder.clone()) } else { folder.clone().or(workspace.clone()) }, files: files.clone(), hint, talk: Some(chat.into()), ..Task::default() });
         }
     }
     /// Where it is, and the last things it did elsewhere after `since`: whoever it talks with, it is the same one.
@@ -606,10 +624,12 @@ impl Desk {
             let asked = items[..at].iter().rev().find(|i| i.mine)?;
             Some((items[at].created, format!("- En {place} te pidieron «{}» y respondiste «{}»", short(&asked.text, 160), short(&items[at].text, 320))))
         };
-        let mut all: Vec<(f64, String)> = member.seats.iter().filter(|s| talk_of(who) != Some(s.talk.as_str())).filter_map(|s| {
+        // A group is apart: nothing of outside is told in it, nor of it outside.
+        let band = self.in_band(who);
+        let mut all: Vec<(f64, String)> = member.seats.iter().filter(|s| !band && talk_of(who) != Some(s.talk.as_str()) && !self.read(|st| st.is_band(&s.talk))).filter_map(|s| {
             let title = self.read(|st| st.chat(&s.talk).map(|c| c.title.clone()))?;
             done(format!("la conversación «{}»", short(&title, 60)), &s.items)
-        }).chain(talk_of(who).and_then(|_| done("tu propio chat".into(), &member.items))).collect();
+        }).chain(talk_of(who).filter(|_| !band).and_then(|_| done("tu propio chat".into(), &member.items))).collect();
         all.sort_by(|a, b| b.0.total_cmp(&a.0));
         all.truncate(MOST);
         let here = title.map(|t| format!("El usuario te llama desde la conversación «{}», y tu respuesta sale ahí. Lo que se dijo antes en ella es contexto; haz solo lo que te piden a ti. Tu chat propio y tus otras conversaciones siguen aparte.", short(t, 80)));
@@ -643,6 +663,13 @@ mod tests {
         assert_eq!(soul_in("Hecho.\n\n<alma>\nSeco y breve.\n</alma>", false), (Some("Seco y breve.".into()), "Hecho.".into()));
         assert_eq!(soul_in("<alma></alma>", false), (None, String::new()));
         assert_eq!(soul_in("nada <alma> a medias", false), (None, "nada <alma> a medias".into()));
+    }
+    #[test]
+    fn what_a_group_keeps_comes_out_only_in_a_group() {
+        let text = "Hecho.\n\n<memoria>\nEn minúsculas.\n</memoria>";
+        assert_eq!(memory_in(text, true, false), (Some("En minúsculas.".into()), "Hecho.".into()));
+        assert_eq!(memory_in(text, false, false), (None, text.into()));
+        for (at, _) in text.char_indices().skip(8) { assert_eq!(memory_in(&text[..at], true, true).1.trim(), "Hecho."); }
     }
     #[test]
     fn a_profile_update_never_appears_in_the_draft_or_saved_notes() {
@@ -682,7 +709,7 @@ mod tests {
     fn limits_are_included_in_every_prompt() {
         let profile = Profile { name: "revisor".into(), role: "Revisa PRs".into(), limits: "- No hagas push\n- No borres archivos".into(), ..Profile::default() };
         let task = Task { text: "Revisa el cambio".into(), ..Task::default() };
-        let said = Said { housed: false, known: None, profile: &profile, task: &task, writes: false, sharing: false, web: false, reads: &[], crafts: &[], skills_hint: String::new(), place: String::new(), team: None, connectors_hint: String::new(), owed: None, gifs: gifs::Mood::default() };
+        let said = Said { housed: false, known: None, profile: &profile, task: &task, writes: false, sharing: false, web: false, reads: &[], crafts: &[], skills_hint: String::new(), place: String::new(), band: false, team: None, connectors_hint: String::new(), owed: None, gifs: gifs::Mood::default() };
         let fresh = said.prompt(&[], None, None);
         let resumed = said.prompt(&[], Some("last-id"), None);
         assert!(fresh.contains("Límites estrictos (lo que NO debes hacer):\n- No hagas push\n- No borres archivos"), "{fresh}");

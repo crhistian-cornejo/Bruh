@@ -1,4 +1,4 @@
-//! The system permissions belong to the user. These narrower limits apply to agents.
+//! What agents may see and use of this computer: its apps, the browser and the window in front. The system permissions belong to the user; these are narrower limits.
 use super::{kit, *};
 use crate::typing::menu::{self, Entry};
 use bruh_hands::computer::PROTECTED;
@@ -43,9 +43,21 @@ impl Room {
                 .unwrap_or_else(|| kit::tile("app-window", cx).into_any_element());
             rows.push(kit::row(name, "", Some(art), Some(remove.into_any_element()), false, cx));
         }
+        let [web, sites, browsers] = self.browser_settings(window, cx);
+        let capture = self.hotkey_row(crate::hotkeys::Act::Capture, cx);
+        let mut access = vec![first, web];
+        if cfg!(target_os = "macos") {
+            // Given in «Permisos», with the rest of them: here, only whether one is missing.
+            let given = self.body.hands.grants().iter().all(|g| g.has);
+            let control = if given { kit::done(t!("Autorizado"), cx) } else { kit::button("screen-grants", t!("Abrir"), false, cx).on_click(cx.listener(|room, _, _, cx| room.find_setting("Permisos de macOS", Page::Trust, cx))).into_any_element() };
+            access.push(kit::row(t!("Permisos de macOS"), t!("Accesibilidad y grabación de pantalla."), None, Some(control), false, cx));
+        }
         vec![
-            kit::group("", None, vec![first], "", cx).into_any_element(),
+            kit::group("", None, access, "", cx).into_any_element(),
+            kit::group(t!("Pantalla"), None, vec![capture], t!("Añade una captura al borrador del chat. Tú decides cuándo enviarla."), cx).into_any_element(),
+            sites,
             kit::group(t!("Aplicaciones bloqueadas"), Some(add.into_any_element()), rows, t!("Los agentes no pueden ver ni controlar estas aplicaciones. Los gestores de contraseñas siempre están protegidos."), cx).into_any_element(),
+            browsers,
         ]
     }
 }

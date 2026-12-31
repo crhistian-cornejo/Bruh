@@ -1,5 +1,5 @@
 //! The copies kept to undo what an answer changed: what they take on the disk and their cleaning, by itself once a day and
-//! whenever it is asked for in Ajustes › Proyectos. They used to grow for ever, a whole copy for each folder.
+//! whenever it is asked for in Ajustes › Proyectos y Git. They used to grow for ever, a whole copy for each folder.
 use crate::room::Room;
 use bruh_core::snapshot;
 use gpui::*;

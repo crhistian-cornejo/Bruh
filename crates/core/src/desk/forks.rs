@@ -147,7 +147,7 @@ impl Desk {
         let phase = if auto { t!("Compactando el contexto automáticamente…") } else { t!("Compactando el contexto…") };
         self.change(|s| {
             if !auto { s.compact_fails.remove(chat); }
-            s.live.insert(chat.into(), Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: phase.into(), hand: hand.clone(), folder: folder.clone(), writes: false, writable: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: true, summed: None, flown: Default::default() });
+            s.live.insert(chat.into(), Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: phase.into(), hand: hand.clone(), folder: folder.clone(), writes: false, writable: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: true, summed: None, trying: String::new(), flown: Default::default() });
         });
         self.unpeek(chat);
         let (desk, chat) = (self.clone(), chat.to_owned());
@@ -205,7 +205,8 @@ impl Desk {
                 for s in &mut c.sessions { if succeeded { s.last = note.id.clone(); } }
                 c.items.push(note);
             });
-            let waiting = desk.change(|s| s.queue.get_mut(&chat).filter(|q| !q.is_empty()).map(|q| q.remove(0)));
+            // It leaves room, but what was held behind one that failed is still for the user to send.
+            let waiting = desk.change(|s| if s.holds_back(&chat) { None } else { s.queue.get_mut(&chat).filter(|q| !q.is_empty()).map(|q| q.remove(0)) });
             if let Some(one) = waiting { desk.start_turn(&chat, one, false, false); }
         });
         Ok(())

@@ -102,6 +102,11 @@ pub struct Helper {
     /// Present on a Checker spawned by `review: true`, pointing back to its Worker.
     review_link: Option<ReviewLink>,
 }
+/// For how long nothing has been heard since then, once it is much, and whether it is far too much.
+pub(super) fn quiet(heard: f64, runs: bool) -> Option<(f64, bool)> {
+    let (slack, quiet) = (if runs { SLACK } else { 1.0 }, now() - heard);
+    (heard > 0.0 && quiet >= STUCK * slack).then_some((quiet, quiet >= TOO_LONG * slack))
+}
 impl Helper {
     /// A helper that no client runs, for the screenshots.
     pub fn pretend(name: &str, task: &str, engine: Engine) -> Helper {
@@ -120,9 +125,7 @@ impl Helper {
     /// checked, is not stuck; and a command that runs says nothing for a long while.
     pub fn stalled(&self) -> Option<(f64, bool)> {
         if !self.working() || self.heard == 0.0 || !self.waits.is_empty() || !self.phase.is_empty() { return None; }
-        let slack = if self.steps.iter().any(|s| s.running) { SLACK } else { 1.0 };
-        let quiet = now() - self.heard;
-        (quiet >= STUCK * slack).then_some((quiet, quiet >= TOO_LONG * slack))
+        quiet(self.heard, self.steps.iter().any(|s| s.running))
     }
     /// The one line of what it is doing, or how it ended.
     pub fn doing(&self) -> String {

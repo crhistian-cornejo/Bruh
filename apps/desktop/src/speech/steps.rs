@@ -109,7 +109,7 @@ impl Room {
         let open = listed && { let s = &self.parts.speech; s.opened.contains(&name) || !s.folded.contains_key(&name) && !it.quiet && !it.working && self.open.contains(it.owner) };
         let writes = it.whole.is_some_and(|w| w.writes);
         let mode = if open { Mode::Open } else if it.working && !writes { Mode::Live } else { Mode::Shut };
-        let rows: Vec<Row> = rows.into_iter().filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages) || rows::code(r.steps[0]).is_some()).collect();
+        let rows: Vec<Row> = rows.into_iter().filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages) || rows::code(r.steps[0]).is_some() || belt::long(r).is_some()).collect();
         let rows = if mode == Mode::Live { rows::joined(rows) } else { rows };
 
         // What it was a moment ago goes on from there. Someone else's that is still at work is not touched.

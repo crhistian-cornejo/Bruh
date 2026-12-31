@@ -7,7 +7,7 @@ use bruh_hands::Keep;
 const PANES: [(&str, &str, &str); 5] = [(mark!("Audio del sistema"), mark!("Para bailar con lo que suena."), "ScreenCapture"), (mark!("Reproductores"), mark!("Para manejar Música, Spotify y otras apps."), "Automation"), (mark!("Micrófono"), mark!("Para que me hables."), "Microphone"), (mark!("Reconocimiento de voz"), mark!("Para entender «Hey Bro» y el dictado."), "SpeechRecognition"), (mark!("Acceso total al disco"), mark!("Opcional. Para buscar también en carpetas protegidas."), "AllFiles")];
 
 impl Room {
-    pub(super) fn window_grants(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn window_grants(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         self.body.hands.grants().into_iter().map(|need| {
             let grant = need.grant;
             let control = if need.has { kit::done(t!("Autorizado"), cx) } else { kit::button(need.name, t!("Autorizar…"), false, cx).on_click(cx.listener(move |room, _, _, cx| { room.body.hands.request(grant); cx.notify(); })).into_any_element() };

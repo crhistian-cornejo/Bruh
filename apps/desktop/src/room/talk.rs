@@ -138,10 +138,11 @@ impl Room {
             div().absolute().bottom(px(2.0 + aside)).left_0().right_0().flex().justify_center().opacity(shown).child(tip("tip to-end", t!("Ir al final")).child(face))
         });
         let guide = if roomy && f32::from(window.viewport_size().width) > 640.0 { self.guide(window, cx) } else { None };
+        let floats = self.chat.as_ref().is_some_and(|id| self.desk.read(|s| crate::crew::bands::floats(self, s.chat(id), roomy)));
         div().flex_1().min_h_0().flex().flex_col()
             .capture_any_mouse_down(cx.listener(|room, e: &MouseDownEvent, _, cx| if e.button == MouseButton::Left { let pick = room.parts.speech.pick(); if !pick.read(cx).key.is_empty() { pick.update(cx, |p, _| p.clear()); cx.notify(); } }))
             // Swift's mask over the whole list: clear at the very top and bottom, whole 3.5 % and 3 % in.
-            .child(div().relative().flex_1().min_h_0().child(crate::frost::fade_edges(rows, |b| (b.size.height * 0.035, b.size.height * 0.03)).size_full()).children(end).children(guide))
+            .child(div().relative().flex_1().min_h_0().child(crate::frost::fade_edges(rows, move |b| (if floats { px(crate::crew::bands::OVER) } else { b.size.height * 0.035 }, b.size.height * 0.03)).size_full()).children(end).children(guide))
             .into_any_element()
     }
     /// What is opened by hand grows downwards, from where it was clicked.
@@ -206,6 +207,8 @@ impl Room {
         let after_cut = at > 0 && item.as_ref().is_some_and(|i| i.auto) && self.desk.read(|s| s.chat(id).is_some_and(|c| c.items[at - 1].cut));
         // The margin of the scrolled content, and the space between rows.
         let edge = if roomy { 20.0 } else { 7.0 };
+        // The head of a group floats over the first ones.
+        let over = if at == 0 && self.desk.read(|s| crate::crew::bands::floats(self, s.chat(id), roomy)) { crate::crew::bands::OVER } else { 0.0 };
         let tail = item.is_none();
         let hand = item.as_ref().filter(|i| i.mine).and_then(|_| self.desk.read(|s| handed_to(s.chat(id)?, at, s.live.get(id).map(|l| &l.engine))));
         let what = match item {
@@ -229,7 +232,7 @@ impl Room {
         // Over what is of the thread, also when it knows what was said before.
         let from = self.desk.read(|s| s.chat(id).filter(|c| c.born.as_ref().is_some_and(|b| b.from.min(all) == at)).map(|c| Chat { parent: c.parent.clone(), born: c.born.clone(), ..Chat::default() })).and_then(|c| crate::threads::origin(self, &c, cx));
         let notice = project.filter(|_| at == 0 && !roomy).map(|p| div().w_full().flex().justify_center().py(px(2.0)).mb(px(10.0)).child(project_notice(&p, cx)));
-        div().w_full().flex().flex_col().items_center().px(px(14.0)).pt(px(if at == 0 { edge } else if what.is_some() { 10.0 } else { 0.0 }))
+        div().w_full().flex().flex_col().items_center().px(px(14.0)).pt(px(if at == 0 { edge + over } else if what.is_some() { 10.0 } else { 0.0 }))
             // After the last row, the mark of the end and the margin.
             .when(tail, |d| d.pb(px((11.0 + edge).max(self.parts.speech.foot))))
             .children(notice)
@@ -634,6 +637,8 @@ impl Room {
             let doing = if live.compacting { doing } else { self.desk.read(|s| s.todos.get(id).and_then(|l| l.iter().find(|t| t.state == bruh_core::todo::Stage::Doing)).map(|t| t.text.clone())).unwrap_or(doing) };
             let doing = word.flatten().filter(|_| asks.is_empty() && !live.compacting).unwrap_or(doing);
             let shape = crate::speech::matrix::Shape::from_activity(&live.steps, if written { &live.draft } else { "" }, &doing, live.compacting, !asks.is_empty());
+            // Its client asking again is all there is to know meanwhile.
+            let doing = self.desk.read(|s| s.live.get(id).filter(|l| asks.is_empty() && !l.trying.is_empty()).map(|l| l.trying.trim_end_matches('…').to_owned())).unwrap_or(doing);
             let doing = Doing { key: format!("{}:wait", live.turn), doing, shape, open: self.body.prefs.on("verbose", false), since, writes: one && !shown.is_empty() };
             let (client, name) = if engine.model.is_empty() { (Some(engine.client), engine.client.name().to_owned()) } else { who(Some(engine.client), &engine.model) };
             // What it does now is told by the line of its steps, where they are; with none yet, or while it writes, by one of its own.
@@ -678,19 +683,36 @@ impl Room {
         }
         for one in adding {
             let ack = quick.iter().find(|q| q.extra_id == one.id);
-            all.push(held(id, one, false, false, true, ack, cx));
+            all.push(held(id, one, None, false, true, t!("Lo leerá en el siguiente paso"), ack, cx));
         }
-        // With nothing at work it was kept because its client had no quota: it can be sent whenever the user wants.
-        let live = self.desk.read(|s| s.live.contains_key(id));
-        for one in queue {
+        // With nothing at work it was kept because the one before could not finish: it can be sent whenever the user wants.
+        let (live, dry) = self.desk.read(|s| (s.live.contains_key(id), s.chat(id).and_then(|c| c.items.iter().rev().find(|i| !i.mine && !i.auto)).is_some_and(|i| i.halted)));
+        let count = queue.len();
+        for (n, one) in queue.into_iter().enumerate() {
             let now = !live || self.desk.may_go(id, &one);
             let ack = quick.iter().find(|q| q.extra_id == one.id);
-            all.push(held(id, one, true, now, live, ack, cx));
+            let status = if live { t!("Se envía al terminar") } else if dry { t!("Se envía cuando haya un modelo con cuota") } else { t!("En espera: la tarea anterior falló") };
+            all.push(held(id, one, Some((n > 0, n + 1 < count)), now, live, status, ack, cx));
         }
         all.extend(crate::waits::waiting(self, id, window, cx));
-        if all.is_empty() { return None; }
+        if all.is_empty() { return self.cold_line(id, cx); }
         let all = div().w_full().flex().flex_col().gap(px(10.0)).children(all).into_any_element();
         Some(match turn { Some(turn) => self.steady(id, &turn, all, cx).into_any_element(), None => all })
+    }
+
+    /// Back in a long conversation that nobody used for a while: going on reads all of it again, and it can be summed up before. Only
+    /// where nothing else is said, and closed it does not come back.
+    fn cold_line(&mut self, id: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let used = self.desk.read(|s| s.chat(id).and_then(|c| bruh_core::compact::cold(c, bruh_core::model::now())))?;
+        let l = Look::of(cx);
+        let (chat, shut) = (id.to_owned(), id.to_owned());
+        let key = SharedString::from(format!("cold-shut {id}"));
+        Some(div().w_full().flex().flex_wrap().items_center().gap(px(8.0)).px(px(4.0)).py(px(4.0))
+            .child(div().min_w_0().flex().items_center().gap(px(7.0)).child(glyph("fold-vertical", 14.0, l.soft)).child(div().min_w_0().text_size(px(12.5)).line_height(px(17.0)).text_color(l.soft).child(tf!("Seguir aquí volverá a leer {} mil tokens.", used / 1000))))
+            .child(button(SharedString::from(format!("cold {id}")), t!("Compactar"), false, cx).on_click(cx.listener(move |room, _, _, cx| { let done = room.desk.compact(&chat); room.say(done, cx); cx.notify(); })))
+            .child(tip("tip cold-shut", t!("Cerrar")).child(tap(key, move |p, _, _| div().size(px(18.0)).relative().flex().items_center().justify_center().child(glyph("x", 12.0 * p.scale, l.soft)).child(crate::typing::controls::glow(p, l.ink))).size(px(18.0)).flex_none().aria_label(t!("Cerrar"))
+                .on_click(cx.listener(move |room, _, _, cx| { room.desk.edit(&shut, |c| c.hushed = true); cx.notify(); }))))
+            .into_any_element())
     }
 
     /// Collapsible summary of read-only quick checks that completed while this turn was running.
@@ -776,9 +798,9 @@ fn aloud(q: &bruh_core::quick::QuickReply, head: Option<Div>, body: AnyElement, 
         .child(div().h(px(19.0)).flex_none().flex().items_center().child(sign))
         .child(div().flex_1().min_w_0().flex().flex_col().text_size(px(13.0)).line_height(px(19.0)).text_color(l.soft).children(head).child(body))
 }
-/// Something said and not read yet. `waits` for the end, where it can be changed, taken out or, when it `may`, sent now; if not,
-/// it is already on its way, optionally accompanied by an instant mid-turn acknowledgment.
-fn held(chat: &str, one: Extra, waits: bool, may: bool, live: bool, ack: Option<&bruh_core::quick::QuickReply>, cx: &mut Context<Room>) -> AnyElement {
+/// Something said and not read yet. It `waits` for the end, where it can be changed, taken out, moved to where there is a place, before
+/// or after, or, when it `may`, sent now; if not, it is already on its way, optionally accompanied by an instant mid-turn acknowledgment.
+fn held(chat: &str, one: Extra, waits: Option<(bool, bool)>, may: bool, live: bool, status: &'static str, ack: Option<&bruh_core::quick::QuickReply>, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let words = match Quote::unwrap(&one.text).or_else(|| crate::canvas::pointed_sent(&one.text)) { Some((q, rest)) => if rest.is_empty() { q.text } else { rest }, None => one.text.clone() };
     let key = one.id.clone();
@@ -787,7 +809,13 @@ fn held(chat: &str, one: Extra, waits: bool, may: bool, live: bool, ack: Option<
         (key.clone(), says, tap(key, move |p, _, _| div().size(px(18.0)).relative().flex().items_center().justify_center().child(glyph(sign, side * p.scale, l.soft)).child(crate::typing::controls::glow(p, l.ink))).size(px(18.0)).flex_none().aria_label(says))
     };
     let mut tools: Vec<AnyElement> = vec![];
-    if waits {
+    if let Some((before, after)) = waits {
+        for (there, what, sign, says, up) in [(before, "up", "chevron-up", t!("Subir en la cola"), true), (after, "down", "chevron-down", t!("Bajar en la cola"), false)] {
+            if !there { continue; }
+            let (chat, id) = (chat.to_owned(), one.id.clone());
+            let (key, says, face) = button(what, sign, 14.0, says);
+            tools.push(tip(format!("tip {key}"), says).child(face.on_click(cx.listener(move |room, _, _, cx| { room.desk.move_queued(&chat, &id, up); cx.notify(); }))).into_any_element());
+        }
         if may {
             let (chat, id) = (chat.to_owned(), one.id.clone());
             let (key, says, face) = button("now", "corner-down-right", 14.0, if live { t!("Añadir a la tarea") } else { t!("Enviar") });
@@ -800,8 +828,8 @@ fn held(chat: &str, one: Extra, waits: bool, may: bool, live: bool, ack: Option<
         let (key, says, face) = button("unqueue", "x", 12.0, t!("Quitar de la cola"));
         tools.push(tip(format!("tip {key}"), says).edge(Edge::Trailing).child(face.on_click(cx.listener(move |room, _, _, cx| { room.desk.unqueue(&chat, &id); cx.notify(); }))).into_any_element());
     }
+    let waits = waits.is_some();
     let ground = if waits { Hsla::from(rgb(0x0A84FF)).opacity(0.18) } else { l.ink.opacity(0.05) };
-    let status = if waits { if live { t!("Se envía al terminar") } else { t!("Se envía cuando haya un modelo con cuota") } } else { t!("Lo leerá en el siguiente paso") };
     let message = div().id("queued-message").min_w_0().flex_1().flex().items_start().gap(px(7.0))
         // The sign stays by the first line, however many there are.
         .child(div().h(px(19.0)).flex_none().flex().items_center().gap(px(6.0)).child(glyph(if waits { "clock" } else { "corner-down-right" }, 15.0, l.soft)).when(!one.files.is_empty(), |d| d.child(glyph("paperclip", 14.0, l.soft))))

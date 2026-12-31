@@ -16,6 +16,7 @@ pub mod helpers;
 mod hovercard;
 mod list;
 mod loom;
+pub mod squad;
 pub mod team;
 mod solid;
 mod typist;
@@ -57,6 +58,8 @@ pub struct Fields {
     tell: Entity<InputState>,
     /// The name of a group.
     band: Entity<InputState>,
+    /// What it remembers.
+    memory: Entity<TextareaState>,
 }
 
 /// Where a page that grows is. Each page has its own: the chat of an agent and its helper are seen side by side, and with one
@@ -113,6 +116,8 @@ pub struct State {
     /// The agent of the form: what the menus chose. The words are in the fields.
     pub draft: Profile,
     band: bands::Draft,
+    /// The light of the rows of a group in the environment, and of the subagents of each of its agents.
+    squad: Option<Entity<crate::feel::RowLight>>, squads: HashMap<String, Entity<crate::feel::RowLight>>,
     problem: String, removing: bool,
     /// Whose full access is being explained before it is given.
     daring: Option<access::Whose>,
@@ -158,6 +163,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         word: area((1, 4), t!("Decirle algo"), true, window, cx),
         tell: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Decirle algo"))),
         band: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Nombre del grupo"))),
+        memory: area((2, 8), "", false, window, cx),
     };
     let subs = vec![
         cx.subscribe_in(&fields.template_search, window, |_, _, event: &InputEvent, _, cx| if matches!(event, InputEvent::Change) { cx.notify(); }),

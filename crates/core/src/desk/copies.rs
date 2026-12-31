@@ -44,7 +44,7 @@ impl Desk {
     /// Goes to a branch or a worktree of the project, or back to the folder of the user. Without a copy, it is the folder.
     pub fn reach(&self, project: &str, spot: &Spot) -> Done<Option<Copy>> {
         let switch = |name: &str, remote: bool| {
-            if self.read(|s| s.chats.iter().any(|c| s.live.contains_key(&c.id) && c.copy.is_none() && c.project.as_deref() == Some(project))) { return Err(t!("Otra conversación está trabajando en tu carpeta. Espera a que termine.").to_owned()); }
+            self.idle(Path::new(project))?;
             git::answer("switch", &json!({"folder": project, "branch": name, "remote": remote})).map(|_| None)
         };
         let root = match spot { Spot::Folder => return Ok(None), Spot::Branch(name) => return switch(name, false), Spot::Remote(name) => return switch(name, true), Spot::Tree(root) => root };
@@ -103,8 +103,24 @@ impl Desk {
         self.gone_copy(&copy.root);
         Ok(())
     }
-    /// Whether somebody is working in it right now.
-    pub(super) fn busy(&self, root: &str) -> bool { self.read(|s| s.chats.iter().any(|c| s.live.contains_key(&c.id) && c.copy.as_ref().is_some_and(|k| k.root == root))) }
+    /// The branch of a copy takes the name of its conversation, which a model gives it once it knows what it is about: the first words
+    /// of a message seldom say it. Only at the end of its first turn, before anything goes by that name.
+    pub fn christen(&self, chat: &str) {
+        let Some((title, copy)) = self.read(|s| s.chat(chat).filter(|c| c.named && !s.live.contains_key(&c.id) && c.items.iter().filter(|i| i.mine && !i.steered).count() == 1).and_then(|c| Some((c.title.clone(), c.copy.clone()?)))) else { return };
+        let Some(new) = worktree::rename(&json!(copy), &title) else { return };
+        let all: Vec<String> = self.read(|s| s.chats.iter().filter(|c| c.copy.iter().chain(&c.left).any(|k| k.root == copy.root)).map(|c| c.id.clone()).collect());
+        for id in all { self.edit(&id, |c| for k in c.copy.iter_mut().chain(&mut c.left).filter(|k| k.root == copy.root) { if k.was.is_empty() { k.was = std::mem::take(&mut k.branch); } k.branch = new.clone(); }); }
+    }
+    /// What a model that was told another name of its branch hears, once.
+    pub(super) fn new_branch(&self, chat: &str) -> Option<String> {
+        let k = self.read(|s| s.chat(chat).and_then(|c| c.copy.clone())).filter(|k| !k.was.is_empty())?;
+        self.edit(chat, |c| if let Some(k) = &mut c.copy { k.was.clear(); });
+        Some(format!("Tu rama se llama ahora {} (antes {}). La carpeta es la misma.", k.branch, k.was))
+    }
+    /// Whether somebody is working in it right now: a conversation, or an agent that was called from one.
+    pub(super) fn busy(&self, root: &str) -> bool {
+        self.read(|s| s.chats.iter().any(|c| s.live.contains_key(&c.id) && c.copy.as_ref().is_some_and(|k| k.root == root)) || s.crew.live.values().any(|r| r.folder().starts_with(root)))
+    }
     /// A copy that is not there any more: whoever worked in it goes on in the folder of the project. Another copy is only made when
     /// it is asked for, so no branch comes up by itself.
     pub(super) fn gone_copy(&self, root: &str) {

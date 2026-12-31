@@ -260,7 +260,8 @@ impl Room {
         if has { out = out.child(self.pull(c, &pull, cx)); }
         let unpushed = git["unpushed"].as_u64().unwrap_or(0);
         if dirty > 0 || unpushed > 0 || (!has && github && branch != trunk) {
-            let mut form = card(cx).child(title(if has { t!("Subir a la pull request") } else if github { t!("Confirmar y abrir una pull request") } else { t!("Confirmar") }, cx)).child(Input::new(&self.fields.message));
+            let mut form = card(cx).child(div().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().child(title(if has { t!("Subir a la pull request") } else if github { t!("Confirmar y abrir una pull request") } else { t!("Confirmar") }, cx)))
+                .child(button("propose", if self.proposing { t!("Escribiendo…") } else { t!("Proponer") }, false, cx).when(self.proposing, |d| d.opacity(0.45)).on_click(cx.listener(|room, _, window, cx| room.propose(window, cx))))).child(Input::new(&self.fields.message));
             if !has && github { form = form.child(Input::new(&self.fields.title)).child(Textarea::new(&self.fields.body)); }
             let up = |pull: bool, draft: bool| cx.listener(move |room: &mut Room, _: &ClickEvent, _, cx| {
                 let Some(id) = room.chat.clone() else { return };
@@ -279,6 +280,26 @@ impl Room {
         if !c.ship.problem.is_empty() { out = out.child(note(c.ship.problem.clone(), cx).text_color(l.bad)); }
         out.into_any_element()
     }
+    /// Has the model of the conversation write what the form asks for, from what changed. What the user had written stays.
+    fn propose(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some((id, folder, engine)) = self.front().and_then(|c| Some((c.id.clone(), c.copy.as_ref().map(|k| k.path.clone()).or(c.project.clone())?, c.engine.clone()))) else { return };
+        if std::mem::replace(&mut self.proposing, true) { return; }
+        cx.notify();
+        cx.spawn_in(window, async move |room, cx| {
+            let words = cx.background_executor().spawn(async move { crate::life::commits::write(engine.client, &engine.model, std::path::Path::new(&folder), true) }).await;
+            let _ = room.update_in(cx, |room, window, cx| {
+                room.proposing = false;
+                let f = &room.fields;
+                let fill = |now: String, said: &str| (now.trim().is_empty() && !said.is_empty()).then(|| said.to_owned());
+                if room.chat.as_ref() == Some(&id) {
+                    if let Some(t) = fill(f.message.read(cx).value().to_string(), &words.message) { f.message.clone().update(cx, |i, cx| i.set_value(t, window, cx)); }
+                    if let Some(t) = fill(f.title.read(cx).value().to_string(), &words.title) { f.title.clone().update(cx, |i, cx| i.set_value(t, window, cx)); }
+                    if let Some(t) = fill(f.body.read(cx).value().to_string(), &words.body) { f.body.clone().update(cx, |i, cx| i.set_value(t, window, cx)); }
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
     fn pull(&mut self, c: &Chat, pull: &Value, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
         let url = pull["url"].as_str().unwrap_or("").to_owned();
@@ -295,6 +316,8 @@ impl Room {
 
     /// A new conversation starts with nothing beside it, whatever was open in the one before.
     pub(crate) fn shut_panel(&mut self, cx: &mut Context<Self>) {
+        let who = self.whose();
+        self.parts.sides.marks.around.remove(&who);
         self.parts.sides.shut_place();
         if matches!(self.side, Some(Side::Settings | Side::Routines)) { self.parts.sides.forget_beside(); } else { self.side = None; }
         cx.notify();

@@ -1,0 +1,298 @@
+{
+  "1 commit": [
+    "1 commit",
+    "1 个提交"
+  ],
+  "{n} commits": [
+    "{n} commits",
+    "{n} 个提交"
+  ],
+  "Abrir PR": [
+    "Open PR",
+    "创建 PR"
+  ],
+  "Abrí la pull request #{n}.": [
+    "I opened pull request #{n}.",
+    "已创建拉取请求 #{n}。"
+  ],
+  "Actualizar con {trunk}": [
+    "Update from {trunk}",
+    "用 {trunk} 更新"
+  ],
+  "Baja lo del servidor, pone tus commits encima y los sube": [
+    "Pulls from the server, puts your commits on top and pushes them",
+    "拉取服务器内容，将你的提交置于其上并推送"
+  ],
+  "Bajar 1 commit": [
+    "Pull 1 commit",
+    "拉取 1 个提交"
+  ],
+  "Bajar {n} commits": [
+    "Pull {n} commits",
+    "拉取 {n} 个提交"
+  ],
+  "Bajé {} y subí los tuyos.": [
+    "I pulled {} and pushed yours.",
+    "已拉取 {}，并推送了你的提交。"
+  ],
+  "Bajé {}.": [
+    "I pulled {}.",
+    "已拉取 {}。"
+  ],
+  "Cambia {n} archivos": [
+    "Change {n} files",
+    "更改 {n} 个文件"
+  ],
+  "Cambia {}": [
+    "Change {}",
+    "更改 {}"
+  ],
+  "Cancelando…": [
+    "Cancelling…",
+    "正在取消…"
+  ],
+  "Cancelar el {what}": [
+    "Cancel the {what}",
+    "取消 {what}"
+  ],
+  "Chocan los cambios de": [
+    "There are conflicts in",
+    "存在冲突的文件："
+  ],
+  "Commit y PR": [
+    "Commit & PR",
+    "提交并创建 PR"
+  ],
+  "Commit y pull request": [
+    "Commit and pull request",
+    "提交并创建拉取请求"
+  ],
+  "Commit y push": [
+    "Commit & push",
+    "提交并推送"
+  ],
+  "Commit y push a {trunk}": [
+    "Commit & push to {trunk}",
+    "提交并推送到 {trunk}"
+  ],
+  "Confirma antes tus cambios.": [
+    "Commit your changes first.",
+    "请先提交你的更改。"
+  ],
+  "Confirma tus cambios antes de actualizar la rama.": [
+    "Commit your changes before updating the branch.",
+    "更新分支前请先提交你的更改。"
+  ],
+  "Confirma tus cambios antes de sincronizar.": [
+    "Commit your changes before syncing.",
+    "同步前请先提交你的更改。"
+  ],
+  "Deja la carpeta como estaba antes": [
+    "Leaves the folder as it was before",
+    "将文件夹恢复原状"
+  ],
+  "Dejé la rama como estaba.": [
+    "I left the branch as it was.",
+    "分支已保持原状。"
+  ],
+  "El mensaje se escribe solo, a partir de los cambios": [
+    "The message is written for you, from the changes",
+    "根据更改自动编写提交信息"
+  ],
+  "El servidor no te dejó entrar. Revisa tu clave SSH o tu sesión de GitHub.": [
+    "The server didn’t let you in. Check your SSH key or your GitHub session.",
+    "服务器拒绝访问。请检查你的 SSH 密钥或 GitHub 登录状态。"
+  ],
+  "El servidor tiene commits que aquí no están. Bájalos y vuelve a subir.": [
+    "The server has commits that aren’t here. Pull them and push again.",
+    "服务器上有本地没有的提交。请拉取后重新推送。"
+  ],
+  "El servidor tiene commits que aquí no están: bájalos antes.": [
+    "The server has commits that aren’t here: pull them first.",
+    "服务器上有本地没有的提交：请先拉取。"
+  ],
+  "Esa rama está protegida en el servidor. Sube los cambios en otra y abre una pull request.": [
+    "That branch is protected on the server. Push the changes to another one and open a pull request.",
+    "该分支在服务器上受保护。请将更改推送到其他分支并创建拉取请求。"
+  ],
+  "Esa rama ya está abierta en otro worktree: {}": [
+    "That branch is already open in another worktree: {}",
+    "该分支已在另一个工作树中打开：{}"
+  ],
+  "Escribiendo el commit…": [
+    "Writing the commit…",
+    "正在编写提交…"
+  ],
+  "Esta rama todavía no está en el servidor.": [
+    "This branch isn’t on the server yet.",
+    "该分支尚未推送到服务器。"
+  ],
+  "Hay commits aquí y en el servidor: usa «Sincronizar».": [
+    "There are commits here and on the server: use “Sync”.",
+    "本地和服务器都有新提交：请使用“同步”。"
+  ],
+  "Hay un {what} a medias en esta carpeta. Termínalo o cancélalo antes.": [
+    "There’s an unfinished {what} in this folder. Finish or cancel it first.",
+    "此文件夹中有未完成的 {what}。请先完成或取消。"
+  ],
+  "Haz un rebase de esta rama sobre su rama del servidor y resuelve los conflictos conservando la intención de los dos lados. Comprueba que todo compila y pasan las pruebas. No hagas push.": [
+    "Rebase this branch onto its branch on the server and resolve the conflicts, keeping the intent of both sides. Check that everything builds and the tests pass. Don’t push.",
+    "将此分支变基到其服务器分支上，并在保留双方意图的前提下解决冲突。确认一切可以编译且测试通过。不要推送。"
+  ],
+  "La copia tiene un {what} a medias.": [
+    "The copy has an unfinished {what}.",
+    "该副本中有未完成的 {what}。"
+  ],
+  "La rama ya tiene {} de la principal.": [
+    "The branch now has {} from the main one.",
+    "该分支已包含主分支的 {}。"
+  ],
+  "Lo cancelé. La carpeta está como antes.": [
+    "I cancelled it. The folder is as it was.",
+    "已取消。文件夹已恢复原状。"
+  ],
+  "Mira cada minuto si hay commits nuevos, y los worktrees empiezan desde lo último.": [
+    "Checks for new commits every minute, and worktrees start from the latest.",
+    "每分钟检查新提交，工作树从最新内容开始。"
+  ],
+  "Más acciones de git": [
+    "More git actions",
+    "更多 git 操作"
+  ],
+  "No encuentro la rama principal.": [
+    "I can’t find the main branch.",
+    "找不到主分支。"
+  ],
+  "No hay commits por subir.": [
+    "There are no commits to push.",
+    "没有要推送的提交。"
+  ],
+  "No hay commits que llevar a una pull request.": [
+    "There are no commits for a pull request.",
+    "没有可用于拉取请求的提交。"
+  ],
+  "No hay nada a medias.": [
+    "Nothing is unfinished.",
+    "没有未完成的操作。"
+  ],
+  "No pude llegar al servidor. Revisa la conexión.": [
+    "I couldn’t reach the server. Check the connection.",
+    "无法连接服务器。请检查网络连接。"
+  ],
+  "Otro git está trabajando en esta carpeta. Espera un momento.": [
+    "Another git is working in this folder. Wait a moment.",
+    "另一个 git 正在此文件夹中运行。请稍候。"
+  ],
+  "Pon esta rama al día con la rama principal del servidor y resuelve los conflictos conservando la intención de los dos lados: rebase si nunca se subió, merge si ya se subió. Comprueba que todo compila y pasan las pruebas. No hagas push.": [
+    "Bring this branch up to date with the main branch on the server and resolve the conflicts, keeping the intent of both sides: rebase if it was never pushed, merge if it was. Check that everything builds and the tests pass. Don’t push.",
+    "将此分支更新到服务器主分支的最新状态，并在保留双方意图的前提下解决冲突：从未推送过则变基，已推送过则合并。确认一切可以编译且测试通过。不要推送。"
+  ],
+  "Que lo resuelva": [
+    "Have it resolved",
+    "让它解决"
+  ],
+  "Rebase: pone tus commits encima de lo último de {trunk}": [
+    "Rebase: puts your commits on top of the latest from {trunk}",
+    "变基：将你的提交置于 {trunk} 最新内容之上"
+  ],
+  "Seguir al servidor": [
+    "Follow the server",
+    "跟随服务器"
+  ],
+  "Sincronizando…": [
+    "Syncing…",
+    "正在同步…"
+  ],
+  "Sincronizar": [
+    "Sync",
+    "同步"
+  ],
+  "Solo se abren en GitHub.": [
+    "They can only be opened on GitHub.",
+    "只能在 GitHub 上创建。"
+  ],
+  "Su pull request ya está abierta.": [
+    "Its pull request is already open.",
+    "其拉取请求已创建。"
+  ],
+  "Subir 1 commit": [
+    "Push 1 commit",
+    "推送 1 个提交"
+  ],
+  "Subir {n} commits": [
+    "Push {n} commits",
+    "推送 {n} 个提交"
+  ],
+  "Subí los cambios a la pull request #{n}.": [
+    "I pushed the changes to pull request #{n}.",
+    "已将更改推送到拉取请求 #{n}。"
+  ],
+  "Subí tus commits.": [
+    "I pushed your commits.",
+    "已推送你的提交。"
+  ],
+  "Termina o cancela antes lo que está a medias.": [
+    "Finish or cancel what’s unfinished first.",
+    "请先完成或取消未完成的操作。"
+  ],
+  "Tienes cambios sin confirmar en {}. Confírmalos antes.": [
+    "You have uncommitted changes in {}. Commit them first.",
+    "{} 中有未提交的更改。请先提交。"
+  ],
+  "Todavía hay alguien trabajando en esta carpeta. Espera a que termine o usa un worktree.": [
+    "Someone is still working in this folder. Wait for them to finish or use a worktree.",
+    "仍有任务在此文件夹中进行。请等待其完成或使用工作树。"
+  ],
+  "Todo al día": [
+    "Up to date",
+    "已是最新"
+  ],
+  "Tu rama y la del servidor no se han separado.": [
+    "Your branch and the server’s haven’t diverged.",
+    "你的分支与服务器分支没有分叉。"
+  ],
+  "Tu rama y la del servidor tienen commits distintos. Usa «Sincronizar».": [
+    "Your branch and the server’s have different commits. Use “Sync”.",
+    "你的分支与服务器分支的提交不同。请使用“同步”。"
+  ],
+  "Une {trunk} a tu rama, sin cambiar lo que ya subiste": [
+    "Merges {trunk} into your branch, leaving what you already pushed as it is",
+    "将 {trunk} 合并到你的分支，不改动已推送的内容"
+  ],
+  "Ya tiene lo último de la rama principal.": [
+    "It already has the latest from the main branch.",
+    "已包含主分支的最新内容。"
+  ],
+  "Ya tienes lo último.": [
+    "You already have the latest.",
+    "已是最新内容。"
+  ],
+  "git fetch pull origin remoto actualizar commits nuevos worktree": [
+    "git fetch pull origin remote update new commits worktree",
+    "git fetch pull origin 远程 更新 新提交 工作树"
+  ],
+  "{name} y {n} más": [
+    "{name} and {n} more",
+    "{name} 及另外 {n} 个"
+  ],
+  "{trunk} va {n} por delante": [
+    "{trunk} is {n} ahead",
+    "{trunk} 领先 {n} 个提交"
+  ],
+  "{what} a medias": [
+    "Unfinished {what}",
+    "未完成的 {what}"
+  ],
+  "«{one}» todavía trabaja en esta carpeta. Espera a que termine o usa un worktree.": [
+    "“{one}” is still working in this folder. Wait for it to finish or use a worktree.",
+    "“{one}”仍在此文件夹中工作。请等待其完成或使用工作树。"
+  ],
+  "Escribiendo…": [
+    "Writing…",
+    "正在编写…"
+  ],
+  "Proponer": [
+    "Suggest",
+    "建议"
+  ]
+}

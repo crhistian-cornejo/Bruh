@@ -1,5 +1,6 @@
 //! What the settings promise beyond the chat: the company he keeps, reading aloud, the quick plan and the folders of projects.
 mod aloud;
+pub mod commits;
 pub mod company;
 pub mod copies;
 mod eyes;

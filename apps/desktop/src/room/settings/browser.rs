@@ -13,7 +13,8 @@ impl Room {
         cx.notify();
     }
 
-    pub(super) fn browser_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// Whether they may use it, the sites they may not open and the browsers there are.
+    pub(super) fn browser_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) -> [AnyElement; 3] {
         if self.parts.sides.nav.domain_field.is_none() {
             let field = cx.new(|cx| InputState::new(window, cx).placeholder("ejemplo.com"));
             cx.subscribe_in(&field, window, |room, _, event: &InputEvent, window, cx| match event {
@@ -65,10 +66,6 @@ impl Room {
         }
         if rows.len() == 1 { rows.push(kit::row(t!("No hay sitios bloqueados"), "", None, None, false, cx)); }
         let note = self.parts.sides.nav.domain_error.unwrap_or_else(|| t!("El bloqueo incluye todos los subdominios. Solo se aplica a los agentes."));
-        vec![
-            kit::group("", None, vec![access], "", cx).into_any_element(),
-            kit::group(t!("Navegadores disponibles"), None, browsers, permission, cx).into_any_element(),
-            kit::group(t!("Sitios bloqueados"), None, rows, note, cx).into_any_element(),
-        ]
+        [access, kit::group(t!("Sitios bloqueados"), None, rows, note, cx).into_any_element(), kit::group(t!("Navegadores disponibles"), None, browsers, permission, cx).into_any_element()]
     }
 }

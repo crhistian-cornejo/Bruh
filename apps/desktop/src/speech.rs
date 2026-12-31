@@ -28,7 +28,7 @@ pub(crate) mod sights;
 mod steady;
 pub(crate) use steady::HAND;
 mod steps;
-mod swap;
+pub(crate) mod swap;
 pub(crate) mod tip;
 mod words;
 

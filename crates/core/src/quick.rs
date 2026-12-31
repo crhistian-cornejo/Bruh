@@ -183,7 +183,7 @@ impl Snapshot {
             task,
             elapsed: (now() - live.started).max(0.0),
             engine: live.engine.clone(),
-            phase: live.phase.clone(),
+            phase: live.doing().to_owned(),
             compacting: live.compacting,
             todos,
             running_step,

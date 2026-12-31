@@ -72,14 +72,14 @@ fn preferred() -> Vec<String> {
 #[cfg(not(any(target_os = "macos", windows)))]
 fn preferred() -> Vec<String> { std::env::var("LANG").into_iter().collect() }
 
-const FILES: [&str; 20] = [
+const FILES: [&str; 21] = [
     include_str!("../words/room.json"), include_str!("../words/scenery.json"), include_str!("../words/canvas.json"),
     include_str!("../words/cards.json"), include_str!("../words/typing.json"), include_str!("../words/app.json"),
     include_str!("../words/core.json"), include_str!("../words/system.json"), include_str!("../words/hands.json"),
     include_str!("../words/voice.json"), include_str!("../words/papers.json"), include_str!("../words/link.json"),
     include_str!("../words/computer.json"), include_str!("../words/phones.json"), include_str!("../words/browser.json"),
     include_str!("../words/board.json"), include_str!("../words/pulls.json"), include_str!("../words/vault.json"),
-    include_str!("../words/design.json"), include_str!("../words/templates.json"),
+    include_str!("../words/design.json"), include_str!("../words/templates.json"), include_str!("../words/git.json"),
 ];
 fn words() -> &'static HashMap<String, [String; 2]> {
     static WORDS: OnceLock<HashMap<String, [String; 2]>> = OnceLock::new();

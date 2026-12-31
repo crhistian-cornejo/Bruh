@@ -20,14 +20,14 @@ fn ask(client: Client, model: &str, brief: &str) -> Option<String> {
     };
     titles::clean(&said?)
 }
-/// The rules and the question in one, for who takes no rules apart.
-fn alone(schema: &str, brief: &str) -> String { format!("{}\nResponde solo con un objeto JSON que cumpla este esquema, sin usar herramientas ni texto alrededor:\n{schema}\n\nPetición: {brief}", titles::RULES) }
+fn alone(schema: &str, brief: &str) -> String { super::commits::alone(titles::RULES, schema, brief) }
 /// It may have been erased or named meanwhile. `seen` is for the one that is before the user: its old name turns into the new one.
 fn give(desk: &bruh_core::desk::Desk, id: &str, name: String, seen: bool) {
     desk.edit(id, |c| if !c.named {
         if seen && !c.title.is_empty() && c.title != name { crate::decode::from(id, &c.title); }
         (c.title, c.named) = (name, true);
     });
+    desk.christen(id);
 }
 /// The open conversation and the ones at work, as soon as they say something, if they have no name of their own yet. They are
 /// asked again with the answer.

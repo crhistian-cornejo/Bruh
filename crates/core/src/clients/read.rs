@@ -23,6 +23,12 @@ pub(super) struct Read<'a> {
     /// The client said it could not, and why.
     pub failed: bool,
     pub reason: String,
+    /// It said something of the task or used a tool: asked again from the start, it could do it twice.
+    pub did: bool,
+    /// What it failed for passes by itself.
+    pub passing: bool,
+    /// It is being asked again, by its client or by Bruh, and has not answered yet.
+    pub trying: bool,
     /// Between two steps: nothing is half done.
     pub rest: bool,
     pub gemini: super::acp::Gemini,
@@ -54,7 +60,7 @@ pub(super) struct Read<'a> {
 
 impl<'a> Read<'a> {
     pub fn new(ask: &'a Ask, hand: &'a Arc<Hand>) -> Read<'a> {
-        Read { ask, hand, stream: None, delivered: 0, out: End { model: ask.engine.model.clone(), ..End::default() }, done: false, main: String::new(), block: false, steps: vec![], places: HashMap::new(), plan: None, said: String::new(), current: String::new(), until: None, foreign: false, touched: false, failed: false, reason: String::new(), rest: false, gemini: Default::default(), todos: vec![], asked: HashMap::new(), before: false, cut: String::new(), asking: false, fixed: 0, unsure: false, thought: None, told: 0, thinker: String::new(), coming: None, sketch: None, rewrites: super::rewrites::Rewrites::new(matches!(ask.engine.client, Client::Codex | Client::Opencode)), patch: Default::default(), peeks: 0 }
+        Read { ask, hand, stream: None, delivered: 0, out: End { model: ask.engine.model.clone(), ..End::default() }, done: false, main: String::new(), block: false, steps: vec![], places: HashMap::new(), plan: None, said: String::new(), current: String::new(), until: None, foreign: false, touched: false, failed: false, reason: String::new(), did: false, passing: false, trying: ask.tries.is_some(), rest: false, gemini: Default::default(), todos: vec![], asked: HashMap::new(), before: false, cut: String::new(), asking: false, fixed: 0, unsure: false, thought: None, told: 0, thinker: String::new(), coming: None, sketch: None, rewrites: super::rewrites::Rewrites::new(matches!(ask.engine.client, Client::Codex | Client::Opencode)), patch: Default::default(), peeks: 0 }
     }
     pub fn event(&mut self, event: &Value, hear: &mut dyn FnMut(Heard)) {
         match self.ask.engine.client {
@@ -75,7 +81,12 @@ impl<'a> Read<'a> {
             _ => {}
         }
     }
+    /// Its service does not answer, and its client asks again by itself.
+    pub fn retries(&mut self, now: u64, of: u64) { self.trying = true; if let Some(tell) = &self.ask.tries { tell(Some((now, of))); } }
+    pub fn answers(&mut self) { if std::mem::take(&mut self.trying) && let Some(tell) = &self.ask.tries { tell(None); } }
     pub fn put(&mut self, mut step: Step, hear: &mut dyn FnMut(Heard)) {
+        self.answers();
+        self.did |= !matches!(step.kind, Kind::Thinking | Kind::Note);
         let old = self.places.get(&step.id).map(|&i| (self.steps[i].began, self.steps[i].ended)).unwrap_or_default();
         step.began = if old.0 > 0.0 { old.0 } else { now() };
         if step.kind == Kind::Command && step.code.is_none() { step.code = self.rewrites.of(&step, &self.ask.folder).or_else(|| Code::looked(&step.detail)).map(Arc::new); }
@@ -97,6 +108,7 @@ impl<'a> Read<'a> {
         for one in all.into_iter().filter(|e| !e.id.is_empty()) {
             // A notice of Bruh cuts nothing: the user said nothing there. Only that it was read is told.
             if crate::hand::noticed(&one.id).is_some() { hear(Heard::Took(one.id)); continue; }
+            self.did = true;
             self.before |= !self.out.text.trim().is_empty();
             self.steps.retain(|s| s.running);
             self.places = self.steps.iter().enumerate().map(|(i, s)| (s.id.clone(), i)).collect();
@@ -111,7 +123,7 @@ impl<'a> Read<'a> {
     pub fn gave(&self, asked: Value, gave: &Value) { if let Some(raw) = &self.ask.raw && !gave.is_null() { raw.lock().unwrap().push(json!({"asked": asked, "gave": gave})); } }
     pub fn listed(&mut self, list: Vec<Todo>, hear: &mut dyn FnMut(Heard)) {
         if list == self.todos { return; }
-        self.todos = list.clone();
+        (self.todos, self.did) = (list.clone(), true);
         hear(Heard::Todos(list));
     }
     /// It thinks: told from its first moment, for some never say what, only that they do.
@@ -165,6 +177,8 @@ impl<'a> Read<'a> {
         hear(Heard::Compacting(false));
     }
     pub fn draft(&mut self, hear: &mut dyn FnMut(Heard)) {
+        self.did = true;
+        self.answers();
         if let Some(stream) = &mut self.stream {
             stream(&self.out.text, self.delivered);
             self.delivered = self.out.text.len();
@@ -174,6 +188,7 @@ impl<'a> Read<'a> {
     }
     /// What it read, to know how much it may do by itself from now on.
     pub fn notice(&mut self, name: &str) {
+        self.did = true;
         let bruh = name.strip_prefix("mcp__bruh__");
         let seen = bruh.is_some_and(|n| n == "look_at_screen" || n == "read_screen" || n == "clipboard");
         let outside = name.starts_with("mcp__") && bruh.is_none();
@@ -185,6 +200,7 @@ impl<'a> Read<'a> {
     /// A request of the client: it is allowed at once, asked to the user or refused. `tool` is what it wants to use, when that
     /// is enough to decide.
     pub fn asks(&mut self, item: Approval, how: Value, tool: Option<(&str, &Value)>, hear: &mut dyn FnMut(Heard)) {
+        self.did = true;
         let (id, question) = (item.id.clone(), !item.questions.is_empty());
         let opened = self.opened();
         let settled = match tool {
@@ -213,6 +229,8 @@ impl<'a> Read<'a> {
         } else if ["not logged in", "/login", "unauthorized", "authentication", "oauth token", "please sign in", "login required"].iter().any(|w| low.contains(w)) {
             self.out.signed_out = true;
         }
+        self.out.stale = ["no conversation found", "session not found", "thread not found", "no rollout found", "prompt is too long", "context window", "context_length", "context length"].iter().any(|w| low.contains(w));
+        self.passing = !self.out.stale && fleeting(&low);
         let clean = said.split_whitespace().filter(|w| !w.contains("http://") && !w.contains("https://")).collect::<Vec<_>>().join(" ");
         if !clean.is_empty() { self.reason = clean.chars().take(300).collect(); }
     }
@@ -229,6 +247,12 @@ impl<'a> Read<'a> {
     }
     pub fn control(&self, id: &str, why: &str) { self.hand.write(&json!({"type": "control_response", "response": {"subtype": "error", "request_id": id, "error": why}})); }
 }
+/// Whether that error, in small letters, is of the service or of the net, and not of what was asked.
+fn fleeting(low: &str) -> bool {
+    let number = || low.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "408" | "429" | "500" | "502" | "503" | "504" | "520" | "522" | "524" | "529"));
+    ["overloaded", "rate limit", "rate_limit", "too many requests", "internal server error", "bad gateway", "service unavailable", "gateway timeout", "at capacity", "timed out", "timeout", "connection error", "connection reset", "connection refused", "connection closed", "unable to connect", "network error", "fetch failed", "socket hang up", "econnreset", "econnrefused", "etimedout", "enotfound", "stream disconnected", "temporarily unavailable"].iter().any(|w| low.contains(w))
+        || (low.contains("error") || low.contains("status")) && number()
+}
 /// A date for a person: «18 de diciembre, 23:27».
 pub fn when(time: f64) -> String {
     use chrono::{Datelike, TimeZone, Timelike};
@@ -239,6 +263,38 @@ pub fn when(time: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// Only what passes by itself is asked again, and only when nothing had been said or done.
+    #[test]
+    fn knows_what_passes_by_itself() {
+        let ask = Ask { engine: Engine::new(Client::Claude, "", ""), ..Ask::default() };
+        let hand = Arc::new(Hand::default());
+        let said = |words: &str| { let mut r = Read::new(&ask, &hand); r.wrong(words); (r.passing, r.out.stale, r.out.halted()) };
+        for one in ["API Error: 529 {\"type\":\"overloaded_error\"}", "API Error: Connection error.", "stream disconnected before completion", "API Error: 500 Internal server error", "Request timed out"] { assert_eq!(said(one), (true, false, false), "{one}"); }
+        for one in ["No conversation found with session ID: x", "Prompt is too long"] { assert_eq!(said(one), (false, true, false), "{one}"); }
+        for one in ["API Error: 400 invalid request", "Falló la línea 500", ""] { assert_eq!(said(one), (false, false, false), "{one}"); }
+        assert!(said("You've hit your limit").2 && said("Not logged in").2);
+    }
+    /// Each client says that it asks again in its own way, and that it answers by going on.
+    #[test]
+    fn tells_the_tries_of_its_client() {
+        let tries = |client, main: &str, events: Vec<Value>| {
+            let told = Arc::new(std::sync::Mutex::new(vec![]));
+            let kept = told.clone();
+            let ask = Ask { engine: Engine::new(client, "", ""), tries: Some(Arc::new(move |t| kept.lock().unwrap().push(t))), ..Ask::default() };
+            let hand = Arc::new(Hand::default());
+            let mut read = Read::new(&ask, &hand);
+            read.main = main.into();
+            for event in events { read.event(&event, &mut |_| {}); }
+            assert!(!read.failed, "asking again is not a failure");
+            told.lock().unwrap().clone()
+        };
+        let again = |n: u64| json!({"type": "system", "subtype": "api_retry", "attempt": n, "max_retries": 10, "retry_delay_ms": 500, "error_status": 529, "error": "overloaded"});
+        let start = json!({"type": "stream_event", "event": {"type": "message_start", "message": {}}});
+        assert_eq!(tries(Client::Claude, "", vec![start.clone(), again(1), again(2), json!({"type": "rate_limit_event", "rate_limit_info": {}}), start.clone(), start]), [None, Some((1, 10)), Some((2, 10)), None]);
+        let error = |said: &str| json!({"method": "error", "params": {"threadId": "a", "turnId": "t", "willRetry": true, "error": {"message": said}}});
+        let word = json!({"method": "item/agentMessage/delta", "params": {"threadId": "a", "itemId": "i", "delta": "Hola"}});
+        assert_eq!(tries(Client::Codex, "a", vec![error("Reconnecting... 2/5"), error("Reconnecting"), word]), [Some((2, 5)), Some((0, 0)), None]);
+    }
     /// Only looking, a tool is refused by itself. The run that reads the mail is the exception: who started it must hear of each
     /// one, or the mail comes empty without a word.
     #[test]

@@ -27,8 +27,8 @@ pub struct Mood { pub saving: fn() -> bool, pub resting: fn() -> bool }
 static MOOD: OnceLock<Mood> = OnceLock::new();
 /// Said once, before the first window. Without it nothing is ever spared.
 pub fn heed(mood: Mood) { let _ = MOOD.set(mood); }
-fn saving() -> bool { MOOD.get().is_some_and(|m| (m.saving)()) }
-fn resting() -> bool { MOOD.get().is_some_and(|m| (m.resting)()) }
+pub fn saving() -> bool { MOOD.get().is_some_and(|m| (m.saving)()) }
+pub fn resting() -> bool { MOOD.get().is_some_and(|m| (m.resting)()) }
 
 /// The instants at which small things move, for all of them the same. Each drawing is of the whole window, so three rings that turn at
 /// their own moments cost three drawings where one is enough.

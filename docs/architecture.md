@@ -85,6 +85,10 @@ When the model uses one of Bruh's tools (find a file, play a song, point at some
 | `desk/light.rs` | When an idle copy drops what it built |
 | `builds.rs` | Cloning files and build output, and sharing the compilers |
 | `desk/ship.rs` | Goals, commit and pull request |
+| `desk/acts.rs` | What a button of git does in a folder, and who is at work in it |
+| `git/server.rs` | Asking the server, pulling, syncing and updating a branch, and what its errors mean |
+| `git/next.rs` | How a branch stands and what comes next |
+| `git/words.rs` | What a model is asked to write a commit or a pull request, and what goes without one |
 | `desk/autofix.rs` | Taking a pull request to where it can be merged |
 | `desk/starts.rs` | What starts by itself |
 

@@ -3,6 +3,7 @@
 use crate::{Done, archive::{self, Archived}, crew::ASKS, clients::{self, Ask, Bill, End, Heard, Kept}, connectors::{self, Connections, Connector}, crew::{Crew, helpers}, door::{Door, Page, Pass, Part}, events, git, goal::{self, Goal}, hand::{Extra, Hand, noticed}, intent, model::*, pull, reply, routine::{Autos, Routine, When, cloud::CARD}, snapshot::{self, Album}, store, text, worktree};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+mod acts;
 mod ahead;
 mod aside;
 mod autofix;
@@ -57,6 +58,8 @@ pub struct Prefs {
     pub autocompact_set: bool,
     /// What was cut because Bruh closed or fell goes on by itself when it opens.
     pub revive: bool,
+    /// What stopped for lack of quota goes on by itself when it comes back, also with no goal.
+    pub await_quota: bool,
     /// What leaves a copy of each project ready, as the user wrote it, and the scripts of repositories he let run, whole: with
     /// another word in them they are asked again.
     pub setup: HashMap<String, String>, pub scripts: HashMap<String, String>,
@@ -72,7 +75,7 @@ pub struct Prefs {
 }
 impl Default for Prefs {
     fn default() -> Prefs {
-        Prefs { git: Default::default(), projects: vec![], engine: Engine::default(), access: Access::Auto, apart: true, project: None, quiet: false, autocompact: crate::compact::DEFAULT_THRESHOLD_PCT, autocompact_set: false, revive: true, setup: HashMap::new(), scripts: HashMap::new(), crew_cap: 0, people: vec![], take_turns: false, science: Default::default(), heads: HashMap::new(), spaces: vec![], nest: String::new() }
+        Prefs { git: Default::default(), projects: vec![], engine: Engine::default(), access: Access::Auto, apart: true, project: None, quiet: false, autocompact: crate::compact::DEFAULT_THRESHOLD_PCT, autocompact_set: false, revive: true, await_quota: false, setup: HashMap::new(), scripts: HashMap::new(), crew_cap: 0, people: vec![], take_turns: false, science: Default::default(), heads: HashMap::new(), spaces: vec![], nest: String::new() }
     }
 }
 impl Prefs {
@@ -89,7 +92,10 @@ impl Prefs {
 /// A conversation at work.
 #[derive(Clone)]
 pub struct Live {
-    pub turn: String, pub started: f64, pub draft: String, pub steps: Vec<Step>, pub phase: String, pub hand: Arc<Hand>, pub(crate) folder: PathBuf, writes: bool,
+    pub turn: String, pub started: f64, pub draft: String, pub steps: Vec<Step>, pub phase: String,
+    /// Its client does not answer and is asked again: which try it is, in words. It goes before anything else it could be doing.
+    pub trying: String,
+    pub hand: Arc<Hand>, pub(crate) folder: PathBuf, writes: bool,
     /// It may change its folder in this turn.
     writable: bool,
     /// Another conversation has worked in its folder since it began, though it may be over by now.
@@ -118,10 +124,12 @@ impl Live {
         self.sketches.push(sketch);
         if over && self.sketches.len() > 6 { self.sketches.remove(0); }
     }
+    /// What it does, in words, when it is not one of its steps: asking again goes first.
+    pub fn doing(&self) -> &str { if self.trying.is_empty() { &self.phase } else { &self.trying } }
     /// The session its client opened, once it says it.
     pub fn flown_session(&self) -> Option<&str> { self.flown.session.as_deref() }
     /// A turn that no client runs, for the screenshots.
-    pub fn pretend(draft: &str, steps: Vec<Step>) -> Live { Live { turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, sketches: vec![], found: vec![], phase: String::new(), hand: Arc::default(), folder: PathBuf::new(), writes: false, writable: false, engine: Engine::default(), repair: false, mixed: false, met: false, compacting: false, summed: None, flown: Default::default() } }
+    pub fn pretend(draft: &str, steps: Vec<Step>) -> Live { Live { turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, sketches: vec![], found: vec![], phase: String::new(), hand: Arc::default(), folder: PathBuf::new(), writes: false, writable: false, engine: Engine::default(), repair: false, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() } }
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status { Working, Waiting, Ready, Failed, Idle }
@@ -173,6 +181,8 @@ pub struct State {
     paces: HashMap<String, (f64, f64)>,
     /// Somebody is already looking at them.
     following: bool,
+    /// Where each project was the last time its copies were looked at, and whether somebody is at it.
+    trunks: HashMap<String, String>, tidying: bool,
     /// The conversations between the end of a turn and what follows it: they are not over yet.
     between: HashSet<String>,
     /// The conversations whose copy is being joined with the main branch. A turn that begins meanwhile waits for it to be over.
@@ -404,6 +414,13 @@ impl Desk {
     pub fn open(home: PathBuf, programs: HashMap<Client, PathBuf>) -> Arc<Desk> {
         let mut state = State { chats: store::chats(&home), archived: Arc::new(archive::load_index(&home)), archived_version: 1, prefs: store::load(&home.join("ajustes.json")).unwrap_or_default(), routines: store::load(&home.join("automatizaciones.json")).unwrap_or_default(), crew: Crew::load(&home), ..State::default() };
         let flights = flight::mend(&home, &mut state);
+        for c in &mut state.chats {
+            for one in std::mem::take(&mut c.held) {
+                // It may have been sent just before Bruh fell.
+                if c.items.iter().any(|i| i.id == one.id) || state.queue.get(&c.id).is_some_and(|q| q.iter().any(|e| e.id == one.id)) { continue; }
+                state.queue.entry(c.id.clone()).or_default().push(one);
+            }
+        }
         crate::leash::sweep(&home);
         let connections = Connections::at(Some(home.join("conectores.json")));
         let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), links: Mutex::default(), sieve: Default::default() });
@@ -543,7 +560,8 @@ impl Desk {
             let dirty = std::mem::take(&mut s.dirty);
             let chats: Vec<(Chat, u64)> = s.chats.iter()
                 .filter(|c| dirty.contains(&c.id) && (!c.items.is_empty() || c.band.is_some()) && !s.archived.iter().any(|a| a.id == c.id))
-                .map(|c| (c.clone(), s.rev_of(&c.id)))
+                // What a turn at work has behind is in its flight; held with nothing at work, it is only here.
+                .map(|c| (Chat { held: s.queue.get(&c.id).filter(|_| !s.live.contains_key(&c.id)).cloned().unwrap_or_default(), ..c.clone() }, s.rev_of(&c.id)))
                 .collect();
             let settings = std::mem::take(&mut s.settings).then(|| (s.prefs.clone(), s.routines.clone()));
             (chats, settings, std::mem::take(&mut s.gone))

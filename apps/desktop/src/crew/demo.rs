@@ -2,7 +2,7 @@
 //! Nothing is sent to any model.
 use super::{At, edit, go, helpers as seen};
 use crate::{room::Room, stage};
-use bruh_core::{crew::{Member, Profile, Seat, Task, Run, seat, helpers::{Helper, State as Work}}, desk::Live, model::*};
+use bruh_core::{crew::{ASKS, Member, Profile, Seat, Task, Run, seat, helpers::{Helper, State as Work}}, desk::Live, model::*};
 use gpui::{prelude::*, *};
 
 fn profile(n: usize, name: &str, client: Client, model: &str, effort: &str, role: &str) -> Profile {
@@ -244,7 +244,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "grupos" => {
             let who = |all: &[&str]| all.iter().map(|n| format!("demo-{n}")).collect::<Vec<_>>();
             let make = |name: &str, all: &[&str], emblem: &str, lead: Option<&str>, words: Vec<Item>, ago: f64| {
-                let id = room.desk.put_band(None, name, Band { members: who(all), emblem: emblem.into(), lead: lead.map(|n| format!("demo-{n}")) }).unwrap_or_default();
+                let id = room.desk.put_band(None, name, Band { members: who(all), emblem: emblem.into(), lead: lead.map(|n| format!("demo-{n}")), ..Band::default() }).unwrap_or_default();
                 room.desk.edit(&id, |c| { c.items = words; c.updated = now() - ago; });
                 id
             };
@@ -253,11 +253,28 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             make("Lanzamiento", &["portadas", "correo", "pruebas"], "compass", None, vec![Item::mine("Preparad la nota de prensa"), said(52, "La primera versión está lista, con dos titulares para elegir y una foto de portada.", "portadas", Client::Codex, "gpt-5.6", 7200.0)], 7200.0);
             make("Arreglos rápidos", &["pruebas", "revisor"], "tools", Some("revisor"), vec![], 90_000.0);
             if more == "trabaja" { let talk = team.clone(); room.desk.stand(move |s| { s.crew.live.insert(seat("demo-portadas", &talk), Run::pretend(Task { text: "Tres ideas".into(), talk: Some(talk.clone()), ..Task::default() }, "", steps())); }); }
+            // Its lead has shared out the work: two of them at it, one with subagents of its own, and the environment beside.
+            if more == "reparte" {
+                let (talk, dir) = (team.clone(), folder());
+                room.desk.edit(&team, |c| { if let Some(b) = &mut c.band { b.memory = "- Las portadas, siempre en claro y en oscuro\n- El audio se prueba también en Windows\n- Se publica los viernes".into(); } c.project = Some(dir.clone()); c.items.push(Item::mine("Arregla el chasquido y prepara las portadas para el viernes")); c.updated = now(); });
+                room.desk.stand(move |s| {
+                    let edit = |file: &str, added: u32, removed: u32, running: bool| Step { id: file.into(), kind: Kind::Edit, tool: "edit".into(), title: format!("Editó {file}"), detail: file.into(), added, removed, running, ..Step::default() };
+                    let asks = |to: &str| Step { id: to.into(), kind: Kind::Tool, tool: "ask_agent".into(), title: format!("Pidió ayuda a @{to}"), running: true, ..Step::default() };
+                    let task = |text: &str, from: bool| Task { text: text.into(), talk: Some(talk.clone()), folder: Some(dir.clone()), from: from.then(|| bruh_core::crew::ask::From { name: "@revisor".into(), ..Default::default() }), ..Task::default() };
+                    s.crew.live.insert(seat("demo-revisor", &talk), Run::pretend(task("Arregla el chasquido y prepara las portadas para el viernes", false), "", vec![asks("portadas"), asks("notas")]));
+                    s.crew.live.insert(seat("demo-portadas", &talk), Run::pretend(task("Dibuja las dos portadas del lanzamiento", true), "", vec![edit("Portada.swift", 42, 6, false), edit("Colores.swift", 8, 3, true)]));
+                    s.crew.live.insert(seat("demo-notas", &talk), Run::pretend(task("Busca de dónde sale el chasquido y corrígelo", true), "", vec![edit("Mezcla.swift", 17, 9, false), edit("Rampa.swift", 31, 0, true)]));
+                    s.crew.helpers.working.insert(format!("{ASKS}{}", seat("demo-notas", &talk)), helpers());
+                });
+                room.show(Some(team.clone()), window, cx);
+            }
             if more == "abre" { room.show(Some(team), window, cx); }
             if more == "vacio" { let id = room.desk.read(|s| s.bands().last().map(|c| c.id.clone())); room.show(id, window, cx); }
             if more == "form" { let id = room.desk.read(|s| s.bands().get(1).map(|c| c.id.clone())); if let Some(id) = id { super::bands::edit(room, &id, window, cx); } }
             if more == "nuevo" { super::bands::create(room, window, cx); }
         }
+        // One of the group in sight asks for leave: after `grupos reparte`.
+        "pide" => { let talk = room.chat.clone().unwrap_or_default(); room.desk.stand(move |s| s.approvals.push(Approval { id: "pide".into(), chat: format!("{ASKS}{}", seat("demo-portadas", &talk)), title: "Ejecutar un comando".into(), detail: "swift build".into(), ..Approval::default() })); }
         // The reviewer at work in several conversations, one of them with its pull request, which stays in sight.
         "hilos" => {
             let dir = folder();

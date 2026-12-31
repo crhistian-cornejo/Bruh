@@ -359,10 +359,6 @@
     "Nobody is left in the group. Edit it to add agents.",
     "群组里已没有成员。编辑群组以添加智能体。"
   ],
-  "Contesta {name}, y pide ayuda a los demás si hace falta. Con @ hablas con uno solo.": [
-    "{name} answers, and asks the others for help if needed. Use @ to talk to just one.",
-    "由 {name} 回答，需要时会请其他成员帮忙。用 @ 可以只和一个成员说话。"
-  ],
   "Contestan todos. Para hablar con uno solo, escribe @{name}.": [
     "Everyone answers. To talk to just one, type @{name}.",
     "所有成员都会回答。只想和一个说话时，输入 @{name}。"
@@ -386,10 +382,6 @@
   "Portada": [
     "Cover",
     "封面"
-  ],
-  "{name} contesta y pide ayuda a los demás si hace falta": [
-    "{name} answers and asks the others for help if needed",
-    "由 {name} 回答，需要时请其他成员帮忙"
   ],
   "Cada mensaje lo contestan {n} agentes, y cada uno gasta sus tokens": [
     "{n} agents answer each message, and each one uses its own tokens",
@@ -422,5 +414,89 @@
   "Elige al menos dos agentes.": [
     "Choose at least two agents.",
     "请至少选择两个智能体。"
+  ],
+  "{name} contesta y reparte el trabajo entre los demás. Con @ hablas con uno solo.": [
+    "{name} answers and shares the work out to the others. Use @ to talk to just one.",
+    "由 {name} 回答，并把工作分给其他成员。用 @ 可以只和一个成员说话。"
+  ],
+  "{name} contesta y reparte el trabajo entre los demás": [
+    "{name} answers and shares the work out to the others",
+    "由 {name} 回答，并把工作分给其他成员"
+  ],
+  "Líder": [
+    "Lead",
+    "组长"
+  ],
+  "1 trabajando": [
+    "1 working",
+    "1 个工作中"
+  ],
+  "y 1 archivo más": [
+    "and 1 more file",
+    "还有 1 个文件"
+  ],
+  "y {n} archivos más": [
+    "and {n} more files",
+    "还有 {n} 个文件"
+  ],
+  "Memoria del grupo": [
+    "Group memory",
+    "群组记忆"
+  ],
+  "Lo que el grupo acuerda y aprende. Se escribe solo mientras trabaja.": [
+    "What the group agrees on and learns. It writes itself as the group works.",
+    "群组达成的共识和学到的内容，会在工作中自动记录。"
+  ],
+  "1 agente": [
+    "1 agent",
+    "1 个智能体"
+  ],
+  "{n} agentes": [
+    "{n} agents",
+    "{n} 个智能体"
+  ],
+  "Editar grupo": [
+    "Edit group",
+    "编辑群组"
+  ],
+  "{names} te necesitan": [
+    "{names} need you",
+    "{names} 需要你"
+  ],
+  "{names} trabajan": [
+    "{names} are working",
+    "{names} 正在工作"
+  ],
+  "{name} te necesita": [
+    "{name} needs you",
+    "{name} 需要你"
+  ],
+  "1 en espera": [
+    "1 waiting",
+    "1 个等待中"
+  ],
+  "{n} en espera": [
+    "{n} waiting",
+    "{n} 个等待中"
+  ],
+  "Espera a {names}": [
+    "Waiting for {names}",
+    "等待 {names}"
+  ],
+  "Sin señales desde hace {time}": [
+    "No sign for {time}",
+    "已 {time} 没有动静"
+  ],
+  "Clic para saltar": [
+    "Click to jump",
+    "点击跳跃"
+  ],
+  "Saltar": [
+    "Jump",
+    "跳跃"
+  ],
+  "{m} m · récord {best} m": [
+    "{m} m · best {best} m",
+    "{m} 米 · 最佳 {best} 米"
   ]
 }

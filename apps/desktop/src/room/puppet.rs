@@ -74,7 +74,7 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                         });
                     },
                     "side" => { if rest == "canvas" { room.open_canvas(cx); } else { room.side = match rest { "web" => Some(Side::Web), "changes" => Some(Side::Changes), "routines" => Some(Side::Routines), "settings" => Some(Side::Settings), "terminal" => Some(Side::Terminal), "home" => Some(Side::Home), _ => None }; if let (Some(Side::Changes), Some(id)) = (room.side, &room.chat) { room.desk.look(id); } } }
-                    "page" => if let Some(page) = settings::Page::named(rest) { room.page = page },
+                    "page" => if let Some((page, part)) = settings::Page::named(rest) { room.page = page; if let Some(part) = part { room.find_setting(part, page, cx); } },
                     // How far down the page of the settings is looked at.
                     "down" => { room.parts.sides.nav.scroll.set_offset(gpui::point(px(0.0), px(-rest.parse::<f32>().unwrap_or(0.0)))); cx.notify(); }
                     "attach" => room.attach(&[rest.into()], cx),

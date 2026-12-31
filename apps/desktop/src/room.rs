@@ -76,7 +76,7 @@ pub struct Room {
     pub side: Option<Side>, /** The page of each one. By itself, the one in front. */ pub web: crate::own::Owned<Web>,
     /// The steps the user opened, the message whose going back is being asked and the text of what went wrong.
     pub open: HashSet<String>, pub back: Option<String>, pub notice: Option<String>,
-    pub goal: bool, /** The next message is looked into with Perplexity. */ pub dig: bool, pub compare: Vec<Engine>, pub comparing: bool, pub chosen: HashMap<(String, String), Vec<String>>, pub risky: Option<String>, pub risky_archive: bool,
+    pub goal: bool, /** The next message is looked into with Perplexity. */ pub dig: bool, pub compare: Vec<Engine>, pub comparing: bool, pub chosen: HashMap<(String, String), Vec<String>>, pub risky: Option<String>, /** A model is writing the message of what changed. */ pub proposing: bool, pub risky_archive: bool,
     pub files: Vec<String>, pub body: Arc<Body>, glass: Glass, pub page: settings::Page, pub music: Option<Music>,
     /// What is being dictated, the line of the call and what «Hey Bro» says of itself.
     pub dictated: Option<String>, pub line: CallLine, pub ear: (bool, String), pub reading: Option<String>, pub looking: String, before: Vec<(String, Status)>,
@@ -219,7 +219,7 @@ impl Room {
         let mut room = Room {
             parts: crate::parts::Parts { computer: crate::computer::State::new(computers), ..Default::default() },
             new: fresh(&prefs), desk, remote, chat: None, fields, list: ListState::new(0, ListAlignment::Bottom, px(600.0)), shape: (None, 0, false), seen: 0, side: None, web,
-            open: HashSet::new(), back: None, notice: opened.err(), goal: false, dig: false, compare: vec![], comparing: false, chosen: HashMap::new(), risky: None, risky_archive: false, files: vec![], foreseen: None, body, glass: Glass::new(), page: settings::Page::General, music: None, dictated: None, line: CallLine::default(), ear: (false, String::new()), reading: None, looking: String::new(), before: vec![], found: Default::default(), front: Default::default(), split: Default::default(), draft_files: HashMap::new(), drafts: HashMap::new(), _tasks: tasks, _subs: subs,
+            open: HashSet::new(), back: None, notice: opened.err(), goal: false, dig: false, compare: vec![], comparing: false, chosen: HashMap::new(), risky: None, proposing: false, risky_archive: false, files: vec![], foreseen: None, body, glass: Glass::new(), page: settings::Page::General, music: None, dictated: None, line: CallLine::default(), ear: (false, String::new()), reading: None, looking: String::new(), before: vec![], found: Default::default(), front: Default::default(), split: Default::default(), draft_files: HashMap::new(), drafts: HashMap::new(), _tasks: tasks, _subs: subs,
         };
         room.fields.text.update(cx, |f, cx| f.focus(window, cx));
         if room.body.prefs.on("wake", false) { room.body.voice().need_wake(true); room.body.voice().toggle(); }
@@ -254,6 +254,8 @@ impl Room {
     pub fn of<R>(&self, look: impl FnOnce(&Chat) -> R) -> Option<R> { let id = self.chat.as_ref()?; self.desk.read(|s| s.chat(id).map(look)) }
     /// Whether his pointer is out on the screen.
     pub fn pointing(&self, cx: &App) -> bool { self.glass.pointing(cx) }
+    /// Something is being answered here, by the model of the conversation or by the agents of its group.
+    pub fn answering_here(&self) -> bool { self.live() || self.chat.as_ref().is_some_and(|id| self.desk.read(|s| s.is_band(id) && s.crew.at(id).next().is_some())) }
     pub fn live(&self) -> bool { self.chat.as_ref().is_some_and(|id| self.desk.read(|s| s.live.contains_key(id))) }
     pub fn say(&mut self, what: Result<(), String>, cx: &mut Context<Self>) { self.notice = what.err(); cx.notify(); }
     /// What the user answers to something that waits for them, from wherever they do it.
@@ -317,7 +319,7 @@ impl Room {
         self.chat.hash(&mut all);
         self.desk.read(|s| {
             for c in &s.chats { (&c.title, c.updated.to_bits(), c.items.len()).hash(&mut all); }
-            let mut live: Vec<_> = s.live.iter().map(|(id, l)| (id, &l.phase)).collect();
+            let mut live: Vec<_> = s.live.iter().map(|(id, l)| (id, l.doing())).collect();
             live.sort();
             if let Some(id) = &self.chat {
                 for t in s.todos.get(id).into_iter().flatten() { (&t.text, t.state as u8).hash(&mut all); }

@@ -125,6 +125,7 @@ impl Desk {
         self.wake_jobs();
         self.settle_waits();
         self.rest(time);
+        self.tidy_merged();
         self.sum_idle(time);
         for one in self.read(|s| s.routines.iter().filter(|r| r.due(time)).cloned().collect::<Vec<_>>()) { self.launch(&one, None, time, false); }
         let due_events: Vec<(Routine, u64)> = self.read(|s| {
@@ -142,7 +143,13 @@ impl Desk {
                 desk.finish_event_poll(&one.id, rev, polled, now());
             });
         }
+        // Turned off, nothing waits for the quota any more.
+        if self.read(|s| !s.prefs.await_quota && s.chats.iter().any(|c| c.wake.is_some())) { self.change(|s| for id in s.chats.iter().filter(|c| c.wake.is_some()).map(|c| c.id.clone()).collect::<Vec<_>>() { if let Some(c) = s.chat_mut(&id) { c.wake = None; } }); }
         let back: Vec<String> = self.read(|s| s.chats.iter().filter(|c| !s.live.contains_key(&c.id) && (c.wake.is_some_and(|t| t < time) || c.goal.as_ref().is_some_and(|g| g.state == goal::State::Waiting && g.until.is_some_and(|t| t + 30.0 < time)))).map(|c| c.id.clone()).collect());
-        for chat in back { self.resume(&chat); }
+        for chat in back {
+            // A goal that waited says its own words. The rest goes on as when another model takes it, with what it had been asked.
+            if self.read(|s| s.chat(&chat).is_some_and(|c| c.goal.as_ref().is_some_and(|g| g.state == goal::State::Waiting))) { self.resume(&chat); }
+            else if !self.keep_on(&chat) && self.read(|s| s.half_way(&chat).is_none()) { self.edit(&chat, |c| c.wake = None); }
+        }
     }
 }

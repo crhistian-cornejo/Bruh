@@ -63,7 +63,7 @@ impl State {
         let Some(c) = self.chat(id) else { return Some(Ended::Gone) };
         let some = |all: &HashMap<String, Vec<Extra>>| all.get(id).is_some_and(|q| !q.is_empty());
         let goal = c.goal.as_ref().map(|g| g.state);
-        let busy = self.live.contains_key(id) || self.between.contains(id) || self.approvals.iter().any(|a| a.chat == id) || some(&self.queue) || some(&self.adding) || self.passing.contains_key(id)
+        let busy = self.live.contains_key(id) || self.between.contains(id) || self.approvals.iter().any(|a| a.chat == id) || some(&self.queue) && !self.holds_back(id) || some(&self.adding) || self.passing.contains_key(id)
             || self.jobs.iter().any(|j| j.chat == id && j.will_wake()) || self.cuts.get(id).is_some_and(|c| c.auto) || c.wake.is_some()
             // One that stopped half way while it waited will not go on by itself: it is not busy.
             || !c.awaits.is_empty() && !c.items.last().is_some_and(|i| i.cut || i.halted)
@@ -76,6 +76,11 @@ impl State {
             Some(i) if i.failed => Ended::Badly,
             _ => Ended::Well,
         })
+    }
+    /// What waits there does not go by itself: the one before could not finish, and the user has to send it or write again.
+    pub fn holds_back(&self, id: &str) -> bool {
+        !self.live.contains_key(id) && !self.between.contains(id) && self.queue.get(id).is_some_and(|q| !q.is_empty())
+            && self.chat(id).and_then(|c| c.items.iter().rev().find(|i| !i.mine && !i.auto)).is_some_and(|i| i.failed && !i.stopped)
     }
     /// Whether `one` waits, itself or through others, for `other`: the other way round neither would end.
     fn waits_for(&self, one: &str, other: &str) -> bool {

@@ -107,7 +107,14 @@ fn notice(r: &mut Read, method: &str, params: &Value, hear: &mut dyn FnMut(Heard
         return;
     }
     if r.main.is_empty() || text(params, "threadId") != r.main { return; }
+    if method == "turn/completed" || method.starts_with("item/") { r.answers(); }
     match method {
+        // It says which try it is only in its words: «Reconnecting... 2/5».
+        "error" if params["willRetry"] == true => {
+            let said = text(&params["error"], "message").split_whitespace().find_map(|w| { let (n, of) = w.trim_matches(|c: char| !c.is_ascii_digit()).split_once('/')?; Some((n.parse().ok()?, of.parse().ok()?)) });
+            let (n, of) = said.unwrap_or_default();
+            r.retries(n, of);
+        }
         "turn/started" => { r.hand.steer.lock().unwrap().turn = text(&params["turn"], "id").into(); r.hand.ready(); }
         "thread/tokenUsage/updated" => {
             let used = &params["tokenUsage"];

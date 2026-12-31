@@ -47,7 +47,7 @@ pub fn clean(said: &str) -> Option<String> {
     (2..=70).contains(&line.chars().count()).then(|| short(line))
 }
 /// Words that say nothing at the end of a name.
-const LOOSE: [&str; 34] = ["el", "la", "los", "las", "un", "una", "de", "del", "en", "y", "o", "a", "al", "con", "por", "para", "que", "se", "su", "mi", "no", "the", "a", "an", "of", "to", "in", "on", "and", "or", "for", "with", "my", "is"];
+pub(crate) const LOOSE: [&str; 34] = ["el", "la", "los", "las", "un", "una", "de", "del", "en", "y", "o", "a", "al", "con", "por", "para", "que", "se", "su", "mi", "no", "the", "a", "an", "of", "to", "in", "on", "and", "or", "for", "with", "my", "is"];
 /// As many whole words as fit in a list, without one that hangs at the end.
 pub fn short(line: &str) -> String {
     const MOST: usize = 34;

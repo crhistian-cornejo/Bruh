@@ -128,10 +128,12 @@ pub fn chips(records: &[Record], cx: &mut Context<Room>) -> Div {
     }))
 }
 
-/// The agents working for this conversation, each on a capsule that leads to what it does.
+/// The agents working for this conversation, each on a capsule that leads to what it does. In a group, the ones its lead has put to
+/// work are in the environment, and here only while that one is closed.
 pub fn progress(room: &mut Room, chat: &str, window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
+    let told = super::team::placed(room);
     let all: Vec<Busy> = room.desk.read(|s| s.crew.members.iter().filter_map(|m| {
-        let (who, run) = s.crew.runs(&m.profile.id).find(|(_, r)| r.task.talk.as_deref() == Some(chat))?;
+        let (who, run) = s.crew.runs(&m.profile.id).find(|(_, r)| r.task.talk.as_deref() == Some(chat) && !(told && r.task.from.is_some()))?;
         Some((who.clone(), m.profile.name.clone(), avatar::guise(&m.profile), m.profile.client, run.activity(), run.started, run.task.text.clone()))
     }).collect());
     capsules(room, all, |room, who, window, cx| super::open(room, who, window, cx), window, cx)

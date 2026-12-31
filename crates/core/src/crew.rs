@@ -271,6 +271,8 @@ impl Crew {
     pub fn runs(&self, agent: &str) -> impl Iterator<Item = (&String, &Run)> { self.live.iter().filter(move |(who, _)| owner(who) == agent) }
     /// What it is seen doing: what it has in its own chat, or else the first thing it began.
     pub fn at_work(&self, agent: &str) -> Option<&Run> { self.live.get(agent).or_else(|| self.runs(agent).map(|r| r.1).min_by(|a, b| a.started.total_cmp(&b.started))) }
+    /// Who is at work in a conversation, each in its place there.
+    pub fn at<'a>(&'a self, talk: &'a str) -> impl Iterator<Item = (&'a String, &'a Run)> { self.live.iter().filter(move |(who, _)| talk_of(who) == Some(talk)) }
     /// How many tasks wait behind it, in all its places.
     pub fn behind(&self, agent: &str) -> usize { self.waiting.iter().filter(|(who, _)| owner(who) == agent).map(|(_, q)| q.len()).sum() }
     /// A conversation is gone, and what was said in it goes with it. Who was at work for it has nobody to answer any more.

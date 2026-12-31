@@ -36,8 +36,8 @@ impl Room {
         let mut trials = self.perplexity(cx);
         trials.push(kit::row("Google Flow", note, Some(art), Some(control), self.lit("Google Flow"), cx));
         vec![
-            if linked.is_empty() { kit::group(t!("Conectados"), Some(update), vec![kit::empty("puzzle", if said.loading { t!("Buscando…") } else { t!("Todavía no hay ninguno") }, "", cx)], how, cx).into_any_element() }
-                else { kit::section(t!("Conectados"), Some(update), kit::cards(if kit::column(window, 660.0) < 440.0 { 1 } else { 2 }, linked), how, cx).into_any_element() },
+            if linked.is_empty() { kit::group(t!("Conectores"), Some(update), vec![kit::empty("puzzle", if said.loading { t!("Buscando…") } else { t!("Todavía no hay ninguno") }, "", cx)], how, cx).into_any_element() }
+                else { kit::section(t!("Conectores"), Some(update), kit::cards(if kit::column(window, 660.0) < 440.0 { 1 } else { 2 }, linked), how, cx).into_any_element() },
             kit::group("", None, vec![kit::row(t!("Skills"), write, None, Some(small(count)), self.lit("Skills"), cx)], "", cx).into_any_element(),
             // It may stop working any day: it does not go before what does work.
             kit::group(t!("Experimental"), None, trials, "", cx).into_any_element(),

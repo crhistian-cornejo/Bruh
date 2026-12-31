@@ -208,6 +208,14 @@ fn rows(room: &mut Room, at: At, all: &[Seen], window: &mut Window, cx: &mut Con
     vec![crate::feel::rows(&light, l.ink.opacity(0.06)).w_full().flex().flex_col().children(lines).into_any_element()]
 }
 
+/// The ones an agent of a group launched, in the narrow lines of the ones over a field: they go under it in the environment.
+pub fn under_agent(room: &mut Room, agent: &str, all: &[Seen], window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
+    let light = room.parts.crew.squads.entry(agent.to_owned()).or_insert_with(|| cx.new(|_| RowLight::new(10.0))).clone();
+    let l = Look::of(cx);
+    let lines = all.iter().zip(guises(all)).map(|(h, g)| line(room, At::Dock, h, g, &light, window, cx)).collect::<Vec<_>>();
+    vec![crate::feel::rows(&light, l.ink.opacity(0.06)).w_full().flex().flex_col().children(lines).into_any_element()]
+}
+
 // MARK: The places
 
 /// In the environment: him, how far they are and each one.

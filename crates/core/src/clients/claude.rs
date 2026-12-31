@@ -15,6 +15,7 @@ pub(super) fn usage(r: &mut Read) {
 pub(super) fn turn_mode(r: &mut Read, mode: &str) { r.hand.write(&json!({"type": "control_request", "request_id": "bruh-mode", "request": {"subtype": "set_permission_mode", "mode": mode}})); }
 
 pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
+    if matches!(text(event, "type"), "stream_event" | "assistant" | "result") { r.answers(); }
     match text(event, "type") {
         "control_request" => {
             let (id, request) = (text(event, "request_id"), &event["request"]);
@@ -54,6 +55,7 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
         // It says each message again when the model reads it, not when it arrives.
         "user" if event["isReplay"] == true => { let one = r.hand.took(text(event, "uuid")); r.took(one, hear); }
         "system" => {
+            if text(event, "subtype") == "api_retry" { r.retries(event["attempt"].as_u64().unwrap_or(0), event["max_retries"].as_u64().unwrap_or(0)); }
             if text(event, "subtype") == "init" { r.main = text(event, "model").into(); r.out.session = event["session_id"].as_str().map(Into::into); usage(r); }
             if text(event, "subtype") == "status" {
                 let status = text(event, "status");
@@ -119,7 +121,11 @@ pub(super) fn read(r: &mut Read, event: &Value, hear: &mut dyn FnMut(Heard)) {
                         let id = match std::mem::take(&mut r.thinker) { known if known.is_empty() => format!("{}t{i}", text(message, "id")), known => { r.thought = None; known } };
                         r.put(Step { id, kind: Kind::Thinking, title: "Pensó".into(), detail: text(block, "thinking").into(), ..Step::default() }, hear);
                     }
-                    "text" if text(event, "type") == "assistant" && r.out.proposal.is_empty() => r.note(id(), text(block, "text"), hear),
+                    "text" if text(event, "type") == "assistant" && r.out.proposal.is_empty() => {
+                        // With no model behind, it is the client telling why it could not: nobody had begun to answer.
+                        r.did |= message["model"] != "<synthetic>";
+                        r.note(id(), text(block, "text"), hear);
+                    }
                     "tool_use" => {
                         let name = text(block, "name");
                         if r.coming.as_ref().is_some_and(|c| c.id == text(block, "id")) { r.written(true, hear); }

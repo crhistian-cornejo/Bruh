@@ -1,6 +1,6 @@
 //! The project, as a tab that comes out from behind the top of the field: its folder, its branch and what it has not committed
 //! (`ProjectPill.swift`).
-use crate::speech::tip::Named as _;
+use crate::speech::{swap::swap, tip::Named as _};
 use super::{controls, git, head_of, menu::{self, Entry}};
 use bruh_core::desk::Spot;
 use crate::{dressing::{Turn, eased}, feel::{tap, tint}};
@@ -17,9 +17,13 @@ pub const RADIUS: f32 = 16.0;
 pub const COMPOSER: f32 = 22.0;
 
 /// How much each thing of the tab takes; the buttons at its end, by how many.
-struct Parts { name: f32, branch: Option<f32>, worktree: Option<f32>, files: f32, count: f32, lines: f32, buttons: f32 }
+struct Parts { name: f32, branch: Option<f32>, /** What is to go up and to come down. */ moves: f32, /** The words of the next step. */ act: f32, worktree: Option<f32>, files: f32, count: f32, lines: f32, buttons: f32 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Show { files: bool, folder: bool, lines: bool, worktree: bool, count: bool, gap: f32 }
+impl Show {
+    /// The room of the names of the project and of its branch. Where it is tight they give way before the count does.
+    fn names(&self) -> (f32, f32) { if self.gap < 8.0 { (52.0, 44.0) } else { (84.0, 64.0) } }
+}
 /// What of it is seen in `room`. It goes by what is written and not by the width alone: a long count or a branch pushed the buttons
 /// out of the tab. What says least leaves first, the names shorten before the counts go, and the tip always has it all.
 fn fitted(room: f32, p: &Parts) -> Show {
@@ -27,14 +31,14 @@ fn fitted(room: f32, p: &Parts) -> Show {
     let steps = [all, Show { files: false, ..all }, Show { files: false, folder: false, ..all }, Show { files: false, folder: false, lines: false, gap: 5.0, ..all },
         Show { files: false, folder: false, lines: false, worktree: false, gap: 5.0, ..all }];
     let takes = |s: &Show| {
-        // Where it is tight the names give way before the count does.
-        let (name, branch) = if s.gap < 8.0 { (52.0, 44.0) } else { (84.0, 64.0) };
+        let (name, branch) = s.names();
         let mut parts = vec![p.name.min(name), 18.0, 0.0];
         if s.folder { parts.push(16.0); }
         // Around the words of the branch go its icon, its arrow and its air; around «Worktree», its box.
-        if let Some(b) = p.branch { parts.push(b.min(branch) + 38.0); }
+        if let Some(b) = p.branch { parts.push(b.min(branch) + 38.0 + if s.lines { p.moves } else { 0.0 }); }
         if let Some(w) = p.worktree { parts.push(if s.worktree { 18.0 + w } else { 13.0 }); }
         if p.count > 0.0 { parts.push(if s.files { p.files + p.lines } else if s.lines && p.lines > 0.0 { p.lines } else { p.count }); }
+        if p.act > 0.0 && s.lines { parts.push(p.act); }
         parts.extend((0..p.buttons as usize).map(|_| 24.0));
         parts.iter().sum::<f32>() + s.gap * (parts.len() - 1) as f32
     };
@@ -53,6 +57,9 @@ pub fn view(room: &mut Room, project: Option<&str>, begun: bool, window: &mut Wi
     let folder = room.of(|c| c.copy.as_ref().map(|k| k.path.clone())).unwrap_or_else(|| room.new.there().map(|c| c.path.clone())).unwrap_or_else(|| project.to_owned());
     let folder = PathBuf::from(folder);
     let head = head_of(room, &folder, cx);
+    // Of a conversation, and not of a folder: when it goes to another worktree its branch is seen changing.
+    let key = format!("{} {project}", room.chat.as_deref().unwrap_or("new"));
+    let (head, news) = followed(&key, head, window, cx);
     let name = crate::remote::name_of(project);
     let said = git::shortened(&PathBuf::from(project), &bruh_core::process::home());
     let (green, red) = if l.paper.l < 0.5 { (rgb(0x30D158), rgb(0xFF453A)) } else { (rgb(0x28CD41), rgb(0xFF3B30)) };
@@ -60,38 +67,51 @@ pub fn view(room: &mut Room, project: Option<&str>, begun: bool, window: &mut Wi
     let to_reveal = folder.clone();
     let (files, added, removed) = (head.files, head.added, head.removed);
     let many = if files == 1 { t!("1 archivo").to_owned() } else { tf!("{files} archivos", files = files) };
-    let mut lines = vec![];
-    if added > 0 { lines.push((format!("+{added}"), green)); }
-    if removed > 0 { lines.push((format!("−{removed}"), red)); }
+    let some = |n: usize, sign: &str| if n > 0 { format!("{sign}{n}") } else { String::new() };
+    let lines = [(some(added, "+"), green), (some(removed, "−"), red)];
+    let moves = [some(head.up, "↑"), some(head.down, "↓")];
     let wide = |words: &str, size: f32, weight: FontWeight| {
         let run = TextRun { len: words.len(), font: Font { weight, ..window.text_style().font() }, color: black(), background_color: None, underline: None, strikethrough: None };
         f32::from(window.text_system().shape_line(words.to_owned().into(), px(size), &[run], None).width).ceil()
     };
     let plain = |words: &str| wide(words, 11.5, FontWeight::NORMAL);
     let boxed = worktree(room, &head, begun, true, &l, cx).is_some();
+    let next = super::acts::said(room, &head, &folder);
+    // The arrow that opens the others takes its own room.
+    let called = wide(&controls::fit(&name, 34), 12.0, FontWeight::SEMIBOLD) + if begun { 0.0 } else { 16.0 };
     let show = fitted(f32::from(room.parts.typing.composer_at.get().size.width) - 2.0 * INSET - 27.0, &Parts {
-        // The arrow that opens the others takes its own room.
-        name: wide(&controls::fit(&name, 34), 12.0, FontWeight::SEMIBOLD) + if begun { 0.0 } else { 16.0 },
+        name: called,
         branch: (!head.branch.is_empty()).then(|| wide(&controls::fit(&head.branch, 28), 12.0, FontWeight::NORMAL)),
+        moves: moves.iter().filter(|m| !m.is_empty()).map(|m| plain(m) + 5.0).sum(),
         worktree: boxed.then(|| wide("Worktree", 12.0, FontWeight::NORMAL)),
         files: if files > 0 { plain(&many) } else { 0.0 }, count: if files > 0 { plain(&files.to_string()) } else { 0.0 },
-        lines: lines.iter().map(|(t, _)| plain(t) + 6.0).sum(), buttons: 1.0,
+        lines: lines.iter().filter(|l| !l.0.is_empty()).map(|(t, _)| plain(t) + 6.0).sum(), buttons: if next.is_some() { 3.0 } else { 2.0 },
+        act: next.as_deref().map_or(0.0, |n| wide(n, 12.0, FontWeight::MEDIUM) + 14.0),
     });
-    let changes = (files > 0 && show.count).then(|| {
+    let said_news = news.map(|n| match n {
+        git::News::Commit(title) => tf!("Commit: {title}", title = controls::fit(&title, 40)),
+        git::News::Up(1) => t!("1 commit subido").into(),
+        git::News::Up(n) => tf!("{n} commits subidos", n = n),
+        git::News::Down => t!("Cambios bajados").into(),
+    }).unwrap_or_default();
+    let told = swap(format!("pill-news {key}"), said_news.clone(), vec![(said_news, Some(l.ink))]).sized(11.5, FontWeight::NORMAL).gives();
+    // Always there, with nothing in it when all is in a commit: so what was not committed is seen going.
+    let changes = {
         let tip = tf!("Sin confirmar en git: {many}, {added} líneas nuevas y {removed} quitadas", many = many, added = added, removed = removed);
-        let bare = lines.is_empty() || !show.lines;
-        div().id("pill-changes").flex().flex_none().items_center().gap(px(6.0)).text_size(px(11.5))
-            .when(show.files, |d| d.child(div().text_color(l.soft).child(many)))
-            .when(!show.files && bare, |d| d.child(div().text_color(l.soft).child(files.to_string())))
-            .when(show.lines, |d| d.children(lines.into_iter().map(|(t, c)| div().text_color(c).child(t))))
-            .says(tip, "")
-    });
+        let bare = !show.lines || added + removed == 0;
+        let first = if files == 0 || !show.count { String::new() } else if show.files { many } else if bare { files.to_string() } else { String::new() };
+        let part = |id: &str, words: String, color: Hsla| counted(&format!("pill-{id} {key}"), words, color).air(6.0);
+        let parts = [part("files", first, l.soft), part("added", if show.lines { lines[0].0.clone() } else { String::new() }, lines[0].1.into()), part("removed", if show.lines { lines[1].0.clone() } else { String::new() }, lines[1].1.into())];
+        div().id("pill-changes").flex().min_w_0().items_center().gap(px(6.0)).child(told).children(parts).when(files > 0 && show.count, |d| d.says(tip, ""))
+    };
+    // It keeps the room it was counted with: a short name is not cut because the branch beside it is long.
+    let least = if show.count { called.min(show.names().0).ceil() } else { 40.0 };
     // The border takes the first point of the 34, as Swift draws it over them.
     let body = div().w_full().h(px(32.0)).flex().items_center().gap(px(show.gap))
         .when(show.folder, |d| d.child(controls::sym("folder", 16.0, l.ink)))
-        .map(|d| if begun { d.child(div().id("pill-name").min_w(px(40.0)).truncate().font_weight(FontWeight::SEMIBOLD).child(controls::fit(&name, 34)).says(said, t!("Fijo en este chat"))) }
-            else { d.child(chooser(Some(project), controls::fit(&name, 34), &l, cx)) })
-        .when(!head.branch.is_empty(), |d| d.child(branch(&head.branch, &l, cx)))
+        .map(|d| if begun { d.child(div().id("pill-name").min_w(px(least)).truncate().font_weight(FontWeight::SEMIBOLD).child(controls::fit(&name, 34)).says(said, t!("Fijo en este chat"))) }
+            else { d.child(chooser(Some(project), controls::fit(&name, 34), &l, cx).min_w(px(least + 10.0))) })
+        .when(!head.branch.is_empty(), |d| d.child(branch(&head, show.lines, &key, &l, cx)))
         .when(!begun, |d| d.child(tap("pill-off", move |p, _, _| div().size(px(18.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.12 * p.light)).child(controls::sym("x", 12.0 * p.scale, tint(l.soft, l.ink, p.light)))).size(px(18.0)).flex_none()
             .says(t!("Quitar el proyecto"), "").aria_label(SharedString::from(tf!("Quitar el proyecto {name}", name = name)))
             .on_click(cx.listener(move |room, _, window, cx| {
@@ -100,7 +120,8 @@ pub fn view(room: &mut Room, project: Option<&str>, begun: bool, window: &mut Wi
             }))))
         .children(worktree(room, &head, begun, show.worktree, &l, cx))
         .child(div().flex_1())
-        .children(changes)
+        .child(changes)
+        .children(super::acts::chip(room, &head, &folder, show.lines, &l, cx))
         .child(tap("pill-reveal", move |p, _, cx| {
             let icon = if cfg!(target_os = "macos") {
                 crate::links::app_icon("finder", cx).map(|image| {
@@ -118,6 +139,31 @@ pub fn view(room: &mut Room, project: Option<&str>, begun: bool, window: &mut Wi
         }).w(px(24.0)).h(px(22.0)).flex_none()
             .says(shown, "").aria_label(shown).on_click(move |_, _, cx| cx.reveal_path(&to_reveal)));
     shell(body, Card::field(room), &l, cx)
+}
+
+/// How long the bar says what has just happened with git.
+const TOLD: std::time::Duration = std::time::Duration::from_millis(3600);
+#[derive(Default)]
+struct Followed { head: git::Head, news: Option<(git::News, std::time::Instant)> }
+/// What git says of the folder, and what has just happened in it. While another folder of the same conversation is being read, what is
+/// known of the one before stays: the bar goes from one to the other and is never empty in between.
+fn followed(key: &str, head: git::Head, window: &mut Window, cx: &mut Context<Room>) -> (git::Head, Option<git::News>) {
+    let kept = window.use_keyed_state(SharedString::from(format!("pill-head {key}")), cx, |_, _| Followed::default());
+    let fresh = kept.update(cx, |k, _| {
+        if head.branch.is_empty() || k.head == head { return false; }
+        let news = git::news(&k.head, &head);
+        k.head = head;
+        let any = news.is_some();
+        if let Some(news) = news { k.news = Some((news, std::time::Instant::now())); }
+        any
+    });
+    if fresh { cx.spawn(async move |this, cx| { cx.background_executor().timer(TOLD).await; let _ = this.update(cx, |_, cx| cx.notify()); }).detach(); }
+    let k = kept.read(cx);
+    (k.head.clone(), k.news.as_ref().filter(|n| n.1.elapsed() < TOLD).map(|n| n.0.clone()))
+}
+/// A count that only changes while there is one, and is seen coming and going.
+fn counted(id: &str, words: String, color: Hsla) -> crate::speech::swap::Swap {
+    swap(id.to_owned(), if words.is_empty() { "" } else { "some" }, vec![(words, Some(color))]).sized(11.5, FontWeight::NORMAL)
 }
 
 /// The tab itself, behind the top of the field.
@@ -156,16 +202,22 @@ pub(super) fn projects(room: &Entity<Room>, now: Option<&str>, cx: &App) -> Vec<
     rows
 }
 
-/// The branch it works in, and with a click all the others and the worktrees of the project.
-fn branch(name: &str, l: &Look, cx: &mut Context<Room>) -> Stateful<Div> {
+/// The branch it works in, with the commits it has to push and to pull, and with a click all the others and the worktrees of the project.
+fn branch(head: &git::Head, moves: bool, key: &str, l: &Look, cx: &mut Context<Room>) -> Stateful<Div> {
+    let (name, up, down) = (head.branch.as_str(), head.up, head.down);
     let (ink, soft) = (l.ink, l.soft);
     let said = controls::fit(name, 28);
     let face = div().id("pill-branch-face").group("pill-branch").flex().min_w_0().items_center().gap(px(4.0)).h(px(22.0)).px(px(5.0)).rounded(px(7.0)).text_color(soft).cursor_pointer()
         .hover(move |s| s.bg(ink.opacity(0.08)).text_color(ink))
-        .child(controls::sym("git-branch", 14.0, soft)).child(div().min_w_0().truncate().child(said)).child(controls::sym("chevron-down", 12.0, soft));
+        .child(controls::sym("git-branch", 14.0, soft)).child(swap(format!("pill-branch {key}"), said.clone(), vec![(said, None)]).sized(12.0, FontWeight::NORMAL).gives())
+        .children([("up", "↑", up), ("down", "↓", down)].map(|(id, sign, n)| counted(&format!("pill-{id} {key}"), if moves && n > 0 { format!("{sign}{n}") } else { String::new() }, soft).air(4.0)))
+        .child(controls::sym("chevron-down", 12.0, soft));
     let me = cx.entity().downgrade();
     let open = menu::is_open(cx);
-    let label = SharedString::from(tf!("Rama de git: {}", name));
+    let mut says = vec![tf!("Rama de git: {}", name)];
+    if up > 0 { says.push(if up == 1 { t!("1 commit por subir").to_owned() } else { tf!("{n} commits por subir", n = up) }); }
+    if down > 0 { says.push(if down == 1 { t!("1 commit por bajar").to_owned() } else { tf!("{n} commits por bajar", n = down) }); }
+    let label = SharedString::from(says.join(" · "));
     menu::trigger("pill-branch", false, move |_, cx| me.upgrade().map(|room| places(&room, cx)).unwrap_or_default(), face).min_w(px(40.0)).flex_shrink(1.0).mx(px(-3.0))
         .when(!open, |d| d.says(label.clone(), "")).aria_label(label)
 }
@@ -296,7 +348,7 @@ mod tests {
     use super::{Parts, fitted};
     #[test]
     fn a_long_count_leaves_before_it_pushes_the_buttons_out() {
-        let p = Parts { name: 70.0, branch: Some(120.0), worktree: Some(52.0), files: 60.0, count: 26.0, lines: 72.0, buttons: 2.0 };
+        let p = Parts { name: 70.0, branch: Some(120.0), moves: 0.0, worktree: Some(52.0), files: 60.0, count: 26.0, lines: 72.0, act: 0.0, buttons: 2.0 };
         assert!(fitted(900.0, &p).files);
         let mut last = 6;
         for room in (150..900).rev() {

@@ -595,13 +595,13 @@
     "images videos google",
     "图片 视频 google"
   ],
-  "Conectados": [
-    "Connected",
-    "已连接"
+  "Conectores y contraseñas": [
+    "Connectors & passwords",
+    "连接器和密码"
   ],
-  "apps gmail drive mcp servidores": [
-    "apps gmail drive mcp servers",
-    "应用 gmail drive mcp 服务器"
+  "conectados apps gmail drive mcp servidores": [
+    "connected apps gmail drive mcp servers",
+    "已连接 应用 gmail drive mcp 服务器"
   ],
   "Skills": [
     "Skills",
@@ -4515,6 +4515,10 @@
     "Attach the active window",
     "附加当前窗口"
   ],
+  "Proyectos y Git": [
+    "Projects & Git",
+    "项目和 Git"
+  ],
   "Control del equipo": [
     "Computer control",
     "电脑控制"
@@ -4531,9 +4535,9 @@
     "screen capture shortcut recording accessibility permissions",
     "屏幕截图 快捷键 录制 辅助功能 权限"
   ],
-  "sitios web bloqueados dominios pestañas": [
-    "blocked websites domains tabs",
-    "已屏蔽网站 域名 标签页"
+  "navegador sitios web bloqueados dominios pestañas": [
+    "browser blocked websites domains tabs",
+    "浏览器 已屏蔽网站 域名 标签页"
   ],
   "apps bloqueadas aplicaciones mac ordenador pc": [
     "blocked apps applications mac computer pc",
@@ -4543,9 +4547,9 @@
     "phone mobile pair iphone android devices revoke",
     "手机 配对 iPhone 安卓 设备 撤销"
   ],
-  "Atajo": [
-    "Shortcut",
-    "快捷键"
+  "Accesibilidad y grabación de pantalla.": [
+    "Accessibility and screen recording.",
+    "辅助功能和屏幕录制。"
   ],
   "Añade una captura al borrador del chat. Tú decides cuándo enviarla.": [
     "Adds a screenshot to the chat draft. You decide when to send it.",
@@ -4583,9 +4587,9 @@
     "Paired on {}",
     "配对于 {}"
   ],
-  "enlace hilo pull requests": [
-    "thread link pull requests",
-    "对话链接 拉取请求"
+  "git enlace hilo pull requests": [
+    "git thread link pull requests",
+    "git 对话链接 拉取请求"
   ],
   "pestañas": [
     "tabs",
@@ -5034,5 +5038,33 @@
   "Corriendo «{name}»": [
     "Running “{name}”",
     "正在运行“{name}”"
+  ],
+  "En espera: la tarea anterior falló": [
+    "On hold: the previous task failed",
+    "等待中：上一个任务失败了"
+  ],
+  "Subir en la cola": [
+    "Move up in the queue",
+    "在队列中上移"
+  ],
+  "Bajar en la cola": [
+    "Move down in the queue",
+    "在队列中下移"
+  ],
+  "Seguir aquí volverá a leer {} mil tokens.": [
+    "Going on here will read {} thousand tokens again.",
+    "在此继续将重新读取 {} 千个 token。"
+  ],
+  "Seguir cuando vuelva la cuota": [
+    "Continue when the quota is back",
+    "额度恢复后继续"
+  ],
+  "Retoma solo lo que se quedó a medias por falta de cuota.": [
+    "Picks up by itself what ran out of quota halfway.",
+    "自动继续因额度用完而中断的任务。"
+  ],
+  "cuota límite agotada esperar reanudar continuar sola": [
+    "quota limit exhausted wait resume continue by itself",
+    "额度 限制 用完 等待 恢复 继续 自动"
   ]
 }

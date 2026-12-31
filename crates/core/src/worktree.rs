@@ -80,19 +80,22 @@ fn create(ask: &Value) -> Done<Value> {
     let root = git::root(folder)?;
     if say(&root, &["rev-parse", "-q", "--verify", "HEAD"]).is_err() { return Err(t!("El proyecto todavía no tiene ninguna confirmación en git.").into()); }
     let prefix = ask["prefix"].as_str().filter(|p| git::Options::valid_prefix(p)).unwrap_or("bruh");
-    let name = git::slug(text(ask, "name"));
+    let name = git::brief(text(ask, "name"));
     let place = home(ask).join(format!("{}-{}", git::slug(&root.file_name().unwrap_or_default().to_string_lossy()), mark(&root)));
     fs::create_dir_all(&place).map_err(|e| tf!("No pude crear la carpeta de copias: {e}", e = e))?;
     let base = if text(ask, "base").is_empty() { "HEAD".to_owned() } else { text(ask, "base").to_owned() };
     let mut made = None;
     // Its files are not written by git when they can be the same ones the project has on the disk.
     let clones = builds::clones(&root);
+    // Behind its server and with nothing of its own, the folder would give work that is old already.
+    let newest = (ask["fresh"] == true && base == "HEAD").then(|| git::server::newest(&root)).flatten();
+    let begin = newest.as_deref().unwrap_or(&base);
     let turn = NAMES.lock().unwrap_or_else(|e| e.into_inner());
     for n in 1..200 {
         let name = if n == 1 { name.clone() } else { format!("{name}-{n}") };
         let (path, branch) = (place.join(&name), format!("{prefix}/{name}"));
         if path.exists() || say(&root, &["rev-parse", "-q", "--verify", &format!("refs/heads/{branch}")]).is_ok() { continue; }
-        match say(&root, &["-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", if clones { "--no-checkout" } else { "--checkout" }, "-b", &branch, &path.to_string_lossy(), &base]) {
+        match say(&root, &["-c", "core.hooksPath=/dev/null", "worktree", "add", "-q", if clones { "--no-checkout" } else { "--checkout" }, "-b", &branch, &path.to_string_lossy(), begin]) {
             // Another program took it in between.
             Err(why) if why.contains("already exists") => continue,
             done => done?,
@@ -105,8 +108,10 @@ fn create(ask: &Value) -> Done<Value> {
     let finish = || -> Done<(usize, String)> {
         if prefix != "bruh" { fs::write(marker(&path)?, &branch).map_err(|e| e.to_string())?; }
         if clones { builds::check_out(&root, &path)?; }
+        // What it takes from other repositories comes empty in a worktree. Without them it can still be worked in.
+        if path.join(".gitmodules").is_file() { let _ = process::run("git", &["submodule", "update", "-q", "--init", "--recursive"], &path, 180); }
         let mut carried = 0;
-        if ask["carry"] == true && base == "HEAD" {
+        if ask["carry"] == true && base == "HEAD" && newest.is_none() {
             let files = carry(&root, "HEAD", &photo(&root, true)?, &path)?;
             builds::again(&root, &path, &files);
             carried = files.len();
@@ -141,10 +146,26 @@ fn adopt(ask: &Value) -> Done<Value> {
     let mine = real(path).starts_with(real(&home(ask))) && owned(path, &git::branch(path));
     Ok(json!({"project": folder, "root": path, "path": path.join(inside), "branch": git::branch(path), "from": from, "start": start, "borrowed": !mine}))
 }
+/// Gives the branch of a copy the name its task has now. Only one that Bruh made and that nobody else has seen: with a place in the
+/// server it stays as it is there. Its folder stays too, as the sessions of the clients go by it.
+pub fn rename(ask: &Value, name: &str) -> Option<String> {
+    let (path, old) = (Path::new(text(ask, "root")), text(ask, "branch"));
+    let (prefix, leaf) = old.rsplit_once('/')?;
+    let next = git::brief(name);
+    // «-2» is of one that found its name taken.
+    if leaf == next || leaf.strip_prefix(&next).is_some_and(|n| n.strip_prefix('-').is_some_and(|n| n.parse::<u32>().is_ok())) { return None; }
+    if ask["borrowed"] == true || !owned(path, old) || git::branch(path) != old { return None; }
+    if say(path, &["rev-parse", "-q", "--verify", &format!("refs/remotes/origin/{old}")]).is_ok() || say(path, &["config", &format!("branch.{old}.remote")]).is_ok() { return None; }
+    let _turn = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    let new = (1..200).map(|n| if n == 1 { format!("{prefix}/{next}") } else { format!("{prefix}/{next}-{n}") }).find(|b| say(path, &["rev-parse", "-q", "--verify", &format!("refs/heads/{b}")]).is_err())?;
+    say(path, &["branch", "-m", old, &new]).ok()?;
+    if !new.starts_with("bruh/") { let _ = fs::write(marker(path).ok()?, &new); }
+    Some(new)
+}
 /// Whether nothing was done in a copy since it was made.
 pub fn untouched(ask: &Value) -> bool {
     let (path, start) = (Path::new(text(ask, "root")), text(ask, "start"));
-    !start.is_empty() && say(path, &["rev-parse", "HEAD"]).is_ok_and(|h| h == start) && tree(path).is_ok_and(|t| t == text(ask, "from"))
+    git::server::paused(path).is_none() && !start.is_empty() && say(path, &["rev-parse", "HEAD"]).is_ok_and(|h| h == start) && tree(path).is_ok_and(|t| t == text(ask, "from"))
 }
 /// Files git ignores that a copy needs to run, such as `.env`: the ones `.worktreeinclude` names.
 fn include(root: &Path, path: &Path) {
@@ -160,11 +181,42 @@ fn include(root: &Path, path: &Path) {
     }
 }
 
+/// Where the work of a copy begins: the commit, and the tree with what it was given at its birth. It moves when its branch is put up to
+/// date with the main one, here or in a terminal: what came from there is not work of the copy.
+fn begins(ask: &Value) -> (String, String) {
+    let (path, start, from) = (Path::new(text(ask, "root")), text(ask, "start"), text(ask, "from"));
+    let still = || (start.to_owned(), from.to_owned());
+    let moved = || -> Option<(String, String)> {
+        if start.is_empty() || from.is_empty() { return None; }
+        let homes = homes(&target_root(ask).ok()?);
+        // Of all the places the project is at, the one the copy has the most of.
+        let last = homes.iter().filter_map(|h| say(path, &["merge-base", "HEAD", h]).ok()).max_by_key(|m| git::count(path, &format!("{start}..{m}")))?;
+        if last == start || !raw(path, &["merge-base", "--is-ancestor", start, &last]).ok()?.ok { return None; }
+        let tree = |of: &str| say(path, &["rev-parse", &format!("{of}^{{tree}}")]).ok();
+        let (old, new) = (tree(start)?, tree(&last)?);
+        if old == from { return Some((last, new)); }
+        // What it was given goes on top of the new one. If it does not fit there, it is told as work of the copy.
+        let index = std::env::temp_dir().join(format!("bruh-indice-{}-{}", std::process::id(), NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+        let name = index.to_string_lossy().into_owned();
+        let env = [("GIT_INDEX_FILE", name.as_str())];
+        let put = || -> Option<String> {
+            let patch = raw(path, &["diff", "--binary", "--full-index", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", &old, from]).ok()?;
+            let run = |args: &[&str], input: Option<&[u8]>| process::feed("git", args, path, 120, input, &env).ok().filter(|r| r.ok);
+            run(&["read-tree", &new], None)?;
+            run(&["apply", "--cached", "--whitespace=nowarn", "-"], Some(&patch.out))?;
+            run(&["write-tree"], None).map(|r| r.text())
+        };
+        let given = put();
+        let _ = fs::remove_file(&index);
+        Some((last, given.unwrap_or(new)))
+    };
+    moved().unwrap_or_else(still)
+}
 /// What a copy has that the project does not.
 fn state(ask: &Value) -> Done<Value> {
     let path = Path::new(text(ask, "root"));
     if !path.join(".git").exists() { return Ok(json!({"there": false})); }
-    let from = text(ask, "from");
+    let from = &begins(ask).1;
     let now = tree(path)?;
     let rows = say(path, &["diff", "--numstat", "--no-renames", from, &now]).unwrap_or_default();
     let (mut added, mut removed, mut files) = (0u64, 0u64, 0u64);
@@ -189,11 +241,13 @@ fn target_root(ask: &Value) -> Done<PathBuf> {
 /// Puts in the project (or `into` target worktree) what the copy changed. All of it or nothing.
 fn bring(ask: &Value) -> Done<Value> {
     let (path, target) = (Path::new(text(ask, "root")), target_root(ask)?);
+    if let Some(what) = git::server::paused(path) { return Err(tf!("Hay un {what} a medias en esta carpeta. Termínalo o cancélalo antes.", what = what)); }
     let now = tree(path)?;
-    let from = text(ask, "from");
+    let (start, from) = begins(ask);
+    let from = from.as_str();
     if joined(ask) { return Ok(json!({"files": 0, "from": now, "joined": true})); }
     match carry(path, from, &now, &target) {
-        Ok(files) => Ok(json!({"files": files.len(), "from": now, "commits": told(path, text(ask, "start"))})),
+        Ok(files) => Ok(json!({"files": files.len(), "from": now, "commits": told(path, &start)})),
         Err(why) => {
             let names: Vec<String> = why.lines().filter_map(|l| l.strip_prefix("error: patch failed: ")).filter_map(|l| l.rsplit_once(':').map(|p| p.0.to_owned())).chain(
                 why.lines().filter_map(|l| l.strip_prefix("error: ")?.strip_suffix(": already exists in working directory").map(str::to_owned))).take(3).collect();
@@ -206,6 +260,8 @@ fn bring(ask: &Value) -> Done<Value> {
 pub fn can_remove(ask: &Value) -> Done<()> {
     let path = Path::new(text(ask, "root"));
     if path.join(".git").exists() && ask["force"] != true {
+        // It may look clean and keep changes inside of what was left half way.
+        if let Some(what) = git::server::paused(path) { return Err(tf!("La copia tiene un {what} a medias.", what = what)); }
         let now = tree(path)?;
         // Without `from` it was looked at with `holds`.
         if !text(ask, "from").is_empty() && now != text(ask, "from") { return Err(t!("La copia tiene cambios que no están en el proyecto.").into()); }
@@ -240,14 +296,41 @@ fn remove(ask: &Value) -> Done<Value> {
 /// Whether a copy is exactly at that commit, with nothing else done in it.
 pub fn holds(path: &Path, commit: &str) -> bool { say(path, &["rev-parse", "HEAD"]).is_ok_and(|h| h == commit) && git::dirty(path).is_ok_and(|d| d.is_empty()) }
 
-/// Whether what a copy committed is already in the branch of the project, and nothing was done in it since. Merged by hand or by
-/// another program, it is over just the same. One that did nothing yet is not: it is only beginning.
+/// The commits that say where the project is: its folder and its main branch, here and in the server. A copy joined to any of
+/// them is over.
+fn homes(target: &Path) -> Vec<String> {
+    let trunk = git::trunk(target);
+    ["HEAD".to_owned(), format!("refs/heads/{trunk}"), format!("refs/remotes/origin/{trunk}")].iter().filter_map(|r| say(target, &["rev-parse", "-q", "--verify", &format!("{r}^{{commit}}")]).ok()).collect()
+}
+/// It changes when something gets into the project, so that nobody looks at every copy each time.
+pub fn moved(project: &Path) -> Option<String> { git::root(project).ok().map(|r| homes(&r).join(" ")) }
+/// Whether all that changed from `start` to `head` is the same in that commit: joined as one commit, or one by one, it has others.
+fn holds_work(path: &Path, start: &str, head: &str, there: &str) -> bool {
+    const MOST: usize = 2_000;
+    let Ok(names) = raw(path, &["diff", "--name-only", "--no-renames", "-z", start, head]) else { return false };
+    let names = String::from_utf8_lossy(&names.out).into_owned();
+    let files: Vec<&str> = names.split('\0').filter(|n| !n.is_empty()).collect();
+    if files.is_empty() || files.len() > MOST { return false; }
+    let mut args = vec!["--literal-pathspecs", "diff", "--quiet", "--no-ext-diff", head, there, "--"];
+    args.extend(files);
+    raw(path, &args).is_ok_and(|r| r.ok)
+}
+/// Whether anything was committed in it. A branch that was only put up to date with the main one is all in it, and has not begun yet.
+fn worked(path: &Path) -> bool {
+    let said = say(path, &["reflog", "show", "--format=%gs", &format!("refs/heads/{}", git::branch(path)), "--"]).unwrap_or_default();
+    said.is_empty() || said.lines().any(|l| ["commit", "cherry-pick", "revert", "am"].iter().any(|w| l.starts_with(w)))
+}
+/// Whether what a copy committed is already in the project (its folder or its main branch, here or in the server), and nothing was
+/// done in it since. Merged by hand or by another program, it is over just the same. One that did nothing yet is not: it is only
+/// beginning. One that goes to another copy is only over once it is there.
 pub fn joined(ask: &Value) -> bool {
     let (path, start, from) = (Path::new(text(ask, "root")), text(ask, "start"), text(ask, "from"));
     let check = || -> Done<bool> {
-        if start.is_empty() || from.is_empty() || !path.join(".git").exists() || git::count(path, &format!("{start}..HEAD")) == 0 { return Ok(false); }
+        if start.is_empty() || from.is_empty() || !path.join(".git").exists() || git::count(path, &format!("{start}..HEAD")) == 0 || git::server::paused(path).is_some() || !worked(path) { return Ok(false); }
         let (target, head) = (target_root(ask)?, say(path, &["rev-parse", "HEAD"])?);
-        if !raw(&target, &["merge-base", "--is-ancestor", &head, "HEAD"])?.ok { return Ok(false); }
+        let homes = if text(ask, "into").is_empty() { homes(&target) } else { vec![say(&target, &["rev-parse", "HEAD"])?] };
+        let there = |c: &String| raw(&target, &["merge-base", "--is-ancestor", &head, c]).is_ok_and(|r| r.ok) || holds_work(path, start, &head, c);
+        if !homes.iter().any(there) { return Ok(false); }
         // What is loose in it may only be what it was given at its birth.
         let now = tree(path)?;
         let list = |a: &str, b: &str| -> Done<Vec<String>> { Ok(say(path, &["diff", "--name-only", "--no-renames", a, b])?.lines().map(str::to_owned).collect()) };
@@ -255,6 +338,12 @@ pub fn joined(ask: &Value) -> bool {
         Ok(list("HEAD", &now)?.iter().all(|f| !own.contains(f)))
     };
     check().unwrap_or(false)
+}
+/// Whether a copy whose pull request was merged has nothing else: it is where it was merged from, or already in the main branch.
+pub fn spent(ask: &Value, head: &str) -> bool {
+    let path = Path::new(text(ask, "root"));
+    let within = || say(path, &["rev-parse", "HEAD"]).is_ok_and(|now| homes(path).iter().skip(1).any(|c| raw(path, &["merge-base", "--is-ancestor", &now, c]).is_ok_and(|r| r.ok)));
+    !head.is_empty() && git::server::paused(path).is_none() && (holds(path, head) || git::dirty(path).is_ok_and(|d| d.is_empty()) && within())
 }
 
 pub fn answer(op: &str, ask: &Value) -> Done<Value> {

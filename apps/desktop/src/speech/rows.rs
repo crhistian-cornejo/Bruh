@@ -79,6 +79,12 @@ impl<'a> Row<'a> {
             What::Look => "image", What::Web => "globe", What::Pages => "book-open", What::Skill => "sparkles", What::Other(name) => name,
         }
     }
+    /// The files a command changed, which its words do not say.
+    pub fn touched(&self) -> Option<String> {
+        let code = code(self.steps[0]).filter(|c| self.what == What::Run && c.changes() && !c.path.is_empty())?;
+        let name = code.path.rsplit(['/', '\\']).next().unwrap_or(&code.path);
+        Some(match code.also.len() { 0 => name.to_owned(), n => tf!("{name} y {n} más", name = name, n = n) })
+    }
     /// The file it changes, when its kind has a logo: it says more than a pencil.
     pub fn file(&self) -> Option<String> { Some(self.name()).filter(|n| self.what == What::Edit && n.rsplit_once('.').is_some_and(|(_, end)| super::brand::known(&end.to_lowercase()))) }
     /// A command as it was typed, and not told in words.

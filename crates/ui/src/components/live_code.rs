@@ -21,6 +21,8 @@ use reel::{Move, Reel, Time};
 /// How tall a line is, and all of it.
 pub const LINE: f32 = 18.0;
 pub const HIGH: f32 = 11.0 * LINE;
+/// What the name of the file takes, over the code.
+pub const HEAD: f32 = 30.0;
 /// The most that is waited for the place to be in sight before writing in it.
 const HOLD: f32 = 0.2;
 /// How far behind what comes it writes, and the least letters a second.
@@ -94,6 +96,8 @@ impl Scene {
     fn lost(&self) -> bool { self.now.as_ref().is_some_and(|n| n.lost != Lost::No && !n.failed) }
     /// There is something in sight.
     pub fn open(&self) -> bool { self.reel.is_some() }
+    /// The file in sight, and what is being done to it. Nothing more is being done once its step ended.
+    pub fn file(&self) -> Option<(&str, Option<Hands>)> { self.reel.as_ref().map(|r| (r.path.as_str(), self.now.as_ref().filter(|n| !n.failed).map(|n| n.hands))) }
     /// How many lines came and went so far in the step in course.
     pub fn count(&self, id: &str) -> Option<(usize, usize)> { self.now.as_ref().filter(|n| n.id == id).map(Now::count).filter(|c| *c != (0, 0)) }
     /// It is still writing what it knows of a step.
@@ -310,9 +314,11 @@ impl Now {
 pub type Tones = fn(Tone, &App) -> Hsla;
 /// Where a scene is seen: as wide as its place and as tall as it is told, to open and close it.
 #[derive(IntoElement)]
-pub struct LiveCode { scene: Rc<RefCell<Scene>>, high: f32, seen: f32, light: Option<Hsla>, tones: Tones, font: SharedString }
+pub struct LiveCode { scene: Rc<RefCell<Scene>>, high: f32, seen: f32, light: Option<Hsla>, tones: Tones, font: SharedString, head: Option<AnyElement> }
 impl LiveCode {
-    pub fn new(scene: &Rc<RefCell<Scene>>) -> LiveCode { LiveCode { scene: scene.clone(), high: HIGH, seen: 1.0, light: None, tones: |tone, cx| { let l = Look::of(cx); bruh_code::hex(tone, l.paper.l < 0.5).map_or(l.soft, |c| rgb(c).into()) }, font: "Menlo".into() } }
+    pub fn new(scene: &Rc<RefCell<Scene>>) -> LiveCode { LiveCode { scene: scene.clone(), high: HIGH, seen: 1.0, light: None, tones: |tone, cx| { let l = Look::of(cx); bruh_code::hex(tone, l.paper.l < 0.5).map_or(l.soft, |c| rgb(c).into()) }, font: "Menlo".into(), head: None } }
+    /// What goes over the code, `HEAD` tall: which file it is. It counts in how tall the whole is.
+    pub fn head(mut self, head: impl IntoElement) -> LiveCode { self.head = Some(head.into_any_element()); self }
     /// How much of it is open, and how much of it is seen.
     pub fn open(mut self, high: f32, seen: f32) -> LiveCode { (self.high, self.seen) = (high, seen); self }
     /// The colour of what reads and writes.
@@ -324,8 +330,8 @@ impl RenderOnce for LiveCode {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let (l, column) = (Look::of(cx), window.current_view());
         let light = self.light.unwrap_or_else(|| rgb(if l.paper.l < 0.5 { 0x9a98ff } else { 0x6a66ea }).into());
-        let (scene, inks) = (self.scene, paint::Inks { look: l, light, tones: self.tones, font: self.font });
-        div().w_full().h(px(self.high)).opacity(self.seen).rounded(px(paint::ROUND)).bg(l.sheet).overflow_hidden().child(canvas(|_, _, _| {}, move |at, _, window, cx| {
+        let (scene, inks) = (self.scene, paint::Inks { look: l, light, tones: self.tones, font: self.font, roof: if self.head.is_some() { HEAD } else { 0.0 } });
+        div().w_full().h(px(self.high)).opacity(self.seen).rounded(px(paint::ROUND)).bg(l.sheet).overflow_hidden().children(self.head.map(|h| div().w_full().h(px(HEAD)).flex_none().border_b_1().border_color(l.ink.opacity(0.07)).child(h))).child(canvas(|_, _, _| {}, move |at, _, window, cx| {
             spark::paint(at, window, cx, move |at, window, cx| {
                 let mut s = scene.borrow_mut();
                 s.time.still = cx.reduce_motion();

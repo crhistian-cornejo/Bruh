@@ -10,7 +10,7 @@ pub const ROUND: f32 = 12.0;
 const NARROW: f32 = 520.0;
 /// How far over what is not written yet the pen shines.
 const TRAIL: f32 = 64.0;
-pub struct Inks { pub look: Look, pub light: Hsla, pub tones: Tones, pub font: SharedString }
+pub struct Inks { pub look: Look, pub light: Hsla, pub tones: Tones, pub font: SharedString, /** What is over it inside the same frame. */ pub roof: f32 }
 
 /// How far from the side the sheet begins at this height, for its corners are round and a clip is not.
 fn corner(y: f32) -> f32 { let up = ROUND - y.min(HIGH - y).clamp(0.0, ROUND); ROUND - (ROUND * ROUND - up * up).max(0.0).sqrt() }
@@ -56,7 +56,7 @@ impl Scene {
         }
         // While it opens, its foot is the one of what is seen of it.
         let seen = b.intersect(&window.content_mask().bounds);
-        window.paint_quad(quad(Bounds::new(b.origin, size(b.size.width, seen.bottom() - b.origin.y)), px(ROUND), transparent_black(), px(1.0), l.line, BorderStyle::default()));
+        window.paint_quad(quad(Bounds::new(b.origin - point(px(0.0), px(inks.roof)), size(b.size.width, seen.bottom() - b.origin.y + px(inks.roof))), px(ROUND), transparent_black(), px(1.0), l.line, BorderStyle::default()));
         if let Some(reel) = &mut self.reel && beside != reel.beside { reel.beside = beside; self.time.until = self.time.until.max(t.now + 0.02); }
     }
 }

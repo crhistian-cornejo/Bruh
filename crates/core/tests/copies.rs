@@ -38,7 +38,7 @@ fn works_apart_and_comes_back() {
     let place = Place::new("vuelve");
     let copy = place.copy("Arreglar el inicio de sesión", false);
     let path = PathBuf::from(copy["path"].as_str().unwrap());
-    assert_eq!(copy["branch"], "bruh/arreglar-el-inicio-de-sesion");
+    assert_eq!(copy["branch"], "bruh/arreglar-inicio-sesion");
     assert_eq!(fs::read_to_string(path.join(".env")).unwrap(), "CLAVE=1\n", "lo que nombra .worktreeinclude va con la copia");
     fs::write(path.join("app/uno.txt"), "a\nB\nc\n").unwrap();
     fs::write(path.join("app/nuevo.bin"), [0u8, 1, 2, 255]).unwrap();

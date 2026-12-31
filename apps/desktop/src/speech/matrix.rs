@@ -133,7 +133,7 @@ impl Shape {
 
     /// Resolves the live shape for an active `desk::Live` turn.
     pub fn from_live(live: &Live, doing: &str, asking: bool) -> Self {
-        let caption = if doing.trim().is_empty() { live.phase.as_str() } else { doing };
+        let caption = if doing.trim().is_empty() { live.doing() } else { doing };
         Self::from_activity(&live.steps, &live.draft, caption, live.compacting, asking)
     }
 

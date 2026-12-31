@@ -8,7 +8,7 @@ Bruh is at version 0.0.1. It is early, it is not signed by Apple or Microsoft, a
 
 ![Bruh takes a request, shows its steps and replies when the tests pass](images/features/chat.webp)
 
-- Steps appear as the model works: what it thinks, reads, edits and runs. Each one opens. **Settings → General → Show the process** controls how much you see. With **Group the steps**, on from the start, all the work of an answer is one line with its time, and what the model says on the way is inside it.
+- Steps appear as the model works: what it thinks, reads, edits and runs. Each one opens. **Settings → General → Show the process** controls how much you see. With **Group the steps**, on from the start, all the work of an answer is one line with its time, and what the model says on the way is inside it. The code it reads or writes goes by in a window that says which file it is. When a command takes long, Bruh runs over a terminal in that window; click to jump.
 - What you type while a model is working reaches it without stopping the task.
 - **Side question** (`/side`) asks something without stopping the task or adding to it.
 - On a reply you can **Go back here** or **Fork from here**. Split the window to follow two conversations.
@@ -17,7 +17,7 @@ Bruh is at version 0.0.1. It is early, it is not signed by Apple or Microsoft, a
 - **Plan first** makes the model ask what only you can decide, then waits for you to apply the plan.
 - Type `@` and pick **Goal** to say what must be true. You can add a command that has to pass.
 - Replies can draw [maps, charts, cards, timelines, diagrams and questions](generated-ui.md).
-- Conversations started in Claude Code or Codex can be copied in with **Settings → Projects → Bring in conversations**.
+- Conversations started in Claude Code or Codex can be copied in with **Settings → Projects & Git → Bring in conversations**.
 - **⌘ K** searches conversations, files and actions.
 
 ## Models
@@ -39,7 +39,8 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 - Change model and effort without losing the conversation.
 - **Compare models**: type `@` in a new chat to send one question to up to four at once.
-- Long conversations are summarised. **Settings → General → Compact the context** changes when.
+- When a service is busy or the net fails, Bruh asks again and says which try it is. What you had in the queue behind a task that failed is held until you send it.
+- Long conversations are summarised. **Settings → General → Compact the context** changes when. Going back to a long one after more than an hour says how much will be read again and offers to compact it first.
 
 ## Agents
 
@@ -49,6 +50,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - Call it with `@name` inside a sentence. It reads what was said, answers there and can keep working in its own chat.
 - Each agent can have its own skills, apps and daily token limit.
 - An agent can ask another for help. The helper has no more permissions than the one asking.
+- Agents can be in a **group**. One of them answers and shares out the work; the others work in the group and not in their own chat. The group has its own memory, and **Environment** shows what each one does, the files it is changing and its subagents. It also says who needs you, who waits for whom and what each one answered last.
 - A model can split big work among subagents that run in parallel. **Settings → General → Subagent limit** caps them.
 
 ## Permissions
@@ -81,6 +83,9 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - After a reply that edits files, you see what changed. Read it in one column or two, select lines, comment or ask about them.
 - **Undo** reverts one reply without touching the rest. Undo copies live outside your project's Git. Files over 24 MB are not kept, so they cannot be undone.
 - A task can work in its own **worktree**, on its own branch. **Merge into project** brings the work back and removes the copy.
+- Once the branch of a worktree is merged, from Bruh, the terminal or GitHub, the worktree and its branch are removed. One with work that is not merged stays.
+- The bar over the message field has the branch, what is not committed and the commits to push (↑) and to pull (↓). Its button is always the next step: commit, push, pull, update from the main branch or open the pull request. The arrow beside it has the rest, and the message is written from what changed.
+- Updating a branch rebases it when only you have it, and merges when it is already on the server. If there are conflicts it stays as it was, and you can ask the agent to resolve them.
 - On a Mac a new worktree starts as a clone of the project's files, so it takes little space until things change.
 
 ## Pull requests
@@ -104,7 +109,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - The built-in browser opens your local pages (such as `localhost:3000`) and, if you type them, any https page.
 - When your project has a web (Astro, Next.js, Nuxt, Vite, React, Angular and others, or a plain `index.html`), **Environment** and the start of the browser have a button to launch it: it installs what is missing, starts its server and opens it at `localhost`.
 - **Point** lets you choose an element, comment it, or try changes to text, colour, size and spacing. A button takes it to the message field, where you go on writing before you send it. Nothing changes in your files until then.
-- Models can read the page and your comments. **Settings → Browser** turns browser use off or blocks sites.
+- Models can read the page and your comments. **Settings → Computer control** turns browser use off or blocks sites.
 - A model can also turn on an Android emulator, or an iPhone simulator on a Mac with Xcode, and tap through your app.
 - On a Mac with Apple's [`container`](https://github.com/apple/container), agents can use an isolated Linux computer. It asks before it looks like they will buy, publish, send or delete. That check can be fooled by an innocently named button.
 
@@ -174,7 +179,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 ## Passwords
 
-- **Settings → Passwords** imports a CSV from Apple Passwords, 1Password, NordPass, Chrome or Bitwarden into the system keychain. The CSV is not encrypted, so delete it afterwards.
+- **Settings → Connectors & passwords** imports a CSV from Apple Passwords, 1Password, NordPass, Chrome or Bitwarden into the system keychain. The CSV is not encrypted, so delete it afterwards.
 - You decide for each site whether an agent may sign in: **Never**, **Ask** or **Always**. **Always** also applies to automations. The agent never sees the password.
 
 ## Limits
@@ -183,7 +188,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 - For Claude, ChatGPT and Gemini, Bruh shows how much of each plan is used and when it renews, as their own programs report it.
 - For other clients it counts only what you do in Bruh.
-- It warns you before you run out. When a client has no quota, you can hand the task to another model or agent.
+- It warns you before you run out. When a client has no quota, you can hand the task to another model or agent. **Settings → General → Continue when the quota is back** resumes it by itself.
 
 ## Phone apps
 

@@ -77,6 +77,8 @@ impl Room {
                 Some((more, less)) => ("counted".to_owned(), [(more, "+", l.good), (less, "−", l.bad)].into_iter().filter(|p| p.0 > 0).map(|(n, sign, tone)| (format!("{sign}{n}"), Some(tone))).collect()),
                 None => (mark, meta),
             };
+            // A command only says what it is for: which file it changed goes with its count.
+            let (mark, meta) = match row.touched().filter(|_| !row.failed()) { Some(file) => (format!("{file} {mark}"), std::iter::once((file, Some(name_tone))).chain(meta).collect()), None => (mark, meta) };
             let mini = line.mini.value();
             let chip = div().id(SharedString::from(format!("row {id}"))).relative().min_w_0().h(px(28.0)).pl(px(8.0)).pr(px(11.0)).rounded(px(9.0)).flex().items_center().gap(px(7.0)).bg(l.ink.opacity(0.065 * line.lit.value())).text_size(px(13.0)).line_height(px(18.0)).text_color(name_tone)
                 .child(div().flex_none().w(px(mix(16.0, THUMB.0, small))).h(px(18.0)).flex().items_center().opacity(1.0 - small).child(match row.file() { Some(path) => brand::badge(&path, 15.0, cx), None => glyph(row.icon(), 16.0, name_tone).into_any_element() }))
@@ -119,7 +121,7 @@ impl Room {
             }.into_any_element());
         }
         self.sites_drawn(belt, rows, items, &listed, below, now, &mut all);
-        let (code, strips) = self.code_drawn(belt, now, cx);
+        let (code, strips) = self.code_drawn(belt, now, window, cx);
         all.extend(code);
         all.extend(strips);
         // The pictures: the one that is seen large, and the ones in their rows over it.

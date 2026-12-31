@@ -1,5 +1,6 @@
 //! Goals, and the way from a change to its pull request.
 use super::*;
+use crate::git::{next::Act, words::Words};
 
 impl Desk {
     pub fn aim(self: &Arc<Self>, chat: &str, aim: &str, check: &str, limit: u32) {
@@ -25,23 +26,56 @@ impl Desk {
         let Some(folder) = self.work_place(chat) else { return };
         let Ok(state) = git::answer("state", &json!({"folder": folder})) else { return self.edit(chat, |c| c.ship.git = Value::Null) };
         // Nothing to ask to GitHub for a branch that is not there.
-        let found = (text(&state, "remote").contains("github") && !state["upstream"].is_null() && state["branch"] != state["trunk"]).then(|| pull::answer("view", &json!({"folder": folder})));
+        let known = self.read(|s| s.chat(chat).filter(|c| c.copy.is_some() && c.ship.pull["state"] == "OPEN").and_then(|c| c.ship.pull["number"].as_u64()));
+        let found = (text(&state, "remote").contains("github") && (known.is_some() || !state["upstream"].is_null() && state["branch"] != state["trunk"])).then(|| pull::answer("view", &json!({"folder": folder, "number": known})));
         self.edit(chat, |c| { c.ship.git = state; match found { Some(Ok(pull)) => c.ship.pull = pull, Some(Err(why)) => c.ship.problem = why, None => {} } });
         self.merged(chat);
     }
     /// A copy whose pull request was merged, or that is already in the branch of the project, is over: it goes away with its
     /// branch, if nothing was done in it since.
     pub(super) fn merged(&self, chat: &str) {
-        let Some(c) = self.read(|s| s.chat(chat).cloned()).filter(|c| c.copy.as_ref().is_some_and(|k| !k.borrowed) && c.ship.busy.is_empty()) else { return };
-        let head = text(&c.ship.pull, "head");
-        let root = c.copy.as_ref().map(|c| c.root.clone()).unwrap_or_default();
-        let pulled = c.ship.pull["state"] == "MERGED" && !head.is_empty() && worktree::holds(Path::new(&root), head);
+        let Some(c) = self.read(|s| s.chat(chat).cloned()).filter(|c| c.copy.as_ref().is_some_and(|k| !k.borrowed && !self.busy(&k.root)) && c.ship.busy.is_empty()) else { return };
+        let pulled = c.ship.pull["state"] == "MERGED" && worktree::spent(&json!(c.copy), text(&c.ship.pull, "head"));
         // With a pull request still open, it is there where it ends.
         if !pulled && (c.ship.pull["state"] == "OPEN" || !worktree::joined(&json!(c.copy))) { return; }
         let pull = c.ship.pull.clone();
         let mut done = c.clone();
         if let Some(copy) = &mut done.copy { copy.from.clear(); }
         if self.clear_copy(&done, true).is_ok() { self.edit(chat, |c| { c.ship.pull = pull; c.items.push(Item { auto: true, ..Item::note(t!("Los cambios ya están unidos. Quité la copia y su rama."), false) }); }); }
+    }
+    /// Something may have been joined from somewhere else: another conversation, a terminal or GitHub. Every copy at rest of a project
+    /// that moved is looked at, in the conversation that works in it or that left it, so none is left behind once its work is in.
+    pub(super) fn tidy_merged(self: &Arc<Self>) {
+        if self.quietly(|s| std::mem::replace(&mut s.tidying, true)) { return; }
+        let desk = self.clone();
+        std::thread::spawn(move || { desk.tidy_now(); desk.quietly(|s| s.tidying = false); });
+    }
+    pub(super) fn tidy_now(&self) {
+        let all: Vec<(String, Vec<Copy>)> = self.read(|s| {
+            let mut all: HashMap<String, Vec<Copy>> = HashMap::new();
+            for k in s.chats.iter().filter(|c| c.aside.is_none()).flat_map(|c| c.copy.iter().chain(&c.left)).filter(|k| !k.borrowed) { all.entry(k.project.clone()).or_default().push(k.clone()); }
+            all.into_iter().collect()
+        });
+        for (project, copies) in all {
+            let Some(now) = worktree::moved(Path::new(&project)) else { continue };
+            if self.read(|s| s.trunks.get(&project) == Some(&now)) { continue; }
+            let mut waits = false;
+            for copy in copies {
+                // A child goes to the copy of its parent, which takes it away itself.
+                let (who, busy) = self.read(|s| {
+                    let who = s.chats.iter().find(|c| c.copy.as_ref().is_some_and(|k| k.root == copy.root)).map(|c| c.id.clone());
+                    let live = s.chats.iter().any(|c| (s.live.contains_key(&c.id) || s.between.contains(&c.id) || s.queue.contains_key(&c.id)) && c.copy.iter().chain(&c.left).any(|k| k.root == copy.root));
+                    (who, live || s.jobs_in(Path::new(&copy.root)))
+                });
+                if busy || self.busy(&copy.root) { waits = true; continue; }
+                match who {
+                    Some(who) => self.merged(&who),
+                    None => if worktree::joined(&json!(copy)) { let mut ask = copy.clone(); ask.from.clear(); let mut ask = json!(ask); ask["brought"] = json!(true); if worktree::answer("remove", &ask).is_ok() { self.gone_copy(&copy.root); } }
+                }
+            }
+            // One that was in use is looked at again the next time.
+            if !waits { self.quietly(|s| { s.trunks.insert(project, now); }); }
+        }
     }
     pub(super) fn shipping(&self, chat: &str, what: &str) { self.edit(chat, |c| { c.ship.busy = what.into(); if !what.is_empty() { c.ship.problem.clear(); } }); }
     pub fn ship(self: &Arc<Self>, chat: &str, send: Shipment) {
@@ -55,26 +89,11 @@ impl Desk {
     }
     pub fn ship_now(&self, chat: &str, send: &Shipment) -> Done<()> {
         self.still(chat)?;
-        let options = self.read(|s| s.prefs.git.clone());
         let folder = self.work_place(chat).ok_or(t!("Esta conversación no tiene un proyecto."))?;
-        let state = git::answer("state", &json!({"folder": folder}))?;
-        // From the main branch it goes up in another one: nothing is pushed there without a review.
-        let onto = if state["branch"] == state["trunk"] && send.pull.is_some() { send.message.lines().next().unwrap_or("cambios").to_owned() } else { String::new() };
-        if state["dirty"] != 0 {
-            self.shipping(chat, t!("Confirmando…"));
-            git::answer("commit", &json!({"folder": folder, "message": options.commit(&send.message), "branch": onto}))?;
-        } else if !onto.is_empty() { git::answer("branch", &json!({"folder": folder, "name": onto}))?; }
-        self.shipping(chat, t!("Subiendo…"));
-        git::answer("push", &json!({"folder": folder}))?;
-        if let Some((title, body)) = &send.pull {
-            self.shipping(chat, t!("Abriendo la pull request…"));
-            let old = pull::answer("view", &json!({"folder": folder}))?;
-            if old.is_null() || old["state"] != "OPEN" {
-                let new = pull::answer("create", &json!({"folder": folder, "title": title, "body": options.body(chat, body), "draft": send.draft}))?;
-                self.edit(chat, |c| { c.ship.pull = new; c.ship.fix = options.fix; c.ship.tries = 0; c.ship.seen.clear(); });
-            }
-        }
-        Ok(())
+        let loose = git::answer("state", &json!({"folder": folder}))?["dirty"] != 0;
+        let (title, body) = send.pull.clone().unwrap_or_default();
+        let act = match (loose, send.pull.is_some()) { (true, true) => Act::CommitPull, (true, false) => Act::CommitPush, (false, true) => Act::Open, (false, false) => Act::Push };
+        self.act(&folder, Some(chat), act, &Words { message: send.message.clone(), title, body }, send.draft).map(|_| ())
     }
     /// After repairing a check, what it changed goes up to the same branch. Only while the user has it turned on.
     pub(super) fn send_up(&self, chat: &str, turn: &str, message: &str, tokens: u64) {
@@ -154,7 +173,7 @@ impl Desk {
             if s.following { return vec![]; }
             let (time, paces) = (now(), &s.paces);
             let next = |id: &str| paces.get(id).map_or(0.0, |p| p.0);
-            let mut all: Vec<&Chat> = s.chats.iter().filter(|c| c.ship.pull["state"] == "OPEN" && (c.ship.fix || c.ship.pull["verdict"] == "running") && c.ship.busy.is_empty() && !s.live.contains_key(&c.id) && next(&c.id) <= time).collect();
+            let mut all: Vec<&Chat> = s.chats.iter().filter(|c| c.ship.pull["state"] == "OPEN" && (c.ship.fix || c.ship.pull["verdict"] == "running" || c.copy.as_ref().is_some_and(|k| !k.borrowed)) && c.ship.busy.is_empty() && !s.live.contains_key(&c.id) && next(&c.id) <= time).collect();
             all.sort_by(|a, b| next(&a.id).total_cmp(&next(&b.id)));
             let all: Vec<String> = all.into_iter().map(|c| c.id.clone()).take(8).collect();
             s.following = !all.is_empty();
@@ -182,4 +201,156 @@ impl Desk {
     }
     /// Something was done to it: it is looked at soon again.
     pub(super) fn hurry(&self, chat: &str) { self.quietly(|s| { s.paces.remove(chat); }); }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn git(dir: &Path, args: &[&str]) { crate::git::say(dir, args).unwrap_or_else(|why| panic!("git {args:?}: {why}")); }
+    struct Bench { base: PathBuf, repo: PathBuf, desk: Arc<Desk> }
+    impl Bench {
+        fn new(name: &str) -> Bench {
+            let base = std::env::temp_dir().join(format!("bruh-{name}-{}", id()));
+            let repo = base.join("repo");
+            std::fs::create_dir_all(&repo).unwrap();
+            for args in [&["init", "-q", "-b", "main"][..], &["config", "user.email", "test@bruh.local"], &["config", "user.name", "Bruh"], &["config", "core.autocrlf", "false"]] { git(&repo, args); }
+            std::fs::write(repo.join("base.txt"), "hola\n").unwrap();
+            for args in [&["add", "."][..], &["commit", "-qm", "init"]] { git(&repo, args); }
+            let desk = Desk::open(base.join("casa"), Default::default());
+            Bench { base, repo, desk }
+        }
+        /// A conversation in a copy with a commit of its own.
+        fn chat(&self, name: &str) -> (String, Copy) {
+            let copy: Copy = serde_json::from_value(worktree::answer("create", &json!({"folder": self.repo, "name": name, "home": self.base.join("copias")})).unwrap()).unwrap();
+            let chat = self.desk.start(New { project: Some(self.repo.to_string_lossy().into()), apart: true, title: name.into(), ..New::default() });
+            self.desk.edit(&chat, |c| { c.copy = Some(copy.clone()); c.items.push(Item::mine("hazlo")); });
+            let at = Path::new(&copy.root);
+            for n in ["uno", "dos"] { std::fs::write(at.join(format!("{name}-{n}.txt")), n).unwrap(); git(at, &["add", "."]); git(at, &["commit", "-qm", n]); }
+            (chat, copy)
+        }
+        fn there(&self, chat: &str, copy: &Copy) -> bool { let kept = self.desk.read(|s| s.chat(chat).unwrap().copy.is_some()); assert_eq!(kept, Path::new(&copy.root).exists()); kept }
+    }
+    impl Drop for Bench { fn drop(&mut self) { self.desk.close(); let _ = std::fs::remove_dir_all(&self.base); } }
+
+    #[test]
+    fn a_copy_goes_once_its_branch_is_joined_from_anywhere_and_not_before() {
+        let b = Bench::new("unida");
+        let ((one, a), (two, c), (three, d)) = (b.chat("alfa"), b.chat("beta"), b.chat("gamma"));
+        b.desk.tidy_now();
+        assert!(b.there(&one, &a) && b.there(&two, &c) && b.there(&three, &d), "nada se ha unido");
+        // Joined by hand while the project looks at another branch.
+        git(&b.repo, &["merge", "-q", "--no-ff", "-m", "une", &a.branch]);
+        // As one commit, as GitHub does.
+        git(&b.repo, &["merge", "-q", "--squash", &c.branch]);
+        git(&b.repo, &["commit", "-qm", "beta en uno"]);
+        git(&b.repo, &["switch", "-q", "-c", "otra", "HEAD~2"]);
+        // Something was done after joining it: it is not over.
+        std::fs::write(Path::new(&d.root).join("suelto.txt"), "más").unwrap();
+        b.desk.tidy_now();
+        assert!(!b.there(&one, &a) && !b.there(&two, &c) && b.there(&three, &d));
+        assert!(git::say(&b.repo, &["branch", "--list", &a.branch, &c.branch]).unwrap().is_empty(), "las ramas también se van");
+        assert!(b.desk.read(|s| s.chat(&one).unwrap().items.last().unwrap().text.contains("Quité la copia")));
+        // With loose work it stays though its commits are in, and goes when there is none.
+        git(&b.repo, &["branch", "-f", "main", &d.branch]);
+        b.desk.tidy_now();
+        assert!(b.there(&three, &d));
+    }
+    #[test]
+    fn a_joined_copy_waits_for_the_agent_that_works_in_it() {
+        let b = Bench::new("agente");
+        let (chat, copy) = b.chat("alfa");
+        git(&b.repo, &["merge", "-q", "--no-ff", "-m", "une", &copy.branch]);
+        let run = crate::crew::Run::pretend(Default::default(), "", vec![]).placed(&copy.root);
+        b.desk.change(|s| s.crew.live.insert("rita".into(), run));
+        b.desk.tidy_now();
+        b.desk.merged(&chat);
+        assert!(b.there(&chat, &copy));
+        assert!(!b.desk.read(|s| s.chat(&chat).unwrap().items.iter().any(|i| i.text.contains("Quité la copia"))), "no dice lo que no hizo");
+        b.desk.change(|s| s.crew.live.clear());
+        b.desk.tidy_now();
+        assert!(!b.there(&chat, &copy));
+    }
+    #[test]
+    fn the_branch_takes_the_name_of_its_conversation_once() {
+        let b = Bench::new("nombre");
+        let (chat, copy) = b.chat("quiero lo siguiente uno que cuando");
+        assert_eq!(copy.branch, "bruh/uno");
+        b.desk.edit(&chat, |c| (c.title, c.named) = ("Limpieza de los worktrees".into(), true));
+        b.desk.christen(&chat);
+        let now = b.desk.read(|s| s.chat(&chat).unwrap().copy.clone()).unwrap();
+        assert_eq!((now.branch.as_str(), now.was.as_str(), now.root.as_str()), ("bruh/limpieza-worktrees", "bruh/uno", copy.root.as_str()));
+        assert_eq!(git::branch(Path::new(&copy.root)), "bruh/limpieza-worktrees");
+        assert!(b.desk.new_branch(&chat).unwrap().contains("bruh/limpieza-worktrees") && b.desk.new_branch(&chat).is_none());
+        // Later it keeps the one it has, whatever the conversation is called.
+        b.desk.edit(&chat, |c| { c.title = "Otra cosa".into(); c.items.push(Item::mine("y esto")); });
+        b.desk.christen(&chat);
+        assert_eq!(git::branch(Path::new(&copy.root)), "bruh/limpieza-worktrees");
+    }
+    #[test]
+    fn a_branch_put_up_to_date_is_neither_over_nor_full_of_what_is_not_its_own() {
+        let b = Bench::new("al-dia");
+        let copy: Copy = serde_json::from_value(worktree::answer("create", &json!({"folder": b.repo, "name": "nueva", "home": b.base.join("copias")})).unwrap()).unwrap();
+        let chat = b.desk.start(New { project: Some(b.repo.to_string_lossy().into()), apart: true, ..New::default() });
+        b.desk.edit(&chat, |c| { c.copy = Some(copy.clone()); c.items.push(Item::mine("hazlo")); });
+        let at = Path::new(&copy.root);
+        let more = |file: &str| { std::fs::write(b.repo.join(file), file).unwrap(); git(&b.repo, &["add", "."]); git(&b.repo, &["commit", "-qm", file]); };
+        // Only the main branch went on, and the copy took it.
+        more("uno.txt");
+        git(at, &["merge", "-q", "main"]);
+        b.desk.tidy_now();
+        assert!(b.there(&chat, &copy), "acaba de empezar");
+        // It does something of its own, and is written again on top of the main one.
+        std::fs::write(at.join("mio.txt"), "mío").unwrap(); git(at, &["add", "."]); git(at, &["commit", "-qm", "mio"]);
+        more("dos.txt");
+        git(at, &["rebase", "-q", "main"]);
+        let state = worktree::answer("state", &json!(copy)).unwrap();
+        assert_eq!((state["files"].as_u64(), state["added"].as_u64()), (Some(1), Some(1)), "solo lo suyo: {state}");
+        assert_eq!(b.desk.bring(&chat), Ok(1));
+        assert!(b.repo.join("mio.txt").exists() && !b.there(&chat, &copy));
+    }
+    #[test]
+    fn what_was_given_at_its_birth_is_not_its_work_after_a_rebase() {
+        let b = Bench::new("llevado");
+        std::fs::write(b.repo.join("suelto.txt"), "del usuario").unwrap();
+        let copy: Copy = serde_json::from_value(worktree::answer("create", &json!({"folder": b.repo, "name": "con", "carry": true, "home": b.base.join("copias")})).unwrap()).unwrap();
+        let at = Path::new(&copy.root);
+        std::fs::write(at.join("mio.txt"), "mío").unwrap(); git(at, &["add", "."]); git(at, &["commit", "-qm", "todo"]);
+        std::fs::write(b.repo.join("otro.txt"), "otro").unwrap(); git(&b.repo, &["add", "otro.txt"]); git(&b.repo, &["commit", "-qm", "otro"]);
+        git(at, &["rebase", "-q", "main"]);
+        assert_eq!(worktree::answer("state", &json!(copy)).unwrap()["files"], 1);
+        assert_eq!(worktree::answer("bring", &json!(copy)).unwrap()["files"], 1);
+        assert!(b.repo.join("mio.txt").exists());
+    }
+    #[test]
+    fn a_copy_left_half_way_is_not_taken_away() {
+        let b = Bench::new("medias");
+        let (chat, copy) = b.chat("alfa");
+        let at = Path::new(&copy.root);
+        std::fs::write(at.join("base.txt"), "copia\n").unwrap(); git(at, &["commit", "-qam", "base"]);
+        std::fs::write(b.repo.join("base.txt"), "proyecto\n").unwrap(); git(&b.repo, &["commit", "-qam", "base"]);
+        assert!(!git::raw(at, &["rebase", "main"]).unwrap().ok);
+        assert!(b.desk.bring(&chat).unwrap_err().contains("rebase"));
+        assert!(worktree::can_remove(&json!(copy)).unwrap_err().contains("rebase"));
+        b.desk.tidy_now();
+        assert!(b.there(&chat, &copy));
+        b.desk.act(at, Some(&chat), Act::Abort, &Words::default(), false).unwrap();
+        assert_eq!(git::branch(at), copy.branch);
+    }
+    #[test]
+    fn nothing_moves_the_files_of_who_is_working() {
+        let b = Bench::new("ocupada");
+        git(&b.repo, &["branch", "otra"]);
+        std::fs::create_dir_all(b.repo.join("dentro")).unwrap();
+        // In a folder inside the same checkout.
+        let run = crate::crew::Run::pretend(Default::default(), "", vec![]).placed(&b.repo.join("dentro").to_string_lossy());
+        b.desk.change(|s| s.crew.live.insert("rita".into(), run));
+        let project = b.repo.to_string_lossy().into_owned();
+        assert!(b.desk.reach(&project, &Spot::Branch("otra".into())).is_err());
+        std::fs::write(b.repo.join("base.txt"), "x").unwrap();
+        let words = Words { message: "Cambia la base".into(), ..Words::default() };
+        assert!(b.desk.act(&b.repo, None, Act::Commit, &words, false).is_err() && git::branch(&b.repo) == "main");
+        b.desk.change(|s| s.crew.live.clear());
+        assert!(b.desk.act(&b.repo, None, Act::Commit, &words, false).unwrap().contains("Cambia la base"));
+        assert!(b.desk.reach(&project, &Spot::Branch("otra".into())).is_ok() && git::branch(&b.repo) == "otra");
+    }
 }

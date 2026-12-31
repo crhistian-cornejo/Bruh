@@ -23,28 +23,36 @@ use gpui_component::input::{InputEvent, InputState};
 use std::time::Duration;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Page { Accounts, General, Avatar, Look, Sound, Music, Trust, Memory, Projects, Git, Companion, Connectors, Vault, Screen, Browser, Computer, Phone, Automations, Live, Keys }
+pub enum Page { Accounts, General, Avatar, Look, Sound, Music, Trust, Memory, Projects, Companion, Connectors, Computer, Phone, Automations, Live, Keys }
 /// The accounts go apart, over these. Each group with its title.
 pub const GROUPS: [(&str, &[Page]); 4] = [
     (mark!("Personalizar"), &[Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music]),
-    (mark!("Trabajo"), &[Page::Trust, Page::Memory, Page::Projects, Page::Git, Page::Companion]),
-    (mark!("Conexiones"), &[Page::Connectors, Page::Vault, Page::Screen, Page::Browser, Page::Computer, Page::Phone]),
+    (mark!("Trabajo"), &[Page::Trust, Page::Memory, Page::Projects, Page::Companion]),
+    (mark!("Conexiones"), &[Page::Connectors, Page::Computer, Page::Phone]),
     (mark!("Herramientas"), &[Page::Automations, Page::Live, Page::Keys]),
 ];
 impl Page {
     pub fn title(self) -> &'static str { bruh_lang::tr(self.name()) }
-    fn name(self) -> &'static str { match self { Page::Accounts => mark!("Cuentas"), Page::General => mark!("General"), Page::Avatar => mark!("Avatar"), Page::Look => mark!("Fondo"), Page::Sound => mark!("Voz y sonidos"), Page::Music => mark!("Música"), Page::Trust => mark!("Permisos"), Page::Memory => mark!("Memoria"), Page::Projects => mark!("Proyectos"), Page::Companion => mark!("Compañía"), Page::Connectors => mark!("Conectores"), Page::Vault => mark!("Contraseñas"), Page::Git => "Git", Page::Screen => mark!("Pantalla"), Page::Browser => mark!("Navegador"), Page::Computer => mark!("Control del equipo"), Page::Phone => mark!("Acceso remoto"), Page::Automations => mark!("Automatizaciones"), Page::Live => mark!("En vivo"), Page::Keys => mark!("Atajos") } }
-    pub fn symbol(self) -> &'static str { match self { Page::Accounts => "circle-user-round", Page::General => "settings", Page::Avatar => "face-slightly-smiling", Page::Look => "mountain", Page::Sound => "volume-2", Page::Music => "music", Page::Trust => "shield-check", Page::Memory => "brain", Page::Projects => "folder", Page::Companion => "eye", Page::Connectors => "puzzle", Page::Vault => "key", Page::Git => "git-branch", Page::Screen => "app-window", Page::Browser => "globe", Page::Computer => "monitor", Page::Phone => "smartphone", Page::Automations => "calendar-clock", Page::Live => "audio-lines", Page::Keys => "keyboard" } }
+    fn name(self) -> &'static str { match self { Page::Accounts => mark!("Cuentas"), Page::General => mark!("General"), Page::Avatar => mark!("Avatar"), Page::Look => mark!("Fondo"), Page::Sound => mark!("Voz y sonidos"), Page::Music => mark!("Música"), Page::Trust => mark!("Permisos"), Page::Memory => mark!("Memoria"), Page::Projects => mark!("Proyectos y Git"), Page::Companion => mark!("Compañía"), Page::Connectors => mark!("Conectores y contraseñas"), Page::Computer => mark!("Control del equipo"), Page::Phone => mark!("Acceso remoto"), Page::Automations => mark!("Automatizaciones"), Page::Live => mark!("En vivo"), Page::Keys => mark!("Atajos") } }
+    pub fn symbol(self) -> &'static str { match self { Page::Accounts => "circle-user-round", Page::General => "settings", Page::Avatar => "face-slightly-smiling", Page::Look => "mountain", Page::Sound => "volume-2", Page::Music => "music", Page::Trust => "shield-check", Page::Memory => "brain", Page::Projects => "folder", Page::Companion => "eye", Page::Connectors => "puzzle", Page::Computer => "monitor", Page::Phone => "smartphone", Page::Automations => "calendar-clock", Page::Live => "audio-lines", Page::Keys => "keyboard" } }
+    /// The page of that name, and what lights up in it when the name is of one of its parts.
     #[cfg(feature = "puppet")]
-    pub fn named(name: &str) -> Option<Page> {
-        let all = ["accounts", "general", "avatar", "look", "sound", "music", "trust", "memory", "projects", "git", "companion", "connectors", "vault", "screen", "browser", "computer", "phone", "automations", "live", "keys"];
-        let order = [Page::Accounts, Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music, Page::Trust, Page::Memory, Page::Projects, Page::Git, Page::Companion, Page::Connectors, Page::Vault, Page::Screen, Page::Browser, Page::Computer, Page::Phone, Page::Automations, Page::Live, Page::Keys];
-        all.iter().position(|n| *n == name).map(|i| order[i])
+    pub fn named(name: &str) -> Option<(Page, Option<&'static str>)> {
+        let all = ["accounts", "general", "avatar", "look", "sound", "music", "trust", "memory", "projects", "companion", "connectors", "computer", "phone", "automations", "live", "keys"];
+        let order = [Page::Accounts, Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music, Page::Trust, Page::Memory, Page::Projects, Page::Companion, Page::Connectors, Page::Computer, Page::Phone, Page::Automations, Page::Live, Page::Keys];
+        let part = ["vault", "git", "screen", "browser"].iter().position(|n| *n == name).map(|i| (PARTS[i].2, Some(PARTS[i].3)));
+        part.or_else(|| all.iter().position(|n| *n == name).map(|i| (order[i], None)))
     }
 }
+/// What had a page of its own and is now a part of another: its name, its icon, where it is and what lights up there. It is still asked for by its name.
+pub const PARTS: [(&str, &str, Page, &str); 4] = [
+    (mark!("Contraseñas"), "key", Page::Connectors, "Contraseñas"), ("Git", "git-branch", Page::Projects, "Git"),
+    (mark!("Pantalla"), "app-window", Page::Computer, "Pantalla"), (mark!("Navegador"), "globe", Page::Computer, "Permitir el uso del navegador"),
+];
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 121] = [
+const SETTINGS: [(&str, Page, &str); 123] = [
+    (mark!("Seguir al servidor"), Page::Projects, mark!("git fetch pull origin remoto actualizar commits nuevos worktree")),
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
     (mark!("Preparar las copias"), Page::Projects, mark!("worktree script instalar dependencias npm setup copia apartada")),
@@ -61,6 +69,7 @@ const SETTINGS: [(&str, Page, &str); 121] = [
     (mark!("Abrir al iniciar sesión"), Page::General, mark!("arranque encender inicio")),
     (mark!("Avisarme cuando termine"), Page::General, mark!("notificaciones aviso")),
     (mark!("Retomar al abrir"), Page::General, mark!("reanudar continuar seguir tareas interrumpidas cierre fallo reinicio")),
+    (mark!("Seguir cuando vuelva la cuota"), Page::General, mark!("cuota límite agotada esperar reanudar continuar sola")),
     (mark!("Mostrar el proceso"), Page::General, mark!("razonamiento comandos cambios detalle pensamiento")),
     (mark!("Juntar los pasos"), Page::General, mark!("agrupar compacto resumir pasos tiempo respuesta final proceso")),
     (mark!("Sugerencias de respuesta"), Page::General, mark!("sugerencias prompt siguientes mensajes ideas contexto tab")),
@@ -131,21 +140,21 @@ const SETTINGS: [(&str, Page, &str); 121] = [
     (mark!("Ventana activa"), Page::Companion, mark!("revisar ahora")),
     (mark!("Google Flow"), Page::Connectors, mark!("imágenes vídeos google")),
     (mark!("Perplexity"), Page::Connectors, mark!("investigar créditos modelos suscripción")),
-    (mark!("Conectados"), Page::Connectors, mark!("apps gmail drive mcp servidores")),
+    (mark!("Conectores"), Page::Connectors, mark!("conectados apps gmail drive mcp servidores")),
     (mark!("Skills"), Page::Connectors, mark!("habilidades instaladas")),
-    (mark!("Importar contraseñas"), Page::Vault, mark!("contraseñas claves csv llavero apple 1password nordpass chrome bitwarden")),
-    (mark!("Tus accesos"), Page::Vault, mark!("contraseñas claves usuarios sitios agentes entrar iniciar sesión permiso")),
-    (mark!("Cómo exportarlas"), Page::Vault, mark!("contraseñas exportar csv apple 1password nordpass")),
+    (mark!("Importar contraseñas"), Page::Connectors, mark!("contraseñas claves csv llavero apple 1password nordpass chrome bitwarden")),
+    (mark!("Tus accesos"), Page::Connectors, mark!("contraseñas claves usuarios sitios agentes entrar iniciar sesión permiso")),
+    (mark!("Cómo exportarlas"), Page::Connectors, mark!("contraseñas exportar csv apple 1password nordpass")),
     (mark!("Programadas"), Page::Automations, mark!("agentes rutinas horario tareas")),
     (mark!("Mensajes"), Page::Automations, mark!("imessage número avisos")),
-    (mark!("Añadir a Bruh como coautor"), Page::Git, "commits"),
-    (mark!("Corregir automáticamente"), Page::Git, "pull requests checks auto-fix"),
-    (mark!("Enlazar la conversación"), Page::Git, mark!("enlace hilo pull requests")),
-    (mark!("Prefijo de las ramas"), Page::Git, "worktrees branches"),
-    (mark!("Adjuntar la ventana activa"), Page::Screen, mark!("captura pantalla atajo grabación accesibilidad permisos")),
-    (mark!("Permitir el uso del navegador"), Page::Browser, mark!("pestañas")),
-    (mark!("Navegadores disponibles"), Page::Browser, "Safari Chrome Chromium Firefox"),
-    (mark!("Sitios bloqueados"), Page::Browser, mark!("sitios web bloqueados dominios pestañas")),
+    (mark!("Añadir a Bruh como coautor"), Page::Projects, "git commits"),
+    (mark!("Corregir automáticamente"), Page::Projects, "git pull requests checks auto-fix"),
+    (mark!("Enlazar la conversación"), Page::Projects, mark!("git enlace hilo pull requests")),
+    (mark!("Prefijo de las ramas"), Page::Projects, "git worktrees branches"),
+    (mark!("Adjuntar la ventana activa"), Page::Computer, mark!("captura pantalla atajo grabación accesibilidad permisos")),
+    (mark!("Permitir el uso del navegador"), Page::Computer, mark!("pestañas")),
+    (mark!("Navegadores disponibles"), Page::Computer, "Safari Chrome Chromium Firefox"),
+    (mark!("Sitios bloqueados"), Page::Computer, mark!("navegador sitios web bloqueados dominios pestañas")),
     (mark!("Permitir el control del ordenador"), Page::Computer, "Mac PC"),
     (mark!("Aplicaciones bloqueadas"), Page::Computer, mark!("apps bloqueadas aplicaciones mac ordenador pc")),
     (mark!("Acceso remoto"), Page::Phone, mark!("teléfono móvil emparejar iphone android dispositivos revocar")),
@@ -163,7 +172,7 @@ const SETTINGS: [(&str, Page, &str); 121] = [
     (mark!("Desde cualquier app"), Page::Keys, mark!("teclado teclas atajos globales")),
     (mark!("En el chat"), Page::Keys, mark!("teclado teclas atajos")),
 ];
-/// Those that have every word typed, whole or in part. The ones with them in their own name go first.
+/// Those that have every word typed, whole or in part. The ones with them in their own name go first, and last those that only share the page.
 pub fn search(text: &str) -> Vec<(&'static str, Page)> {
     let asked: Vec<String> = crate::sides::list::fold(text).split_whitespace().map(Into::into).collect();
     if asked.is_empty() { return vec![]; }
@@ -172,12 +181,16 @@ pub fn search(text: &str) -> Vec<(&'static str, Page)> {
     let found: Vec<_> = SETTINGS.iter().filter(|s| {
         has(&[s.0, s.1.name(), s.2]) || (s.1 == Page::Look && crate::scenery::matches_card(s.0, &|title| has(&[s.0, s.1.name(), title])))
     }).collect();
-    found.iter().filter(|s| has(&[s.0])).chain(found.iter().filter(|s| !has(&[s.0]))).map(|s| (s.0, s.1)).collect()
+    let mut found: Vec<_> = found.into_iter().map(|s| (if has(&[s.0]) { 0 } else if has(&[s.0, s.2]) { 1 } else { 2 }, s)).collect();
+    found.sort_by_key(|f| f.0);
+    found.into_iter().map(|(_, s)| (s.0, s.1)).collect()
 }
 
 /// Where the settings are, where they were and what is being looked for.
 pub struct Nav {
     pub past: Vec<Page>, pub next: Vec<Page>, pub lit: Option<&'static str>, pub picked: usize,
+    /// The page goes to what is lit, until a hand moves it.
+    pub seek: bool,
     /// The page of the passwords.
     pub vault: vault::View,
     /// What there is to bring from a terminal.
@@ -200,7 +213,7 @@ pub struct Nav {
     pub(crate) domain_field: Option<Entity<InputState>>, pub(crate) domain_error: Option<&'static str>, pub(crate) browsers: Vec<(String, String)>,
 }
 impl Default for Nav {
-    fn default() -> Nav { Nav { domain_field: None, domain_error: None, browsers: vec![], vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
+    fn default() -> Nav { Nav { domain_field: None, domain_error: None, browsers: vec![], vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, seek: false, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
 }
 
 impl Room {
@@ -220,9 +233,9 @@ impl Room {
         cx.notify();
     }
     /// The one just found lights up for a moment.
-    fn find_setting(&mut self, name: &'static str, page: Page, cx: &mut Context<Self>) {
+    pub(super) fn find_setting(&mut self, name: &'static str, page: Page, cx: &mut Context<Self>) {
         self.open_page(page, cx);
-        self.parts.sides.nav.lit = Some(name);
+        (self.parts.sides.nav.lit, self.parts.sides.nav.seek) = (Some(name), true);
         cx.spawn(async move |this, cx| {
             cx.background_executor().timer(Duration::from_millis(1500)).await;
             let _ = this.update(cx, |room, cx| if room.parts.sides.nav.lit == Some(name) { room.parts.sides.nav.lit = None; cx.notify(); });
@@ -240,6 +253,11 @@ impl Room {
     pub fn configure_setting(&mut self, name: &'static str, page: Page, window: &mut Window, cx: &mut Context<Self>) {
         self.configure(Some(page), window, cx);
         self.find_setting(name, page, cx);
+    }
+    /// The page of an order of a script, by its name or by the one it had.
+    #[cfg(feature = "puppet")]
+    pub(crate) fn configure_named(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        match Page::named(name) { Some((page, Some(part))) => self.configure_setting(part, page, window, cx), at => self.configure(at.map(|a| a.0), window, cx) }
     }
     /// On the way in: the field to search, the name of the user and what is on this computer.
     fn enter_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -297,7 +315,7 @@ impl Room {
         let on = self.side == Some(Side::Settings);
         if on && !self.parts.sides.nav.open { self.enter_settings(window, cx); }
         if std::mem::replace(&mut self.parts.sides.nav.open, on) && !on { crate::scenery::left(cx); }
-        if !on || self.page != Page::Keys && !(self.page == Page::Screen && self.parts.sides.nav.recording.as_ref().is_some_and(|r| r.act == crate::hotkeys::Act::Capture)) { self.parts.sides.nav.recording = None; }
+        if !on || self.page != Page::Keys && !(self.page == Page::Computer && self.parts.sides.nav.recording.as_ref().is_some_and(|r| r.act == crate::hotkeys::Act::Capture)) { self.parts.sides.nav.recording = None; }
         let shown = &mut self.parts.sides.nav.shown;
         if cx.reduce_motion() { shown.jump(if on { 1.0 } else { 0.0 }) } else { shown.ease(if on { 1.0 } else { 0.0 }, 0.14, ease_out) }
         let (value, moving) = (shown.value(), shown.moving());
@@ -326,12 +344,23 @@ impl Room {
 #[cfg(test)]
 mod tests {
     // Not `super::*`: GPUI brings a `test` of its own.
-    use super::{Page, search};
+    use super::{GROUPS, PARTS, Page, SETTINGS, search};
     #[test]
     fn agent_settings_are_searchable() {
-        for (query, page) in [("coautor", Page::Git), ("captura", Page::Screen), ("dominios", Page::Browser), ("apps bloqueadas", Page::Computer), ("teléfono", Page::Phone)] {
+        for (query, page) in [("coautor", Page::Projects), ("captura", Page::Computer), ("dominios", Page::Computer), ("csv", Page::Connectors), ("apps bloqueadas", Page::Computer), ("teléfono", Page::Phone)] {
             assert!(search(query).iter().any(|s| s.1 == page), "{query}");
         }
+    }
+    #[test]
+    fn the_pages_that_were_joined_are_found_by_their_old_names() {
+        for (name, _, page, lit) in PARTS {
+            assert!(GROUPS.iter().any(|g| g.1.contains(&page)), "{name}");
+            assert!(lit == name || SETTINGS.iter().any(|s| s.0 == lit && s.1 == page), "{name}");
+            assert!(search(name).iter().any(|s| s.1 == page), "{name}");
+        }
+        // What only shares the page does not go before what was asked for.
+        for (query, first) in [("git", "Seguir al servidor"), ("contraseñas", "Importar contraseñas"), ("conectores", "Conectores")] { assert_eq!(search(query)[0].0, first); }
+        assert!(search("navegador").contains(&("Sitios bloqueados", Page::Computer)));
     }
     #[test]
     fn the_gallery_is_searchable_by_card_name() {

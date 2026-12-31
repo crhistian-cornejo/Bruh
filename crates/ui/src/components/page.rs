@@ -2,10 +2,20 @@
 use crate::{controls::glyph, theme::Look};
 use gpui::{prelude::*, *};
 
-/// The setting the search has just led to, for the cards that are one whole.
+/// The setting the search has just led to, for the cards that are one whole, and the page that has to go down to it.
 #[derive(Default)]
-pub struct Lit(pub Option<&'static str>);
+pub struct Lit(pub Option<&'static str>, pub Option<ScrollHandle>);
 impl Global for Lit {}
+/// Goes in what is lit: brings it into sight if it is out of it. Again in each frame, as what is over it may still be arriving.
+fn seek(cx: &App) -> Option<impl IntoElement + use<>> {
+    let scroll = cx.try_global::<Lit>()?.1.clone()?;
+    Some(canvas(move |at, window, _| {
+        let (page, was) = (scroll.bounds(), scroll.offset());
+        if at.top() >= page.top() && at.bottom() <= page.bottom() { return; }
+        let to = (was.y - (at.top() - page.top() - px(16.0))).clamp(-scroll.max_offset().y.max(px(0.0)), px(0.0));
+        if (to - was.y).abs() > px(0.5) { scroll.set_offset(point(was.x, to)); window.on_next_frame(|window, _| window.refresh()); }
+    }, |_, _, _, _| ()).absolute().inset_0())
+}
 /// A card with its name over it, a line between its rows and a note under it.
 pub fn group(title: impl Into<SharedString>, extra: Option<AnyElement>, rows: Vec<AnyElement>, note: &str, cx: &App) -> Div {
     group_with(title, None, extra, rows, note, cx)
@@ -28,7 +38,7 @@ pub fn section(title: impl Into<SharedString>, extra: Option<AnyElement>, body: 
 fn titled(title: impl Into<SharedString>, icon: Option<AnyElement>, extra: Option<AnyElement>, body: Div, note: &str, cx: &App) -> Div {
     let (l, title): (Look, SharedString) = (Look::of(cx), title.into());
     let found = cx.try_global::<Lit>().is_some_and(|lit| lit.0.is_some_and(|name| name == title.as_ref() || bruh_lang::tr(name) == title.as_ref()));
-    div().w_full().flex().flex_col()
+    div().relative().w_full().flex().flex_col().children(found.then(|| seek(cx)).flatten())
         .when(!title.is_empty() || icon.is_some() || extra.is_some(), |d| d.child(div().flex().items_center().gap(px(8.0)).px(px(16.0)).min_h(px(28.0)).pb(px(8.0)).children(icon).child(div().flex_1().text_size(px(14.0)).line_height(px(20.0)).font_weight(FontWeight::MEDIUM).child(title)).children(extra)))
         .child(body.when(found, |d| d.rounded(px(12.0)).bg(blue(cx).opacity(0.18))))
         .when(!note.is_empty(), |d| d.child(div().px(px(16.0)).pt(px(8.0)).line_height(px(16.0)).text_size(px(12.0)).text_color(l.soft).child(kept_together(note))))
@@ -44,7 +54,7 @@ pub fn row(title: impl Into<SharedString>, note: impl Into<SharedString>, art: O
     let note = kept_together(&note);
     // In a narrow window the controls go under the words before they squeeze them into a column of a word or two.
     let explained = control.is_some() && !note.is_empty();
-    div().w_full().min_h(px(48.0)).flex().flex_wrap().items_center().gap(px(8.0)).px(px(16.0)).py(px(10.0)).when(lit, |d| d.rounded(px(12.0)).bg(blue(cx).opacity(0.18)))
+    div().relative().children(lit.then(|| seek(cx)).flatten()).w_full().min_h(px(48.0)).flex().flex_wrap().items_center().gap(px(8.0)).px(px(16.0)).py(px(10.0)).when(lit, |d| d.rounded(px(12.0)).bg(blue(cx).opacity(0.18)))
         .children(art)
         .child(div().flex_1().min_w(px(if explained { 184.0 } else { 80.0 })).when(control.is_some(), |d| d.mr(px(12.0))).flex().flex_col().gap(px(2.0)).child(div().text_size(px(13.0)).line_height(px(16.0)).child(title)).when(!note.is_empty(), |d| d.child(div().text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft).child(note))))
         .children(control).into_any_element()

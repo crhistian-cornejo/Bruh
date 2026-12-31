@@ -86,6 +86,7 @@ if "la línea RESULTADO" in words and ("Sigue hasta que sea verdad" in words or 
     said = "Vuelta " + str(n) + "\nRESULTADO: " + ("completo" if n >= 3 else "parcial: faltan " + str(3 - n)); text(said); end(said); sys.exit()
 # Who put others to work, when they end or the user speaks meanwhile.
 if words.startswith("Acabaron los agentes"): said = "recogido: " + " ".join(w for w in words.split() if w.startswith("hallazgo")); text(said); end(said); sys.exit()
+if words.startswith("Ya acabaron los agentes"): said = "cierro: " + " ".join(w for w in words.split() if w.startswith("hallazgo")); text(said); end(said); sys.exit()
 if "piensa en alto" in asked:
     think(["Miro el ancho ", "de la lista. ", "Luego lo cambio, que es donde falla."], 0.4); tool("Read", {"file_path": "/x/a.rs"}, "a"); think([""], 1.2, False)
     text("Hecho."); end("Hecho."); sys.exit()
@@ -115,6 +116,7 @@ for line in asked.splitlines():
     if line == "skills":
         import re
         said = " ".join(re.findall(r"\((/skills/[^)]*)\)", words + orders())) or "ninguna"; text(said); end(said); sys.exit()
+    if line.startswith("demora "): _, long, said = line.split(" ", 2); time.sleep(float(long)); text(said); end(said); sys.exit()
     if line.startswith("di "): text(line[3:]); end(line[3:]); sys.exit()
     if line.startswith("escribe "):
         _, name, value = line.split(" ", 2); open(name, "w").write(value.replace("{modelo}", model) + "\n"); tool("Write", {"file_path": os.path.join(os.getcwd(), name)}, "ok")
@@ -162,6 +164,18 @@ for line in asked.splitlines():
     if line.startswith("duerme"): text("Zzz"); time.sleep(30)
     if line.startswith("alma "):
         t = "Hecho\n\n<alma>" + line[5:] + "</alma>"; text(t); end(t); sys.exit()
+    # Its service is busy the first times it is asked: «ocupado <nombre> <veces>».
+    if line.startswith("ocupado "):
+        _, name, times = line.split(" "); kept = os.path.join(home, "ocupado-" + name); n = int(open(kept).read()) if os.path.exists(kept) else 0
+        if n < int(times):
+            open(kept, "w").write(str(n + 1)); why = 'API Error: 529 {"type":"error","error":{"type":"overloaded_error"}}'
+            out({"type": "assistant", "parent_tool_use_id": None, "message": {"id": "x", "model": "<synthetic>", "content": [{"type": "text", "text": why}]}})
+            out({"type": "result", "is_error": True, "subtype": "success", "num_turns": 1, "result": why, "session_id": sid}); sys.exit(1)
+    # The same, but it asks again by itself and says so.
+    if line == "insiste":
+        out({"type": "system", "subtype": "api_retry", "attempt": 3, "max_retries": 10, "retry_delay_ms": 900, "error_status": 529, "error": "overloaded"}); time.sleep(0.9); text("Voy"); time.sleep(0.6)
+    if line == "falla": out({"type": "result", "is_error": True, "subtype": "success", "num_turns": 1, "result": "API Error: 400 invalid request", "session_id": sid}); sys.exit(1)
+    if line == "a medias falla": tool("Bash", {"command": "ls"}, "ok"); out({"type": "result", "is_error": True, "subtype": "success", "num_turns": 1, "result": "API Error: 529 overloaded_error", "session_id": sid}); sys.exit(1)
     if line.startswith("cuota"):
         out({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": 100, "unifiedWindows": {"five_hour": {"utilization": 1.0, "resetsAt": 100}}}})
         out({"type": "result", "is_error": True, "num_turns": 1, "result": "You've hit your limit", "session_id": sid}); sys.exit(1)

@@ -20,7 +20,7 @@ pub struct State { open: Option<Sheet> }
 impl State { pub fn shown(&self) -> bool { self.open.is_some() } }
 struct Sheet { field: Entity<InputState>, rows: Vec<Row>, /** Nothing is written: the last conversations and what can be done go apart. What is found goes by how well it answers. */ grouped: bool, at: usize, spot: Moving, list: ScrollHandle }
 #[derive(Clone, Debug, PartialEq)]
-enum Go { Chat(String), Do(Act), Page(settings::Page), Project(String), File(PathBuf), Wrap, Archived, ArchiveCurrent, Automations, Pulls, Usage }
+enum Go { Chat(String), Do(Act), Page(settings::Page), Part(settings::Page, &'static str), Project(String), File(PathBuf), Wrap, Archived, ArchiveCurrent, Automations, Pulls, Usage }
 #[derive(Clone, Debug, PartialEq)]
 struct Row { go: Go, icon: &'static str, words: String, note: String, keys: String }
 
@@ -69,7 +69,8 @@ fn rows(room: &Room, query: &str) -> Vec<Row> {
     if wanted.is_empty() { return chats.into_iter().filter(|r| !matches!(&r.go, Go::Chat(id) if room.chat.as_ref() == Some(id))).take(LAST).chain(acts).chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row]).collect(); }
     let projects = room.desk.read(|s| s.prefs.projects.clone()).into_iter().map(|p| Row { icon: "folder", words: crate::remote::name_of(&p), note: t!("Conversación nueva en el proyecto").into(), keys: String::new(), go: Go::Project(p) });
     let files = room.parts.outputs.files().into_iter().map(|p| Row { icon: "file-text", words: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), note: t!("Archivo").into(), keys: String::new(), go: Go::File(p) });
-    let pages = std::iter::once(settings::Page::Accounts).chain(settings::GROUPS.iter().flat_map(|g| g.1.iter().copied())).map(|p| Row { icon: p.symbol(), words: p.title().into(), note: t!("Ajustes").into(), keys: String::new(), go: Go::Page(p) });
+    let pages = std::iter::once(settings::Page::Accounts).chain(settings::GROUPS.iter().flat_map(|g| g.1.iter().copied())).map(|p| Row { icon: p.symbol(), words: p.title().into(), note: t!("Ajustes").into(), keys: String::new(), go: Go::Page(p) })
+        .chain(settings::PARTS.map(|(name, icon, page, lit)| Row { icon, words: bruh_lang::tr(name).into(), note: page.title().into(), keys: String::new(), go: Go::Part(page, lit) }));
     let named = acts.chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row, wrap]).chain(chats.iter().cloned()).chain(files).chain(projects).chain(pages).collect();
     found(&wanted, named, chats)
 }
@@ -124,6 +125,7 @@ fn take(room: &mut Room, at: usize, window: &mut Window, cx: &mut Context<Room>)
         Go::Do(act) => if let Some(action) = act.action() { window.dispatch_action(action, cx) },
         Go::Wrap => crate::cards::code::turn_wrap(room, cx),
         Go::Page(page) => room.configure(Some(page), window, cx),
+        Go::Part(page, name) => room.configure_setting(name, page, window, cx),
         Go::Project(path) => { room.show(None, window, cx); crate::typing::additions::set_project(room, Some(path), window, cx) }
         Go::File(path) => crate::outputs::open_at(room, path, Default::default(), cx),
         Go::Archived => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Archived, window, cx) }

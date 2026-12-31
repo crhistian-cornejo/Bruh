@@ -13,6 +13,18 @@ fn short(folder: &str) -> String {
 }
 
 impl Room {
+    /// How the branch stands and the next step with it, the same as in the bar over the field.
+    fn git_card(&self, l: &Look, cx: &mut Context<Self>) -> Option<AnyElement> {
+        use crate::typing::acts;
+        let (folder, head) = &self.parts.typing.head;
+        if head.branch.is_empty() && head.paused.is_none() { return None; }
+        let (folder, head) = (folder.clone(), head.clone());
+        let words = acts::standing(&acts::stand(self, &head));
+        let chip = acts::chip(self, &head, &folder, true, l, cx);
+        Some(div().px(px(8.0)).pt(px(2.0)).pb(px(8.0)).pl(px(36.0)).flex().flex_col().items_start().gap(px(7.0))
+            .child(div().text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft).child(words))
+            .children(chip).children(acts::clash(self, &folder, l, cx)).into_any_element())
+    }
     /// What the buttons of the corner take of the header of the chat: the panel and the surroundings have them over their own.
     pub(crate) fn corner(&self) -> f32 {
         // Divided, each thread has its own in its header.
@@ -58,7 +70,10 @@ impl Room {
             None => all.push(line("place-folder", Some("folder-dashed"), t!("Sin proyecto").into(), None).text_color(l.soft).into_any_element()),
         }
         if let Some(read) = &read {
-            if !read.branch.is_empty() { all.push(crate::feel::stir("place-branch-stir", live(line("place-branch", Some("git-branch"), read.branch.clone(), None)).says(t!("Rama"), "").on_click(cx.listener(|room, _, _, cx| crate::review::open_project(room, cx)))).into_any_element()); }
+            let moves = [("↑", read.up), ("↓", read.down)].iter().filter(|m| m.1 > 0).map(|m| format!("{}{}", m.0, m.1)).collect::<Vec<_>>().join(" ");
+            let moves = (!moves.is_empty()).then(|| soft(moves));
+            if !read.branch.is_empty() { all.push(crate::feel::stir("place-branch-stir", live(line("place-branch", Some("git-branch"), read.branch.clone(), moves)).says(t!("Rama"), "").on_click(cx.listener(|room, _, _, cx| crate::review::open_project(room, cx)))).into_any_element()); }
+            all.extend(self.git_card(&l, cx));
             if let Some(rules) = read.rules.first().cloned() {
                 let names = read.rules.iter().filter_map(|p| p.file_name()).map(|n| n.to_string_lossy()).collect::<Vec<_>>().join(", ");
                 all.push(crate::feel::stir("place-rules-stir", live(line("place-rules", Some("file-text"), t!("Instrucciones").into(), Some(soft(names)))).on_click(cx.listener(move |room, _, _, cx| crate::outputs::open_at(room, rules.clone(), Default::default(), cx)))).into_any_element());
@@ -93,6 +108,7 @@ impl Room {
         }
         let behind = self.behind(cx);
         if !behind.is_empty() { all.push(rule()); all.extend(behind); }
+        if let Some(squad) = crate::crew::squad::place(self, window, cx) { all.push(rule()); all.push(squad); }
         if let Some(team) = crate::crew::team::place(self, window, cx) { all.push(rule()); all.push(team); }
         all
     }

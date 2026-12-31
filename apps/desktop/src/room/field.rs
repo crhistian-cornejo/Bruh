@@ -92,7 +92,7 @@ impl Room {
             // The words that were sent are still on the glass: what the empty field says waits behind it.
             let field = div().when(words.is_empty() && self.parts.typing.scene.covers(), |d| d.invisible()).child(field);
             // One button: with a task at work and nothing to add, it stops it.
-            let stop = live && !ready;
+            let stop = self.answering_here() && !ready;
             let (words, keys) = if stop { (t!("Detener"), crate::hotkeys::label(crate::hotkeys::Act::Stop)) } else if makes { (t!("Crear"), "↩".to_owned()) } else if live { (crate::aside::sending(self, self.chat.as_deref(), &self.fields.text.read(cx).value(), self.parts.links.chosen.clone()), "↩".to_owned()) } else { (t!("Enviar"), "↩".to_owned()) };
             let keys = if !ready && !stop { String::new() } else if cfg!(windows) && keys == "↩" { t!("Intro").to_owned() } else { keys };
             let talk = if crate::callcard::above(self) { t!("Terminar la charla") } else { t!("Hablar en vivo") };
@@ -169,7 +169,7 @@ impl Room {
         let key = self.chat.clone().unwrap_or_default();
         let draft = self.drafts.get(&key).map(|v| v.text().to_string()).filter(|v| !v.trim().is_empty());
         let ready = draft.is_some() || self.draft_files.contains_key(&key);
-        let stop = self.live() && !ready;
+        let stop = self.answering_here() && !ready;
         let wide = f32::from(at.get().size.width);
         let tight = wide > 0.0 && wide < 356.0;
         let (access, project) = chat.as_ref().map(|c| (c.access, c.project.clone())).unwrap_or((self.new.access, self.new.project.clone()));

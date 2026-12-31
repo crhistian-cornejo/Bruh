@@ -2210,5 +2210,37 @@
   "Volver a {title}": [
     "Back to {title}",
     "返回 {title}"
+  ],
+  "1 commit por subir": [
+    "1 commit to push",
+    "1 个提交待推送"
+  ],
+  "{n} commits por subir": [
+    "{n} commits to push",
+    "{n} 个提交待推送"
+  ],
+  "1 commit por bajar": [
+    "1 commit to pull",
+    "1 个提交待拉取"
+  ],
+  "{n} commits por bajar": [
+    "{n} commits to pull",
+    "{n} 个提交待拉取"
+  ],
+  "Commit: {title}": [
+    "Commit: {title}",
+    "提交：{title}"
+  ],
+  "1 commit subido": [
+    "1 commit pushed",
+    "已推送 1 个提交"
+  ],
+  "{n} commits subidos": [
+    "{n} commits pushed",
+    "已推送 {n} 个提交"
+  ],
+  "Cambios bajados": [
+    "Changes pulled",
+    "已拉取更改"
   ]
 }

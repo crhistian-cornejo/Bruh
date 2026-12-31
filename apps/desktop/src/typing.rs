@@ -1,5 +1,6 @@
 //! The composer: its menus, the models and their effort, the project, the access, the files and the arrow that sends.
 //! `room/field.rs` puts it on the screen; this is what it is made of and what it remembers.
+pub mod acts;
 pub mod additions;
 pub(crate) mod catalog;
 pub mod controls;
@@ -105,6 +106,12 @@ pub struct State {
     pub held: Option<coming::Held>,
     /// The folder of the project in sight and what git says of it.
     pub head: (PathBuf, git::Head),
+    /// The orders of git that are over in the answer under way, and one more while there is an answer.
+    gits: usize,
+    /// What is being done with git, and in which folder: one thing at a time.
+    pub acting: Option<(PathBuf, bruh_core::git::next::Act)>,
+    /// A union that clashed, until somebody settles it or it is left.
+    pub clash: Option<(PathBuf, bruh_core::git::next::Act, String)>,
     turn: crate::feel::Moving,
     /// The conversation whose model was changed with its task at work: the new one answers what comes after.
     pub after: Option<String>,
@@ -123,7 +130,7 @@ pub struct State {
 impl Default for State {
     fn default() -> Self {
         State { composer_at: Rc::default(), cover: Default::default(), picker: None, query: None, said: None, scores: scores::Scores::default(), knob: None, send: send::Send::default(), grow: Grow { seen: Rc::default(), high: crate::feel::Moving::new(0.0), born: false },
-            rage: rage::Rage::default(), scene: scene::Scene::default(), suggest: suggest::Suggest::default(), prompts: prompts::State::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
+            rage: rage::Rage::default(), scene: scene::Scene::default(), suggest: suggest::Suggest::default(), prompts: prompts::State::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), gits: 0, acting: None, clash: None, turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
     }
 }
 impl State {
@@ -182,6 +189,11 @@ fn folder_of(room: &Room) -> Option<PathBuf> {
 fn look_at_git(room: &mut Room, cx: &mut Context<Room>) -> gpui::Task<()> {
     let Some(folder) = folder_of(room) else { return gpui::Task::ready(()) };
     let project = room.of(|c| c.project.clone()).unwrap_or_else(|| room.new.project.clone()).map(PathBuf::from);
+    // The server is asked now and then while somebody is looking, at the pace of `git::server`: what is new in it is told in the next look.
+    if cx.active_window().is_some() && room.desk.read(|s| s.prefs.git.fresh) {
+        let at = folder.clone();
+        cx.background_executor().spawn(async move { bruh_core::git::server::look(&at, 30); }).detach();
+    }
     cx.spawn(async move |this, cx| {
         let seen = folder.clone();
         let head = cx.background_executor().spawn(async move { git::Head { places: project.map(|p| git::places(&p)).unwrap_or_default(), ..git::read(&seen) } }).await;
@@ -356,6 +368,9 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     coming::tell(room);
     prompts::changed(room, window, cx);
     if !room.live() && room.parts.typing.after == room.chat { room.parts.typing.after = None; }
+    // What it does with git is seen at once over the field, and not at the next look.
+    let gits = room.chat.as_ref().and_then(|id| room.desk.read(|s| s.live.get(id).map(|l| l.steps.iter().filter(|t| !t.running && t.kind == bruh_core::model::Kind::Command && t.detail.contains("git ")).count() + 1))).unwrap_or(0);
+    if std::mem::replace(&mut room.parts.typing.gits, gits) != gits { look_at_git(room, cx).detach(); }
     let next = count(room);
     let was = std::mem::replace(&mut room.parts.typing.counted, next.clone());
     // One more of the user's in the same conversation, or the first of a new one: the arrow leaves.

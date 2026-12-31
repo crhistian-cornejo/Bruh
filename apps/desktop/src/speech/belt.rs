@@ -9,6 +9,7 @@ use gpui::{Pixels, Point};
 use std::{cell::Cell, collections::{HashMap, HashSet}, rc::Rc, time::{Duration, Instant}};
 mod code;
 mod draw;
+mod race;
 pub(super) use draw::{Hung, hangs, inside};
 
 /// How tall a row is, how many are seen and how much of each, from the newest up.
@@ -55,6 +56,8 @@ pub(super) struct Item {
     pub inside: Option<f32>,
     /// The code its steps read or change.
     pub codes: Vec<code::Held>,
+    /// A command that is still going after a long while: what it is for, and when it began.
+    pub long: Option<(String, f64)>,
 }
 
 struct Tile { site: String, born: Instant, from: Option<((f32, f32, f32), Instant)>, last: (f32, f32, f32) }
@@ -291,10 +294,13 @@ impl Belt {
     }
 }
 
+/// The command of a row that has been going for a long while: what it is for, and since when.
+pub(super) fn long(row: &Row) -> Option<(String, f64)> { row.steps.iter().find(|s| row.what == What::Run && s.running && s.began > 0.0 && bruh_core::model::now() - s.began > race::LONG).map(|s| (row.name(), s.began)) }
 /// What a row needs to be placed, but for what has to be measured.
 pub(super) fn item(row: &Row, wide: f32, shown: impl Fn(&str) -> bool) -> Item {
     Item {
         codes: row.steps.iter().flat_map(|s| code::Held::of(s)).collect(),
+        long: long(row),
         id: row.id().to_owned(), quiet: row.what == What::Think, waits: row.steps.iter().any(|s| super::rows::awaits(s)), pages: row.what == What::Pages,
         pictures: row.steps.iter().flat_map(|s| sights::of(std::slice::from_ref(*s)).map(|(key, p)| (key, sights::large(p, wide), shown(&p.path))).collect::<Vec<_>>()).collect(),
         sites: if matches!(row.what, What::Web | What::Pages) { row.sites() } else { vec![] }, ..Item::default()

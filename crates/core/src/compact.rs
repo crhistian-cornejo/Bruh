@@ -19,6 +19,8 @@ pub const IDLE: u64 = 200_000;
 /// cache; a minute too late it would pay all of it anew, so past the end it is let be.
 pub const IDLE_FROM: f64 = 50.0 * 60.0;
 pub const IDLE_UNTIL: f64 = 57.0 * 60.0;
+/// Unused for longer than this, no cache has it any more: the next message pays all of it anew.
+pub const COLD: f64 = 3_600.0;
 /// Maximum consecutive auto-compact failures on a conversation before tripping the circuit breaker.
 pub const MAX_FAILURES: u8 = 2;
 
@@ -123,6 +125,19 @@ pub fn should_sum_idle(chat: &Chat, when: SumUp, failures: u8, time: f64) -> boo
     if last != Some(Client::Claude) || voice(chat) != Client::Claude || !has_native(chat, Client::Claude) { return false; }
     let Some(last) = latest_item_id(chat) else { return false };
     chat.compaction.as_ref().is_none_or(|c| c.up_to != last) && can_compact(chat)
+}
+
+/// Whether going on with this one reads again from the start a long conversation that no cache holds any more: how many tokens. Said
+/// once, for the user to sum it up first if he wants, and never again when he closes it.
+pub fn cold(chat: &Chat, time: f64) -> Option<u64> {
+    let used = chat.context.unwrap_or_default().clamped_used();
+    if used <= IDLE || chat.hushed || chat.born.is_some() || chat.aside.is_some() || chat.band.is_some() || chat.automation.is_some() || chat.wake.is_some() { return None; }
+    let last = chat.items.last()?;
+    // One that ended badly, or that offers something, already has its own thing to say there.
+    if last.mine || last.cut || last.failed || last.plan || chat.space.as_ref().is_some_and(|s| s.how == crate::model::Found::Offer) { return None; }
+    if time - last.created.max(chat.warm.unwrap_or(0.0)) <= COLD { return None; }
+    let said = latest_item_id(chat)?;
+    (chat.compaction.as_ref().is_none_or(|c| c.up_to != said) && can_compact(chat)).then_some(used)
 }
 
 /// Builds a Claude-Code-style structured compaction prompt for harness-level summarization.
@@ -270,6 +285,7 @@ pub fn live_activity(live: &crate::desk::Live, folder: Option<&str>) -> LiveActi
             target: None,
         };
     }
+    if !live.trying.is_empty() { return LiveActivity { status: t!("trabajando").into(), phrase: live.trying.clone(), target: None }; }
     if let Some(step) = live.steps.iter().rev().find(|s| s.running).or_else(|| live.steps.last()) {
         if !step.webs.is_empty() {
             return LiveActivity {
@@ -406,6 +422,24 @@ mod tests {
         assert!(!but(|c| c.sessions[0].fork = true) && !but(|c| c.engine = Engine::new(Client::Codex, "m", "")) && !but(|c| c.items[1].client = Some(Client::Codex)));
         assert!(!but(|c| c.born = Some(Born::default())) && !but(|c| c.aside = Some(Aside::default())) && !but(|c| c.wake = Some(9e9)));
         assert!(!but(|c| c.compaction = Some(Compaction { up_to: "a".into(), ..Compaction::default() })));
+    }
+
+    #[test]
+    fn a_long_cold_conversation_is_told_until_it_is_closed() {
+        use crate::model::{Aside, Engine};
+        let chat = Chat {
+            engine: Engine::new(Client::Claude, "m", ""), context: Some(Head { used: IDLE + 1, window: 1_000_000 }),
+            items: vec![Item { created: 900.0, mine: true, text: "hola".into(), ..Item::default() }, Item { id: "a".into(), created: 1_000.0, text: "sí".into(), client: Some(Client::Claude), ..Item::default() }],
+            sessions: vec![crate::model::Session { client: Client::Claude, id: "s".into(), last: "a".into(), ..Default::default() }], ..Chat::default()
+        };
+        assert_eq!((cold(&chat, 1_000.0 + COLD), cold(&chat, 1_001.0 + COLD)), (None, Some(IDLE + 1)));
+        let but = |change: fn(&mut Chat)| { let mut c = chat.clone(); change(&mut c); cold(&c, 1e6) };
+        assert_eq!(but(|_| {}), Some(IDLE + 1));
+        assert!(but(|c| c.hushed = true).is_none() && but(|c| c.context = Some(Head { used: IDLE, window: 1_000_000 })).is_none() && but(|c| c.warm = Some(999_000.0)).is_none());
+        assert!(but(|c| c.compaction = Some(Compaction { up_to: "a".into(), ..Compaction::default() })).is_none() && but(|c| c.aside = Some(Aside::default())).is_none() && but(|c| c.wake = Some(9e9)).is_none());
+        // Kept with it, and an old one without it is read as open.
+        let hushed = Chat { hushed: true, ..chat };
+        assert!(serde_json::from_str::<Chat>(&serde_json::to_string(&hushed).unwrap()).unwrap().hushed && !serde_json::from_str::<Chat>("{}").unwrap().hushed);
     }
 
     #[test]

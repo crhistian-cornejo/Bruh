@@ -9,11 +9,11 @@ pub(crate) struct Draft { tags: bool, /** It ends in a `<` nobody knows yet what
 impl Draft {
     pub(crate) fn scan(&mut self, text: &str, from: usize) {
         if from == 0 { *self = Self::default(); }
-        // Only what may open a mark of Bruh (<reacciona>, <responde>, <automatiza>, <alma>, <gif>). For any other, as in a `Vec<T>`,
+        // Only what may open a mark of Bruh (<reacciona>, <responde>, <automatiza>, <alma>, <memoria>, <gif>). For any other, as in a `Vec<T>`,
         // the whole draft was read again with every few letters that came, until the end of the answer.
         let (bytes, since) = (text.as_bytes(), from.saturating_sub(1));
         self.open = bytes.last() == Some(&b'<');
-        self.tags = self.tags || bytes[since..].windows(2).any(|w| matches!(w, b"<r" | b"<a" | b"<g"));
+        self.tags = self.tags || bytes[since..].windows(2).any(|w| matches!(w, b"<r" | b"<a" | b"<g" | b"<m"));
         // A checkbox can straddle two chunks, including at a UTF-8 boundary.
         self.tasks = self.tasks || text.as_bytes()[from.saturating_sub(2)..].windows(3)
             .any(|w| matches!(w, b"[ ]" | b"[x]" | b"[X]"));
@@ -28,8 +28,27 @@ impl Draft {
 
 fn sized(engine: &Engine) -> String { format!("{}/{}", engine.client.name(), engine.model) }
 
+/// How long to wait before asking again after a failure that passes by itself: the same as the agents.
+const FALLS: [u64; 3] = [2, 20, 90];
+/// Which try it is, for who looks at it. Not every client says how many there will be.
+fn trying(client: Client, n: u64, of: u64) -> String {
+    let name = client.name();
+    if n > 0 && of > 0 { tf!("{name} no responde. Reintento {n} de {of}…", name = name, n = n, of = of) } else { tf!("{name} no responde. Reintentando…", name = name) }
+}
+
 impl Desk {
-    pub fn stop(&self, chat: &str) {
+    /// Waits before the turn is asked again, saying which try it is. False when the user stops it meanwhile.
+    fn hold_on(&self, id: &str, turn: &str, client: Client, falls: usize, hand: &Hand) -> bool {
+        // What it had thought goes: it will think again, and nothing else had been done.
+        self.during(id, turn, |l| { l.trying = trying(client, falls as u64 + 1, FALLS.len() as u64); l.steps.clear(); l.draft.clear(); });
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(FALLS[falls]);
+        while std::time::Instant::now() < until && !hand.stopped() { std::thread::sleep(std::time::Duration::from_millis(100)); }
+        // The number stays until its client answers: it is still that try.
+        !hand.stopped()
+    }
+    pub fn stop(self: &Arc<Self>, chat: &str) {
+        // In a group the ones at work are its agents.
+        for who in self.read(|s| s.crew.at(chat).filter(|_| s.chat(chat).is_some_and(|c| c.band.is_some())).map(|r| r.0.clone()).collect::<Vec<_>>()) { self.cancel_agent(&who); }
         let (hand, quick_hands) = self.change(|s| {
             let behind = s.queue.remove(chat).unwrap_or_default();
             s.give_back(chat, behind);
@@ -55,7 +74,7 @@ impl Desk {
         if !Path::new(project).is_dir() { return Err(tf!("No encuentro la carpeta «{project}».", project = project)); }
         if !chat.apart || chat.access.looks() { return Ok(project.into()); }
         if worktree::answer("can", &json!({"folder": project}))? != true { return Ok(project.into()); }
-        let made = worktree::answer("create", &json!({"folder": project, "name": chat.title, "prefix": self.read(|s| s.prefs.git.prefix.clone()), "carry": chat.base.is_empty(), "base": chat.base, "home": std::env::var("BRUH_NATIVE_COPIES").unwrap_or_default()}))?;
+        let made = worktree::answer("create", &json!({"folder": project, "name": chat.title, "prefix": self.read(|s| s.prefs.git.prefix.clone()), "carry": chat.base.is_empty(), "fresh": self.read(|s| s.prefs.git.fresh), "base": chat.base, "home": std::env::var("BRUH_NATIVE_COPIES").unwrap_or_default()}))?;
         let copy: Copy = serde_json::from_value(made).map_err(|e| e.to_string())?;
         let path = copy.path.clone().into();
         let (root, at) = (crate::git::root(Path::new(project)).unwrap_or_else(|_| project.into()), PathBuf::from(&copy.root));
@@ -150,9 +169,11 @@ impl Desk {
         let cut = chat.items.iter().rev().nth(1).filter(|i| i.cut && owed.is_none()).map(|_| crate::relay::CUT.to_owned());
         let (reports, reported) = if organized.is_none() && source.is_none() { self.thread_news(id) } else { Default::default() };
         let unready = self.change(|s| s.unready.remove(id));
+        let renamed = self.new_branch(id);
         let mut switched = false;
         // What it is told when it goes on in its own session after waiting for the ones it put to work.
         let mut follow: Option<String> = None;
+        let mut falls = 0;
         let end = if let Some((_, end)) = organized { end } else { loop {
             // Only Claude and Codex ask before they change something.
             // Perplexity is another company's cloud: it is told nothing of the user, and has none of the tools that would.
@@ -172,7 +193,7 @@ impl Desk {
             let science = (pass.is_some() && tooled).then(|| self.read(|s| s.prefs.science.clone())).filter(|s| s.fits(asked) || s.on && files.iter().any(|f| files::document(f))).map(|s| s.hint());
             let git_hint = if writable && chat.project.is_some() { self.read(|s| s.prefs.git.hint(id)) } else { None };
             let linked = (!links.is_empty() || !chat.awaits.is_empty()).then(|| self.links_told(id, &links, pass.is_some() && tooled));
-            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), unready.clone(), science, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
+            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), renamed.clone(), unready.clone(), science, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
             // What is known of the user goes in every conversation. A session that goes on only hears what is new.
             let known = if out { None } else { self.known(session.as_ref().map(|s| chat.items.iter().find(|i| i.id == s.last).map_or(0.0, |i| i.created - i.seconds)), pass.is_some() && tooled, asked) };
             let way = Some(way).filter(|w| !w.is_empty()).into_iter().chain(known).reduce(|a, b| a + "\n\n" + &b);
@@ -199,6 +220,10 @@ impl Desk {
                 kept: self.kept.lock().unwrap().clone(), home: self.home.clone(),
                 resume: session.as_ref().map(|s| s.id.clone()), fork: session.as_ref().is_some_and(|s| s.fork), compact: false, peek: false, fast: false, alone: false, draws: false, door: pass.as_ref().map(|p| p.path.clone()), files: if follow.is_some() { vec![] } else { files.clone() }, raw: None, here, program: self.programs.get(&engine.client).cloned(), keep: source.is_none() && chat.automation.is_none(), sums: self.read(|s| s.prefs.sums()),
                 window: self.holds(&chat, session.is_some(), &engine),
+                tries: Some({
+                    let (desk, id, turn, client) = (Arc::downgrade(self), id.to_owned(), turn.to_owned(), engine.client);
+                    Arc::new(move |now| if let Some(desk) = desk.upgrade() { desk.during(&id, &turn, |l| l.trying = now.map(|(n, of)| trying(client, n, of)).unwrap_or_default()); })
+                }),
             };
             let mut held = None;
             if out {
@@ -242,6 +267,14 @@ impl Desk {
             if let Some(line) = &cloud { line.spent(); }
             // The session it remembered is gone: it starts another, with what was said as text.
             if end.lost && session.is_some() && !hand.stopped() { (session, follow) = (None, None); hand.again(end.missed); continue; }
+            // The service was busy or the net fell before it did anything: it is asked the same again, a little later each time.
+            if end.fleeting && falls < FALLS.len() && !hand.stopped() {
+                self.count(engine.client, &end, false);
+                hand.again(std::mem::take(&mut end.missed));
+                if !self.hold_on(id, turn, engine.client, falls, &hand) { break End { stopped: true, model: end.model, missed: hand.missed(), ..End::default() }; }
+                falls += 1;
+                continue;
+            }
             if let Some(back) = end.quota { self.accounts.lock().unwrap().out.insert(engine.client, back.unwrap_or_else(|| now() + 3_600.0)); }
             // Another account of the same client goes before another client. What was already done is told to it, as when the user
             // changes the model himself, so this turn ends here.
@@ -485,8 +518,10 @@ impl Desk {
         let before = end.ok && end.text.is_empty() && proposal.is_empty() && self.read(|s| s.chat(id).and_then(|c| c.items.last()).is_some_and(|i| i.steered));
         let text = if before { t!("Hecho.").into() } else if proposal.is_empty() { said(&end.text, end.stopped, changes.is_some()) } else { crate::proposal::joined(&end.text, &proposal) };
         let text = crate::figures::filled(&self.home, &text, true);
+        // Without quota, and with no other account that took its place: it comes back by itself if the user wants that. A goal has its own way.
+        let wakes = end.quota.is_some() && ran && !end.stopped && self.read(|s| s.prefs.await_quota && s.chat(id).is_some_and(|c| c.automation.is_none() && c.goal.as_ref().is_none_or(|g| g.state != goal::State::Active)) && s.live.get(id).is_some_and(|l| l.flown.account == s.prefs.account(by)));
         // It is said that nothing has to be written again.
-        let text = if end.halted() && ran && self.read(|s| s.chat(id).is_some_and(|c| c.goal.is_none() && c.automation.is_none())) { format!("{text}\n\n{}", t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.")) } else { text };
+        let text = if end.halted() && ran && self.read(|s| s.chat(id).is_some_and(|c| c.goal.is_none() && c.automation.is_none())) { format!("{text}\n\n{}", if wakes { t!("Sigo por mi cuenta cuando vuelva la cuota. Si no quieres esperar, elige otro modelo.") } else { t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.") }) } else { text };
         let answer = Item {
             id: self::id(), created: now(), client: None, model: end.model.clone(), steps: crate::change::put_down(end.steps.clone()), changes, failed: !end.ok, halted: end.halted(), stopped: end.stopped,
             plan: !proposal.is_empty(), proposal, text, spent: end.spent(), ..Item::default()
@@ -528,6 +563,11 @@ impl Desk {
             if answer.model.is_empty() && live.engine.client == by { answer.model = live.engine.model.clone(); }
             answer.source = c.items.iter().rev().find(|i| i.mine && !i.steered).and_then(|i| i.source.clone());
             let private = answer.source.is_some();
+            // Read before what follows is added: a message it took says that it was already at work.
+            let worked = !live.steps.iter().all(|s| s.kind == Kind::Thinking) || !live.draft.is_empty() || c.items.last().is_some_and(|i| i.steered);
+            let fell = |i: &Item| i.failed && !i.stopped && !i.halted;
+            // Failing once says little of its session; failing twice in a row, that it may be what fails.
+            let broken = end.lost || end.stale || fell(&answer) && c.items.iter().rev().find(|i| !i.mine && !i.part && !i.auto).is_some_and(|i| i.client == Some(by) && fell(i));
             // The ones already kept with a part of this answer are not told twice.
             let found = live.found.iter().filter(|f| !c.items.iter().rev().take(60).any(|i| i.steps.iter().any(|s| s.id == f.id))).cloned().collect();
             crate::crew::deep::with_found(&mut answer.steps, found);
@@ -542,11 +582,14 @@ impl Desk {
             if let (Some((before, after)), Some(line)) = (summed, answer.steps.iter_mut().rev().find(|s| s.is_compacted())) { line.detail = crate::compact::told(before, after); line.title = line.detail.clone(); }
             c.items.push(answer);
             c.updated = now();
+            // One that says it is back and is not would be asked without rest: never before five minutes.
+            if wakes { c.wake = Some((end.quota.flatten().unwrap_or_else(|| now() + 3_600.0) + 30.0).max(now() + 300.0)); }
             if let Some(path) = wandered { let no = c.space.take().map(|s| s.no).unwrap_or_default(); c.space = Some(Space { path, item: key.clone(), how: Found::Offer, fresh: false, no }); }
             // One the user stopped goes on too, as when Bruh closes half way: its client wrote down all it did until then, and reading
             // that from its cache is a fraction of what telling it again as text costs. What cannot be opened again starts anew (`lost`).
-            if !private { c.sessions.retain(|s| s.client != by); }
-            let goes_on = end.ok || end.stopped && clients::resumes(by) && (!live.steps.is_empty() || !live.draft.is_empty());
+            // One that failed goes on for the same reason. If it did nothing, its session stays as it was, and what was asked is told again.
+            let goes_on = end.ok || clients::resumes(by) && worked && !broken;
+            if !private && (goes_on || broken || !clients::resumes(by)) { c.sessions.retain(|s| s.client != by); }
             if let (true, false, Some(session)) = (ran && goes_on, private, &end.session) { c.sessions.push(Session { client: by, id: session.clone(), last: key.clone(), folder: folder.clone(), fork: false, account: live.flown.account.clone() }); }
             if let Some((before, after)) = summed { c.compaction = Some(Compaction { up_to: key.clone(), summary: String::new(), before, after, at: now(), auto: true }); }
             Some((live, c.goal.clone()))
@@ -584,14 +627,16 @@ impl Desk {
             let should_compact = end.ok && !end.stopped && !end.compacted && next.is_none()
                 && s.chat(id).is_some_and(|c| crate::compact::should_autocompact(c, when, fails));
             // If autocompacting, keep queued messages waiting so they run in the fresh compacted context.
-            let first = (!should_compact && !queue.is_empty() && !end.halted()).then(|| queue.remove(0));
+            // What waits behind one that failed was written counting on its answer: it stays until the user sends it or writes again.
+            let first = (!should_compact && !queue.is_empty() && end.ok).then(|| queue.remove(0));
             if !queue.is_empty() { s.queue.insert(id.into(), queue); }
             if first.is_none() && next.is_none() && !end.stopped { if let Some(c) = s.chat_mut(id) { c.news = true; } }
             (first, should_compact)
         });
         self.end_todos(id, !end.ok && !end.stopped);
+        self.christen(id);
         if let Some(wanted) = planned.filter(|_| self.read(|s| s.chat(id).is_some_and(|c| c.automation.is_none()))) { self.automate_written(id, wanted); }
-        if waiting.is_none() && next.is_none() { self.report_back(id, &end); }
+        if waiting.is_none() && next.is_none() && !wakes { self.report_back(id, &end); }
         if end.ok && !end.stopped { self.cleanup_merged_threads(id); }
         if auto_compact && self.compact_as(id, super::forks::Sums::Full).is_ok() {
             if ran { self.look(id); }
@@ -606,7 +651,7 @@ impl Desk {
             _ if !end.stopped => {
                 let goal = self.read(|s| s.chat(id).and_then(|c| c.goal.clone()));
                 let whom_said = tf!("Espera a «{name}».", name = whom);
-                self.say(id, match goal.map(|g| g.state) { Some(goal::State::Done) => t!("Objetivo cumplido."), Some(goal::State::Waiting) => t!("Sigo cuando vuelva la cuota."), Some(goal::State::Blocked | goal::State::Paused) => t!("El objetivo te necesita."), _ if end.ok && waits => &whom_said, _ if end.ok => t!("Terminé."), _ => t!("No pude terminar.") });
+                self.say(id, match goal.map(|g| g.state) { Some(goal::State::Done) => t!("Objetivo cumplido."), Some(goal::State::Waiting) => t!("Sigo cuando vuelva la cuota."), Some(goal::State::Blocked | goal::State::Paused) => t!("El objetivo te necesita."), _ if wakes => t!("Sigo cuando vuelva la cuota."), _ if end.ok && waits => &whom_said, _ if end.ok => t!("Terminé."), _ => t!("No pude terminar.") });
                 // If all child branches finished while this parent was busy on its own turn, start the review & merge now.
                 if end.ok { self.maybe_review_threads(id); }
             }

@@ -1,4 +1,4 @@
-//! Ajustes › Proyectos: the conversations the user had in a terminal, to go on with them here (`bruh_core::clients::bring`).
+//! Ajustes › Proyectos y Git: the conversations the user had in a terminal, to go on with them here (`bruh_core::clients::bring`).
 use super::kit;
 use crate::{look::*, room::Room, speech::brand, stage};
 use bruh_core::clients::bring::Found;

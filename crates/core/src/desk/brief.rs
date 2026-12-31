@@ -86,7 +86,7 @@ pub(super) fn told(chat: &Chat, asked: &str, last: Option<&str>, web: bool, writ
     let study = chat.project.is_none() && chat.items.iter().any(|i| i.mine && i.files.iter().any(|f| files::document(f)));
     if last.is_none() {
         if !housed { parts.push(crate::charter::WORK.to_owned()); }
-        if let Some(copy) = &chat.copy { parts.push(format!("Tu directorio es una copia apartada del proyecto, en la rama {}. No cambies de rama, no hagas commit ni push salvo que te lo pidan, y no toques el proyecto original.", copy.branch)); }
+        if let Some(copy) = &chat.copy { parts.push(format!("Tu directorio es una copia apartada del proyecto, en la rama {}. No cambies de rama, no hagas commit ni push salvo que te lo pidan, y no toques el proyecto original salvo para unirla si te lo piden. Cuando su trabajo queda unido a la rama principal, Bruh quita solo el worktree y la rama al acabar tu turno: no los borres tú.", copy.branch)); }
         if web && !housed { parts.push(crate::charter::desk_words().to_owned()); }
         if web {
             if !housed { parts.extend([files::HINT.into(), PAPERS.into()]); }

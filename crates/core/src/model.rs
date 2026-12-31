@@ -311,7 +311,10 @@ pub struct Ran { pub id: String, pub name: String,
 #[serde(default)]
 pub struct Copy { pub project: String, pub root: String, pub path: String, pub branch: String, pub from: String, pub start: String,
     /// It was there before, or it is of another conversation: this one works in it and never takes it away.
-    pub borrowed: bool }
+    pub borrowed: bool,
+    /// How its branch was called when its model was told, until it is told the name it has now.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub was: String }
 
 /// The thread each client keeps, and the last thing of the conversation that is in it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -442,6 +445,12 @@ pub struct Chat {
     /// What the user did with the versions of what it made.
     #[serde(skip_serializing_if = "crate::versions::Notes::is_empty")]
     pub versions: crate::versions::Notes,
+    /// What was held behind an answer that failed, only on disk: open, it is in the queue of the desk.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub held: Vec<crate::hand::Extra>,
+    /// The user closed the line that says it is long and cold (`compact::cold`): it is not told again.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub hushed: bool,
     /// It is a group: what is said in it goes to these agents and not to the model of the conversation. `group` was already taken.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub band: Option<Band>,
@@ -454,9 +463,15 @@ pub struct Band {
     /// The drawing of its cover, by its name. With none, the cover is their faces.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub emblem: String,
-    /// The one that answers what names nobody. With none, all of them do.
+    /// The one that answers what names nobody and shares out the work. With none said, the first of them.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lead: Option<String>,
+    /// All of them answer what names nobody, each on its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub all: bool,
+    /// What the group remembers from one task to the next. The one who answers for it keeps it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub memory: String,
 }
 /// The canvas of a conversation, since when it is turned on in it and whether it is.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

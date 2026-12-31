@@ -418,9 +418,8 @@ pub fn under(list: impl IntoElement) -> Div {
     crate::frost::fade_edges(crate::frost::fade_edges(list, band).size_full(), band).absolute().inset_0()
 }
 
-/// The floating head (`FloatingHead.swift`): the face in a circle, its name under it, and a button at each side.
-#[allow(clippy::too_many_arguments)]
-pub fn head(picture: AnyElement, name: String, detail: String, working: Option<Hsla>, leading: Option<AnyElement>, trailing: Vec<AnyElement>, margins: (f32, f32), cx: &App) -> AnyElement {
+/// The face in a circle of glass, with its name and what it does in a plate under it. At work a ring goes round it.
+pub fn badge(picture: AnyElement, name: impl IntoElement, detail: String, working: Option<Hsla>, cx: &App) -> Div {
     let l = Look::of(cx);
     let dark = l.paper.l < 0.5;
     let ring = working.map(|c| div().absolute().left(px(-3.0)).top(px(-3.0)).child(Spinner::new(c).sized(56.0, 1.8).track(l.ink.opacity(0.08))));
@@ -429,8 +428,13 @@ pub fn head(picture: AnyElement, name: String, detail: String, working: Option<H
     let plate = div().relative().mt(px(-7.0)).max_w_full().px(px(14.0)).py(px(5.0)).rounded_full().flex().flex_col().items_center().child(crate::frost::liquid(19.0, dark))
         .child(div().relative().max_w_full().truncate().text_size(px(12.5)).line_height(px(15.0)).font_weight(FontWeight::SEMIBOLD).child(name))
         .child(div().relative().max_w_full().truncate().text_size(px(10.5)).line_height(px(13.0)).text_color(l.soft).child(detail));
+    div().max_w_full().flex().flex_col().items_center().child(circle).child(plate)
+}
+/// The floating head (`FloatingHead.swift`): the face in a circle, its name under it, and a button at each side.
+#[allow(clippy::too_many_arguments)]
+pub fn head(picture: AnyElement, name: String, detail: String, working: Option<Hsla>, leading: Option<AnyElement>, trailing: Vec<AnyElement>, margins: (f32, f32), cx: &App) -> AnyElement {
     div().relative().w_full().h(px(HEAD))
-        .child(div().absolute().left_0().right_0().top_0().flex().flex_col().items_center().px(px(76.0)).child(circle).child(plate))
+        .child(div().absolute().left_0().right_0().top_0().flex().flex_col().items_center().px(px(76.0)).child(badge(picture, name, detail, working, cx)))
         .children(leading.map(|b| div().absolute().top_0().left(px(margins.0)).h(px(34.0)).flex().items_center().child(b)))
         .child(div().absolute().top_0().right(px(margins.1)).h(px(34.0)).flex().items_center().gap(px(4.0)).children(trailing))
         .into_any_element()

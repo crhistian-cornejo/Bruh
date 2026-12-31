@@ -56,6 +56,8 @@ pub struct Marks {
     pub rail: bool,
     /// The surroundings are on: they show beside the chat while nothing is in the panel.
     pub place: bool,
+    /// Whose surroundings are on: each conversation, agent and group has its own. `place` is that of the one in front.
+    pub around: HashSet<String>,
     /// The order the user dragged them into, for each project by its folder. A new one goes on top of it.
     pub order: HashMap<String, Vec<String>>,
     pub widths: HashMap<String, f32>,
@@ -63,11 +65,20 @@ pub struct Marks {
     pub projects: Vec<String>,
 }
 impl Default for Marks {
-    fn default() -> Marks { Marks { pins: vec![], closed: HashMap::new(), kept: HashMap::new(), used: HashMap::new(), folded: HashSet::new(), pins_folded: false, done_folded: false, flat: false, recent: false, by: By::Recent, since: Since::All, rail: true, place: false, order: HashMap::new(), widths: HashMap::new(), projects: vec![] } }
+    fn default() -> Marks { Marks { pins: vec![], closed: HashMap::new(), kept: HashMap::new(), used: HashMap::new(), folded: HashSet::new(), pins_folded: false, done_folded: false, flat: false, recent: false, by: By::Recent, since: Since::All, rail: true, around: HashSet::new(), place: false, order: HashMap::new(), widths: HashMap::new(), projects: vec![] } }
 }
 /// With nobody opening it nor writing in it for this long, one that was answered is done.
 pub const REST: f64 = 3600.0;
 impl Marks {
+    /// The surroundings of `who`, who is in front, on or off.
+    pub fn surround(&mut self, who: &str, on: bool) {
+        self.place = on;
+        if on { self.around.insert(who.to_owned()); } else { self.around.remove(who); }
+    }
+    /// Another one comes to the front: the surroundings are as it left them, and away the first time.
+    pub fn turned(&mut self, who: &str) { self.place = self.around.contains(who); }
+    /// A new conversation has just got its name, and keeps what it had.
+    pub fn born(&mut self, who: &str) { self.around.remove(crate::own::NEW); if self.place { self.around.insert(who.to_owned()); } }
     pub fn read(file: &Path) -> Marks { store::load(file).unwrap_or_default() }
     pub fn write(&self, file: &Path) { let _ = store::keep(file, self); }
     /// One that is pinned is at hand, so it is active again. `true` when it is now pinned.

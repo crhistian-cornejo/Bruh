@@ -371,7 +371,7 @@ impl Remote {
                 let last = c.items.iter().rev().find(|i| !i.mine);
                 let line = match (&status, s.live.get(&c.id)) {
                     (Status::Waiting, _) => s.approvals.iter().find(|a| a.chat == c.id).map(|a| a.title.clone()).unwrap_or_default(),
-                    (_, Some(l)) if !l.phase.is_empty() => l.phase.clone(),
+                    (_, Some(l)) if !l.doing().is_empty() => l.doing().to_owned(),
                     (_, Some(l)) => l.steps.last().map(|p| p.title.clone()).unwrap_or(t!("Pensando…").into()),
                     _ => last.map(|i| first_line(&i.text)).unwrap_or_default(),
                 };

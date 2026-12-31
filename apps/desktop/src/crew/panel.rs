@@ -1,7 +1,7 @@
 //! All that one of the helpers does, as it does it (`HelperView`): what it was asked, its steps, its words and its answer.
 //! In the big window it takes the place of its conversation; in the small one it is a page of the agents.
 use super::{At, bits, chat, go, helpers};
-use crate::{feel::tap, look::*, room::Room, sides::{back as back_tool, bare}, speech::{List, brand, split, Passage, tip::{Edge, tip}}, stage, typing::{catalog, menu::{self, Entry}}};
+use crate::{feel::tap, look::*, room::Room, sides::{back as back_tool, bare}, speech::{List, Whole, brand, split, Passage, tip::{Edge, tip}}, stage, typing::{catalog, menu::{self, Entry}}};
 use bruh_core::{crew::helpers::{State as Work, effort_name}, model::{Engine, Step}};
 use gpui::{prelude::*, *};
 
@@ -12,15 +12,15 @@ pub fn page(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Roo
 
 struct Now {
     name: String, task: String, engine: Engine, state: Work, notes: Vec<String>, steps: Vec<Step>, draft: String, answer: String,
-    doing: String, hears: bool, agent: bool,
+    doing: String, hears: bool, agent: bool, started: f64, seconds: f64,
 }
 fn read(room: &Room, id: &str) -> Option<Now> {
     room.desk.read(|s| s.crew.helpers.find(id).map(|(_, h)| Now {
         name: h.name.clone(), task: h.task.clone(), engine: h.engine.clone(), state: h.state, notes: h.notes.clone(), steps: h.steps.clone(), draft: h.draft.clone(), answer: h.answer.clone(),
-        doing: h.doing(), hears: h.hears(), agent: s.crew.named(&h.name).is_some(),
+        doing: h.doing(), hears: h.hears(), agent: s.crew.named(&h.name).is_some(), started: h.started, seconds: h.seconds(),
     }).or_else(|| s.chats.iter().flat_map(|c| &c.items).flat_map(|i| &i.helpers).find(|h| h.id == id).map(|h| Now {
         name: h.name.clone(), task: h.task.clone(), engine: h.engine.clone(), state: h.state, notes: vec![], steps: h.steps.clone(), draft: String::new(), answer: h.answer.clone(),
-        doing: helpers::ended(h.state, h.seconds), hears: false, agent: s.crew.named(&h.name).is_some(),
+        doing: helpers::ended(h.state, h.seconds), hears: false, agent: s.crew.named(&h.name).is_some(), started: h.started, seconds: h.seconds,
     })))
 }
 
@@ -33,6 +33,11 @@ fn view(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) 
     let working = now.state == Work::Working;
     let (parts, rest) = split(&now.steps, if working { &now.draft } else { &now.answer }, working);
     let key = format!("helper-{id}");
+    // Who wants the work of an answer in one line has it here too.
+    let one = room.in_one();
+    let whole = one.then(|| Whole { writes: !rest.is_empty(), took: (!working && now.seconds > 0.0).then_some(now.seconds) });
+    let parts = if one { crate::speech::gathered(parts) } else { parts };
+    let verbose = room.body.prefs.on("verbose", false);
 
     let mut all: Vec<AnyElement> = vec![];
     // The task, folded when it is long.
@@ -50,12 +55,12 @@ fn view(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) 
     let mut lively = false;
     for (i, part) in parts.into_iter().enumerate() {
         let at = format!("{key}:{}", part.id());
-        lively |= working && rest.is_empty() && i + 1 == count && matches!(part, Passage::Work(_));
+        lively |= working && (one || rest.is_empty()) && i + 1 == count && matches!(part, Passage::Work(_));
         all.push(match part {
             Passage::Work(steps) => {
-                let working = working && rest.is_empty() && i + 1 == count;
+                let working = working && (one || rest.is_empty()) && i + 1 == count;
                 let shape = crate::speech::matrix::Shape::from_activity(&now.steps, &now.draft, &now.doing, false, false);
-                room.step_list(List { key: format!("{key}-wait"), owner: &key, steps: &steps, working, faced: false, doing: now.doing.clone(), shape: Some(shape), listed: true, quiet: false, open: true, since: None, whole: None, slides: &slides }, window, cx)
+                room.step_list(List { key: format!("{key}-wait"), owner: &key, steps: &steps, working, faced: false, doing: now.doing.clone(), shape: Some(shape), listed: true, quiet: one, open: !one || verbose && working, since: (one && working).then_some(now.started), whole, slides: &slides }, window, cx)
             }
             Passage::Compacted(s) => crate::speech::compacted::line(&s.id, &s.detail, s.ended, window, cx).into_any_element(),
             Passage::Words(_, said) => { room.author(&format!("m{at}"), &now.name, cx); crate::cards::answer(&said, &at, false, &[], window, cx) }

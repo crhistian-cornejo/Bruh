@@ -310,11 +310,11 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 
 /// A folder, the branch it is on and the files that tell the agents how to work in it.
 #[derive(Clone, PartialEq)]
-pub struct Place { pub folder: String, pub branch: String, pub rules: Vec<PathBuf> }
+pub struct Place { pub folder: String, pub branch: String, pub rules: Vec<PathBuf>, /** What is to go up and to come down. */ pub up: usize, pub down: usize }
 /// The folder the open conversation works in, or the one the new one will.
 fn works_in(room: &Room) -> Option<String> { room.of(|c| c.copy.as_ref().map(|k| k.root.clone()).or_else(|| c.project.clone())).unwrap_or_else(|| room.new.folder()) }
-/// A conversation with no folder: it has no surroundings to tell, and beside it goes only what it made.
-pub fn loose(room: &Room) -> bool { room.parts.sides.agent.is_none() && works_in(room).is_none() }
+/// A conversation with no folder: it has no surroundings to tell, and beside it goes only what it made. Those of a group are its agents.
+pub fn loose(room: &Room) -> bool { room.parts.sides.agent.is_none() && works_in(room).is_none() && !crate::crew::bands::speaking(room) }
 /// Whether there is something for the button of the panel to open, or to shut.
 fn has_panel(room: &Room) -> bool { room.side.is_some() || !loose(room) || !room.parts.outputs.all.is_empty() }
 /// What the buttons of the corner take, when the panel and the surroundings are away.
@@ -342,7 +342,7 @@ fn count_project(room: &mut Room, cx: &mut Context<Room>) {
             (crate::typing::read_head(of), ["CLAUDE.md", "AGENTS.md", "GEMINI.md"].iter().map(|n| of.join(n)).filter(|p| p.is_file()).collect::<Vec<_>>())
         }).await;
         if this.update(cx, |room, cx| {
-            let place = Some(Place { folder: folder.clone(), branch: said.branch.clone(), rules });
+            let place = Some(Place { folder: folder.clone(), branch: said.branch.clone(), rules, up: said.up, down: said.down });
             if room.parts.sides.place != place { room.parts.sides.place = place; cx.notify(); }
             let next = Some((folder.clone(), said.files as u32, said.added as u32, said.removed as u32));
             if room.parts.sides.counts != next { room.parts.sides.counts = next; cx.notify(); }
@@ -428,8 +428,9 @@ pub fn plus_click(room: &mut Room, cx: &mut Context<Room>) {
 
 /// The surroundings, on or off. With something in the panel, turning them on puts it away.
 pub fn toggle_place(room: &mut Room, cx: &mut Context<Room>) {
+    let who = room.whose();
     let s = &mut room.parts.sides;
-    s.marks.place = !s.marks.place;
+    s.marks.surround(&who, !s.marks.place);
     s.keep();
     cx.notify();
 }
@@ -759,7 +760,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             if !room.parts.sides.marks.place { toggle_place(room, cx); }
             room.parts.sides.place_in.jump(1.0);
         }
-        "ajustes" => room.configure(crate::room::settings::Page::named(rest), window, cx),
+        "ajustes" => room.configure_named(rest, window, cx),
         "salir" => room.leave_settings(window, cx),
         "find" => { if let Some(f) = room.parts.sides.nav.search.clone() { f.update(cx, |f, cx| f.set_value(rest.to_owned(), window, cx)); } }
         "scroll" => room.parts.sides.nav.scroll.set_offset(point(px(0.0), px(-rest.parse().unwrap_or(0.0)))),

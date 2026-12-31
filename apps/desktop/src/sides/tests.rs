@@ -133,7 +133,26 @@ fn opening_early_does_not_erase_what_was_kept() {
     assert!(written.done_folded && written.widths["page"] == 433.0);
     assert!(written.used.contains_key("vieja") && written.used.contains_key("abierta"));
 }
-/// The surroundings stay on from one conversation to another, but a new one starts without them.
+/// Each conversation, agent and group has its own surroundings, on or off.
+#[test]
+fn the_surroundings_are_of_each_one() {
+    let mut m = super::marks::Marks { place: true, ..Default::default() };
+    // What an older Bruh left on is of the conversation it opens with.
+    m.born("a");
+    m.turned("agent ana");
+    assert!(!m.place, "nothing opens by itself in another");
+    m.surround("agent ana", true);
+    m.turned("b");
+    assert!(!m.place);
+    m.turned("a");
+    assert!(m.place);
+    m.surround("a", false);
+    m.turned("agent ana");
+    assert!(m.place);
+    m.turned("a");
+    assert!(!m.place);
+}
+/// The surroundings come back with the conversation, but a new one starts without them.
 #[test]
 fn a_new_conversation_starts_without_its_surroundings() {
     let kept = super::marks::Marks { place: true, ..Default::default() };

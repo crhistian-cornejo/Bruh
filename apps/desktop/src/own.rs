@@ -60,6 +60,7 @@ impl Room {
             self.web.born(&who);
             self.parts.terminal.tabs.born(&who);
             self.parts.explorer.born(&who);
+            self.parts.sides.marks.born(&who);
             return;
         }
         self.turn_own();
@@ -80,12 +81,14 @@ impl Room {
             self.parts.explorer.keep(|who, _| who != NEW);
             crate::terminal::drop(self, |who, busy| who != NEW || busy);
         }
+        self.parts.sides.marks.turned(&who);
+        self.parts.sides.keep();
         self.parts.sides.turned = true;
     }
     /// What was beside a conversation or an agent that was erased goes with it.
     pub(crate) fn forget_own(&mut self) {
         let gone: Vec<String> = {
-            let all = self.web.others().map(|o| o.0).chain(self.parts.terminal.tabs.others().map(|o| o.0)).chain(self.parts.explorer.others().map(|o| o.0));
+            let all = self.web.others().map(|o| o.0).chain(self.parts.terminal.tabs.others().map(|o| o.0)).chain(self.parts.explorer.others().map(|o| o.0)).chain(&self.parts.sides.marks.around);
             self.desk.read(|s| all.filter(|who| who.as_str() != NEW && match who.strip_prefix(AGENT) {
                 Some(agent) => s.crew.member(agent).is_none(),
                 None => s.chat(who).is_none() && !s.archived.iter().any(|a| a.id == **who),
@@ -97,6 +100,7 @@ impl Room {
         self.parts.explorer.keep(|who, _| stays(who));
         crate::terminal::drop(self, |who, _| stays(who));
         self.parts.sides.panels.retain(|who, _| stays(who));
+        self.parts.sides.marks.around.retain(|who| stays(who));
     }
 }
 

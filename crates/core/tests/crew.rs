@@ -627,6 +627,89 @@ fn an_agent_asks_another_for_help() {
     assert!(p.items(&b).last().unwrap().stopped);
 }
 #[test]
+fn in_a_group_one_answers_and_the_others_work_there() {
+    let p = Place::new("grupo");
+    let (a, b, c) = (p.agent("Ana"), p.agent("Beto"), p.agent("Carla"));
+    let group = p.desk.put_band(None, "Equipo", Band { members: vec![a.clone(), b.clone()], ..Band::default() }).unwrap();
+    let (ana, beto) = (seat(&a, &group), seat(&b, &group));
+    let lead = p.desk.read(|s| s.addressed(Some(&group), "duerme"));
+    assert_eq!(lead, [a.clone()]);
+    p.desk.assign(&group, "duerme", &lead, vec![], None);
+    p.until("que empiece", |s| s.crew.live.get(&ana).is_some_and(|r| r.draft == "Zzz"));
+    // With no project they share a folder that is neither of them.
+    assert!(p.desk.read(|s| s.crew.live[&ana].folder() == std::path::Path::new(&p.project())), "the one of its card, when the group has none");
+    let from = format!("agente:{ana}");
+    assert!(!p.desk.ask_agent(&from, &json!({})).unwrap().contains("Carla"), "only the ones of the group");
+    assert!(p.desk.ask_agent(&from, &json!({"agent": "Carla", "message": "x"})).unwrap_err().contains("en este grupo"));
+    let said = p.desk.ask_agent(&from, &json!({"agent": "Beto", "message": "escribe parte.txt beto"})).unwrap();
+    assert!(said.starts_with("## @Beto contestó"), "{said}");
+    // What it did is in its place of the group, and in no other.
+    assert!(p.items(&b).is_empty() && p.items(&c).is_empty());
+    assert_eq!(p.items(&beto).iter().filter(|i| i.mine).map(|i| (i.agent.as_str(), i.text.as_str())).collect::<Vec<_>>(), [("@Ana", "escribe parte.txt beto")]);
+    assert_eq!(p.desk.read(|s| s.chat(&group).unwrap().items.len()), 1, "the group has one voice");
+    let work = p.desk.read(|s| s.band_work(&group));
+    assert!(work[0].doing.is_some() && work[1].doing.is_none());
+    assert_eq!(work[1].files.iter().map(|f| f.0.as_str()).collect::<Vec<_>>(), ["parte.txt"]);
+    // Stopping the group stops who is at work in it, and who works for them.
+    let desk = p.desk.clone();
+    let waits = std::thread::spawn(move || desk.ask_agent(&from, &json!({"agent": "Beto", "message": "duerme"})));
+    p.until("que Beto trabaje", |s| s.crew.live.get(&beto).is_some_and(|r| r.draft == "Zzz"));
+    p.desk.stop(&group);
+    assert!(waits.join().unwrap().is_err());
+    p.until("que paren", |s| s.crew.at(&group).next().is_none());
+}
+/// It closes its answer with one still at work for it: that one is not stopped, and what it says gets to the user.
+#[test]
+fn who_leads_does_not_leave_the_work_of_the_others_half_done() {
+    let p = Place::new("relevo-grupo");
+    let (a, b, c) = (p.agent("Ana"), p.agent("Beto"), p.agent("Carla"));
+    let group = p.desk.put_band(None, "Equipo", Band { members: vec![a.clone(), b.clone(), c.clone()], ..Band::default() }).unwrap();
+    let (ana, carla) = (seat(&a, &group), seat(&c, &group));
+    p.desk.assign(&group, "demora 2 Sigo.", std::slice::from_ref(&a), vec![], None);
+    p.until("que empiece", |s| s.crew.live.contains_key(&ana));
+    let ask = |who: &'static str, words: &'static str| { let (desk, from) = (p.desk.clone(), format!("agente:{ana}")); std::thread::spawn(move || desk.ask_agent(&from, &json!({"agent": who, "message": words}))) };
+    let slow = ask("Carla", "demora 7 hallazgo-carla");
+    p.until("que Carla trabaje", |s| s.crew.live.contains_key(&carla));
+    assert_eq!(p.desk.read(|s| s.band_work(&group))[0].waits, ["Carla"]);
+    // Asked again with the same words, it is the same request.
+    let again = ask("Carla", "demora 7 hallazgo-carla");
+    let fast = ask("Beto", "di hallazgo-beto").join().unwrap().unwrap();
+    // Of several calls at once, one brings what there is.
+    assert!(!fast.contains("hallazgo-carla"), "{fast}");
+    p.until("que cierre", |s| s.chat(&group).is_some_and(|c| c.items.iter().any(|i| i.text.contains("cierro"))));
+    let items = p.desk.read(|s| s.chat(&group).unwrap().items.clone());
+    assert_eq!(items.iter().filter(|i| !i.mine).map(|i| i.text.as_str()).collect::<Vec<_>>(), ["cierro: hallazgo-carla"]);
+    assert!(p.items(&carla).iter().filter(|i| !i.mine).all(|i| !i.stopped) && p.items(&carla).len() == 2);
+    let _ = (slow.join(), again.join());
+    let work = p.desk.read(|s| s.band_work(&group));
+    assert!(work.iter().all(|w| w.doing.is_none() && w.waits.is_empty()) && work[2].ended.as_ref().is_some_and(|e| !e.0 && e.2 == "hallazgo-carla"));
+}
+/// What the user writes while the one who leads is answering goes into what it is doing, and does not wait for it to end.
+#[test]
+fn a_word_more_in_a_group_gets_into_its_task() {
+    let p = Place::new("palabra-grupo");
+    let (a, b) = (p.agent("Ana"), p.agent("Beto"));
+    let group = p.desk.put_band(None, "Equipo", Band { members: vec![a.clone(), b], ..Band::default() }).unwrap();
+    let ana = seat(&a, &group);
+    p.desk.assign(&group, "demora 2 Voy.", std::slice::from_ref(&a), vec![], None);
+    p.until("que empiece", |s| s.crew.live.get(&ana).is_some_and(|r| !r.folder().as_os_str().is_empty()));
+    std::thread::sleep(Duration::from_millis(500));
+    p.desk.assign(&group, "y en minúsculas", std::slice::from_ref(&a), vec![], None);
+    assert!(p.desk.read(|s| !s.crew.waiting.contains_key(&ana) && s.adding.contains_key(&format!("agente:{ana}"))));
+    p.desk.stop(&group);
+}
+#[test]
+fn a_group_keeps_what_it_learns_and_nothing_goes_out_of_it() {
+    let p = Place::new("memoria-grupo");
+    let (a, b) = (p.agent("Ana"), p.agent("Beto"));
+    let group = p.desk.put_band(None, "Equipo", Band { members: vec![a.clone(), b], ..Band::default() }).unwrap();
+    p.desk.assign(&group, "di Vale.<memoria>En-minúsculas.</memoria>", &[a.clone()], vec![], None);
+    p.until("que conteste", |s| s.chat(&group).is_some_and(|c| c.items.len() == 2));
+    let (said, band) = p.desk.read(|s| { let c = s.chat(&group).unwrap(); (c.items[1].text.clone(), c.band.clone().unwrap()) });
+    assert_eq!((said.as_str(), band.memory.as_str()), ("Vale.", "En-minúsculas."));
+    assert!(p.items(&a).is_empty() && p.desk.read(|s| s.crew.member(&a).unwrap().profile.soul.is_empty()));
+}
+#[test]
 fn who_helps_does_no_more_than_who_asks() {
     let p = Place::new("permisos-prestados");
     let (a, b) = (p.agent("Lector"), p.agent("Manitas"));
