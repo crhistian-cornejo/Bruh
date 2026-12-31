@@ -241,6 +241,7 @@ pub fn key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Co
         {
             room.parts.typing.prompts.accepted = None;
             room.parts.typing.rage.reset("");
+            room.parts.typing.scene.reset("");
             room.fields.text.update(cx, |f, cx| {
                 f.set_placeholder(t!("Escribe a Bruh"), window, cx);
                 f.set_value("", window, cx);

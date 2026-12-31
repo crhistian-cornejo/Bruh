@@ -84,11 +84,13 @@ impl Room {
             let me = cx.entity().downgrade();
             // The smallest size brings no air above or below, and 4 at the sides: with the card's 8, the text starts where Swift's does.
             let field = div().child(bruh_ui::components::plain_area(&self.fields.text).text_size(text::LEAD).token(crate::crew::mention::piece(self)).when(crate::crew::mention::any(self), |f| f.line_height(px(crate::speech::PILLED))).on_paste(move |item, window, cx| {
-                let _ = me.update(cx, |room, _| room.parts.typing.rage.note_paste());
+                let _ = me.update(cx, |room, _| { room.parts.typing.rage.note_paste(); room.parts.typing.scene.note_paste(); });
                 crate::pulls::field::paste(item, &me, window, cx) || crate::social::paste(item, &me, window, cx) || tray::paste(item, &me, cx)
             }).aria_label(t!("Mensaje para Bruh")));
             let field = typing::prompts::wrap_field(self, field, if plain { wide - SIDES } else { wide }, written, window, cx);
             let field = self.parts.typing.grow.around(field, window, cx);
+            // The words that were sent are still on the glass: what the empty field says waits behind it.
+            let field = div().when(words.is_empty() && self.parts.typing.scene.covers(), |d| d.invisible()).child(field);
             // One button: with a task at work and nothing to add, it stops it.
             let stop = live && !ready;
             let (words, keys) = if stop { (t!("Detener"), crate::hotkeys::label(crate::hotkeys::Act::Stop)) } else if makes { (t!("Crear"), "↩".to_owned()) } else if live { (crate::aside::sending(self, self.chat.as_deref(), &self.fields.text.read(cx).value(), self.parts.links.chosen.clone()), "↩".to_owned()) } else { (t!("Enviar"), "↩".to_owned()) };
@@ -117,6 +119,8 @@ impl Room {
         let (line, near) = rim(full, false, window, cx);
         let rage = speaking.is_none().then(|| typing::rage::overlay(&mut self.parts.typing.rage, self.fields.text.clone(), window, cx)).flatten();
         let faces = speaking.is_none().then(|| crate::crew::mention::overlay(self)).flatten();
+        let deep = self.dig;
+        let (under, above) = speaking.is_none().then(|| typing::scene::layers(self, crate::dressing::field(pill::COMPOSER) - 1.0, deep, window, cx)).flatten().unzip();
         // The border takes one of the 8 points of air, as Swift draws it over them.
         let card = div().id("composer").relative().flex().flex_col().gap(px(5.0)).p(px(7.0)).rounded(px(crate::dressing::field(pill::COMPOSER))).bg(crate::scenery::field(0.06, cx)).border_1().border_color(if aimed { l.ink.opacity(0.6) } else { line })
             // A conversation carried from the bar: it goes with the message.
@@ -127,6 +131,7 @@ impl Room {
                 // What goes over the field is chosen by its width: with a new one it is drawn again, or it would stay as in the last.
                 if at.replace(b).size.width != b.size.width { let me = resized.clone(); cx.defer(move |cx| { let _ = me.update(cx, |_, cx| cx.notify()); }); }
                 crate::scenery::field_at(f32::from(b.center().x)); }, |_, _, _, _| {}).absolute().inset_0())
+            .children(under)
             .children(inner_glow)
             .children(quote)
             .children(pointed)
@@ -141,7 +146,8 @@ impl Room {
             .child(crate::finish::lip(crate::dressing::field(pill::COMPOSER), -1.0, crate::finish::edge_light(&l)))
             .children(glow)
             .children(faces)
-            .children(rage);
+            .children(rage)
+            .children(above);
         crate::scenery::over_land(0.0);
         let offered = suggestions.map(|list| deferred(div().absolute().left_0().bottom(relative(1.0)).pb(px(10.0)).w_full().occlude().child(rise("suggestions", div().child(list), cx))).with_priority(1));
         div().flex_none().w_full().relative().flex().justify_center().px(px(14.0)).pb(px(14.0)).pt(px(10.0))

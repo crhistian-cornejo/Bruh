@@ -117,6 +117,7 @@ impl Room {
                         (f.value().to_string(), f.cursor())
                     };
                     room.parts.typing.rage.observe(&text, cursor, std::time::Instant::now());
+                    room.parts.typing.scene.observe(&text, cursor);
                     room.foresee(text, cx);
                     cx.notify();
                 }
@@ -378,6 +379,7 @@ impl Room {
         self.parts.sides.unread = None;
         if let Some(id) = &self.chat { self.desk.seen(id); self.desk.look(id); } else { self.new = fresh(&self.desk.read(|s| s.prefs.clone())); }
         self.parts.typing.rage.reset(text.text());
+        self.parts.typing.scene.reset(text.text());
         self.fields.write(text, window, cx);
         self.changed(window, cx);
         self.parts.speech.quote = quote;
@@ -470,6 +472,7 @@ impl Room {
         };
         self.notice = None;
         self.parts.usage.told.clear();
+        crate::typing::scene::leaves(self, cx);
         let files = std::mem::take(&mut self.files);
         if aim.is_empty() {
             let source = self.parts.links.chosen.take();
@@ -525,7 +528,7 @@ impl Room {
         self.fields.write([words, old].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n"), window, cx);
         cx.notify();
     }
-    pub(crate) fn clean(&mut self, window: &mut Window, cx: &mut Context<Self>) { self.parts.typing.rage.reset(""); self.parts.typing.prompts.accepted = None; self.fields.text.update(cx, |f, cx| f.set_value("", window, cx)); }
+    pub(crate) fn clean(&mut self, window: &mut Window, cx: &mut Context<Self>) { self.parts.typing.rage.reset(""); self.parts.typing.scene.reset(""); self.parts.typing.prompts.accepted = None; self.fields.text.update(cx, |f, cx| f.set_value("", window, cx)); }
     /// What the user picks or drops, with a copy of its own.
     pub fn attach(&mut self, paths: &[std::path::PathBuf], cx: &mut Context<Self>) {
         for path in paths {

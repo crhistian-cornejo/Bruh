@@ -781,7 +781,7 @@ impl MetalRenderer {
                                 continue;
                             };
                             self.draw_quads(start..ix, opaque_limit, instance_bindings, &command_encoder);
-                            if matches!(mark, glass::Mark::Glow { .. } | glass::Mark::Beam { .. }) {
+                            if matches!(mark, glass::Mark::Glow { .. } | glass::Mark::Beam { .. } | glass::Mark::Water { .. }) {
                                 self.glass.glow(mark, &scene.quads[ix], viewport_size, &command_encoder);
                                 set_globals(&command_encoder, viewport_size, depth_scale);
                                 start = ix + 1;

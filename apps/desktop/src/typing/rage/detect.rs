@@ -269,7 +269,7 @@ pub fn detect(text: &str, cursor: usize) -> Option<Match> {
     None
 }
 
-pub(super) fn is_word_char(c: char) -> bool {
+pub(crate) fn is_word_char(c: char) -> bool {
     c.is_alphanumeric() || c == '\''
 }
 
@@ -279,7 +279,7 @@ pub(super) fn is_delimiter(c: char) -> bool {
 
 /// Normalize accents/case while keeping `ñ` distinct from `n` (so "cono" never matches "coño"),
 /// returning a byte-level mapping back to exact UTF-8 boundaries in `src`.
-pub(super) fn normalize_with_map(src: &str) -> (String, Vec<usize>, Vec<usize>) {
+pub(crate) fn normalize_with_map(src: &str) -> (String, Vec<usize>, Vec<usize>) {
     let mut norm = String::with_capacity(src.len());
     let mut starts = Vec::with_capacity(src.len());
     let mut ends = Vec::with_capacity(src.len());

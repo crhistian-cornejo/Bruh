@@ -1556,10 +1556,75 @@ static float4 beam(float2 at, constant float4 *p) {
   return float4(saturate(p[3].rgb + grain * 0.5 / max(alpha, 1. / 255.)), shown);
 }
 
+// Bruh: the water that fills a field (`water_params` in glass.rs): the line of its surface, another behind it, the light that comes down in
+// shafts and a school of fish that keeps away from the pointer.
+// Lengths are points from the top left of the field, whose box begins WATER_CREST over it.
+static float water_top(float x, float phase, float rough, float wide, float push_x, float push) {
+  float calm = 1.6 * sin(x * 0.021 + phase * 1.3) + 1.1 * sin(x * 0.043 - phase * 1.9 + 1.7) + 0.6 * sin(x * 0.087 + phase * 2.7 + 0.4);
+  float u = (x - push_x * wide) / 46.;
+  return calm * (0.55 + 1.5 * rough) + push * 9. * (1. - 1.6 * u * u) * exp(-u * u);
+}
+
+static float4 water(float2 at, constant float4 *p) {
+  float scale = p[2].w;
+  float2 size = float2(p[0].z, p[0].w) / scale - float2(0., 16.);
+  float2 q = (at - p[0].xy) / scale - float2(0., 16.);
+  float rough = p[3].x, level = p[3].w, phase = p[4].x;
+  bool dark = p[4].y > 0.5;
+  // Only its two lower corners are round: over the top there is nothing but the waves.
+  float r = min(p[2].z / scale, size.y * 0.5);
+  float2 past = float2(abs(q.x - size.x * 0.5) - size.x * 0.5 + r, q.y - size.y + r);
+  float out_ = length(max(past, float2(0., 0.))) + min(max(past.x, past.y), 0.) - r;
+  float inside = saturate(0.5 - out_ * scale);
+  // At the sides it comes down to the upper corners.
+  float side = min(q.x, size.x - q.x);
+  float bend = max(r - max(side, 0.), 0.);
+  float corner = r - sqrt(max(r * r - bend * bend, 0.));
+  float rest = mix(size.y + 12., -3., level) + corner * 0.8;
+  float top = rest - water_top(q.x, phase, rough, size.x, p[3].y, p[3].z);
+  float back = rest - 4.5 - water_top(q.x * 0.8 + 190., -phase * 0.8 + 2., rough * 0.8, size.x, p[3].y, p[3].z * 0.5);
+  float body = saturate((q.y - top) * scale + 0.5);
+  float behind = saturate((q.y - back) * scale + 0.5);
+  if (inside * max(body, behind) <= 0.) return float4(0., 0., 0., 0.);
+
+  float3 high = dark ? float3(0.040, 0.270, 0.365) : float3(0.735, 0.905, 0.955);
+  float3 low = dark ? float3(0.016, 0.105, 0.160) : float3(0.560, 0.800, 0.890);
+  float3 lit = dark ? float3(0.300, 0.720, 0.850) : float3(0.970, 0.995, 1.000);
+  float down = saturate((q.y - top) / max(size.y, 1.));
+  float3 colour = mix(high, low, down);
+  // Shafts, leaning, that wander and fade on their way down.
+  float lane = q.x + q.y * 0.55;
+  float shaft = 0.65 * glow_noise(float2(lane / 58. + phase * 0.10, phase * 0.16), 512.) + 0.35 * glow_noise(float2(lane / 23. - phase * 0.13, phase * 0.22 + 7.), 512.);
+  colour = mix(colour, lit, smoothstep(0.46, 0.86, shaft) * (1. - down * 0.75) * (dark ? 0.18 : 0.60));
+  // The school. It goes round, and opens where the pointer pushes.
+  float swim = fract(0.42 + phase * 0.016) * (size.x + 240.) - 120.;
+  float school = 0.;
+  for (int i = 0; i < 14; i++) {
+    float n = float(i);
+    float2 own = float2(glow_chance(float2(n, 3.1)), glow_chance(float2(n, 9.7)));
+    float2 mid = float2(swim + (own.x - 0.5) * 150. + 5. * sin(phase * 0.9 + n), size.y * (0.20 + 0.52 * own.y) + 2.5 * sin(phase * 1.3 + n * 2.));
+    float apart = mid.x - p[3].y * size.x;
+    mid.x += 30. * abs(p[3].z) * (apart < 0. ? -1. : 1.) * exp(-apart * apart / 2400.);
+    float2 d = q - mid;
+    float big = 0.75 + 0.5 * own.x;
+    float wag = sin(phase * 7. + n * 1.7) * saturate(-d.x / 6.) * 1.2;
+    float flesh = 1. - length(float2(d.x / (5.2 * big), (d.y - wag) / (1.9 * big)));
+    float tail = min((-d.x - 4. * big) * 0.5, min((8.4 * big + d.x) * 0.5, (-d.x - 4. * big) * 0.62 + 0.35 - abs(d.y - wag)));
+    school = max(school, saturate(max(flesh * 2.2, tail) * scale));
+  }
+  colour = mix(colour, dark ? float3(0.012, 0.090, 0.135) : float3(0.330, 0.590, 0.700), school * (dark ? 0.62 : 0.42));
+  // Its line, the brightest of all.
+  colour = mix(colour, lit, exp(-max(q.y - top, 0.) / 1.1) * (dark ? 0.62 : 0.85));
+  float3 far = mix(high, low, 0.55);
+  float alpha = mix(behind * 0.55, 0.97, body);
+  return float4(mix(far, colour, body), alpha * inside);
+}
+
 fragment float4 glow_fragment(GlowOutput input [[stage_in]], constant float4 *p [[buffer(0)]]) {
   float2 at = input.position.xy;
-  if (p[4].w > 0.5) return beam(at, p);
+  if (p[4].w > 0.5 && p[4].w < 1.5) return beam(at, p);
   if (at.x < p[1].x || at.y < p[1].y || at.x > p[1].x + p[1].z || at.y > p[1].y + p[1].w) discard_fragment();
+  if (p[4].w > 1.5) return water(at, p);
   float2 h = p[0].zw * 0.5;
   float2 q = at - (p[0].xy + h);
   float radius = min(p[2].z, min(h.x, h.y));
