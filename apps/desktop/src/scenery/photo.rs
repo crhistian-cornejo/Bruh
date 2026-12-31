@@ -44,6 +44,16 @@ impl Photo {
     }
 }
 
+/// The samples that were read: GPUI keeps each for ever, at four megabytes, and once more in the graphics card.
+static READ: std::sync::Mutex<Vec<(Photo, bool)>> = std::sync::Mutex::new(vec![]);
+/// Nobody looks at the gallery: its samples go, and are read again if someone comes back.
+pub fn let_go(cx: &mut App) {
+    for source in std::mem::take(&mut *READ.lock().unwrap()) {
+        if let Some(Ok(image)) = cx.fetch_asset::<Sample>(&source) { cx.drop_image(image, None); }
+        cx.remove_asset::<Sample>(&source);
+    }
+}
+
 // Share one downsampled image between the card, General and the pinned preview.
 struct Sample;
 impl Asset for Sample {
@@ -51,6 +61,7 @@ impl Asset for Sample {
     type Output = Result<Arc<RenderImage>, ImageCacheError>;
 
     fn load((photo, dark): Self::Source, _: &mut App) -> impl Future<Output = Self::Output> + Send + 'static {
+        READ.lock().unwrap().push((photo, dark));
         async move {
             let full = photo.read(dark).map_err(|e| ImageCacheError::Image(Arc::new(e)))?;
             let mut pixels = full.thumbnail(1280, 800).to_rgba8();

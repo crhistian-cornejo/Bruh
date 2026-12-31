@@ -1,5 +1,5 @@
 //! The turns of the agents (`Crew.swift`): what each one is told, what it says back and what waits behind.
-use super::{Profile, Spent, Task, gifs, owner, seat, talk_of};
+use super::{Profile, Spent, Task, gifs, owner, seat, spot, talk_of};
 use crate::{clients::{self, Ask, End, Heard}, connectors::Apps, desk::Desk, hand::{Extra, Hand}, model::*, reply, skills::Skill, snapshot::Album};
 use std::{path::{Path, PathBuf}, sync::Arc};
 
@@ -116,10 +116,12 @@ pub(super) fn clean_history(item: &mut Item) {
 /// What was said since the session last took part, or the recent messages when it starts (`Threads.context`).
 pub(crate) fn context(items: &[Item], last: Option<&str>) -> String {
     let from = last.and_then(|l| items.iter().rposition(|i| i.id == l)).map_or(0, |i| i + 1);
-    let pick = &items[from.max(items.len().saturating_sub(8))..];
+    // The times an automation had nothing to tell would leave no room for what it told.
+    let told: Vec<&Item> = items[from..].iter().filter(|i| i.ran.as_ref().is_none_or(|r| r.quiet == 0)).collect();
+    let pick = &told[told.len().saturating_sub(8)..];
     if pick.is_empty() { return String::new(); }
     let rows: Vec<_> = pick.iter().map(|i| {
-        let who = if !i.mine && !i.agent.is_empty() { format!("[@{}] ", i.agent) } else { String::new() };
+        let who = if let Some(r) = &i.ran { format!("[Automatización «{}»] ", r.name) } else if !i.mine && !i.agent.is_empty() { format!("[@{}] ", i.agent) } else { String::new() };
         serde_json::json!({"role": if i.mine { "user" } else { "assistant" }, "content": who + &i.text.chars().take(1_800).collect::<String>()})
     }).collect();
     format!("{}, sin repetir tareas ya realizadas.\n{}", if last.is_none() { "Conversación anterior como contexto" } else { "Mensajes que aún no has visto, como contexto" }, serde_json::Value::from(rows))
@@ -189,7 +191,7 @@ impl Said<'_> {
             context(prior, last),
             owed.unwrap_or_default().into(),
             task.hint.clone(),
-            match &task.from { Some(from) => format!("Mensaje de {}:\n{}", from.name, task.text), None => format!("Mensaje actual del usuario:\n{}", task.text) },
+            match &task.from { Some(from) => format!("Mensaje de {}:\n{}", from.name, task.text), None if task.routine.is_some() => format!("Encargo de la automatización:\n{}", task.text), None => format!("Mensaje actual del usuario:\n{}", task.text) },
         ];
         parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n")
     }
@@ -200,7 +202,8 @@ impl Desk {
     /// asked twice in the same one waits its turn.
     pub fn agent_send(self: &Arc<Self>, who: &str, mut task: Task) {
         if task.talk.is_none() && task.routine.is_none() { task.talk = talk_of(who).map(str::to_owned); }
-        let who = match &task.talk { Some(talk) if task.routine.is_none() => seat(owner(who), talk), _ => owner(who).to_owned() };
+        // An automation works behind its chat: the user goes on talking with it there meanwhile.
+        let who = match (&task.routine, &task.talk) { (Some(routine), _) => spot(owner(who), routine), (None, Some(talk)) => seat(owner(who), talk), _ => owner(who).to_owned() };
         let agent = who.as_str();
         let turn = id();
         let hand = Arc::new(Hand::default());
@@ -225,7 +228,7 @@ impl Desk {
             let access = task.from.as_ref().map_or(access, |f| super::ask::least(access, f.cap));
             let member = s.crew.member_mut(agent).unwrap();
             let profile = member.profile.clone();
-            member.log_mut(agent).push(Item { client: Some(profile.client), files: task.files.clone(), agent: task.from.as_ref().map(|f| f.name.clone()).unwrap_or_default(), ..Item::mine(&task.text) });
+            if task.routine.is_none() { member.log_mut(agent).push(Item { client: Some(profile.client), files: task.files.clone(), agent: task.from.as_ref().map(|f| f.name.clone()).unwrap_or_default(), ..Item::mine(&task.text) }); }
             let mut task = task.clone();
             task.folder = task.folder.clone().or(profile.folder);
             let writes = !access.looks();
@@ -279,10 +282,11 @@ impl Desk {
             let asked = c.items.iter().rposition(|i| i.mine && i.text == task.text).unwrap_or(c.items.len());
             (c.title.clone(), c.items[..asked].to_vec())
         })));
-        let prior = match &there { Some((_, said)) => said.as_slice(), None => &log[..owed.as_ref().map_or(log.len(), |l| l.from)] };
+        let prior = match &there { Some((_, said)) => said.as_slice(), None if task.routine.is_some() => &member.items, None => &log[..owed.as_ref().map_or(log.len(), |l| l.from)] };
         let files: Vec<String> = owed.iter().flat_map(|l| l.files()).chain(task.files.iter().cloned()).collect();
         let owed = owed.map(|l| l.told());
-        let felt = self.change(|s| s.crew.member_mut(agent).and_then(|m| reply::news(m.log_mut(agent))));
+        // What the user felt about an answer is for who talks with him.
+        let felt = if task.routine.is_some() { None } else { self.change(|s| s.crew.member_mut(agent).and_then(|m| reply::news(m.log_mut(agent)))) };
         let who = format!("{ASKS}{agent}");
         let pass = self.pass(&who);
         let full = run.access() == Access::Full;
@@ -327,6 +331,8 @@ impl Desk {
                 hand.again(std::mem::take(&mut end.missed));
                 self.change(|s| {
                     let Some(run) = s.crew.live.get_mut(agent).filter(|r| r.turn == turn) else { return };
+                    // An automation says one thing, when it ends.
+                    if run.task.routine.is_some() { run.draft.clear(); return; }
                     let said = crate::desk::part(&mut run.steps, &mut run.draft, profile.client, &end.model);
                     if let Some(m) = s.crew.member_mut(agent) { let name = m.profile.name.clone(); m.log_mut(agent).extend(said.map(|p| Item { agent: name, ..p })); }
                 });
@@ -348,7 +354,9 @@ impl Desk {
             let files = album.between(&before, &after).ok()?;
             let shared = sharing || self.read(|s| s.crew.live.iter().any(|(o, r)| o != agent && r.writes && r.folder == folder));
             let made = self.own(agent, &folder, &files, &end.text);
-            (!files.is_empty()).then(|| Changes { folder: at.clone(), before, after, files, undone: false, mixed: shared, made, back: vec![] })
+            if files.is_empty() { return None; }
+            let (_, steps, said) = self.did(agent, &end.text)?;
+            crate::outputs::own_only(Changes { folder: at.clone(), before, after, files, mixed: shared, made, ..Changes::default() }, &steps, &said)
         });
         self.count(profile.client, &end, true);
         let mut end = end;
@@ -458,6 +466,7 @@ impl Desk {
             let helpers = s.crew.helpers.dismiss(&format!("{ASKS}{agent}"));
             let files = crate::desk::joined(s.handed.remove(&format!("{ASKS}{agent}")).unwrap_or_default(), linked);
             let unread: Vec<Item> = if end.halted() && run.task.routine.is_none() && !run.task.told_elsewhere() { s.adding.remove(&format!("{ASKS}{agent}")).unwrap_or_default().into_iter().map(crate::desk::steered).collect() } else { vec![] };
+            let busy = s.crew.live.contains_key(owner(agent));
             let member = s.crew.member_mut(agent)?;
             let mut said = end.text.clone();
             // What it read on its own never changes who it is.
@@ -470,15 +479,21 @@ impl Desk {
             let halted = end.halted() && run.task.routine.is_none() && !run.task.told_elsewhere();
             if halted { said += &format!("\n\n{}", t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.")); member.log_mut(agent).extend(unread); }
             let name = member.profile.name.clone();
-            let answers = reply::settle(member.log_mut(agent), &marks, &name);
+            let ran = run.task.routine.as_ref().map(|key| Ran { id: key.clone(), name: run.task.title.clone(), quiet: u32::from(!failed && files.is_empty() && crate::routine::nothing(&said)) });
+            if let Some(r) = ran.as_ref().filter(|r| r.quiet > 0) { said = crate::routine::silent(&r.name, 1); }
+            let quiet = ran.as_ref().is_some_and(|r| r.quiet > 0);
+            let answers = if ran.is_some() { None } else { reply::settle(member.log_mut(agent), &marks, &name) };
+            // What it did before it waited for its helpers.
+            let steps = if ran.is_some() && run.steps.len() > end.steps.len() { run.steps.clone() } else { end.steps.clone() };
             let item = Item {
-                reply: answers, id: id(), created: now(), seconds: now() - run.started, client: Some(member.profile.client), agent: member.profile.name.clone(), steps: crate::change::put_down(end.steps.clone()), changes, helpers, failed, halted,
+                reply: answers, id: id(), created: now(), seconds: now() - run.started, client: Some(member.profile.client), agent: member.profile.name.clone(), steps: crate::change::put_down(steps), changes, helpers, failed, halted, ran,
                 model: if end.ok { Some(end.model.clone()).filter(|m| !m.is_empty()).unwrap_or(member.profile.model.clone()) } else { String::new() },
                 text: if failed && said.is_empty() { t!("El cliente no devolvió una respuesta.").into() } else { said }, files, ..Item::default()
             };
-            member.log_mut(agent).push(item.clone());
+            if item.ran.is_some() { member.tell(item.clone(), busy); } else { member.log_mut(agent).push(item.clone()); }
+            if talk_of(agent).is_none() { member.release(); }
             // What went to a conversation is told there, and an automation with nothing to tell says nothing.
-            if !run.task.told_elsewhere() && !(run.task.routine.is_some() && crate::routine::nothing(&item.text)) { member.news += 1; }
+            if !run.task.told_elsewhere() && !quiet { member.news += 1; }
             let sum = end.spent();
             let spent = if sum == [0; 3] { run.heard() } else { Spent { at: now(), sent: sum[0], cached: sum[1], written: sum[2] } };
             member.paid(spent);
@@ -539,7 +554,9 @@ impl Desk {
             let item = run.as_ref().and_then(|run| {
                 let member = s.crew.member_mut(agent)?;
                 let item = Item { client: Some(member.profile.client), agent: member.profile.name.clone(), steps: crate::change::put_down(run.steps.clone()), helpers, stopped: true, ..Item::note(t!("Tarea cancelada."), true) };
-                member.log_mut(agent).push(item.clone());
+                // The user stopped it: its automation says so, and in the chat there is nothing to tell.
+                if run.task.routine.is_none() { member.log_mut(agent).push(item.clone()); }
+                if talk_of(agent).is_none() { member.release(); }
                 member.paid(run.heard());
                 // An automation has its next time.
                 if run.task.of_the_user() { s.crew.halted.insert(agent.into(), (run.task.clone(), run.draft.clone())); }
@@ -584,7 +601,7 @@ impl Desk {
         const MOST: usize = 4;
         let short = |text: &str, most: usize| { let flat = text.split_whitespace().collect::<Vec<_>>().join(" "); if flat.chars().count() > most { flat.chars().take(most).collect::<String>() + "…" } else { flat } };
         let done = |place: String, items: &[Item]| {
-            let at = items.iter().rposition(|i| !i.mine && !i.stopped && !i.cut && !i.text.is_empty()).filter(|&at| items[at].created > since)?;
+            let at = items.iter().rposition(|i| !i.mine && i.ran.is_none() && !i.stopped && !i.cut && !i.text.is_empty()).filter(|&at| items[at].created > since)?;
             let asked = items[..at].iter().rev().find(|i| i.mine)?;
             Some((items[at].created, format!("- En {place} te pidieron «{}» y respondiste «{}»", short(&asked.text, 160), short(&items[at].text, 320))))
         };

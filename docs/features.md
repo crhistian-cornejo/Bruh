@@ -137,6 +137,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 - Run an agent at a set time, every so often, or when a check fails, a pull request arrives or an issue arrives on GitHub.
 - It reports **Only in Bruh**, or through Messages on a Mac. It can stay quiet when there is nothing new.
+- It works in the background: the chat of its agent only gets what it found, and one line for the times in a row with nothing new.
 - **Automations run with full access: they do not stop to ask.** Write them with that in mind.
 - Local ones need the computer awake and Bruh open. Timed Claude agents can run in your Claude account instead, so they work with the computer off. Those cannot report through Messages.
 

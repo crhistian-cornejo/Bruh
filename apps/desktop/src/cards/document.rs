@@ -15,7 +15,16 @@ impl Part {
 }
 
 fn extension(path: &Path) -> String { path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default() }
-pub fn readable(path: &Path) -> bool { ["md", "markdown", "mdown", "mkd", "mdx", "txt"].contains(&extension(path).as_str()) || code::language(path).is_some() || office(path) }
+const MARKDOWN: [&str; 5] = ["md", "markdown", "mdown", "mkd", "mdx"];
+pub fn readable(path: &Path) -> bool { extension(path) == "txt" || MARKDOWN.contains(&extension(path).as_str()) || code::language(path).is_some() || office(path) }
+/// Words with no format of their own, as a licence or the settings of a tool. It looks inside: never while drawing.
+pub fn wordy(path: &Path) -> bool {
+    use std::io::Read;
+    let mut start = vec![];
+    if std::fs::File::open(path).and_then(|f| f.take(8_000).read_to_end(&mut start)).is_err() || start.contains(&0) || path.is_dir() { return false; }
+    // The last letter may be cut in two.
+    std::str::from_utf8(&start).map_or_else(|e| e.error_len().is_none(), |_| true)
+}
 /// Word and slides are read as their text; how they look is for their app.
 fn office(path: &Path) -> bool { matches!(bruh_papers::kind(path), Some(bruh_papers::Kind::Words | bruh_papers::Kind::Slides)) }
 /// «%20» and the like, as they were.
@@ -49,7 +58,7 @@ pub fn load(path: &Path) -> Result<Vec<Part>, String> {
     let data = std::fs::read(path).map_err(|e| super::files::FileError::from(e).message(path))?;
     let text = String::from_utf8(data).unwrap_or_else(|e| e.into_bytes().iter().map(|&b| b as char).collect());
     if let Some(language) = code::language(path) { return Ok(lines(&text, language)); }
-    Ok(if extension(path) == "txt" { paragraphs(&text) } else { parse(&text) })
+    Ok(match extension(path).as_str() { "txt" => paragraphs(&text), end if MARKDOWN.contains(&end) => parse(&text), _ => lines(&text, "") })
 }
 /// The code of a page. What weighs in one are the pictures and the sounds it carries as letters, that nobody reads: their place says
 /// how much each takes, and the rest of it is read however heavy the file is.

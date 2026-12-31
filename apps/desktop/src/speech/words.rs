@@ -32,8 +32,21 @@ struct Pull { link: usize, whole: Range<usize>, number: Range<usize>, icon: &'st
 impl Words {
     pub fn new(line: Rc<Line>, pick: Entity<Pick>, key: SharedString, at: usize) -> Words { Words { line, pick, key, at, wake: Wake::default(), mono: false, text: None, runs: vec![], hidden: usize::MAX, grown: 0, em: 0.0, glow: None, named: vec![], pulls: vec![] } }
     pub fn named(mut self, named: Vec<Named>) -> Words { self.named = named; self }
+    /// How high its rows are, where the ones around it are of `high`.
+    pub(super) fn row(&self, high: f32) -> f32 { if self.named.is_empty() { high } else { high.max(PILLED) } }
     /// The letters of its end are still coming.
     pub fn wake(mut self, wake: Wake) -> Words { self.wake = wake; self }
+    /// The line is now this one, and `to` says where each place of the one before is in it.
+    fn moved(&mut self, laid: Line, to: impl Fn(usize) -> usize) {
+        // The letters that come are counted over the line as laid.
+        if self.hidden != usize::MAX {
+            let now = to(self.hidden);
+            self.grown += laid.text[..now].chars().count().saturating_sub(self.line.text[..self.hidden].chars().count());
+            self.hidden = now;
+        }
+        for n in &mut self.named { n.range = to(n.range.start)..to(n.range.end); }
+        self.line = Rc::new(laid);
+    }
     /// How settled the letter at a place of the text is.
     fn light(&self, at: usize) -> f32 {
         if at < self.hidden { return 1.0; }
@@ -99,30 +112,54 @@ fn runs(line: &Line, base: &TextStyle, l: Look, chosen: &Range<usize>, hidden: u
 /// Where the «+1» of a chip begins.
 fn more(line: &Line, cite: &super::cites::Cite) -> usize { line.text[cite.range.clone()].rfind('+').map_or(cite.range.end, |i| cite.range.start + i) }
 
-/// The line with the room of each formula made of spaces that never part it, as wide as its drawing. It returns too where
-/// a place of the line as read is in the line as laid.
-fn lay(line: &Line, size: f32, space: f32, thin: f32) -> (Line, impl Fn(usize) -> usize + use<>) {
-    let mut out = Line { links: line.links.clone(), marks: line.marks.clone(), names: line.names.clone(), cites: line.cites.clone(), ..Line::default() };
+/// The line with other words in the place of some of its own, each in its order, and all it carries where it is now. It returns too
+/// where a place of the line as read is in the line as laid.
+fn opened(line: &Line, holes: Vec<(Range<usize>, String)>) -> (Line, impl Fn(usize) -> usize + use<>) {
+    let mut out = Line { links: line.links.clone(), marks: line.marks.clone(), names: line.names.clone(), cites: line.cites.clone(), maths: line.maths.clone(), ..Line::default() };
     let (mut from, mut grown) = (0, vec![]);
-    for (range, formula) in &line.maths {
+    for (range, words) in holes {
         out.text.push_str(&line.text[from..range.start]);
-        let wide = math::set(&formula.tex, false).map_or(0.0, |f| f.width * size) + 1.0;
-        let whole = (wide / space).floor() as usize;
-        let rest = ((wide - whole as f32 * space) / thin).ceil() as usize;
-        let start = out.text.len();
-        for _ in 0..whole { out.text.push('\u{00A0}'); }
-        for _ in 0..rest.max((whole == 0) as usize) { out.text.push('\u{202F}'); }
-        out.maths.push((start..out.text.len(), formula.clone()));
-        grown.push((range.end, (out.text.len() - start) as isize - range.len() as isize));
+        out.text.push_str(&words);
+        grown.push((range.end, words.len() as isize - range.len() as isize));
         from = range.end;
     }
     out.text.push_str(&line.text[from..]);
     let to = move |at: usize| (at as isize + grown.iter().take_while(|(end, _)| *end <= at).map(|(_, more)| more).sum::<isize>()) as usize;
     for (range, _) in &mut out.marks { *range = to(range.start)..to(range.end); }
     for (range, _) in &mut out.links { *range = to(range.start)..to(range.end); }
+    for (range, _) in &mut out.maths { *range = to(range.start)..to(range.end); }
     for range in &mut out.names { *range = to(range.start)..to(range.end); }
     for c in &mut out.cites { c.range = to(c.range.start)..to(c.range.end); c.claim = to(c.claim.start)..to(c.claim.end); }
     (out, to)
+}
+/// How high a row of words is with a pill in it.
+pub const PILLED: f32 = 25.0;
+/// Joins what is at its sides, without being seen. It is not copied.
+pub const JOIN: char = '\u{2060}';
+/// The longest name kept in one piece: a longer one goes on in the next row.
+const NAME: usize = 28;
+/// The room of the pill of each agent named: after its «@», where its face goes, and after its name. The spaces are of those that never
+/// part a line and are not copied with it.
+fn seats(text: &str, named: &[Named], before: usize, after: usize) -> Vec<(Range<usize>, String)> {
+    named.iter().flat_map(|n| {
+        let (from, to) = (n.at().end, n.range.end);
+        let short = text[from..to].chars().count() <= NAME;
+        // A space that does not part, and after a hyphen, where a line may be cut too, what joins without being seen.
+        let gaps = text[from..to].char_indices().filter(move |_| short).filter_map(move |(at, c)| match c { ' ' => Some((from + at..from + at + 1, "\u{00A0}".to_owned())), '-' => Some((from + at + 1..from + at + 1, JOIN.to_string())), _ => None }).collect::<Vec<_>>();
+        [(from..from, "\u{202F}".repeat(before))].into_iter().chain(gaps).chain([(to..to, "\u{202F}".repeat(after))])
+    }).collect()
+}
+
+/// The line with the room of each formula made of spaces that never part it, as wide as its drawing. It returns too where
+/// a place of the line as read is in the line as laid.
+fn lay(line: &Line, size: f32, space: f32, thin: f32) -> (Line, impl Fn(usize) -> usize + use<>) {
+    let holes = line.maths.iter().map(|(range, formula)| {
+        let wide = math::set(&formula.tex, false).map_or(0.0, |f| f.width * size) + 1.0;
+        let whole = (wide / space).floor() as usize;
+        let rest = ((wide - whole as f32 * space) / thin).ceil() as usize;
+        (range.clone(), "\u{00A0}".repeat(whole) + &"\u{202F}".repeat(rest.max((whole == 0) as usize)))
+    }).collect();
+    opened(line, holes)
 }
 
 /// Where each visual piece of a range is, to light it and to press it.
@@ -166,28 +203,29 @@ impl Element for Words {
         // What has not settled is painted letter by letter.
         if self.wake.start() != usize::MAX { self.hidden = self.line.text.char_indices().nth(self.wake.start()).map(|(i, _)| i).unwrap_or(usize::MAX); }
         let mut taller = None;
+        let rem = window.rem_size();
+        let em = f32::from(base.font_size.to_pixels(rem));
+        let (font, ink) = (base.font(), base.color);
+        let advance = |space: &str, window: &mut Window| {
+            let run = TextRun { len: space.len() * 8, font: font.clone(), color: ink, background_color: None, underline: None, strikethrough: None };
+            f32::from(window.text_system().shape_line(space.repeat(8).into(), px(em), &[run], None).width) / 8.0
+        };
+        if !self.named.is_empty() {
+            let (thin, sign, (before, after)) = (advance("\u{202F}", window).max(1.0), advance("@", window), Named::room());
+            let (laid, to) = opened(&self.line, seats(&self.line.text, &self.named, ((before - sign).max(0.0) / thin).ceil() as usize, (after / thin).ceil() as usize));
+            self.moved(laid, to);
+            // The rows of what the user wrote are close: with a pill in one, they open.
+            if f32::from(base.line_height_in_pixels(rem)) < PILLED && em >= 13.5 { let line_height = DefiniteLength::from(px(PILLED)); base.line_height = line_height; taller = Some(TextStyleRefinement { line_height: Some(line_height), ..Default::default() }); }
+        }
         if !self.line.maths.is_empty() {
-            let rem = window.rem_size();
-            let em = f32::from(base.font_size.to_pixels(rem));
             self.em = em;
-            let font = base.font();
-            let advance = |space: &str, window: &mut Window| {
-                let run = TextRun { len: space.len() * 8, font: font.clone(), color: base.color, background_color: None, underline: None, strikethrough: None };
-                f32::from(window.text_system().shape_line(space.repeat(8).into(), px(em), &[run], None).width) / 8.0
-            };
             let (space, thin) = (advance("\u{00A0}", window).max(1.0), advance("\u{202F}", window).max(1.0));
             let size = em * math::INLINE;
             let (laid, to) = lay(&self.line, size, space, thin);
-            // The letters that come are counted over the line as laid.
-            if self.hidden != usize::MAX {
-                let now = to(self.hidden);
-                self.grown = laid.text[..now].chars().count().saturating_sub(self.line.text[..self.hidden].chars().count());
-                self.hidden = now;
-            }
+            self.moved(laid, to);
             // A formula higher than the line opens it.
             let high = f32::from(base.line_height_in_pixels(rem));
-            if let Some(tall) = line_height(&laid, em, high, window) { let line_height = DefiniteLength::from(px(tall)); base.line_height = line_height; taller = Some(TextStyleRefinement { line_height: Some(line_height), ..Default::default() }); }
-            self.line = Rc::new(laid);
+            if let Some(tall) = line_height(&self.line, em, high, window) { let line_height = DefiniteLength::from(px(tall)); base.line_height = line_height; taller = Some(TextStyleRefinement { line_height: Some(line_height), ..Default::default() }); }
         }
         self.pulls = self.line.links.iter().enumerate().filter_map(|(link, (whole, url))| {
             let at = bruh_core::pulls::refs::of_url(url)?;
@@ -333,7 +371,7 @@ impl Element for Words {
             let (hit, url) = asked;
             window.on_mouse_event(move |e: &MouseDownEvent, phase, window, cx| if phase == DispatchPhase::Bubble && e.button == MouseButton::Right && hit.is_hovered(window) { cx.stop_propagation(); crate::cards::go(&url, Some(e.position), window, cx); });
         }
-        for one in &self.named { if let Some(at) = spots(&layout, &one.at(), text).first() { one.paint(&spots(&layout, &one.range, text), *at, window); } }
+        for one in &self.named { let shown = lit(&one.range); if shown > 0.0 { one.paint(&spots(&layout, &one.range, text), shown, window, cx); } }
         styled.paint(id, inspector, bounds, state, &mut (), window, cx);
         if self.hidden < self.line.text.len() { self.letters(&layout, bounds, window); }
         self.formulas(&layout, window, cx);
@@ -417,5 +455,19 @@ impl Words {
                 for (x, y, weight) in FOCUS { let _ = window.paint_glyph(origin + point(px(x * soft), px(y * soft)), run.font_id, glyph.id, one.font_size, color.opacity(light * weight)); }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{super::blocks::{CHIP, Line, NAME_CHIP}, opened};
+    #[test]
+    fn what_a_line_carries_moves_with_the_room_of_a_pill() {
+        let line = Line { text: "di a @ana sol que #2".into(), links: vec![(18..20, "u".into())], ..Line::default() };
+        let (laid, to) = opened(&line, vec![(6..6, "\u{202F}\u{202F}".into()), (9..10, "\u{00A0}".into()), (13..13, "\u{202F}".into())]);
+        assert_eq!(&laid.text[laid.links[0].0.clone()], "#2");
+        assert_eq!(&laid.text[to(5)..to(13)], "@\u{202F}\u{202F}ana\u{00A0}sol\u{202F}");
+        // Copied, it is what was written.
+        assert_eq!(laid.text.replace(CHIP, "").replace(NAME_CHIP, "").replace('\u{202F}', "").replace('\u{00A0}', " "), line.text);
     }
 }

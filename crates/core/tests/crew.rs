@@ -1,6 +1,6 @@
 //! The agents of the user and the helpers of a turn, with a client that only pretends.
 #![cfg(unix)]
-use bruh_core::{crew::{Profile, helpers::State as Helper, seat}, desk::*, model::*, routine::{Routine, Way}};
+use bruh_core::{crew::{Profile, helpers::State as Helper, owner, routine_of, seat}, desk::*, model::*, routine::{Routine, Way}};
 use serde_json::json;
 use std::{collections::HashMap, fs, path::PathBuf, sync::{Arc, Mutex, Once, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 
@@ -40,7 +40,7 @@ impl Place {
         let start = Instant::now();
         while !self.desk.read(&ok) { assert!(start.elapsed() < Duration::from_secs(25), "no llegó: {what}\n{:#?}", self.desk.read(|s| s.crew.members.iter().map(|m| m.items.iter().map(|i| (i.mine, i.text.clone())).collect::<Vec<_>>()).collect::<Vec<_>>())); std::thread::sleep(Duration::from_millis(15)); }
     }
-    fn idle(&self, id: &str) { self.until("que acabe", |s| !s.crew.live.contains_key(id) && !s.crew.waiting.contains_key(id)); }
+    fn idle(&self, id: &str) { self.until("que acabe", |s| !s.crew.live.keys().any(|w| w == id || routine_of(w).is_some() && owner(w) == id) && !s.crew.waiting.contains_key(id)); }
     fn items(&self, who: &str) -> Vec<Item> { self.desk.read(|s| s.crew.items(who).unwrap().to_vec()) }
     fn say(&self, id: &str, words: &str) -> Item { self.desk.agent_say(id, words, vec![], None); self.idle(id); self.items(id).pop().unwrap() }
 }
@@ -346,7 +346,9 @@ fn an_automation_of_an_agent() {
     let key = p.desk.read(|s| s.routines[0].id.clone());
     p.desk.run_routine(&key);
     p.idle(&id);
-    assert_eq!(p.items(&id).len(), 2);
+    // Only what it found is in the chat, and which one it was.
+    let left = p.items(&id);
+    assert!(left.len() == 1 && !left[0].mine && left[0].ran.as_ref().is_some_and(|r| r.id == key && r.name == "Diaria" && r.quiet == 0), "{left:?}");
     assert!(p.desk.read(|s| s.chats.is_empty() && s.routines[0].last > 0.0 && s.routines[0].problem.is_empty()));
     assert_eq!(std::fs::read_to_string(std::path::Path::new(&p.project()).join("si.txt")).unwrap().trim(), "x");
     // What would be asked is done: there is no card, and nothing is refused.
@@ -385,6 +387,14 @@ fn what_an_automation_found_is_handed_over() {
     p.desk.run_routine("a");
     outcome("Sin novedades.", false);
     assert_eq!(sent.lock().unwrap().len(), 1);
+    // The next times are the same line, and nobody is called for it.
+    let (many, news) = (p.items(&id).len(), p.desk.read(|s| s.crew.member(&id).unwrap().news));
+    p.desk.run_routine("a");
+    p.idle(&id);
+    p.desk.run_routine("a");
+    p.idle(&id);
+    assert_eq!((p.items(&id).len(), p.items(&id).last().unwrap().text.as_str()), (many, "Corrí «Noticias» 3 veces: sin novedades."));
+    assert_eq!(p.desk.read(|s| s.crew.member(&id).unwrap().news), news);
     // A failed one is tried once more, five minutes later.
     one.prompt = "cuota".into();
     p.desk.put_routine(one.clone());
@@ -394,23 +404,28 @@ fn what_an_automation_found_is_handed_over() {
     let tries = p.items(&id).len();
     p.desk.tick(bruh_core::model::now() + 301.0);
     outcome("No terminó: ", true);
-    assert_eq!(p.items(&id).len(), tries + 2);
-    // Its hour while it is at work does not leave it for later. Queued and stopped, it is told too.
+    assert_eq!(p.items(&id).len(), tries, "the second failure takes the place of the first");
+    // It does not wait for what its agent does for the user, and its hour while it is at work does not start another.
     p.desk.agent_say(&id, "duerme", vec![], None);
     one.prompt = "duerme".into();
     p.desk.put_routine(one.clone());
     p.desk.run_routine("a");
     p.desk.run_routine("a");
-    assert_eq!(p.desk.read(|s| s.crew.waiting[&id].len()), 1);
-    p.desk.cancel_agent(&id);
-    assert!(!p.desk.running("a"));
-    outcome("Detenida.", false);
-    // Stopped half way it is not a failure.
-    p.desk.run_routine("a");
-    p.until("que empiece", |s| s.crew.live.get(&id).is_some_and(|r| r.draft == "Zzz"));
+    p.until("que empiecen los dos", |s| s.crew.runs(&id).filter(|(_, r)| r.draft == "Zzz").count() == 2 && s.crew.waiting.is_empty());
     assert!(p.desk.running("a"));
-    p.desk.cancel_agent(&id);
+    // Stopped half way it is not a failure. What the user asked goes on.
+    let said = p.items(&id).len();
+    p.desk.halt_routine("a");
     outcome("Detenida.", false);
+    assert!(!p.desk.running("a") && p.desk.read(|s| s.crew.live.contains_key(&id)) && p.items(&id).len() == said);
+    // What it finds meanwhile waits for that answer, which goes first.
+    one.prompt = "noticias".into();
+    p.desk.put_routine(one.clone());
+    p.desk.run_routine("a");
+    outcome("Enviado por Mensajes.", false);
+    assert!(p.items(&id).len() == said && p.items(&id).last().unwrap().mine);
+    p.desk.cancel_agent(&id);
+    assert_eq!(p.items(&id)[said..].iter().map(|i| (i.stopped, i.ran.is_some())).collect::<Vec<_>>(), [(true, false), (false, true)]);
     // Without its agent it stops and says so.
     p.desk.remove_agent(&id);
     assert!(!p.desk.found_routine("a").unwrap().on);
@@ -562,9 +577,11 @@ fn an_agent_makes_an_automation() {
     // One at work by itself makes no others.
     p.desk.routine(Routine { id: "a".into(), prompt: "duerme".into(), agent: id.clone(), ..Routine::default() });
     p.desk.run_routine("a");
-    p.until("la automatización", |s| s.crew.live.contains_key(&id));
-    assert!(p.desk.automations(&who, &new).is_err() && p.desk.automations(&format!("helper:{who}"), &new).is_err());
-    p.desk.cancel_agent(&id);
+    let behind = bruh_core::crew::spot(&id, "a");
+    let who = format!("agente:{behind}");
+    p.until("la automatización", |s| s.crew.live.contains_key(&behind));
+    assert!(p.desk.automations(&who, &new).unwrap_err().contains("no crea") && p.desk.automations(&format!("helper:{who}"), &new).is_err());
+    p.desk.halt_routine("a");
 }
 /// A client with no tools of Bruh writes it in its answer: nothing is made until the user says yes.
 #[test]

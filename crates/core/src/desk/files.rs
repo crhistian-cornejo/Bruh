@@ -142,28 +142,38 @@ impl Desk {
         let said = format!("Entregado en el chat: {}. El usuario ya lo ve y puede reproducirlo. No repitas la ruta.", names.join(", "));
         Ok(vec![Part::Text(std::iter::once(said).chain(problems).collect::<Vec<_>>().join(" "))])
     }
-    /// Which of the new files of a folder came out of the turn of a conversation or an agent. Nothing when nobody else was
-    /// there: then they all did.
-    pub(crate) fn own(&self, who: &str, folder: &Path, files: &[Changed], said: &str) -> Option<Vec<String>> {
-        let (since, steps, said) = self.read(|s| {
-            let (met, since, steps, items) = match s.live.get(who) {
-                Some(l) => (l.met, l.started, &l.steps, s.chat(who)?.items.as_slice()),
-                None => { let r = s.crew.live.get(who)?; (r.met, r.started, &r.steps, s.crew.items(who)?) }
+    /// What the turn of a conversation or an agent has done: since when, its steps with those of its helpers, and what it said.
+    pub(crate) fn did(&self, who: &str, said: &str) -> Option<(f64, Vec<Step>, String)> {
+        self.read(|s| {
+            let (since, steps, items) = match s.live.get(who) {
+                Some(l) => (l.started, &l.steps, s.chat(who)?.items.as_slice()),
+                None => { let r = s.crew.live.get(who)?; (r.started, &r.steps, s.crew.items(who)?) }
             };
-            let here = |c: &Chat| match &c.copy { Some(copy) => Path::new(&copy.path) == folder, None => c.project.as_ref().is_some_and(|p| Path::new(p) == folder) };
-            // What another left in the background goes on making files after its turn.
-            let left = || s.jobs.iter().any(|j| j.chat != who && j.ended.map_or(true, |t| t >= since) && s.chat(&j.chat).is_some_and(here));
-            if !met && !left() { return None; }
+            // What an agent leaves at work, and its helpers, go by its name with `ASKS`.
+            let place = if s.live.contains_key(who) { who.to_owned() } else { format!("{ASKS}{who}") };
             // Cut by something added, what came before is a message apart.
             let parts = || items.iter().filter(|i| i.part && i.created >= since);
             let mut all: Vec<Step> = parts().flat_map(|i| i.steps.iter()).chain(steps).cloned().collect();
-            all.extend(s.jobs.iter().filter(|j| j.chat == who).map(|j| Step { kind: Kind::Command, detail: j.command.clone(), began: j.started, ended: j.ended.unwrap_or(0.0), ..Step::default() }));
-            for h in s.crew.helpers.of(who) {
+            all.extend(s.jobs.iter().filter(|j| j.chat == who || j.chat == place).map(|j| Step { kind: Kind::Command, detail: j.command.clone(), began: j.started, ended: j.ended.unwrap_or(0.0), ..Step::default() }));
+            for h in s.crew.helpers.of(&place) {
                 all.extend(h.steps.iter().cloned());
                 all.push(Step { detail: h.task.clone(), output: h.answer.clone(), began: h.started, ended: h.ended.unwrap_or(0.0), ..Step::default() });
             }
             Some((since, all, parts().map(|i| i.text.as_str()).chain([said]).collect::<Vec<_>>().join("\n")))
+        })
+    }
+    /// Which of the new files of a folder came out of the turn of a conversation or an agent. Nothing when nobody else was
+    /// there: then they all did.
+    pub(crate) fn own(&self, who: &str, folder: &Path, files: &[Changed], said: &str) -> Option<Vec<String>> {
+        let alone = self.read(|s| {
+            let (met, since) = match s.live.get(who) { Some(l) => (l.met, l.started), None => { let r = s.crew.live.get(who)?; (r.met, r.started) } };
+            let here = |c: &Chat| match &c.copy { Some(copy) => Path::new(&copy.path) == folder, None => c.project.as_ref().is_some_and(|p| Path::new(p) == folder) };
+            // What another left in the background goes on making files after its turn.
+            let left = || s.jobs.iter().any(|j| j.chat != who && j.chat.strip_prefix(ASKS) != Some(who) && j.ended.map_or(true, |t| t >= since) && s.chat(&j.chat).is_some_and(here));
+            Some(!met && !left())
         })?;
+        if alone { return None; }
+        let (since, steps, said) = self.did(who, said)?;
         Some(outputs::own(folder, files, &steps, &said, since))
     }
     /// What the answer links to and counts as handed over: media, and the documents made since the turn began. It reads the

@@ -103,6 +103,13 @@ impl Looks {
         Looks { found: None, gallery: Gallery::current(choice.backdrop), scroll, body, reply, cards: Default::default(), asked: [false; 2], hovered: None, hovered_material: None, preview: Live { calm: true, ..Live::default() }, vignette: None, card: Live::default(),
             frames: [Size::default(); 2], mist_in: Moving::new(if choice.blur { 1.0 } else { 0.0 }), mist: None, prints: Default::default(), theme_hot: None, tickets: 0, _tasks: [reader] }
     }
+    /// Every picture of the page, for who closes it: the graphics card keeps its own until it is told.
+    pub(super) fn pictures(&mut self) -> Vec<Arc<RenderImage>> {
+        let mut all: Vec<_> = self.cards.iter_mut().flat_map(|c| c.drain().map(|(_, i)| i)).collect();
+        all.extend(self.prints.drain().map(|(_, (_, i))| i));
+        all.extend([self.preview.image.take(), self.card.image.take(), self.vignette.take().map(|v| v.1), self.mist.take().map(|m| m.1)].into_iter().flatten());
+        all
+    }
     fn arrived(&mut self, done: Done, window: &mut Window, cx: &mut Context<Self>) {
         match done {
             Done::Card { dark, place, image } => {

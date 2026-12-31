@@ -111,6 +111,54 @@
     "Antenna",
     "天线"
   ],
+  "Hexágono": [
+    "Hexagon",
+    "六边形"
+  ],
+  "Rombo": [
+    "Diamond",
+    "菱形"
+  ],
+  "Triángulo": [
+    "Triangle",
+    "三角形"
+  ],
+  "Cruz": [
+    "Cross",
+    "十字"
+  ],
+  "Escalón": [
+    "Step",
+    "阶梯"
+  ],
+  "Puente": [
+    "Bridge",
+    "拱桥"
+  ],
+  "Trébol": [
+    "Clover",
+    "四叶草"
+  ],
+  "Cápsula": [
+    "Capsule",
+    "胶囊"
+  ],
+  "Engranaje": [
+    "Gear",
+    "齿轮"
+  ],
+  "Hoja": [
+    "Leaf",
+    "叶子"
+  ],
+  "Corona": [
+    "Crown",
+    "皇冠"
+  ],
+  "Carrete": [
+    "Spool",
+    "线轴"
+  ],
   "Aurora": [
     "Aurora",
     "极光"

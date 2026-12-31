@@ -30,7 +30,13 @@ impl Door for Behind {
             "stop" => {
                 let talk = of("talk");
                 me.items(&talk).ok_or(t!("Esa conversación ya no está."))?;
-                match talk.strip_prefix(ASKS) { Some(agent) => me.desk.cancel_agent(agent), None => me.desk.stop(&talk) }
+                match talk.strip_prefix(ASKS) { // With nothing in its chat, what it is seen doing is one of its automations.
+                    Some(agent) => {
+                        let all: Vec<String> = me.desk.read(|s| if s.crew.live.contains_key(agent) { vec![agent.to_owned()] } else { s.crew.runs(agent).map(|r| r.0).filter(|w| crew::routine_of(w).is_some()).cloned().collect() });
+                        for who in all { me.desk.cancel_agent(&who); }
+                    }
+                    None => me.desk.stop(&talk),
+                }
                 Ok(Value::Null)
             }
             "engine" => {

@@ -40,6 +40,7 @@ pub struct Parts {
     pub dock: crate::dock::State,
     pub life: life::State,
     pub outputs: outputs::State,
+    pub explorer: crate::explorer::State,
     pub library: crate::library::State,
     #[cfg_attr(windows, allow(dead_code))]
     pub simulator: simulator::State,
@@ -76,8 +77,6 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     crate::pulls::start(room, cx);
     clients::start(room, window, cx);
     usage::start(room, window, cx);
-    #[cfg(target_os = "macos")]
-    crate::dock::start(room, window, cx);
     life::start(room, window, cx);
     outputs::start(room, window, cx);
     simulator::start(room, window, cx);
@@ -100,7 +99,7 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     review::changed(room, window, cx);
     usage::changed(room, window, cx);
     #[cfg(target_os = "macos")]
-    crate::dock::changed(room, cx);
+    crate::dock::changed(room);
     life::changed(room, window, cx);
     outputs::changed(room, window, cx);
     simulator::changed(room, window, cx);
@@ -139,8 +138,6 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Vec
 }
 #[cfg(feature = "puppet")]
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
-    #[cfg(target_os = "macos")]
-    if crate::dock::order(room, what, rest, cx) { return true; }
     crate::hello::order(what, rest)
         || crate::landscape::order(what, rest, window, cx)
         || stage::order(room, what, rest, window, cx)
@@ -173,6 +170,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         || aside::order(room, what, rest, window, cx)
         || crate::threads::order(room, what, rest, window, cx)
         || crate::waits::order(room, what, rest, cx)
+        || crate::explorer::order(room, what, rest, window, cx)
         || crate::library::order(room, what, rest, window, cx)
         || palette::order(room, what, rest, window, cx)
         || crate::newproject::order(room, what, rest, window, cx)

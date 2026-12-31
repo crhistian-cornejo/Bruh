@@ -5,7 +5,7 @@
 //! It never goes on alone with what could do harm twice: what a connector was asked, what the user had stopped, what is old, or a
 //! turn that has already been cut several times, which may be what makes Bruh fall. Those wait for the user, with a button.
 use super::*;
-use crate::{crew::{Task, member_task, seat}, process};
+use crate::{crew::{Task, member_task, routine_of, seat}, process};
 
 /// The chat keeps the times a turn was cut in a row: with more, it is not begun again without the user.
 const TRIES: u32 = 3;
@@ -97,6 +97,18 @@ pub(super) fn mend(home: &Path, s: &mut State) -> Logbook {
         }
         s.cuts.insert(who, f.cut(auto));
     } }
+    // An automation has no log of its own: it is said in the chat of its agent, once, and it has its next time.
+    for who in flights.keys().filter(|w| w.strip_prefix(ASKS).is_some_and(|a| routine_of(a).is_some())).cloned().collect::<Vec<_>>() {
+        let (Some(f), Some(key)) = (flights.remove(&who), routine_of(&who).map(str::to_owned)) else { continue };
+        let Some(m) = s.crew.member_mut(&who[ASKS.len()..]) else { continue };
+        let ran = Ran { id: key, name: f.task.as_ref().map(|t| t.title.clone()).unwrap_or_default(), quiet: 0 };
+        if !m.items.iter().chain(&m.held).any(|i| i.created > f.seen && i.ran.as_ref().is_some_and(|r| r.id == ran.id)) {
+            m.held.push(Item { client: Some(f.client), agent: m.profile.name.clone(), ran: Some(ran), ..Item::note(t!("Bruh se cerró a mitad de esta tarea."), true) });
+        }
+        s.cuts.insert(who, f.cut(false));
+    }
+    let State { crew, routines, .. } = s;
+    for m in &mut crew.members { crew.dirty |= !m.held.is_empty(); m.release(); crew.dirty |= m.tidy(routines); }
     for chat in &mut s.chats {
         let flight = flights.remove(&chat.id);
         // An agent has it in hand, and answers here when it ends.
@@ -197,7 +209,9 @@ impl Desk {
         let changes = Changes { folder: c.folder.clone(), before: before.clone(), after, mixed: files.iter().any(late), files, ..Changes::default() };
         self.change(|s| {
             let items = match agent { Some(a) => s.crew.member_mut(a).map(|m| m.log_mut(a)), None => s.chat_mut(who).map(|c| &mut c.items) };
-            if let Some(i) = items.and_then(|all| all.iter_mut().find(|i| i.id == item)) { i.changes = Some(changes); }
+            let Some(items) = items else { return };
+            if let Some(i) = items.iter_mut().find(|i| i.id == item) { i.changes = Some(changes); }
+            if agent.is_some() { crate::outputs::settle(items); }
         });
     }
     /// Whether that conversation, or agent with `ASKS`, was cut and waits to go on.

@@ -167,6 +167,8 @@ pub fn pieces(items: &[Item], notes: &Notes) -> Vec<Piece> {
             if !item.auto { if !item.steered { about.clear(); words.clear(); } if words.is_empty() { words = asked(&item.text); } about.extend(item.files.iter().map(String::as_str)); }
             continue;
         }
+        // An automation was not asked by those words.
+        if let Some(r) = &item.ran { handed(&mut all, item, notes, &r.name, &[]); continue; }
         handed(&mut all, item, notes, &words, &about);
         if !item.part { about.clear(); }
     }

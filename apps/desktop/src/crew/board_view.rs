@@ -239,7 +239,7 @@ fn visit(room: &mut Room, who: &Who, window: &mut Window, cx: &mut Context<Room>
         Who::Chat(id) => { room.show(Some(id.clone()), window, cx); stage::open(room, stage::Page::Chat, window, cx); }
         Who::Agent(id) => super::open(room, id.clone(), window, cx),
         Who::Helper(of, id) => {
-            match of.strip_prefix(ASKS) { Some(agent) => super::go(room, At::Chat(agent.into()), window, cx), None => { room.show(Some(of.clone()), window, cx); stage::open(room, stage::Page::Chat, window, cx); } }
+            match of.strip_prefix(ASKS) { Some(agent) => super::go(room, At::Chat(super::front(agent)), window, cx), None => { room.show(Some(of.clone()), window, cx); stage::open(room, stage::Page::Chat, window, cx); } }
             super::helpers::open(room, id.clone(), window, cx);
         }
     }

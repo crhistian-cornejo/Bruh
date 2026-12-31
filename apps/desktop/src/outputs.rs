@@ -272,6 +272,10 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
 
 /// Whether what is open is a page that runs.
 pub fn going(room: &Room) -> bool { matches!(room.parts.outputs.viewer, Viewer::Live(_)) }
+/// Whether one thing has the page, and not the list of all.
+pub fn reading_one(room: &Room) -> bool { room.parts.outputs.file.is_some() || room.parts.outputs.open.is_some() }
+/// The file that has the page.
+pub fn reading(room: &Room) -> Option<PathBuf> { room.parts.outputs.file.clone().filter(|_| room.side == Some(Side::File)) }
 /// The conversation changed because of what is beside it: the panel stays.
 pub fn stay(room: &mut Room) { room.parts.outputs.chat = room.chat.clone(); }
 
@@ -299,6 +303,7 @@ pub fn restore_file(room: &mut Room, cx: &mut Context<Room>) -> bool {
 }
 /// All the results of the conversation, by what they are.
 pub fn list(room: &mut Room, cx: &mut Context<Room>) {
+    crate::explorer::put_away(room);
     let s = &mut room.parts.outputs;
     (s.open, s.old, s.file, s.viewer, s.held, s.loose) = (None, None, None, Viewer::Loading, false, None);
     s.token += 1;
@@ -338,6 +343,7 @@ pub fn toggle(room: &mut Room, cx: &mut Context<Room>) {
 pub fn open(room: &mut Room, path: PathBuf, cx: &mut Context<Room>) { open_at(room, path, Default::default(), cx) }
 /// The user asked for it: it stays until they put it away.
 pub fn open_at(room: &mut Room, path: PathBuf, target: find::Target, cx: &mut Context<Room>) {
+    crate::explorer::leaving(room);
     // A picture or a film of the conversation has its own page, with its versions.
     let s = &room.parts.outputs;
     if let Some(key) = s.holding(&path).map(|v| v.key.clone()) && s.of(&key).is_some_and(|(p, _)| piece::here(p)) { return piece::open(room, &key, cx); }
@@ -379,7 +385,7 @@ fn read_in(room: &mut Room, path: PathBuf, target: find::Target, cx: &mut Contex
                 }.unwrap_or_else(Found::Broken)
             }
             else if live::is(&at) { Found::Live }
-            else if document::readable(&at) { Found::Document }
+            else if document::readable(&at) || !outputs::is_sheet(&at) && document::wordy(&at) { Found::Document }
             else if outputs::is_sheet(&at) {
                 let (rows, more) = outputs::read_sheet(&at);
                 let widths = outputs::widths(&rows);
@@ -478,9 +484,10 @@ fn leave_to(room: &mut Room, at: usize, cx: &mut Context<Room>) {
     match s.tabs.get(at).or(s.tabs.last()).cloned() { Some(next) => open_at(room, next, Default::default(), cx), None => leave(room, cx) }
 }
 fn leave(room: &mut Room, cx: &mut Context<Room>) {
+    let tree = crate::explorer::beside(room);
     let s = &mut room.parts.outputs;
     (s.file, s.old, s.viewer, s.held, s.loose) = (None, None, Viewer::Loading, false, None);
-    if !s.pieces.is_empty() { list(room, cx) } else if s.all.iter().any(|o| matches!(o, Output::Changes(_))) { back_to_changes(room, cx) } else { room.side = None; }
+    if tree { crate::explorer::open(room, cx) } else if !s.pieces.is_empty() { list(room, cx) } else if s.all.iter().any(|o| matches!(o, Output::Changes(_))) { back_to_changes(room, cx) } else { room.side = None; }
     cx.notify();
 }
 impl State {

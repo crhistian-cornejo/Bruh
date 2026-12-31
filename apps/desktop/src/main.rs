@@ -22,6 +22,7 @@ mod aside;
 mod spaces;
 mod threads;
 mod waits;
+mod explorer;
 mod library;
 mod palette;
 mod pane;
@@ -86,6 +87,10 @@ pub(crate) fn set_component_locale() {
 }
 
 fn main() {
+    // The memory of the Mac read it already from `Info.plist`: it is for Bruh and not for the agents and commands it starts.
+    // SAFETY: nothing else runs yet.
+    #[cfg(target_os = "macos")]
+    unsafe { std::env::remove_var("MallocSpaceEfficient") };
     #[cfg(target_os = "macos")]
     if bruh_hands::mac::checked() { return; }
     let args: Vec<String> = std::env::args().skip(1).collect();

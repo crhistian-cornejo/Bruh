@@ -529,7 +529,9 @@ fn welcomed(cx: &mut App) {
 pub fn behind(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let chat = room.parts.stage.view() == crate::stage::View::Chat && !room.parts.sides.hides_room();
     let told = chat && (room.live() || room.front().is_some_and(|c| !c.items.is_empty()));
-    let view = window.use_keyed_state("backdrop", cx, backdrop::Backdrop::new);
+    // Held inside another: whoever keeps a state hears all of its news, and this one has some twenty four times a second. Told to the
+    // window, they would lay out every column again for a background that only moves behind them.
+    let view = window.use_keyed_state("backdrop", cx, |window, cx| cx.new(|cx| backdrop::Backdrop::new(window, cx))).read(cx).clone();
     // It is drawn right after this, so nobody has to be told.
     view.update(cx, |b, cx| {
         b.told = told;
@@ -672,6 +674,21 @@ pub fn settings(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) ->
 pub fn above(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let looks = looks(room, window, cx);
     room.parts.scenery.above.get_or_insert_with(|| cx.new(|cx| looks::Above::new(looks, cx))).clone().into_any_element()
+}
+/// The settings were closed. The pictures of the backgrounds weigh tens of megabytes and are only seen there: after a while they go,
+/// and not at once, because who tries backgrounds comes and goes.
+pub fn left(cx: &mut Context<Room>) {
+    cx.spawn(async move |room, cx| {
+        cx.background_executor().timer(std::time::Duration::from_secs(if cfg!(feature = "puppet") { 6 } else { 60 })).await;
+        let _ = room.update(cx, |room, cx| {
+            let part = &mut room.parts.scenery;
+            // The welcome shows them too.
+            if room.side == Some(crate::room::Side::Settings) || part.onboarding.is_some() { return; }
+            part.above = None;
+            if let Some(looks) = part.looks.take() { for image in looks.update(cx, |l, _| l.pictures()) { cx.drop_image(image, None); } }
+            photo::let_go(cx);
+        });
+    }).detach();
 }
 fn looks(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Entity<looks::Looks> {
     if let Some(view) = &room.parts.scenery.looks { return view.clone(); }

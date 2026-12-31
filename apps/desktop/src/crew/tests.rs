@@ -83,3 +83,14 @@ fn a_standalone_reaction_already_on_the_question_needs_no_second_row() {
     item.files.push("hola.webp".into());
     assert!(!super::chat::only_reaction(&item, &reactions));
 }
+#[test]
+fn an_agent_in_the_field_is_one_piece_and_leaves_the_others() {
+    use gpui_component::input::{InlineToken, InputContent};
+    let old = InputContent::new("@revisor mira voz.rs").with_token(14..20, InlineToken::new("file", "voz.rs")).unwrap();
+    let pieces = |c: &InputContent| c.tokens().iter().map(|t| (t.token().id().to_string(), t.token().text().to_string(), t.token().label().to_string())).collect::<Vec<_>>();
+    let file = ("file".to_owned(), "voz.rs".to_owned(), "voz.rs".to_owned());
+    let now = mention::pieced(&old, [(0..8, "agent 3".to_owned())].into_iter());
+    // What is sent keeps its «@»; what is read does not.
+    assert_eq!((now.text(), pieces(&now)), (old.text(), vec![("agent 3".into(), "@revisor".into(), "revisor".into()), file.clone()]));
+    assert_eq!(pieces(&mention::pieced(&now, std::iter::empty())), [file]);
+}

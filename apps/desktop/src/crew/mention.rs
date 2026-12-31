@@ -6,7 +6,7 @@ use bruh_core::{connectors::Connector, crew, model::Client};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
-use gpui_component::input::TextDecoration;
+use gpui_component::input::{InlineToken, InlineTokenContext, InputContent, TextDecoration};
 
 #[derive(Default)]
 pub struct State { pub ids: Vec<String>, pub at: usize, spot: Moving, scroll: ScrollHandle, open: Option<String>, dismissed: Option<String>, /** The agents named in the field, with their faces. */ named: Vec<avatar::Named> }
@@ -75,10 +75,10 @@ fn skills(text: &str, all: &[bruh_core::skills::Skill]) -> Vec<std::ops::Range<u
 }
 /// Every app of this computer that can be named, with where it is. Asked only when the text has an «@».
 fn local_apps(room: &Room) -> (Vec<String>, Vec<std::path::PathBuf>) { room.body.hands.installed().into_iter().map(|a| (a.name, a.path)).unzip() }
-/// The names in the field, in the accent colour. Called every time the composer is drawn.
-pub fn mark(room: &mut Room, window: &Window, cx: &mut Context<Room>) {
+/// The names in the field: an agent as its pill, the rest in the accent colour. Called every time the composer is drawn.
+pub fn mark(room: &mut Room, cx: &mut Context<Room>) {
     let text = room.fields.text.read(cx).value().to_string();
-    let named = agents(room, &text, window);
+    let mut named = agents(&text, cx);
     let mut found: Vec<std::ops::Range<usize>> = if text.contains('@') {
         let mut names: Vec<String> = vec![];
         names.extend(room.desk.connections.connectors().into_iter().map(|c| c.name));
@@ -92,51 +92,77 @@ pub fn mark(room: &mut Room, window: &Window, cx: &mut Context<Room>) {
     let accent: Hsla = rgb(if dark { 0x0a84ff } else { 0x007aff }).into();
     let style = HighlightStyle { color: Some(accent), ..HighlightStyle::default() };
     let mut decorations: Vec<TextDecoration> = found.into_iter().map(|range| TextDecoration::new(range, style)).collect();
-    // The face takes the place of the «@», and the name keeps the ink of the text.
-    decorations.extend(named.iter().map(|n| TextDecoration::new(n.at(), HighlightStyle { fade_out: Some(1.0), ..HighlightStyle::default() })));
     let pulls = crate::pulls::field::marks(room, &text, cx);
     decorations.retain(|d| !pulls.iter().any(|p| p.range.start < d.range.end && d.range.start < p.range.end));
     decorations.extend(pulls);
     // The name of a conversation may be the one of an app too: once it is of that, it is only of that.
     let linked = crate::typing::linked::marks(room, &text, cx);
     decorations.retain(|d| !linked.iter().any(|p| p.range.start < d.range.end && d.range.start < p.range.end));
+    named.retain(|n| !linked.iter().any(|p| p.range.start < n.range.end && n.range.start < p.range.end));
     decorations.extend(linked);
     decorations.sort_by_key(|d| d.range.start);
-    room.parts.crew.mention.named = named;
     if let Some(rage) = room.parts.typing.rage.decoration(&text, dark, cx.reduce_motion()) {
         decorations.retain(|d| d.range.end <= rage.range.start || d.range.start >= rage.range.end);
         decorations.push(rage);
         decorations.sort_by_key(|d| d.range.start);
     }
-    room.fields.text.update(cx, |f, cx| f.set_decorations(decorations, cx));
+    room.fields.text.update(cx, |f, cx| {
+        f.set_decorations(decorations, cx);
+        let chosen = f.selected_range();
+        // One that is being corrected by hand has the caret inside, and is words until it leaves.
+        let whole = |n: &&avatar::Named| ![chosen.start, chosen.end].iter().any(|at| n.range.start < *at && *at < n.range.end);
+        let pieces = pieced(&f.content(), named.iter().filter(whole).map(|n| (n.range.clone(), n.id())));
+        // It only refuses while an accent is being composed: the names stay as words until it is.
+        let _ = f.set_tokens(pieces, cx);
+    });
+    room.parts.crew.mention.named = named;
+}
+/// The words with those agents as pieces, and the pieces of other kinds they already had.
+pub fn pieced(old: &InputContent, agents: impl Iterator<Item = (std::ops::Range<usize>, String)>) -> InputContent {
+    let words = old.text().clone();
+    let new = agents.map(|(range, id)| { let said = words[range.clone()].to_owned(); let name = said.trim_start_matches('@').to_owned(); (range, InlineToken::new(id, said).with_label(name)) });
+    let others = old.tokens().iter().filter(|t| !t.token().id().starts_with("agent ")).map(|t| (t.range(), t.token().clone()));
+    new.chain(others).fold(InputContent::new(words.clone()), |all, (range, one)| all.clone().with_token(range, one).unwrap_or(all))
+}
+/// Whether the field names an agent: its rows open for the pills.
+pub fn any(room: &Room) -> bool { !room.parts.crew.mention.named.is_empty() }
+/// How the field paints its pieces: the agents with their faces, and the terms of the dictation.
+pub fn piece(room: &Room) -> impl Fn(&InlineTokenContext, &mut Window, &mut App) -> AnyElement + 'static {
+    let named = room.parts.crew.mention.named.clone();
+    move |one, window, cx| match named.iter().find(|n| n.id() == one.token().id().as_ref()) {
+        Some(n) => n.chip(one.token().label().clone(), one.is_selected(), one.line_height(), one.available_width(), cx),
+        None => crate::typing::voice::token(one, window, cx),
+    }
+}
+/// Every agent by its name, with its face for the words. It is apart from the room because an answer that is done draws itself.
+#[derive(Default)]
+struct Called(Vec<(String, avatar::Named)>);
+impl Global for Called {}
+/// Looks at who there is, and at the faces already drawn. Called every time the window is drawn.
+pub fn gather(room: &mut Room, window: &Window, cx: &mut Context<Room>) {
+    let who: Vec<(String, usize)> = room.desk.read(|s| s.crew.members.iter().map(|m| (m.profile.name.clone(), avatar::guise(&m.profile))).collect());
+    let now: Vec<_> = who.into_iter().map(|(name, tone)| { let face = avatar::Named::new(room, 0..0, tone, window); (name, face) }).collect();
+    let same = cx.try_global::<Called>().is_some_and(|c| c.0.len() == now.len() && c.0.iter().zip(&now).all(|(a, b)| a.0 == b.0 && a.1.same(&b.1)));
+    if !same { cx.set_global(Called(now)); }
 }
 /// The agents named in some words, each with its face.
-pub fn agents(room: &mut Room, text: &str, window: &Window) -> Vec<avatar::Named> {
-    if !text.contains('@') { return vec![]; }
-    let (names, tones): (Vec<String>, Vec<usize>) = room.desk.read(|s| s.crew.members.iter().map(|m| (m.profile.name.clone(), avatar::guise(&m.profile))).unzip());
-    marks(text, &names).into_iter().map(|(range, i)| avatar::Named::new(room, range, tones[i], window)).collect()
+pub fn agents(text: &str, cx: &App) -> Vec<avatar::Named> {
+    let Some(all) = cx.try_global::<Called>().filter(|_| text.contains('@')) else { return vec![] };
+    let names: Vec<String> = all.0.iter().map(|a| a.0.clone()).collect();
+    marks(text, &names).into_iter().map(|(range, i)| { let mut one = all.0[i].1.clone(); one.range = range; one }).collect()
 }
-/// Their faces and their pills over the field, and those of the pull requests and the links. It is painted after the words, where they are in this frame.
+/// The pills of the pull requests and the links over the field. It is painted after the words, where they are in this frame.
 pub fn overlay(room: &Room) -> Option<AnyElement> {
-    let named = room.parts.crew.mention.named.clone();
     let mut pulls = crate::pulls::field::spots(room);
     pulls.extend(crate::typing::linked::spots(room));
-    if named.is_empty() && pulls.is_empty() { return None; }
+    if pulls.is_empty() { return None; }
     let field = room.fields.text.clone();
     Some(canvas(|_, _, _| (), move |_, _, window, cx| {
         let field = field.clone();
-        let (text, seen, row) = { let state = field.read(cx); (state.value(), state.input_bounds(), window.line_height()) };
+        let (seen, row) = (field.read(cx).input_bounds(), window.line_height());
         // Only what is in sight of the field: a long message scrolls inside of it.
         window.with_content_mask(Some(ContentMask { bounds: seen.dilate(px(4.0)) }), |window| {
             for one in &pulls { let field = field.clone(); let places: Vec<_> = one.places().map(|r| (r.clone(), field.read(cx).range_to_bounds(&r))).collect(); one.paint(|r| places.iter().find(|p| p.0 == *r).and_then(|p| p.1), row, window, cx); }
-            let state = field.read(cx);
-            for one in &named {
-            if !text.get(one.at()).is_some_and(|c| c == "@") { continue; }
-            let (Some(at), Some(row)) = (state.range_to_bounds(&one.at()), state.range_to_bounds(&one.range)) else { continue };
-            // A name that goes on in another row has no pill: its rectangle would take both whole.
-            let rows = if row.size.height < at.size.height * 1.5 { vec![row] } else { vec![] };
-            one.paint(&rows, at, window);
-            }
         });
     }).absolute().inset_0().into_any_element())
 }

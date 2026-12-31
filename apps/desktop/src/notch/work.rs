@@ -156,7 +156,7 @@ fn busy(s: &State) -> Vec<Job> {
 fn outcome(s: &State, place: &Place) -> Option<Stage> {
     match place {
         Place::Chat(id) => { let chat = s.chat(id)?; Some(if s.status_of(chat) == Status::Failed || chat.items.last().is_some_and(|i| i.failed) { Stage::Failed } else { Stage::Done }) }
-        Place::Agent(id) => Some(if s.crew.items(id)?.last().is_some_and(|i| i.failed) { Stage::Failed } else { Stage::Done }),
+        Place::Agent(id) => Some(if s.crew.member(id)?.ended(id).is_some_and(|i| i.failed) { Stage::Failed } else { Stage::Done }),
         Place::Helper(_, id) => match s.crew.helpers.find(id)?.1.state { Ended::Done => Some(Stage::Done), Ended::Failed => Some(Stage::Failed), Ended::Stopped | Ended::Working => None },
     }
 }
@@ -174,7 +174,7 @@ pub fn follow(room: &Room, round: &mut Round) {
 pub fn seen(room: &Room, place: &Place) -> bool {
     match place {
         Place::Chat(id) => room.desk.read(|s| s.chat(id).is_none_or(|c| !c.news)) || crate::callcard::chat_open(room) && room.chat.as_ref() == Some(id),
-        Place::Agent(id) => crate::callcard::chat_open(room) && room.parts.crew.at == crate::crew::At::Chat(id.clone()),
+        Place::Agent(id) => crate::callcard::chat_open(room) && room.parts.crew.at == crate::crew::At::Chat(crate::crew::front(id)),
         Place::Helper(..) => true,
     }
 }

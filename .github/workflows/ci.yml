@@ -13,17 +13,72 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Two jobs at once: one after the other they do not fit in the hour. What each one keeps is only the code of others, already built:
+  # ours changes every time, and would only make it heavier.
   mac:
     # Xcode 27 brings the kit of Apple's model, which one small piece needs.
     runs-on: xcode-27
     timeout-minutes: 60
+    env:
+      CARGO_INCREMENTAL: 0
     steps:
       - uses: actions/checkout@v4
-      - run: swiftc --version && cargo --version
+      - id: rust
+        run: swiftc --version && cargo --version && echo "version=$(rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: deps
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: mac-tests-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+      - name: Compile the tests
+        id: compile
+        run: cargo test --locked --workspace --no-run
       - name: Test
         run: cargo test --locked --workspace --no-fail-fast
+      # Also when a test fails: what was built of others is as good.
+      - name: Leave only the code of others
+        id: trim
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.deps.outputs.cache-hit != 'true' }}
+        run: scripts/only-deps.sh target
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.trim.outcome == 'success' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.deps.outputs.cache-primary-key }}
+
+  mac-app:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - id: rust
+        run: swiftc --version && cargo --version && echo "version=$(rustc -V | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: deps
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: mac-app-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
       - name: Build
         run: scripts/build.sh
+      - name: Leave only the code of others
+        id: trim
+        if: ${{ steps.deps.outputs.cache-hit != 'true' }}
+        run: scripts/only-deps.sh target
+      - uses: actions/cache/save@v4
+        if: ${{ steps.trim.outcome == 'success' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.deps.outputs.cache-primary-key }}
 
   web:
     runs-on: ubuntu-latest

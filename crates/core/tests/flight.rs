@@ -253,3 +253,27 @@ fn an_agent_goes_on_too() {
     assert!(flights(&home).is_empty());
     desk.close();
 }
+/// An automation has its next time: it does not go on, and it is said once in the chat of its agent.
+#[test]
+fn an_automation_that_was_cut_is_told() {
+    let home = home("rutina");
+    let desk = open(&home);
+    desk.put_agent(Profile { id: "a1".into(), name: "revisor".into(), client: Client::Claude, model: "claude-opus-5-6".into(), folder: Some(home.join("proyecto").to_string_lossy().into()), ..Profile::default() }).unwrap();
+    desk.routine(bruh_core::routine::Routine { id: "r1".into(), name: "Gastos".into(), prompt: "duerme siete".into(), agent: "a1".into(), ..Default::default() });
+    desk.run_routine("r1");
+    let there = bruh_core::crew::spot("a1", "r1");
+    until(&desk, "Zzz", |s| s.crew.live.get(&there).is_some_and(|r| r.draft == "Zzz"));
+    desk.close();
+    std::thread::sleep(Duration::from_millis(400));
+    // The second time it is already told.
+    for _ in 0..2 {
+        let desk = open(&home);
+        desk.revive();
+        let left = desk.read(|s| s.crew.members[0].items.clone());
+        assert!(left.len() == 1 && left[0].failed && !left[0].mine && left[0].ran.as_ref().is_some_and(|r| r.id == "r1" && r.name == "Gastos"), "{left:?}");
+        assert!(!desk.was_cut(&format!("{ASKS}a1")) && !desk.running("r1"));
+        desk.save();
+        desk.close();
+        std::thread::sleep(Duration::from_millis(400));
+    }
+}

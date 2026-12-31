@@ -56,8 +56,10 @@ fn height(count: usize) -> f32 { count.min(SEEN) as f32 * ROW + 14.0 }
 fn reading(all: &[usize], top: usize, end: bool) -> usize { if end { all.len() - 1 } else { all.iter().rposition(|at| *at <= top).unwrap_or(0) } }
 /// How many lines a message this wide takes when it is opened.
 fn folds(wide: f32, room: f32) -> usize { ((wide / room * 1.04).ceil() as usize).clamp(1, LINES) }
+/// Which messages are of the user, without the ones that only said what was touched in a card.
+pub(crate) fn asked(items: &[Item]) -> Vec<usize> { items.iter().enumerate().filter(|(at, i)| i.mine && !bruh_core::ui::touched(items, *at)).map(|(at, _)| at).collect() }
 /// What was asked, in one breath.
-fn brief(text: &str) -> String {
+pub(crate) fn brief(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     if flat.chars().count() <= 150 { flat } else { flat.chars().take(149).collect::<String>().trim_end().to_owned() + "…" }
 }
@@ -65,23 +67,26 @@ fn brief(text: &str) -> String {
 impl Room {
     pub(super) fn guide(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let chat = self.chat.clone()?;
+        let all = self.desk.read(|s| s.chat(&chat).map(|c| asked(&c.items)))?;
+        if all.len() < LEAST { return None; }
+        let here = reading(&all, self.list.logical_scroll_top().item_ix, self.list.is_following_tail());
+        let said = |n: usize| self.desk.read(|s| s.chat(&chat).and_then(|c| c.items.get(all[n])).map(|i| brief(&i.text))).unwrap_or_default();
+        let to = all.clone();
+        self.guide_of(&chat, (all.len(), here), &said, Rc::new(move |room, n, cx| room.go_to(to[n], cx)), window, cx)
+    }
+    /// The same for any list of messages: how many are of the user and which one is being read, what each says, and the way to it.
+    pub(crate) fn guide_of(&self, chat: &str, (count, here): (usize, usize), words: &dyn Fn(usize) -> String, go: Rc<dyn Fn(&mut Room, usize, &mut Context<Room>)>, window: &mut Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if count < LEAST { return None; }
         let hand = window.use_keyed_state(ElementId::Name(format!("guide {chat}").into()), cx, |_, _| Hand::default());
         let (open, at, hung, before, lit) = { let h = hand.read(cx); (h.open(), h.at, h.hung, h.first, h.row.unwrap_or(h.at)) };
         let out = follow("guide out", if open { 1.0 } else { 0.0 }, smooth(if open { 0.24 } else { 0.18 }), window, cx).clamp(0.0, 1.0);
         let turned = follow("guide turn", at as f32, snappy(0.28), window, cx);
         let glow = follow("guide lit", lit as f32, snappy(0.28), window, cx);
         // Only the words that are seen in the wheel are copied.
-        let (all, said) = self.desk.read(|s| s.chat(&chat).map(|c| {
-            let all: Vec<usize> = c.items.iter().enumerate().filter(|(at, i)| i.mine && !bruh_core::ui::touched(&c.items, *at)).map(|(at, _)| at).collect();
-            let mid = if all.is_empty() { 0.0 } else { middle(turned, all.len()) };
-            let seen = if out > 0.0 { ((mid - 4.0).ceil().max(0.0) as usize)..((mid + 4.0).floor().max(0.0) as usize + 1).min(all.len()) } else { 0..0 };
-            let said: Vec<(usize, String)> = seen.map(|n| (n, brief(&c.items[all[n]].text))).collect();
-            (all, said)
-        }))?;
-        let count = all.len();
-        if count < LEAST { return None; }
+        let mid = middle(turned, count);
+        let seen = if out > 0.0 { ((mid - 4.0).ceil().max(0.0) as usize)..((mid + 4.0).floor().max(0.0) as usize + 1).min(count) } else { 0..0 };
+        let said: Vec<(usize, String)> = seen.map(|n| (n, words(n))).collect();
         let l = Look::of(cx);
-        let here = reading(&all, self.list.logical_scroll_top().item_ix, self.list.is_following_tail());
         let (step, fit) = spread(count);
         let start = first(if open { at.min(count - 1) } else { here }, before.filter(|_| open), count, fit);
         if open && before != Some(start) { hand.update(cx, |h, _| h.first = Some(start)); }
@@ -92,11 +97,11 @@ impl Room {
             let (up, down) = (if slid > 0.5 { (y / step + 0.6) / 4.0 } else { 1.0 }, if slid + (fit as f32) < count as f32 - 0.5 { (fit as f32 - y / step - 0.4) / 4.0 } else { 1.0 });
             let near = swell(n as f32 - glow) * out;
             let strong = if n == here { 0.9 } else { 0.2 + 0.5 * near };
-            let (wide, item, over) = (LINE.0 + (LINE.1 - LINE.0) * near, all[n], hand.clone());
+            let (wide, go, over) = (LINE.0 + (LINE.1 - LINE.0) * near, go.clone(), hand.clone());
             div().id(("guide", n)).absolute().right_0().top(px(y)).w(px(if open { LINE.1 + 12.0 } else { 16.0 })).h(px(step)).flex().items_center().justify_end().cursor_pointer().opacity(up.min(down).clamp(0.0, 1.0))
                 .child(div().w(px(wide)).h(px(2.0)).rounded_full().bg(l.ink.opacity(strong)))
                 .on_hover(move |on, _, cx| if *on { over.update(cx, |h, cx| { (h.at, h.hung, h.row) = (n, n, None); cx.notify() }) })
-                .on_click(cx.listener(move |room, _, _, cx| room.go_to(item, cx)))
+                .on_click(cx.listener(move |room, _, _, cx| go(room, n, cx)))
         }).collect::<Vec<_>>();
         let tall = step * fit as f32;
         // At rest it only takes the margin, so that the bubbles beside it are still theirs to touch.
@@ -133,12 +138,12 @@ impl Room {
                 let (top, strong) = (high / 2.0 + (n as f32 - mid) * ROW - (ROW - GAP) / 2.0 + down, strength(n, mid, count));
                 if n == lit { light = (top, ROW - GAP + more); tallest = more; }
                 down += open;
-                let (item, on, over) = (all[n], (1.0 - (n as f32 - glow).abs()).max(0.0), hand.clone());
+                let (go, on, over) = (go.clone(), (1.0 - (n as f32 - glow).abs()).max(0.0), hand.clone());
                 div().id(("guide row", n)).absolute().left(px(8.0)).right(px(8.0)).top(px(top)).h(px(ROW - GAP + open)).px(px(10.0)).pt(px((ROW - GAP - LEADING) / 2.0)).flex().items_start().gap(px(8.0)).overflow_hidden().rounded(px(10.0)).cursor_pointer().opacity(strong)
                     .child(div().flex_1().min_w_0().text_size(px(12.5)).line_height(px(LEADING)).text_color(l.ink.opacity(0.62 + 0.38 * on)).map(|d| if open > 0.5 { d.line_clamp(need).text_ellipsis() } else { d.truncate() }).child(said))
                     .when(n == here, |d| d.child(div().mt(px((LEADING - 5.0) / 2.0)).size(px(5.0)).flex_none().rounded_full().bg(l.ink.opacity(0.75))))
                     .on_hover(move |on, _, cx| if *on { over.update(cx, |h, cx| if h.row != Some(n) { h.row = Some(n); cx.notify() }) })
-                    .on_click(cx.listener(move |room, _, _, cx| room.go_to(item, cx)))
+                    .on_click(cx.listener(move |room, _, _, cx| go(room, n, cx)))
             }).collect::<Vec<_>>();
             // One light for all of them, that goes from one to the next.
             let light = (follow("guide light", light.0, snappy(0.24), window, cx), follow("guide light tall", light.1, smooth(0.22), window, cx));

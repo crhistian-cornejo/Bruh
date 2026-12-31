@@ -651,9 +651,11 @@ pub fn own_corner(room: &Room, window: &Window, cx: &mut Context<Room>) -> AnyEl
         .on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))));
     div().flex_none().flex().items_center().gap(px(2.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).children(place).children(panel).into_any_element()
 }
+/// The width a panel is remembered by: a file with the tree beside it is another panel than the file alone.
+pub fn kept_as(room: &Room, side: Side) -> &'static str { if side == Side::File && crate::explorer::beside(room) { "file+tree" } else { kind(side) } }
 /// Which width is remembered for what is in the panel.
-pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
-pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
+pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Files => "files", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
+pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Files => 320.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
 pub fn pull_to(room: &mut Room, wanted: f32, total: f32, cx: &mut Context<Room>) {
     let Some(side) = room.side else { return };
     let rail = room.parts.sides.rail_on();
@@ -662,7 +664,8 @@ pub fn pull_to(room: &mut Room, wanted: f32, total: f32, cx: &mut Context<Room>)
     // Of the canvas the pointer pushes the chat, not the panel.
     let free = if side == Side::Canvas { total - if rail { geometry::bar_takes(total, false) } else { 0.0 } - wanted } else { wanted };
     room.parts.sides.past = free - kept;
-    room.parts.sides.marks.widths.insert(kind(side).into(), kept);
+    let key = kept_as(room, side);
+    room.parts.sides.marks.widths.insert(key.into(), kept);
     cx.notify();
 }
 

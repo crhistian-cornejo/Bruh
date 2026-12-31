@@ -1,5 +1,5 @@
 //! Creating an agent and editing it (`AgentForm.swift`).
-use super::{At, avatar::{self, SHAPES, SKINS}, bits::{self, hairline, inset}, face, go};
+use super::{At, avatar::{self, SKINS}, bits::{self, hairline, inset}, face, go};
 use crate::{feel::{Tap, tap}, look::*, room::{Room, settings}, speech::tip::tip, typing::{catalog, menu::Entry}};
 use bruh_core::{crew::{self, Profile}, model::Client};
 use bruh_figure::Mood;
@@ -225,14 +225,14 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
 fn looks(room: &mut Room, now: usize, window: &mut Window, cx: &mut Context<Room>) -> Div {
     const SIDE: f32 = 34.0;
     let l = Look::of(cx);
-    let (tone, skin) = (now % 1000, now / 100_000);
-    let shown = avatar::stance(now).0;
+    let (tone, skin) = (now % 1000, avatar::skin_of(now));
+    let shown = avatar::worn(now);
     let ring = move |on: bool| if on { l.ink.opacity(0.85) } else { l.ink.opacity(0.0) };
-    let shapes: Vec<AnyElement> = SHAPES.into_iter().enumerate().map(|(i, shape)| {
-        let name = bruh_lang::tr(shape.title());
+    let shapes: Vec<AnyElement> = avatar::offered().enumerate().map(|(i, (key, title))| {
+        let name = bruh_lang::tr(title);
         let picture = face(room, avatar::dressed(tone, i + 1, skin), Mood::Calm, SIDE, None, window, cx);
-        tip(SharedString::from(format!("agent-shape-{i}")), name).child(press(div().id(("agent-shape", i)).p(px(4.0)).rounded(px(11.0)).border_2().border_color(ring(shape == shown)).hover(move |d| d.bg(l.ink.opacity(0.06)))).aria_label(name).child(picture)
-            .on_click(cx.listener(move |room, _, _, cx| { room.parts.crew.draft.shape = shape.key().into(); room.body.chimes.play(Chime::Pick); cx.notify(); }))).into_any_element()
+        tip(SharedString::from(format!("agent-shape-{i}")), name).child(press(div().id(("agent-shape", i)).p(px(4.0)).rounded(px(11.0)).border_2().border_color(ring(i == shown)).hover(move |d| d.bg(l.ink.opacity(0.06)))).aria_label(name).child(picture)
+            .on_click(cx.listener(move |room, _, _, cx| { room.parts.crew.draft.shape = key.into(); room.body.chimes.play(Chime::Pick); cx.notify(); }))).into_any_element()
     }).collect();
     let mine = avatar::colors(now);
     let skins: Vec<AnyElement> = SKINS.into_iter().enumerate().map(|(i, name)| {

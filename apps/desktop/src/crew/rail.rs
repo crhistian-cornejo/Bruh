@@ -52,7 +52,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
     let light = room.parts.sides.light("crew", cx);
     let mut all: Vec<Row> = room.desk.read(|s| s.crew.members.iter().map(|m| Row {
         id: m.profile.id.clone(), name: m.profile.name.clone(), tone: avatar::guise(&m.profile),
-        doing: s.crew.at_work(&m.profile.id).map(|r| word(r.activity())), task: s.crew.at_work(&m.profile.id).map(|r| first_line(&r.task.text)).unwrap_or_default(),
+        doing: s.crew.at_work(&m.profile.id).map(|r| word(r.activity())), task: s.crew.at_work(&m.profile.id).map(|r| first_line(r.task.about())).unwrap_or_default(),
         question: s.approvals.iter().find(|a| a.chat.strip_prefix(bruh_core::crew::ASKS).is_some_and(|who| bruh_core::crew::owner(who) == m.profile.id)).map(|a| a.title.clone()).unwrap_or_default(),
         last: m.items.last().map(|i| (i.created, first_line(&i.text))), count: badge::of(s, &m.profile.id),
     }).collect());

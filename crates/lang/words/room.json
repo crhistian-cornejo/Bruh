@@ -235,18 +235,6 @@
     "size scale font text large small enlarge percentage appearance",
     "大小 比例 字体 文字 放大 缩小 百分比 外观"
   ],
-  "Icono vivo en el Dock": [
-    "Live Dock icon",
-    "程序坞动态图标"
-  ],
-  "Muestra si trabaja, te necesita, terminó o duerme.": [
-    "Shows whether it’s working, needs you, finished or asleep.",
-    "显示它在工作、需要你、已完成还是休眠。"
-  ],
-  "dock icono animado dinámico progreso aviso": [
-    "dock icon animated dynamic progress badge",
-    "程序坞 图标 动画 动态 进度 提醒"
-  ],
   "Puntero de Bruh": [
     "Bruh's pointer",
     "Bruh 的指针"
@@ -2122,6 +2110,10 @@
   "Ver {rest} más": [
     "Show {rest} more",
     "再显示 {rest} 个"
+  ],
+  "Otra conversación trabajó a la vez aquí: estos archivos pueden llevar también cambios suyos.": [
+    "Another conversation worked here at the same time: these files may also have changes of its own.",
+    "另一个对话同时在这里工作过：这些文件也可能包含它的更改。"
   ],
   "Otra conversación trabajó a la vez aquí, así que no sé de quién es cada cambio.": [
     "Another conversation worked here at the same time, so I don’t know which change is whose.",
@@ -4986,5 +4978,41 @@
   "Valen desde programas, como Bruh, y no en su web.": [
     "They work from programs like Bruh, not on its website.",
     "可在 Bruh 等程序中使用，网页版不可用。"
+  ],
+  "Elige una carpeta para la conversación y aquí verás sus archivos.": [
+    "Choose a folder for the conversation and you will see its files here.",
+    "为对话选择一个文件夹，即可在这里查看其中的文件。"
+  ],
+  "Buscar un archivo": [
+    "Find a file",
+    "查找文件"
+  ],
+  "Los {} primeros resultados": [
+    "First {} results",
+    "前 {} 个结果"
+  ],
+  "Cerrar las carpetas": [
+    "Collapse folders",
+    "折叠文件夹"
+  ],
+  "Esta carpeta está vacía": [
+    "This folder is empty",
+    "此文件夹为空"
+  ],
+  "Copiar la ruta en el proyecto": [
+    "Copy path in the project",
+    "拷贝项目内路径"
+  ],
+  "Preguntar sobre este archivo": [
+    "Ask about this file",
+    "询问此文件"
+  ],
+  "Corrí «{name}»": [
+    "Ran “{name}”",
+    "已运行“{name}”"
+  ],
+  "Corriendo «{name}»": [
+    "Running “{name}”",
+    "正在运行“{name}”"
   ]
 }

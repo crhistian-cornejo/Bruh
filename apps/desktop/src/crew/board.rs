@@ -60,13 +60,17 @@ pub fn gather(s: &State, now: f64, spent: &[Client]) -> Vec<Block> {
         if let Some(head) = chat(s, c, now, spent) { let under = helpers(s, &c.id); all.push(block(head, under)); }
         for e in s.queue.get(&c.id).into_iter().flatten().filter(|e| !e.id.is_empty()) { all.push(block(message(c, e), vec![])); }
     }
-    // Each agent in its own chat, and in each conversation that called it.
-    for (m, spot) in s.crew.members.iter().flat_map(|m| std::iter::once(m.profile.id.clone()).chain(m.seats.iter().map(|t| crew::seat(&m.profile.id, &t.talk))).map(move |p| (m, p))) {
+    // Each agent in its own chat, in each conversation that called it, and at its automations, behind both.
+    for (m, spot) in s.crew.members.iter().flat_map(|m| {
+        let mut behind: Vec<String> = s.crew.runs(&m.profile.id).map(|r| r.0).filter(|who| crew::routine_of(who).is_some()).cloned().collect();
+        behind.sort();
+        std::iter::once(m.profile.id.clone()).chain(m.seats.iter().map(|t| crew::seat(&m.profile.id, &t.talk))).chain(behind).map(move |p| (m, p))
+    }) {
         let who = format!("{ASKS}{spot}");
         if let Some(head) = agent(s, m, &spot, &who, now, spent) { let under = helpers(s, &who); all.push(block(head, under)); }
         for t in s.crew.waiting.get(&spot).into_iter().flatten() {
             all.push(block(Row {
-                queued: Some(t.id.clone()), task: line(&t.text), doing: t!("En cola").into(), place: place(t.folder.as_deref().or(m.profile.folder.as_deref())),
+                queued: Some(t.id.clone()), task: line(t.about()), doing: t!("En cola").into(), place: place(t.folder.as_deref().or(m.profile.folder.as_deref())),
                 clock: Clock::None, tokens: 0, stand: Stand::Waiting, can: Can { drop: !t.id.is_empty(), agents: !t.id.is_empty() && t.routine.is_none() && s.crew.members.len() > 1, ..Can::default() }, ..named(m, &spot)
             }, vec![]));
         }
@@ -156,11 +160,11 @@ fn agent(s: &State, m: &bruh_core::crew::Member, at_place: &str, who: &str, now:
     let last = items.last();
     let asks = s.approvals.iter().find(|a| of_agent(a) == Some(at_place) && !a.id.starts_with(PASS));
     // What it goes on with is not told by the words it goes on with.
-    let task = run.map(|r| r.task.text.clone()).filter(|t| !bruh_core::handed(t)).or_else(|| items.iter().rev().find(|i| i.mine && !bruh_core::handed(&i.text)).map(|i| i.text.clone())).unwrap_or_default();
+    let task = run.map(|r| r.task.about().to_owned()).filter(|t| !bruh_core::handed(t)).or_else(|| items.iter().rev().find(|i| i.mine && !bruh_core::handed(&i.text)).map(|i| i.text.clone())).unwrap_or_default();
     let base = Row {
         task: line(&task), clock: run.map(|r| Clock::Since(r.started)).or(last.map(|i| Clock::Ago(i.created))).unwrap_or(Clock::None), tokens: run.map_or(0, |r| r.tokens),
         place: place(run.and_then(|r| r.task.folder.as_deref()).or(m.profile.folder.as_deref())),
-        can: Can { stop: run.is_some(), tell: true, go_on: false, models: s.may_give(who, false), agents: s.may_give(who, true) && s.crew.members.len() > 1, drop: false }, ..named(m, at_place)
+        can: Can { stop: run.is_some(), tell: crew::routine_of(at_place).is_none(), go_on: false, models: s.may_give(who, false), agents: s.may_give(who, true) && s.crew.members.len() > 1, drop: false }, ..named(m, at_place)
     };
     if let Some(to) = s.passing.get(who) { return Some(passing(base, to)); }
     if let Some(a) = asks { return Some(Row { stand: Stand::Asks, doing: wants(a), ..base }); }
@@ -228,6 +232,17 @@ mod tests {
         assert_eq!((all[0].head.doing.as_str(), all[1].head.doing.as_str(), all[1].head.can.stop), ("¿Ejecutar cargo test?", "Sin red.", false));
         assert_eq!((all[3].head.place.as_str(), all[2].head.place.as_str(), all[3].head.clock), ("web", "tienda", Clock::Since(NOW - 60.0)));
         assert_eq!((count(&s), running(&all)), ((4, true), 4));
+    }
+    #[test]
+    fn an_automation_is_told_by_its_name_beside_what_its_agent_does() {
+        let mut s = State::default();
+        s.crew.members = vec![member("ana", vec![mine("Busca el fallo", 60.0)])];
+        s.crew.live.insert("ana".into(), run("Busca el fallo", 60.0));
+        let mut one = run("Revisa Gmail en busca de gastos. Pasos obligatorios: 1.", 30.0);
+        (one.task.title, one.task.routine) = ("Gastos".into(), Some("r".into()));
+        s.crew.live.insert(crew::spot("ana", "r"), one);
+        let all = gather(&s, NOW, &[]);
+        assert_eq!(all.iter().map(|b| (b.head.task.as_str(), b.head.can.stop, b.head.can.tell)).collect::<Vec<_>>(), [("Busca el fallo", true, true), ("Gastos", true, false)]);
     }
     #[test]
     fn a_helper_goes_under_who_put_it_to_work_and_its_question_brings_both_up() {

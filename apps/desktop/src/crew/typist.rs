@@ -48,7 +48,7 @@ impl Face {
 
 // MARK: The board
 
-/// The camera of everything that lies on the desk. A unit is from one key to the next; x to the right, y up and z towards who looks.
+/// The camera of everything that lies on the desk. x to the right, y up and z towards who looks.
 fn see(x: f32, y: f32, z: f32) -> [f32; 3] {
     const TURN: f32 = 0.085; const RISE: f32 = 0.75; const FAR: f32 = 27.0; const UNIT: f32 = 53.5;
     let ((st, ct), (sr, cr)) = (TURN.sin_cos(), RISE.sin_cos());
@@ -87,34 +87,40 @@ fn line(points: &[(f32, f32)], closed: bool) -> Option<Path> {
 }
 
 struct Key { name: &'static str, x: f32, wide: f32, row: usize, tone: usize }
-/// Half a board: four rows of 12.75, each with its own stagger, and the arrows in a T. The tones are of the pink and the orange paw.
+/// A whole gaming board of 61 keys, written as who types reads it: the numbers far from him and the space bar next to him. He sits
+/// behind it, facing us, so it lies turned half round: its first row is the nearest to us and its left is at our right.
+/// The tones are of the pink and the orange paw, and a greyer one for the keys that write nothing.
 static KEYS: LazyLock<Vec<Key>> = LazyLock::new(|| {
-    const ROWS: [&[(&str, f32, usize)]; 4] = [
-        &[("tab", 1.0, 1), ("q", 1.0, 0), ("w", 1.0, 0), ("e", 1.0, 0), ("r", 1.0, 0), ("t", 1.0, 0), ("y", 1.0, 0), ("u", 1.0, 0), ("i", 1.0, 0), ("o", 1.0, 0), ("p", 1.0, 0), ("back", 1.75, 0)],
-        &[("caps", 1.25, 0), ("a", 1.0, 0), ("s", 1.0, 0), ("d", 1.0, 0), ("f", 1.0, 0), ("g", 1.0, 0), ("h", 1.0, 0), ("j", 1.0, 0), ("k", 1.0, 0), ("l", 1.0, 0), ("ñ", 1.0, 0), ("enter", 1.5, 2)],
-        &[("shift", 1.75, 1), ("z", 1.0, 0), ("x", 1.0, 0), ("c", 1.0, 0), ("v", 1.0, 0), ("b", 1.0, 0), ("n", 1.0, 0), ("m", 1.0, 0), (",", 1.0, 0), (".", 1.0, 0), ("up", 1.0, 0), ("end", 1.0, 0)],
-        &[("ctrl", 1.25, 0), ("alt", 1.0, 0), ("cmd", 1.25, 0), ("space", 5.25, 0), ("fn", 1.0, 0), ("left", 1.0, 0), ("down", 1.0, 0), ("right", 1.0, 0)],
+    const ROWS: [&[(&str, f32, usize)]; ROWS_OF] = [
+        &[("esc", 1.0, 2), ("1", 1.0, 0), ("2", 1.0, 0), ("3", 1.0, 0), ("4", 1.0, 0), ("5", 1.0, 0), ("6", 1.0, 0), ("7", 1.0, 0), ("8", 1.0, 0), ("9", 1.0, 0), ("0", 1.0, 0), ("-", 1.0, 0), ("=", 1.0, 0), ("back", 2.0, 3)],
+        &[("tab", 1.5, 3), ("q", 1.0, 0), ("w", 1.0, 2), ("e", 1.0, 0), ("r", 1.0, 0), ("t", 1.0, 0), ("y", 1.0, 0), ("u", 1.0, 0), ("i", 1.0, 0), ("o", 1.0, 0), ("p", 1.0, 0), ("[", 1.0, 0), ("]", 1.0, 0), ("\\", 1.5, 3)],
+        &[("caps", 1.75, 3), ("a", 1.0, 2), ("s", 1.0, 2), ("d", 1.0, 2), ("f", 1.0, 0), ("g", 1.0, 0), ("h", 1.0, 0), ("j", 1.0, 0), ("k", 1.0, 0), ("l", 1.0, 0), ("ñ", 1.0, 0), ("'", 1.0, 0), ("enter", 2.25, 1)],
+        &[("shift", 2.25, 3), ("z", 1.0, 0), ("x", 1.0, 0), ("c", 1.0, 0), ("v", 1.0, 0), ("b", 1.0, 0), ("n", 1.0, 0), ("m", 1.0, 0), (",", 1.0, 0), (".", 1.0, 0), ("/", 1.0, 0), ("right shift", 2.75, 3)],
+        &[("ctrl", 1.25, 3), ("win", 1.25, 3), ("alt", 1.25, 3), ("space", 6.25, 0), ("alt gr", 1.25, 3), ("fn", 1.25, 3), ("menu", 1.25, 3), ("right ctrl", 1.25, 3)],
     ];
     let mut all = vec![];
     for (row, keys) in ROWS.iter().enumerate() {
-        let mut x = -WIDE / 2.0;
-        for (name, wide, tone) in keys.iter() { all.push(Key { name, x: x + wide / 2.0, wide: *wide, row, tone: *tone }); x += wide; }
+        let mut x = WIDE / 2.0;
+        for (name, wide, tone) in keys.iter() { let wide = wide * PITCH; all.push(Key { name, x: x - wide / 2.0, wide, row, tone: *tone }); x -= wide; }
     }
     all
 });
-const WIDE: f32 = 12.75;
+const ROWS_OF: usize = 5;
+/// From one key to the next, and the fifteen of a row.
+const PITCH: f32 = 0.85;
+const WIDE: f32 = 15.0 * PITCH;
 const TOP: f32 = 0.3;
 const FOOT: f32 = -0.12;
 impl Key {
-    fn z(&self) -> f32 { self.row as f32 - 1.5 }
+    fn z(&self) -> f32 { (2.0 - self.row as f32) * PITCH }
     /// Its side, its front, its top and the light on it, moved `dy` along its own axis: its foot stays in the well.
     fn faces(&self, dy: f32) -> [Option<Path>; 4] {
-        let (a, b, c, d, y) = (self.x - self.wide / 2.0, self.x + self.wide / 2.0, self.z() - 0.5, self.z() + 0.5, TOP + dy);
-        let top = slab((a + 0.13, b - 0.13), (c + 0.1, d - 0.17), 0.2, y, 4);
+        let (a, b, c, d, y) = (self.x - self.wide / 2.0, self.x + self.wide / 2.0, self.z() - PITCH / 2.0, self.z() + PITCH / 2.0, TOP + dy);
+        let top = slab((a + 0.11, b - 0.11), (c + 0.09, d - 0.15), 0.17, y, 4);
         let mut whole = slab((a + 0.045, b - 0.045), (c + 0.045, d - 0.045), 0.17, FOOT, 4);
         whole.extend(&top);
         [line(&hull(whole), true),
-            line(&[seen(a + 0.24, y, d - 0.19), seen(b - 0.24, y, d - 0.19), seen(b - 0.2, FOOT, d - 0.045), seen(a + 0.2, FOOT, d - 0.045)], true),
+            line(&[seen(a + 0.21, y, d - 0.17), seen(b - 0.21, y, d - 0.17), seen(b - 0.2, FOOT, d - 0.045), seen(a + 0.2, FOOT, d - 0.045)], true),
             line(&top, true), line(&[seen(a + 0.27, y, c + 0.13), seen(b - 0.27, y, c + 0.13)], false)]
     }
 }
@@ -125,17 +131,18 @@ const PULSE: f32 = 0.122;
 const BLOWS: usize = 24;
 const CYCLE: f32 = BLOWS as f32 * PULSE + 0.3;
 struct Blow { at: f32, key: usize, high: f32 }
-/// Each paw keeps to its side, mostly on the middle rows, as a hand does: nearer the middle it would cover an eye. There is a breath
+/// Each paw keeps to its side, mostly on the middle rows, as a hand does: nearer the middle it would cover an eye. His left hand is
+/// the one at our right, on the letters of whoever plays, and the only one that goes to the space bar. There is a breath
 /// in the middle and another at the end, for nobody types like a drill.
 static TYPED: LazyLock<[Vec<Blow>; 2]> = LazyLock::new(|| {
-    const HIS: [&[&str]; 2] = [&["tab", "w", "a", "s", "d", "a", "s", "d", "z", "x", "shift"], &["p", "l", "ñ", "l", "ñ", "enter", ",", ".", ",", ".", "back"]];
+    const HIS: [&[&str]; 2] = [&["p", "l", "ñ", "l", "ñ", "enter", "[", ".", "/", "'", "back"], &["q", "w", "a", "s", "d", "a", "s", "d", "z", "e", "w"]];
     let mut seed = 11u64;
     let mut any = || { seed = seed * 16_807 % 2_147_483_647; seed as f32 / 2_147_483_647.0 };
     let (mut all, mut before) = ([vec![], vec![]], ["", ""]);
     for n in 0..BLOWS {
         let hand = n % 2;
         let name = loop {
-            let name = if any() < 0.09 { "space" } else { HIS[hand][((any() * HIS[hand].len() as f32) as usize).min(HIS[hand].len() - 1)] };
+            let name = if hand == 1 && any() < 0.18 { "space" } else { HIS[hand][((any() * HIS[hand].len() as f32) as usize).min(HIS[hand].len() - 1)] };
             if name != before[hand] { break name; }
         };
         before[hand] = name;
@@ -147,9 +154,9 @@ static TYPED: LazyLock<[Vec<Blow>; 2]> = LazyLock::new(|| {
 /// Where a paw is: over the desk, how high, the key under it and how deep, the push of a blow and how much it gathers itself.
 #[derive(Clone, Copy, Default)]
 struct Paw { x: f32, y: f32, z: f32, high: f32, key: usize, deep: f32, push: f32, gather: f32 }
-fn over(key: usize, hand: usize) -> (f32, f32) {
+fn over(key: usize) -> (f32, f32) {
     let k = &KEYS[key];
-    (if k.name == "space" { if hand == 1 { 1.75 } else { -2.3 } } else { k.x }, k.z() + 0.05)
+    (if k.name == "space" { 2.6 } else { k.x }, k.z() + 0.05)
 }
 /// It stays on the key, goes up and waits at the top, and falls fast.
 fn paw(hand: usize, t: f32) -> Paw {
@@ -160,7 +167,7 @@ fn paw(hand: usize, t: f32) -> Paw {
     let to = if b.at > from { b.at } else { b.at + CYCLE };
     let (v, stays) = (t - from, 0.035);
     let u = unit((v - stays) / (to - from - stays));
-    let (k, l, go) = (over(a.key, hand), over(b.key, hand), ease(u / 0.72));
+    let (k, l, go) = (over(a.key), over(b.key), ease(u / 0.72));
     let x = mix(k.0, l.0, go);
     let flight = if u < 0.5 { out(u / 0.5) } else if u < 0.64 { 1.0 } else { 1.0 - ((u - 0.64) / 0.36).powf(2.4) };
     Paw { x, y: 0.0, z: mix(k.1, l.1, go), high: flight * b.high * (0.62 + (x.abs() - 2.4) * 0.25).min(1.0), key: a.key,
@@ -188,11 +195,16 @@ fn slam(g: f32) -> Slam {
 // MARK: The picture
 
 /// The colours of the board: its case, the well, the keys and their tones.
-struct Tint { base: u32, lip: u32, low: u32, edge: u32, well: u32, top: [u32; 3], front: [u32; 3], side: [u32; 3], shine: f32, shade: f32 }
+struct Tint { base: u32, lip: u32, low: u32, edge: u32, well: u32, top: [u32; 4], front: [u32; 4], side: [u32; 4], shine: f32, shade: f32, glow: f32 }
 const TINTS: [Tint; 2] = [
-    Tint { base: 0xe9e9ee, lip: 0xb9b9c4, low: 0x85858f, edge: 0xfbfbfd, well: 0x8b8b97, top: [0xfafafc, 0xf6b3cf, 0xf8cb8c], front: [0xd3d3db, 0xdd88ae, 0xdda255], side: [0xb4b4bf, 0xc0698f, 0xbd8239], shine: 0.9, shade: 0.3 },
-    Tint { base: 0x6b6b76, lip: 0x3f3f48, low: 0x232328, edge: 0x94949f, well: 0x1b1b1f, top: [0xc2c2cc, 0xe795ba, 0xecb365], front: [0x8b8b97, 0xad5c82, 0xb17a31], side: [0x666671, 0x84405f, 0x865a20], shine: 0.4, shade: 0.55 },
+    Tint { base: 0xe9e9ee, lip: 0xb9b9c4, low: 0x85858f, edge: 0xfbfbfd, well: 0x8b8b97, top: [0xfafafc, 0xf6b3cf, 0xf8cb8c, 0xdcdce6], front: [0xd3d3db, 0xdd88ae, 0xdda255, 0xb6b6c4], side: [0xb4b4bf, 0xc0698f, 0xbd8239, 0x9797a6], shine: 0.9, shade: 0.3, glow: 0.75 },
+    Tint { base: 0x6b6b76, lip: 0x3f3f48, low: 0x232328, edge: 0x94949f, well: 0x1b1b1f, top: [0xc2c2cc, 0xe795ba, 0xecb365, 0x8f8f9c], front: [0x8b8b97, 0xad5c82, 0xb17a31, 0x646470], side: [0x666671, 0x84405f, 0x865a20, 0x484852], shine: 0.4, shade: 0.55, glow: 0.9 },
 ];
+/// The light under the keys, from the pink paw to the orange one.
+fn glow(a: f32) -> Option<Paint<'static>> {
+    let stops = [(0.0, 0xff5f9e), (0.36, 0xa56bff), (0.66, 0x4fb4ff), (1.0, 0xffa63d)].map(|(at, c)| GradientStop::new(at, tone(c, a))).to_vec();
+    Some(Paint { anti_alias: true, shader: LinearGradient::new(Point::from_xy(160.0, 0.0), Point::from_xy(868.0, 0.0), stops, SpreadMode::Pad, Transform::identity())?, ..Paint::default() })
+}
 /// What is seen of the drawing, of 1024 to a side: him and his board, and with the stars out, what they fly over.
 const FRAME: [f32; 4] = [136.0, 214.0, 756.0, 794.0];
 const LOOSE: f32 = 14.0;
@@ -311,7 +323,7 @@ fn body(low: usize, part: u32) -> Pixmap {
 }
 
 /// What of the board does not move, for a size and a theme.
-struct Board { key: (u32, bool), low: Layer, rows: [Layer; 4] }
+struct Board { key: (u32, bool), low: Layer, rows: [Layer; ROWS_OF] }
 fn rows(row: usize, moved: &HashMap<usize, f32>, on: &mut Pixmap, dark: bool, place: Transform) {
     let t = &TINTS[dark as usize];
     for (n, k) in KEYS.iter().enumerate().filter(|(_, k)| k.row == row) {
@@ -324,12 +336,13 @@ fn rows(row: usize, moved: &HashMap<usize, f32>, on: &mut Pixmap, dark: bool, pl
 }
 fn board(wide: u32, tall: u32, dark: bool, place: Transform) -> Board {
     let t = &TINTS[dark as usize];
-    let (x, z) = (WIDE / 2.0 + 0.36, 2.36);
+    let (x, z) = (WIDE / 2.0 + 0.36, ROWS_OF as f32 * PITCH / 2.0 + 0.36);
     let ring = |m: f32, y: f32, r: f32| slab((-x + m, x - m), (-z + m, z - m), r, y, 7);
     let solid = |all: &[(f32, f32)]| line(&hull(all.iter().flat_map(|(m, y)| ring(*m, *y, 0.42)).collect()), true);
     let mut low = blank(wide, tall);
     // Its shadow on the desk.
     pour(&mut low, line(&ring(-0.12, -1.28, 0.42), true).as_ref(), &ink(0, t.shade), place);
+    if let Some(light) = glow(t.glow * 0.4) { pour(&mut low, line(&ring(0.16, -1.2, 0.42), true).as_ref(), &light, place); }
     blur(&mut low, ((12.0 * place.sx).round() as usize).max(1));
     pour(&mut low, solid(&[(0.02, -0.75), (0.2, -1.2)]).as_ref(), &ink(t.low, 1.0), place);
     if let Some(edge) = solid(&[(0.07, 0.1), (0.0, -0.08), (0.0, -0.74), (0.03, -0.84)]) {
@@ -340,7 +353,13 @@ fn board(wide: u32, tall: u32, dark: bool, place: Transform) -> Board {
     pour(&mut low, line(&ring(0.07, 0.1, 0.42), true).as_ref(), &ink(t.base, 1.0), place);
     let front: Points = (0..25).map(|i| seen(mix(-x + 0.45, x - 0.45, i as f32 / 24.0), 0.03, z - 0.02)).collect();
     trace(&mut low, line(&front, false).as_ref(), &ink(t.edge, 1.0), 5.0, place);
-    pour(&mut low, line(&ring(0.26, 0.1, 0.22), true).as_ref(), &ink(t.well, 1.0), place);
+    // What we see of the case is its back: a strip of light, and the socket of the cable.
+    let along = |from: f32, to: f32, y: f32| line(&(0..25).map(|i| seen(mix(from, to, i as f32 / 24.0), y, z)).collect::<Points>(), false);
+    if let Some(light) = glow(1.0) { trace(&mut low, along(-x + 0.5, x - 0.5, -0.66).as_ref(), &light, 6.0, place); }
+    trace(&mut low, along(-0.2, 0.2, -0.32).as_ref(), &ink(t.low, 1.0), 11.0, place);
+    let well = line(&ring(0.26, 0.1, 0.22), true);
+    pour(&mut low, well.as_ref(), &ink(t.well, 1.0), place);
+    if let Some(light) = glow(t.glow) { pour(&mut low, well.as_ref(), &light, place); }
     let still = HashMap::new();
     Board { key: (wide, dark), low: Layer::cut(low), rows: std::array::from_fn(|row| { let mut on = blank(wide, tall); rows(row, &still, &mut on, dark, place); Layer::cut(on) }) }
 }
@@ -526,7 +545,7 @@ impl Typist {
         let paws: [Paw; 2] = std::array::from_fn(|hand| {
             let (l, q) = (if hand == 1 { 1.0 } else { -1.0 }, paw(hand, t));
             let deep = q.deep * types * (1.0 - on_it);
-            let mut p = Paw { x: mix([-3.15, 3.05][hand], q.x, types), z: mix(2.12, q.z, types), y: mix(0.1, TOP - 0.2 * deep, types), high: q.high * o[HARD] * types, key: q.key, deep, push: q.push * types * o[HARD], gather: q.gather * types };
+            let mut p = Paw { x: mix([-3.15, 3.05][hand], q.x, types), z: mix(0.05, q.z, types), y: TOP - 0.2 * deep, high: q.high * o[HARD] * types, key: q.key, deep, push: q.push * types * o[HARD], gather: q.gather * types };
             p.x += l * o[UP] * 0.75;
             p.high += o[UP] * 2.1;
             p.x = mix(p.x, l * (3.3 + hit.open * 2.2), on_it);
@@ -589,7 +608,8 @@ impl Typist {
         let place = Transform::from_row(k, 0.0, 0.0, k, dx as f32 - bx * k, dy as f32 - by * k);
         if let Some(b) = &self.board {
             b.low.lay(&mut on, dx, dy);
-            for row in 0..4 {
+            // From the farthest, which is the one of the space bar.
+            for row in (0..ROWS_OF).rev() {
                 if moved.keys().any(|n| KEYS[*n].row == row) { rows(row, &moved, &mut on, dark, place) } else { b.rows[row].lay(&mut on, dx, dy); }
             }
         }
@@ -671,6 +691,11 @@ mod tests {
     use super::*;
     fn going(all: &[(&str, Work, u8)]) -> Vec<Going> { all.iter().map(|g| (g.0.to_owned(), g.1, g.2)).collect() }
     fn run(t: &mut Typist, seconds: f32) -> bool { let mut lives = true; for _ in 0..(seconds * 60.0) as usize { lives = t.step(1.0 / 60.0); } lives }
+    fn save(p: &RenderImage, at: &str) {
+        let mut bytes = p.as_bytes(0).unwrap().to_vec();
+        for p in bytes.chunks_exact_mut(4) { p.swap(0, 2); }
+        image::RgbaImage::from_raw(p.size(0).width.0 as u32, p.size(0).height.0 as u32, bytes).unwrap().save(at).unwrap();
+    }
     #[test]
     fn his_face_comes_from_the_work_and_he_rests_when_it_ends() {
         let mut t = Typist::default();
@@ -708,10 +733,20 @@ mod tests {
     #[test]
     fn the_paws_fall_on_their_keys_without_jumps() {
         for hand in 0..2 {
-            for b in &TYPED[hand] { let p = paw(hand, b.at + 0.001); assert!(p.key == b.key && p.high < 0.05 && p.deep == 1.0 && (p.x - over(b.key, hand).0).abs() < 0.01); }
+            for b in &TYPED[hand] { let p = paw(hand, b.at + 0.001); assert!(p.key == b.key && p.high < 0.05 && p.deep == 1.0 && (p.x - over(b.key).0).abs() < 0.01); }
             let mut last = paw(hand, 0.0);
             for n in 1..=(CYCLE * 1000.0) as usize { let p = paw(hand, n as f32 / 1000.0); assert!((p.x - last.x).abs() < 0.2 && (p.high - last.high).abs() < 0.2, "{hand} {n}"); last = p; }
         }
+    }
+    #[test]
+    fn the_board_is_turned_to_him() {
+        let key = |name: &str| KEYS.iter().find(|k| k.name == name).unwrap();
+        // Every row is as wide as the board, and the space bar is on his side, with the numbers on ours.
+        for row in 0..ROWS_OF { assert!((KEYS.iter().filter(|k| k.row == row).map(|k| k.wide).sum::<f32>() - WIDE).abs() < 0.001, "{row}"); }
+        assert!(key("space").z() < key("z").z() && key("z").z() < key("a").z() && key("a").z() < key("q").z() && key("q").z() < key("1").z());
+        // His left is our right.
+        assert!(key("esc").x > key("back").x && key("a").x > key("enter").x);
+        for (hand, all) in TYPED.iter().enumerate() { assert!(all.iter().all(|b| { let x = over(b.key).0; (x > 0.0) == (hand == 1) && (-5.6..5.0).contains(&x) }), "{hand}"); }
     }
     #[test]
     fn every_face_is_drawn_and_fits() {
@@ -721,6 +756,7 @@ mod tests {
             let p = t.draw(244.0, false, dark, false).unwrap();
             let (w, bytes) = (p.size(0).width.0 as usize, p.as_bytes(0).unwrap());
             let row = |y: usize| bytes[y * w * 4..(y + 1) * w * 4].chunks_exact(4).filter(|p| p[3] > 200).count();
+            if let Ok(at) = std::env::var("BRUH_TYPIST") { save(&t.draw(488.0, false, dark, false).unwrap(), &format!("{at}-{face:?}-{dark}.png")); }
             assert!(row(p.size(0).height.0 as usize / 2) > w / 3, "{face:?}");
             assert!(bytes.chunks_exact(4).filter(|p| p[0] > 250 && p[1] > 250 && p[2] > 250 && p[3] == 255).count() > 200, "{face:?} has no eyes");
         } }
@@ -728,10 +764,7 @@ mod tests {
             let started = Instant::now();
             for n in 0..100 { t.at = n as f32 * 0.03 % CYCLE; t.pose = FOCUS; let _ = t.draw(244.0, false, false, false); }
             eprintln!("{:.2} ms cada uno", started.elapsed().as_secs_f32() * 10.0);
-            let p = t.draw(732.0, false, false, false).unwrap();
-            let mut bytes = p.as_bytes(0).unwrap().to_vec();
-            for p in bytes.chunks_exact_mut(4) { p.swap(0, 2); }
-            image::RgbaImage::from_raw(p.size(0).width.0 as u32, p.size(0).height.0 as u32, bytes).unwrap().save(at).unwrap();
+            save(&t.draw(732.0, false, false, false).unwrap(), &format!("{at}.png"));
         }
     }
 }

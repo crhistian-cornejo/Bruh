@@ -104,6 +104,7 @@ Paths are relative to `apps/desktop/src/`.
 | `scenery/`, `landscape/` | Backgrounds and welcome |
 | `float/`, `face/`, `stage/` | Bruh outside the window and how he holds on to it |
 | `callcard/` | The card of a live voice call |
+| `explorer/` | The files of the project as a tree, read by `crates/core/src/tree.rs` |
 | `usage/` | Plan limits |
 | `remote/` | What the phone sees and asks |
 

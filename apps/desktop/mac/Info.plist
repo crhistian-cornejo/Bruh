@@ -17,6 +17,7 @@
 <key>CFBundleDevelopmentRegion</key><string>es</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
+<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>
 <key>NSLocationUsageDescription</key><string>Bruh usa dónde estás para buscar sitios cerca y trazar rutas cuando se lo pides. No guarda tu ubicación.</string>
 <key>NSLocationWhenInUseUsageDescription</key><string>Bruh usa dónde estás para buscar sitios cerca y trazar rutas cuando se lo pides. No guarda tu ubicación.</string>
 <key>NSCalendarsFullAccessUsageDescription</key><string>Bruh consulta tu calendario y añade eventos cuando se lo pides.</string>

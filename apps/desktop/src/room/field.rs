@@ -83,7 +83,7 @@ impl Room {
         let writing = speaking.is_none().then(|| {
             let me = cx.entity().downgrade();
             // The smallest size brings no air above or below, and 4 at the sides: with the card's 8, the text starts where Swift's does.
-            let field = div().child(bruh_ui::components::plain_area(&self.fields.text).text_size(text::LEAD).token(crate::typing::voice::token).on_paste(move |item, window, cx| {
+            let field = div().child(bruh_ui::components::plain_area(&self.fields.text).text_size(text::LEAD).token(crate::crew::mention::piece(self)).when(crate::crew::mention::any(self), |f| f.line_height(px(crate::speech::PILLED))).on_paste(move |item, window, cx| {
                 let _ = me.update(cx, |room, _| room.parts.typing.rage.note_paste());
                 crate::pulls::field::paste(item, &me, window, cx) || crate::social::paste(item, &me, window, cx) || tray::paste(item, &me, cx)
             }).aria_label(t!("Mensaje para Bruh")));

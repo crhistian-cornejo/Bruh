@@ -138,7 +138,7 @@ fn changed(home: &std::path::Path, folder: &str) -> Option<Changes> {
     write("Audio/Rampa.swift", "func ramp(over seconds: Double) {}\n");
     let after = album.take().ok()?;
     let files = album.between(&before, &after).ok()?;
-    Some(Changes { folder: folder.into(), before, after, files, undone: false, mixed: false, made: None, back: vec![] })
+    Some(Changes { folder: folder.into(), before, after, files, ..Changes::default() })
 }
 
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
@@ -197,6 +197,17 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             room.desk.stand(move |s| {
                 s.crew.live.insert(who, run);
                 if queued { s.crew.waiting.insert("demo-pruebas".into(), [Task { text: "Después, sube los cambios a una rama".into(), ..Task::default() }].into()); }
+            });
+        }
+        // What its automations found, the times they found nothing, and one of them at work.
+        "rutinas" => {
+            let ran = |n: usize, text: &str, name: &str, quiet: u32, ago: f64| Item { ran: Some(Ran { id: name.into(), name: name.into(), quiet }), ..said(n, text, "correo", Client::Claude, "claude-sonnet-5-5", ago) };
+            let silent = |n: usize, name: &str, times: u32, ago: f64| ran(n, &bruh_core::routine::silent(name, times), name, times, ago);
+            let items = vec![Item { created: now() - 9000.0, ..Item::mine("¿Algo urgente hoy?") }, said(60, "Nada urgente. La factura de la luz vence el viernes.", "correo", Client::Claude, "claude-sonnet-5-5", 8900.0), silent(61, "Monitor de gastos", 6, 5400.0),
+                ran(62, "Encontré **dos gastos nuevos**: S/ 42.90 en el supermercado y S/ 18.00 en transporte. Ya están anotados.", "Monitor de gastos", 0, 1800.0), silent(63, "Limpieza de disco con un nombre bastante más largo de lo normal", 1, 700.0)];
+            room.desk.stand(move |s| {
+                if let Some(m) = s.crew.members.iter_mut().find(|m| m.profile.id == "demo-correo") { m.items = items; }
+                s.crew.live.insert(bruh_core::crew::spot("demo-correo", "gastos"), Run::pretend(Task { text: "Revisa Gmail en busca de gastos".into(), title: "Monitor de gastos".into(), routine: Some("gastos".into()), ..Task::default() }, "", steps()));
             });
         }
         // All of them at once, to see their faces.

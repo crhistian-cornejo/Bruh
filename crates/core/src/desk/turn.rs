@@ -277,7 +277,7 @@ impl Desk {
             // Also when the other began and ended while this one worked.
             let shared = mixed || self.read(|s| s.live.get(id).is_some_and(|l| l.mixed) || s.live.iter().any(|(o, l)| o != id && l.writes && l.folder == folder));
             let made = self.own(id, &folder, &files, &end.text);
-            (!files.is_empty()).then(|| Changes { folder: folder.to_string_lossy().into(), before, after, files, undone: false, mixed: shared, made, back: vec![] })
+            (!files.is_empty()).then(|| Changes { folder: folder.to_string_lossy().into(), before, after, files, mixed: shared, made, ..Changes::default() })
         });
         let halted = end.halted();
         self.finish(id, turn, engine.client, end, changes, true, folder.to_string_lossy().into());
@@ -315,7 +315,7 @@ impl Desk {
             Heard::Context(c) => {
                 if c.window > 0 && let Some(engine) = self.read(|s| s.live.get(id).map(|l| l.engine.clone())).filter(|e| e.client == client) { self.measured(&engine, c.window); }
                 if c.used > 0 { self.during(id, turn, |l| if let Some((_, after @ 0)) = &mut l.summed { *after = c.used; }); }
-                self.edit(id, |chat| {
+                self.tally(id, |chat| {
                 let old = chat.context.unwrap_or_default();
                 let window = if c.window > 0 { c.window } else { old.window };
                 let used = if c.used > 0 { c.used } else { old.used };
@@ -324,9 +324,9 @@ impl Desk {
                 if chat.makeup.as_ref().is_some_and(|m| m.client != client) { chat.makeup = None; }
                 });
             }
-            Heard::Makeup(all) => self.edit(id, |chat| chat.makeup = Some(all)),
+            Heard::Makeup(all) => self.tally(id, |chat| chat.makeup = Some(all)),
             Heard::Again(_) => {}
-            Heard::Cached(hour) => self.edit(id, |chat| chat.warm = hour.then(now)),
+            Heard::Cached(hour) => self.tally(id, |chat| chat.warm = hour.then(now)),
             Heard::Compacting(on) => {
                 self.during(id, turn, |l| {
                     l.compacting = on;

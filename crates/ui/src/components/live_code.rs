@@ -70,7 +70,10 @@ pub struct Bar { pub step: String, pub bad: bool, /** Its row, from the corner o
 
 struct Own { old: String, new: String, known: bool, /** As they came, to know if there is more. */ raw: (usize, usize) }
 /// The step in course. Its changes are written one after the other.
-struct Now { id: String, hands: Hands, pieces: Vec<Own>, at: usize, shown: f32, whole: bool, failed: bool, /** When the one in course ended. */ closed: Option<f32>, /** Letters a second, of one that came whole. */ pace: Option<f32>, counts: Vec<(usize, usize)>, counted: usize }
+struct Now { id: String, hands: Hands, pieces: Vec<Own>, at: usize, shown: f32, whole: bool, failed: bool, /** When the one in course ended. */ closed: Option<f32>, /** Letters a second, of one that came whole. */ pace: Option<f32>, counts: Vec<(usize, usize)>, counted: usize, /** The file in sight was read for it, and not for one before. */ fresh: bool, lost: Lost }
+/// What it changes is not in the file in sight: someone else changed it since it was read, so it is read again.
+#[derive(Clone, Copy, PartialEq)]
+enum Lost { No, Yes, /** Who shows it was told. */ Said }
 
 #[derive(Default)]
 pub struct Scene {
@@ -85,8 +88,10 @@ pub struct Scene {
 impl Scene {
     /// What these steps did was already seen by nobody: it does not happen again.
     pub fn after<'a>(done: impl IntoIterator<Item = &'a str>) -> Scene { Scene { done: done.into_iter().map(str::to_owned).collect(), ..Scene::default() } }
-    /// Whether it needs the file of a step to go on: not if it was over, or if it is the one in sight.
-    pub fn wants(&self, id: &str, path: &str, hands: Hands) -> bool { hands != Hands::Writes && !self.done.contains(id) && self.now.as_ref().is_none_or(|n| n.id != id) && self.reel.as_ref().is_none_or(|r| r.path != path) }
+    /// Whether it needs the file of a step to go on: not if it was over, or if it is the one in sight and its place is there.
+    pub fn wants(&self, id: &str, path: &str, hands: Hands) -> bool { self.lost() && self.now.as_ref().is_some_and(|n| n.id == id) || hands != Hands::Writes && !self.done.contains(id) && self.now.as_ref().is_none_or(|n| n.id != id) && self.reel.as_ref().is_none_or(|r| r.path != path) }
+    /// It waits for the file to be read again.
+    fn lost(&self) -> bool { self.now.as_ref().is_some_and(|n| n.lost != Lost::No && !n.failed) }
     /// There is something in sight.
     pub fn open(&self) -> bool { self.reel.is_some() }
     /// How many lines came and went so far in the step in course.
@@ -112,7 +117,7 @@ impl Scene {
     fn writes(&self) -> bool { self.now.as_ref().is_some_and(|n| !n.failed && n.pieces.get(n.at).is_some_and(|p| match n.closed { None => n.shown < p.new.len() as f32 || n.done(), Some(_) => n.at + 1 < n.pieces.len() })) }
     /// The change in course came whole and has not been seen yet: what comes after it can wait a moment.
     fn plays(&self) -> bool {
-        let Some(n) = self.now.as_ref().filter(|n| !n.failed && !self.time.still && !self.hurry && self.line <= LINE_UP) else { return false };
+        let Some(n) = self.now.as_ref().filter(|n| !n.failed && !self.time.still && !self.hurry && self.line <= LINE_UP && n.lost == Lost::No) else { return false };
         let Some(p) = n.pieces.get(n.at).filter(|p| p.known && n.done()) else { return false };
         // One that was coming letter by letter was already seen.
         if n.pace.is_none() && n.shown > 0.0 { return false; }
@@ -137,9 +142,18 @@ impl Scene {
                 self.begin(told);
             }
             self.hear(told);
+            if self.lost() && !self.found(&told.sheet) { (self.line, waits) = (left.len() - n - 1, true); break; }
         }
         if shut && !waits { if self.plays() { self.due = true; } else { self.finish(); self.show(None); } }
         self.hurry = false;
+    }
+    /// The file came again, or it will not: what it changes goes where it can. With no time to wait, neither does it.
+    fn found(&mut self, sheet: &Sheet) -> bool {
+        if matches!(sheet, Sheet::Waits) && !self.hurry { return false; }
+        if let (Sheet::Here(page), Some(reel)) = (sheet, &mut self.reel) { reel.again(page, &mut self.time); }
+        if let Some(now) = &mut self.now { (now.fresh, now.lost) = (true, Lost::No); }
+        self.place();
+        true
     }
     fn begin(&mut self, told: &Told) {
         let t = &mut self.time;
@@ -156,7 +170,7 @@ impl Scene {
             Hands::Reads { .. } if same => {}
             Hands::Reads { .. } => self.show(None),
         }
-        self.now = Some(Now { id: told.id.into(), hands: told.hands, pieces: vec![], at: 0, shown: 0.0, whole: false, failed: false, closed: None, pace: None, counts: vec![], counted: 0 });
+        self.now = Some(Now { id: told.id.into(), hands: told.hands, pieces: vec![], at: 0, shown: 0.0, whole: false, failed: false, closed: None, pace: None, counts: vec![], counted: 0, fresh: !same || told.hands != Hands::Edits, lost: Lost::No });
     }
     fn show(&mut self, reel: Option<Reel>) {
         if let Some(mut old) = self.reel.take() { old.gone.to(1.0, 0.12, ease_out, &mut self.time); self.leaving.push(old); }
@@ -190,13 +204,17 @@ impl Scene {
         let done = now.done();
         let Some(p) = now.pieces.get(now.at).filter(|_| now.hands == Hands::Edits && !now.failed) else { return false };
         if reel.changes() && p.known { let there = reel.locate(&p.old, true, None, &mut self.time); return there || reel.changes(); }
-        if !reel.locate(&p.old, p.known, done.then_some(p.new.as_str()), &mut self.time) && done { reel.only(&p.old, &mut self.time); }
+        if !reel.locate(&p.old, p.known, done.then_some(p.new.as_str()), &mut self.time) {
+            if p.known && !now.fresh && !p.old.trim().is_empty() { if now.lost == Lost::No { now.lost = Lost::Yes; } return false; }
+            if done { reel.only(&p.old, &mut self.time); }
+        }
         p.known && reel.changes()
     }
     /// Another step comes, or it is all over: what was left to write is there now, and its lines go.
     fn finish(&mut self) {
         let Some(mut now) = self.now.take() else { return };
-        now.whole = true;
+        // There is no time left to read its file again.
+        (now.whole, now.fresh, now.lost) = (true, true, Lost::No);
         self.done.insert(now.id.clone());
         if now.failed || self.reel.is_none() { return; }
         for at in now.at..now.pieces.len() {
@@ -318,7 +336,8 @@ impl RenderOnce for LiveCode {
                 let counts = s.now.as_mut().is_some_and(|n| std::mem::replace(&mut n.counted, count) != count);
                 let turn = s.due && !s.plays();
                 if turn { s.due = false; }
-                if turn || counts || !s.bars.is_empty() { window.on_next_frame(move |_, cx| cx.notify(column)); }
+                let lost = s.now.as_mut().is_some_and(|n| n.lost == Lost::Yes && { n.lost = Lost::Said; true });
+                if turn || lost || counts || !s.bars.is_empty() { window.on_next_frame(move |_, cx| cx.notify(column)); }
                 if s.stirs() { beat::step(window, cx); }
             });
         }).w_full().h(px(HIGH)))
@@ -466,6 +485,43 @@ mod tests {
             goes(&mut s, 2.0);
             assert_eq!((left(&s).as_str(), s.reel.as_ref().unwrap().numbered), ("uno\ntres", false));
         }
+    }
+    #[test]
+    fn a_file_that_someone_else_changed_is_read_again() {
+        let text = file();
+        let one = || step("1", EDITS, &[("let a = 7;", "let b = 7;", true)], true, &text);
+        // By then the second one is in the file too.
+        let formatted = format!("// new\n{}", text.replace("let a = 7;", "let b = 7;").replace("let a = 9;", "let total = 10;"));
+        let two = |sheet| Told { sheet, ..step("2", EDITS, &[("let total = 9;", "let total = 10;", true)], true, "") };
+        let first = || { let mut s = Scene::default(); s.tell(&[one()], false, false); goes(&mut s, 2.0); assert!(!s.wants("2", "/x/a.rs", EDITS)); s };
+        let mut s = first();
+        s.tell(&[one(), two(Sheet::Waits)], false, false);
+        // What was in sight stays there meanwhile, even when nothing else comes.
+        s.tell(&[one(), two(Sheet::Waits)], true, false);
+        assert!(s.open() && s.wants("2", "/x/a.rs", EDITS) && !s.wants("1", "/x/a.rs", EDITS) && s.count("2").is_none());
+        s.tell(&[one(), two(here(&formatted))], false, false);
+        assert!(!s.wants("2", "/x/a.rs", EDITS));
+        assert!(!goes(&mut s, 2.0));
+        assert_eq!((left(&s), s.count("2"), s.reel.as_ref().unwrap().numbered), (plain(&formatted), Some((1, 1)), true));
+        // It is not there any more, or there is no time to wait for it: the change alone.
+        for (sheet, hurry) in [(Sheet::Missing, false), (Sheet::Waits, true)] {
+            let mut s = first();
+            if hurry { s.hurry(); }
+            s.tell(&[one(), two(sheet)], false, false);
+            goes(&mut s, 2.0);
+            assert_eq!((left(&s).as_str(), s.wants("2", "/x/a.rs", EDITS)), ("let total = 10;", false));
+        }
+        // All of them were replaced, and only the first was seen: the next change is of another.
+        let text = "foo(1);\nbar();\nfoo(2);\n";
+        let one = || step("1", EDITS, &[("foo", "qux", true)], true, text);
+        let mut s = Scene::default();
+        s.tell(&[one()], false, false);
+        goes(&mut s, 2.0);
+        let two = |sheet| Told { sheet, ..step("2", EDITS, &[("qux(2);", "qux(3);", true)], true, "") };
+        s.tell(&[one(), two(Sheet::Waits)], false, false);
+        s.tell(&[one(), two(here("qux(1);\nbar();\nqux(3);\n"))], false, false);
+        goes(&mut s, 2.0);
+        assert_eq!((left(&s).as_str(), s.reel.as_ref().unwrap().numbered), ("qux(1);\nbar();\nqux(3);", true));
     }
     #[test]
     fn a_new_file_is_written_from_its_first_line() {

@@ -42,7 +42,7 @@ pub(crate) use reply::{Prose, formulas};
 pub use reveal::Reveal;
 pub use said::{split, split_item};
 pub(crate) use said::{shown, visible};
-pub(crate) use words::{MONO, Words};
+pub(crate) use words::{MONO, PILLED, Words};
 pub(crate) use sights::{slides, told_once};
 pub use said::Passage;
 #[allow(unused_imports)]

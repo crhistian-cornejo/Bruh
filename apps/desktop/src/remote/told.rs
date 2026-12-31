@@ -40,6 +40,9 @@ pub(super) fn told(all: &[Item]) -> Vec<words::Item> {
         let handed = if i.mine || i.steps.iter().all(|s| s.pictures.is_empty()) { vec![] } else { bruh_core::outputs::produced(i) };
         let sights = sights(&i.steps, &handed);
         let (parts, rest) = if i.steps.is_empty() { (vec![], None) } else { strides::stretches(&i.steps, &sights, crate::speech::split_item(i), None) };
+        // Which automation found it, as the window says over it. One with nothing to tell says it in its own words.
+        let title = i.ran.as_ref().filter(|r| r.quiet == 0).map(|r| format!("**{}**\n\n", tf!("Corrí «{name}»", name = r.name))).unwrap_or_default();
+        let (text, rest) = (format!("{title}{text}"), rest.map(|r| format!("{title}{r}")));
         words::Item {
             sights, parts, rest,
             id: i.id.clone(), mine: i.mine, text, model, client: i.client.map(|c| c.command().to_owned()).unwrap_or_default(), at: i.created as u64, steps: i.steps.iter().map(|s| s.title.clone()).collect(), changes: i.changes.as_ref().map(sum), failed: i.failed,

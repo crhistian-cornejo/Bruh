@@ -105,7 +105,7 @@ pub fn card(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
         let run = s.crew.at_work(&id);
         Facts {
             profile: m.profile.clone(), doing: run.map(|r| r.activity()), live: run.map(|r| r.tokens), spent: m.spent.clone(),
-            task: run.map(|r| (r.started, r.task.text.clone())).or_else(|| m.items.iter().rev().find(|i| i.mine).map(|i| (i.created, i.text.clone()))),
+            task: run.map(|r| (r.started, r.task.about().to_owned())).or_else(|| m.items.iter().rev().find(|i| i.mine).map(|i| (i.created, i.text.clone()))),
         }
     }))?;
     let l = Look::of(cx);

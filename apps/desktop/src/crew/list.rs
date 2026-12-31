@@ -17,7 +17,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         Card {
             count: super::badge::of(s, &m.profile.id), profile: m.profile.clone(), last, waiting: s.crew.behind(&m.profile.id),
             mood: if run.is_some() { Mood::Thinking } else if last == Some(true) { Mood::Unsure } else { Mood::Warm },
-            task: run.map(|r| r.task.text.clone()).or_else(|| m.items.iter().rev().find(|i| i.mine).map(|i| i.text.clone())).unwrap_or_default(),
+            task: run.map(|r| r.task.about().to_owned()).or_else(|| m.items.iter().rev().find(|i| i.mine).map(|i| i.text.clone())).unwrap_or_default(),
             run: run.map(|r| (r.started, r.activity())),
         }
     }).collect());

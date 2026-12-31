@@ -98,7 +98,7 @@ pub fn wrap(room: &mut Room, agent: &str, row: impl IntoElement, window: &mut Wi
 fn card(room: &mut Room, agent: &str, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
     let (p, doing, task, waiting, last) = room.desk.read(|s| s.crew.member(agent).map(|m| {
         let run = s.crew.at_work(agent);
-        let task = run.map(|r| r.task.text.clone()).or_else(|| m.items.iter().rev().find(|i| i.mine).map(|i| i.text.clone())).map(|t| first_line(&t)).unwrap_or_default();
+        let task = run.map(|r| r.task.about().to_owned()).or_else(|| m.items.iter().rev().find(|i| i.mine).map(|i| i.text.clone())).map(|t| first_line(&t)).unwrap_or_default();
         let last = m.items.iter().rev().find(|i| !i.mine).map(|i| (i.created, i.failed, first_line(&i.text))).filter(|l| !l.2.is_empty());
         (m.profile.clone(), run.map(|r| r.activity()), task, s.crew.behind(agent), last)
     }))?;

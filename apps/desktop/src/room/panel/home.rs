@@ -127,6 +127,7 @@ impl Room {
             crate::pulls::folder(self).is_some().then_some((Side::Pulls, "git-pull-request", t!("Pull requests"), vec![], None)),
             changes.then_some((Side::Changes, "diff", t!("Cambios"), keys(Act::Changes), counts)),
             (results > 0).then_some((Side::File, "doc.richtext", t!("Resultados"), vec![], many)),
+            (!agent && here.is_some()).then(|| (Side::Files, "folder", t!("Archivos"), vec![], None)),
             (!agent && here.is_some()).then(|| (Side::Library, "files", t!("Documentos"), vec![], (documents > 0).then(|| figures().text_color(l.soft).child(documents.to_string()).into_any_element()))),
             Some((Side::Web, "globe", t!("Navegador"), vec![], site)),
             Some((Side::Terminal, "square-terminal", t!("Terminal"), keys(Act::Terminal), None)),

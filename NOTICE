@@ -15,6 +15,8 @@ ASSETS
 
 - Fonts: Figtree, Geist, Instrument and Inter. SIL OFL 1.1.
 - Phosphor Icons. MIT, (c) Phosphor Icons.
+- Material Icon Theme. MIT, (c) Material Extensions. The icons of files and folders in apps/desktop/assets/material/, gathered
+  with scripts/material-icons.py.
 - ruido. MIT, (c) 2026 ruido contributors (github.com/AnaArsonist/ruido). The sound styles in crates/system/sounds/ruido/ are
   its packs, recorded from their recipes with tools/sounds.
 - KaTeX fonts, used by RaTeX. SIL OFL 1.1, (c) Design Science and Khan Academy.
