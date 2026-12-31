@@ -69,6 +69,7 @@ impl Room {
             let many = crate::library::count(self);
             all.push(crate::feel::stir("place-documents-stir", live(line("place-documents", Some("files"), t!("Documentos").into(), (many > 0).then(|| soft(many.to_string())))).on_click(cx.listener(|room, _, _, cx| crate::library::open(room, cx)))).into_any_element());
         }
+        all.extend(crate::web::launch::rows(self, false, cx));
         // The same in every conversation, with a project or without.
         let known = self.body.hands.memory().count();
         all.push(crate::feel::stir("place-memory-stir", live(line("place-memory", Some("brain"), t!("Memoria").into(), (known > 0).then(|| soft(if known == 1 { t!("1 recuerdo").into() } else { tf!("{n} recuerdos", n = known) }))))

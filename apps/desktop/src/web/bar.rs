@@ -19,8 +19,9 @@ fn address(room: &Room, start: bool, cx: &App) -> Div {
         .child(plain_input(&room.fields.address).small().px_0().aria_label(t!("Dirección web")))
 }
 
-fn start(room: &Room, wide: f32, cx: &mut Context<Room>) -> AnyElement {
+fn start(room: &mut Room, wide: f32, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
+    let webs = super::launch::rows(room, true, cx);
     let narrow = wide < 340.0;
     let ready = !room.fields.address.read(cx).value().trim().is_empty();
     let go = button("web-open", t!("Abrir"), ready, cx).on_click(cx.listener(|room, _, window, cx| {
@@ -29,14 +30,15 @@ fn start(room: &Room, wide: f32, cx: &mut Context<Room>) -> AnyElement {
         else { room.visit(&to, window, cx); }
     }));
     let field = div().flex().items_center().gap(px(8.0)).child(address(room, true, cx)).child(go);
-    let message = room.web.error.as_deref().unwrap_or(t!("Abre una web local o una dirección HTTPS. En Diseño puedes señalar y comentar.")).to_owned();
+    let wrong = room.web.error.clone();
     div().id("web-start").flex_1().min_h_0().overflow_y_scroll()
         .child(div().min_h_full().flex().flex_col().items_center().justify_center().px(px(if narrow { 12.0 } else { 24.0 })).py(px(18.0))
             .child(div().w_full().max_w(px(400.0)).flex().flex_col().gap(px(12.0)).pb(px(if narrow { 0.0 } else { 44.0 }))
                 .child(div().flex().items_center().gap(px(9.0)).child(glyph("globe", 22.0, l.ink))
                     .child(div().text_size(px(18.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Abrir una página"))))
                 .child(field)
-                .child(div().text_size(px(12.5)).line_height(px(18.0)).text_color(if room.web.error.is_some() { l.bad } else { l.soft }).child(message))))
+                .when(!webs.is_empty(), |d| d.child(div().flex().flex_col().gap(px(6.0)).children(webs)))
+                .children(wrong.map(|why| div().text_size(px(12.5)).line_height(px(18.0)).text_color(l.bad).child(why)))))
         .into_any_element()
 }
 
@@ -95,8 +97,8 @@ fn designer(room: &Room, short: bool, cx: &mut Context<Room>) -> impl IntoElemen
     let (fill, over) = main_colours(cx);
     let ink = if on { over } else { l.ink };
     tap("web-design", move |p, _, _| div().h(px(28.0 * p.scale)).map(|d| if short { d.w(px(28.0 * p.scale)).justify_center() } else { d.pl(px(9.0 * p.scale)).pr(px(11.0 * p.scale)) }).flex().items_center().gap(px(5.0)).rounded_full().text_size(px(12.5 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(ink)
-        .bg(if on { fill.opacity(1.0 - 0.1 * p.light) } else { crate::feel::tint(l.lift, l.line, p.light) }).child(glyph("square-mouse-pointer", 16.0 * p.scale, ink)).when(!short, |d| d.child(t!("Diseño"))))
-        .h(px(28.0)).says(if on { t!("Salir del modo diseño") } else { t!("Señalar, comentar y probar cambios") }, "").aria_label(t!("Diseño"))
+        .bg(if on { fill.opacity(1.0 - 0.1 * p.light) } else { crate::feel::tint(l.lift, l.line, p.light) }).child(glyph("square-mouse-pointer", 16.0 * p.scale, ink)).when(!short, |d| d.child(t!("Señalar"))))
+        .h(px(28.0)).says(if on { t!("Dejar de señalar") } else { t!("Señalar, comentar y probar cambios") }, "").aria_label(t!("Señalar"))
         .on_click(cx.listener(move |room, _, _, cx| { room.web.design(!on); cx.notify(); }))
 }
 
@@ -109,7 +111,7 @@ fn skin(cx: &App) -> Skin {
         "font": "-apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif"});
     let still = cx.reduce_motion();
     Skin { key: format!("{look} {still} {}", bruh_lang::now().code()), look, still, words: json!({
-        "comment": t!("Comentario"), "comment_hint": t!("Comenta esto…"), "changes": t!("Cambios"), "parent": t!("Elegir el elemento que lo contiene (↑)"), "resolve": t!("Marcar como resuelto"), "drop": t!("Borrar"), "shut": t!("Cerrar (Esc)"), "undo": t!("Deshacer este cambio"), "sent": t!("En el chat"),
+        "comment": t!("Comentario"), "comment_hint": t!("Comenta esto…"), "changes": t!("Cambios"), "parent": t!("Elegir el elemento que lo contiene (↑)"), "resolve": t!("Marcar como resuelto"), "drop": t!("Borrar"), "shut": t!("Cerrar (Esc)"), "undo": t!("Deshacer este cambio"), "sent": t!("En el chat"), "chat": t!("Llevar al chat"),
         "text": t!("Texto"), "color": t!("Color"), "ground": t!("Fondo"), "none": t!("Ninguno"), "letter": t!("Tipografía"), "size": t!("Tamaño"), "weight": t!("Peso"), "padding": t!("Relleno"), "padding_y": t!("Relleno arriba y abajo"), "padding_x": t!("Relleno a los lados"),
         "gap": t!("Separación"), "margin": t!("Margen"), "margin_below": t!("Margen abajo"), "radius": t!("Esquinas"), "align": t!("Alineación"), "left": t!("A la izquierda"), "center": t!("Al centro"), "right": t!("A la derecha"), "justify": t!("Justificado"),
     }) }

@@ -102,7 +102,8 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 ![Design mode marks a button and opens its properties](images/features/browser.webp)
 
 - The built-in browser opens your local pages (such as `localhost:3000`) and, if you type them, any https page.
-- **Design** mode lets you point at an element, comment it, or try changes to text, colour, size and spacing. Nothing changes in your files until you send the notes to the chat.
+- When your project has a web (Astro, Next.js, Nuxt, Vite, React, Angular and others, or a plain `index.html`), **Environment** and the start of the browser have a button to launch it: it installs what is missing, starts its server and opens it at `localhost`.
+- **Point** lets you choose an element, comment it, or try changes to text, colour, size and spacing. A button takes it to the message field, where you go on writing before you send it. Nothing changes in your files until then.
 - Models can read the page and your comments. **Settings → Browser** turns browser use off or blocks sites.
 - A model can also turn on an Android emulator, or an iPhone simulator on a Mac with Xcode, and tap through your app.
 - On a Mac with Apple's [`container`](https://github.com/apple/container), agents can use an isolated Linux computer. It asks before it looks like they will buy, publish, send or delete. That check can be fooled by an innocently named button.

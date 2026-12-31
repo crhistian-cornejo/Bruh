@@ -25,6 +25,7 @@ mod prompts;
 mod question;
 mod researched;
 mod ship;
+pub mod sites;
 mod spaces;
 mod starts;
 mod talk;

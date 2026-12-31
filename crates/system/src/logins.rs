@@ -164,7 +164,9 @@ fn written(raw: &str) -> Option<String> {
 /// Without its `www.`, which is the same place.
 pub fn bare(site: &str) -> &str { site.strip_prefix("www.").filter(|rest| rest.contains('.')).unwrap_or(site) }
 /// The very same host and port, with or without `www.`. Never by how it ends: `evil-github.com` is not `github.com`.
-pub fn same(a: &str, b: &str) -> bool { bare(a) == bare(b) }
+pub fn same(a: &str, b: &str) -> bool { bare(a) == bare(b) || matches!((here(a), here(b)), (Some(a), Some(b)) if a == b) }
+/// The port of a site of this computer, by its name or by its number: it is the same place.
+fn here(site: &str) -> Option<&str> { ["localhost", "127.0.0.1", "[::1]"].iter().find_map(|h| site.strip_prefix(h)).filter(|p| p.is_empty() || p.starts_with(':')) }
 
 // MARK: The files of other keepers
 
@@ -262,6 +264,7 @@ mod tests {
         assert_eq!(site_of("http://127.0.0.1/").as_deref(), Some("127.0.0.1"));
         assert_eq!(site_of("http://app.localhost:1/").as_deref(), Some("app.localhost:1"));
         assert!(!same(&site_of("http://localhost:3000/").unwrap(), &site_of("http://localhost:3001/").unwrap()));
+        assert!(same("localhost:3000", "127.0.0.1:3000") && !same("localhost:3000", "127.0.0.1:3001") && !same("localhost:3000", "127.0.0.1.evil.com:3000"));
         for bad in ["http://localhost.evil.com/", "http://127.0.0.1.evil.com/", "http://192.168.1.1/"] { assert!(site_of(bad).is_none(), "{bad}"); }
         assert_eq!((written("github.com"), written("http://Example.com:80/x"), written("localhost:5173")), (Some("github.com".into()), Some("example.com".into()), Some("localhost:5173".into())));
         for bad in ["", "android://hash@com.app/", "hola", "mi banco", "ftp://example.com", "javascript:alert(1)"] { assert_eq!(written(bad), None, "{bad}"); }

@@ -19,9 +19,9 @@ pub fn tools(room: &Room, cx: &mut Context<Room>) -> Vec<AnyElement> {
 fn sender(waiting: usize, cx: &mut Context<Room>) -> impl IntoElement + use<> {
     let (fill, over) = main_colours(cx);
     tap("web-send", move |p, _, _| div().h(px(28.0 * p.scale)).pl(px(11.0 * p.scale)).pr(px(9.0 * p.scale)).flex().items_center().gap(px(6.0)).rounded_full().bg(fill.opacity(1.0 - 0.1 * p.light)).text_color(over).text_size(px(12.5 * p.scale)).font_weight(FontWeight::MEDIUM)
-        .child(t!("Enviar")).child(div().text_color(over.opacity(0.65)).child(waiting.to_string())))
-        .h(px(28.0)).says(t!("Enviar al chat"), "").aria_label(t!("Enviar al chat"))
-        .on_click(cx.listener(|room, _, window, cx| { let all = room.web.notes.waiting(); send(room, all, window, cx) }))
+        .child(t!("Al chat")).child(div().text_color(over.opacity(0.65)).child(waiting.to_string())))
+        .h(px(28.0)).says(t!("Dejarlos escritos en el mensaje"), "").aria_label(t!("Llevar al chat"))
+        .on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))
 }
 /// What is done with all of them, and the ones that have no sign in sight: of another page, done, or whose element is gone.
 fn entries(room: &Room, cx: &mut Context<Room>) -> Vec<Entry> {
@@ -29,7 +29,7 @@ fn entries(room: &Room, cx: &mut Context<Room>) -> Vec<Entry> {
     let row = |words: &str, act: fn(&mut Room, &mut Window, &mut Context<Room>)| { let me = me.clone(); Entry::row(words.to_owned(), move |window, cx| { let _ = me.update(cx, |room, cx| act(room, window, cx)); }) };
     let here = room.web.here();
     let mut all = vec![
-        row(t!("Dejarlo escrito en el chat, sin enviar"), leave).sf("square.and.pencil", "square-pen").enabled(!room.web.notes.waiting().is_empty()),
+        row(t!("Enviarlos ya"), |room, window, cx| { let all = room.web.notes.waiting(); send(room, all, window, cx) }).sf("paperplane", "send").enabled(!room.web.notes.waiting().is_empty()),
         row(t!("Deshacer todos los cambios"), |room, _, cx| { room.web.notes.undo_all(); after(room, cx); }).sf("arrow.uturn.backward", "undo-2").enabled(room.web.notes.counts().1 > 0),
     ];
     let listed = room.web.notes.listed(&here);
@@ -61,11 +61,26 @@ pub fn send(room: &mut Room, these: Vec<u32>, window: &mut Window, cx: &mut Cont
     room.changed(window, cx);
 }
 /// Leaves them written in the field, to go on writing before sending.
-fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+pub fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let these = room.web.notes.waiting();
-    let words = room.web.notes.request(&these);
+    write(room, &these, window, cx);
+}
+/// The button of the card: what is being pointed at goes to the field, with what was said of it or alone. It is only written there, so
+/// a page that managed to press it would send nothing.
+pub fn add(room: &mut Room, said: &serde_json::Value, window: &mut Window, cx: &mut Context<Room>) {
+    room.web.notes.save(said);
+    if let Some(n) = room.web.notes.of(said) { return write(room, &[n], window, cx); }
+    let Some(bare) = notes::Mark::read(said) else { return };
+    let words = notes::brief(&[&bare], &room.fields.text.read(cx).value());
     room.picked(&words, window, cx);
-    room.web.notes.sent(&these);
+    after(room, cx);
+}
+fn write(room: &mut Room, these: &[u32], window: &mut Window, cx: &mut Context<Room>) {
+    let all: Vec<&Mark> = these.iter().filter_map(|n| room.web.notes.get(*n)).collect();
+    if all.is_empty() { return; }
+    let words = notes::brief(&all, &room.fields.text.read(cx).value());
+    room.picked(&words, window, cx);
+    room.web.notes.sent(these);
     after(room, cx);
 }
 /// Puppet: the menu of the dots, where its button would leave it.

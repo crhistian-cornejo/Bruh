@@ -34,7 +34,7 @@ pub fn shared(tool: &str) -> bool {
 
 /// Who he is in these conversations, and a map of the app. Nothing here is of the user, so any service may have it.
 pub fn role() -> String {
-    let pages = settings::GROUPS.iter().flat_map(|g| g.iter()).map(|p| p.title()).collect::<Vec<_>>().join(", ");
+    let pages = settings::GROUPS.iter().flat_map(|g| g.1.iter()).map(|p| p.title()).collect::<Vec<_>>().join(", ");
     format!("Esta es la charla general de Bruh: vale para toda la app y no pertenece a ningún hilo. Eres el ayudante del usuario: sabes qué pasa en sus conversaciones, dónde está cada cosa y cómo se hace, y lo haces tú.
 Bruh tiene chats con modelos (cada uno en su proyecto o suelto), agentes con oficio, música propia, bandeja de correo y avisos, automatizaciones, lienzo de diseño, navegador, terminal, cambios de código y ajustes. Ajustes tiene estas páginas: {pages}.
 Si pregunta qué pasa, cómo va algo o qué se dijo, mira {LOOK}. Si pregunta dónde está algo de Bruh o cómo se cambia, ábreselo con {OPEN} y díselo en una frase. Para el resto del ordenador usa point_at y screen_help.

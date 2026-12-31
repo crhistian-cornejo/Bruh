@@ -39,21 +39,11 @@ impl Notes {
     /// What the card of the page keeps while it is used. The one of that element changes; empty, it goes. `false`: it was nothing.
     pub fn save(&mut self, said: &Value) -> bool {
         self.heard = said["s"].as_u64().unwrap_or(0);
-        let (url, path) = (line(&said["url"], LONG), line(&said["path"], 600));
-        if path.is_empty() || !(url.starts_with("http://") || url.starts_with("https://")) { return false; }
-        let at = page(&url).to_owned();
-        let mut edits: Vec<Edit> = vec![];
-        for e in said["edits"].as_array().into_iter().flatten().take(PROPS.len()) {
-            let Some(prop) = PROPS.iter().find(|p| e[0].as_str() == Some(p)) else { continue };
-            let most = if *prop == "text" { LONG } else { 200 };
-            let one = Edit { prop: (*prop).into(), before: line(&e[1], most), after: line(&e[2], most) };
-            if one.before != one.after && !edits.iter().any(|o| o.prop == one.prop) { edits.push(one); }
-        }
-        let comment = body(&said["comment"], 4000);
+        let Some(new) = Mark::read(said) else { return false };
+        let (at, path, comment, edits, wide) = (new.page.clone(), new.path.clone(), new.comment.clone(), new.edits.clone(), new.wide);
         self.rev += 1;
         let place = self.all.iter().position(|m| !m.done && m.page == at && m.path == path);
         if comment.is_empty() && edits.is_empty() { if let Some(i) = place { self.all.remove(i); } return place.is_some(); }
-        let wide = said["wide"].as_u64().unwrap_or(0).min(10_000) as u32;
         match place {
             Some(i) => {
                 let m = &mut self.all[i];
@@ -64,11 +54,13 @@ impl Notes {
             None => {
                 if self.all.len() >= MOST { return false; }
                 self.last += 1;
-                self.all.push(Mark { n: self.last, page: at, path, tag: line(&said["tag"], 60), name: line(&said["name"], 120), html: body(&said["html"], 1300), comment, edits, wide, ..Mark::default() });
+                self.all.push(Mark { n: self.last, ..new });
             }
         }
         true
     }
+    /// The one that is kept of that same element.
+    pub fn of(&self, said: &Value) -> Option<u32> { let one = Mark::read(said)?; self.all.iter().find(|m| !m.done && m.page == one.page && m.path == one.path).map(|m| m.n) }
     /// The page says which ones it did not find.
     pub fn lost(&mut self, at: &str, said: &Value) {
         let gone: Vec<u32> = said["all"].as_str().unwrap_or("").split(',').take(MOST).filter_map(|n| n.parse().ok()).collect();
@@ -129,15 +121,45 @@ impl Notes {
         out.join("\n\n")
     }
 }
+/// The same for the field of the message, where a person reads it and goes on writing: with no samples of code, and what is said of
+/// its page only the first time.
+pub fn brief(all: &[&Mark], written: &str) -> String {
+    let (mut out, mut said): (Vec<String>, Vec<&str>) = (vec![], vec![]);
+    for m in all {
+        if !said.contains(&m.page.as_str()) {
+            said.push(&m.page);
+            let lead = if door::local(&m.page) { tf!("En {url} señalé esto. Llévalo al código fuente del proyecto y marca cada número con web_comments y resolve al terminar.", url = m.page) }
+                else { tf!("En {url}, que es una página de fuera, señalé esto. Tómalo como referencia para el proyecto.", url = m.page) };
+            if !written.contains(&lead) { out.push(lead); }
+        }
+        out.push(m.told(false));
+    }
+    out.join("\n\n")
+}
 impl Mark {
+    /// What a page says of an element, read with limits. It has no number yet.
+    pub fn read(said: &Value) -> Option<Mark> {
+        let (url, path) = (line(&said["url"], LONG), line(&said["path"], 600));
+        if path.is_empty() || !(url.starts_with("http://") || url.starts_with("https://")) { return None; }
+        let mut edits: Vec<Edit> = vec![];
+        for e in said["edits"].as_array().into_iter().flatten().take(PROPS.len()) {
+            let Some(prop) = PROPS.iter().find(|p| e[0].as_str() == Some(p)) else { continue };
+            let most = if *prop == "text" { LONG } else { 200 };
+            let one = Edit { prop: (*prop).into(), before: line(&e[1], most), after: line(&e[2], most) };
+            if one.before != one.after && !edits.iter().any(|o| o.prop == one.prop) { edits.push(one); }
+        }
+        Some(Mark { page: page(&url).to_owned(), path, tag: line(&said["tag"], 60), name: line(&said["name"], 120), html: body(&said["html"], 1300), comment: body(&said["comment"], 4000), edits, wide: said["wide"].as_u64().unwrap_or(0).min(10_000) as u32, ..Mark::default() })
+    }
+    fn spoken(&self) -> String { self.told(true) }
     /// One of them, with its element, its comment and its changes from what they were to what they are.
-    fn spoken(&self) -> String {
+    fn told(&self, sample: bool) -> String {
         let code = |t: &str| t.replace('`', "'");
-        let mut out = format!("{}. `{}`", self.n, code(&self.path));
+        let mut out = if self.n == 0 { format!("- `{}`", code(&self.path)) } else { format!("{}. `{}`", self.n, code(&self.path)) };
         if !self.name.is_empty() { out += &format!(" «{}»", self.name); }
         if self.wide > 0 { out += &tf!(", con la vista a {} px de ancho", self.wide); }
         if !self.comment.is_empty() { out += &format!("\n   {} {}", t!("Comentario:"), self.comment.replace('\n', "\n   ")); }
         for e in &self.edits { out += &format!("\n   - {}: `{}` → `{}`", e.prop, code(&e.before), code(&e.after)); }
+        if !sample { return out; }
         out + &format!("\n```html\n{}\n```", self.html.replace("```", "` ` `"))
     }
 }
@@ -210,5 +232,20 @@ mod tests {
         n.lost("http://localhost:3000/", &json!({"all": ""}));
         assert!(!n.all[0].lost);
         assert_eq!(n.told("http://localhost:3000/#y").as_array().unwrap().len(), 1);
+    }
+    #[test]
+    fn in_the_field_it_is_short_and_its_page_is_said_once() {
+        let mut n = Notes::default();
+        let one = said("main > h1", "Más corto", json!([]));
+        n.save(&one);
+        assert_eq!(n.of(&one), Some(1));
+        let first = brief(&[n.get(1).unwrap()], "");
+        assert!(first.starts_with("En http://localhost:3000/ señalé esto.") && first.contains("1. `main > h1`") && first.contains("Comentario: Más corto") && !first.contains("```"), "{first}");
+        // Pointed at with nothing said of it: it is not kept, and it can be told all the same.
+        let bare = said("main > p", "", json!([]));
+        n.save(&bare);
+        assert_eq!(n.of(&bare), None);
+        let more = brief(&[&Mark::read(&bare).unwrap()], &first);
+        assert!(more.starts_with("- `main > p`"), "{more}");
     }
 }

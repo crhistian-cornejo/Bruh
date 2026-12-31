@@ -93,10 +93,21 @@ pub fn local(url: &str) -> bool {
     let host = if let Some(end) = place.strip_prefix('[') { end.split(']').next().unwrap_or("") } else { place.split(':').next().unwrap_or("") }.to_lowercase();
     host == "localhost" || host.ends_with(".localhost") || host == "127.0.0.1" || host == "::1"
 }
+/// The same address by its name: this computer is always `localhost`, however the server or a model wrote it.
+fn named(url: String) -> String {
+    let Some((scheme, rest)) = url.split_once("://") else { return url };
+    let end = rest.find(['/', '?', '#', '\\']).unwrap_or(rest.len());
+    let (place, after) = rest.split_at(end);
+    for number in ["127.0.0.1", "0.0.0.0", "[::1]", "[::]"] {
+        if let Some(port) = place.strip_prefix(number).filter(|p| p.is_empty() || p.starts_with(':')) { return format!("{scheme}://localhost{port}{after}"); }
+    }
+    url
+}
 /// What the user types: «3000», «localhost:3000/x».
 pub fn address(raw: &str) -> Option<String> {
     let raw = raw.trim();
     let full = if raw.is_empty() { return None } else if raw.chars().all(|c| c.is_ascii_digit()) { format!("http://localhost:{raw}") } else if raw.contains("://") { raw.into() } else { format!("http://{raw}") };
+    let full = named(full);
     local(&full).then_some(full)
 }
 
@@ -166,6 +177,8 @@ mod tests {
     fn only_this_computer() {
         for good in ["http://localhost:3000/a", "http://127.0.0.1", "https://app.localhost:1/x?y", "http://[::1]:80/"] { assert!(local(good), "{good}"); }
         for bad in ["http://localhost.evil.com", "http://localhost@evil.com", "http://evil.com/localhost", "file:///etc/passwd", "http://evil.com#localhost", "javascript:1", "http://evil.com\\@localhost"] { assert!(!local(bad), "{bad}"); }
+        for (raw, at) in [("127.0.0.1:4173", "http://localhost:4173"), ("http://0.0.0.0:8080/a?b=127.0.0.1", "http://localhost:8080/a?b=127.0.0.1"), ("https://[::1]:3000/x", "https://localhost:3000/x"), ("http://[::]:80", "http://localhost:80")] { assert_eq!(address(raw).as_deref(), Some(at), "{raw}"); }
+        for bad in ["http://127.0.0.1.evil.com", "http://127.0.0.1@evil.com", "0.0.0.0.evil.com"] { assert!(address(bad).is_none(), "{bad}"); }
         assert_eq!(address("3000").as_deref(), Some("http://localhost:3000"));
         assert_eq!((address("localhost:5173/x").as_deref(), address("evil.com")), (Some("http://localhost:5173/x"), None));
     }

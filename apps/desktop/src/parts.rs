@@ -42,6 +42,7 @@ pub struct Parts {
     pub outputs: outputs::State,
     pub explorer: crate::own::Owned<crate::explorer::State>,
     pub library: crate::library::State,
+    pub launch: crate::web::launch::State,
     #[cfg_attr(windows, allow(dead_code))]
     pub simulator: simulator::State,
     pub computer: computer::State,

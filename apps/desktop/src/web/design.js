@@ -154,6 +154,8 @@
     textarea.say { padding: 8px; min-height: 48px; border-radius: 9px; margin-bottom: 6px; font-size: 13px; line-height: 17px }
     textarea:focus, input:focus, select:focus { box-shadow: inset 0 0 0 1px var(--faint) }
     ::placeholder { color: var(--faint); opacity: 1 }
+    button.chat { display: block; width: 100%; height: 30px; margin-bottom: 8px; border: 0; border-radius: 9px; background: var(--main); color: var(--on-main); font: 600 12px/30px var(--font); text-align: center; cursor: pointer }
+    button.chat:hover { opacity: .9 } button.chat:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px }
     .bad { box-shadow: inset 0 0 0 1px var(--wrong) !important }
     .row { display: grid; grid-template-columns: 74px 1fr; align-items: center; min-height: 28px; margin-top: 4px }
     .row > label { padding-left: 6px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -369,7 +371,8 @@
       }
       rows.push(row(w.align, ['text-align'], way));
     }
-    card = make('div', 'card new', head, said, ...rows);
+    const send = make('button', 'chat', w.chat); send.type = 'button'; send.title = '⌘ ↵'; send.addEventListener('click', e => { if (e.isTrusted) carry() });
+    card = make('div', 'card new', head, said, send, ...rows);
     layer.append(make('div', 'seat', card));
     place();
   };
@@ -396,11 +399,16 @@
   const keep = () => { clearTimeout(waiting); waiting = setTimeout(flush, 220) };
   const flush = () => {
     if (!waiting) return;
-    clearTimeout(waiting); waiting = 0;
+    clearTimeout(waiting); waiting = 0; report('save');
+  };
+  const report = kind => {
     const edits = [...cur.edits].map(([p, e]) => '[' + quoted(p) + ',' + quoted(e.before) + ',' + quoted(e.after) + ']').join(',');
     const texts = [['url', cur.url], ['path', cur.path], ['tag', label(cur.el)], ['name', cur.name], ['html', cur.html], ['comment', cur.comment.trim()]].map(([k, v]) => ',' + quoted(k) + ':' + quoted(v)).join('');
-    say('save', ',"s":' + ++seq + ',"wide":' + Math.round(innerWidth) + texts + ',"edits":[' + edits + ']');
+    say(kind, ',"s":' + ++seq + ',"wide":' + Math.round(innerWidth) + texts + ',"edits":[' + edits + ']');
   };
+
+  /// It goes to the field of the message, also with nothing said of it: then it is only pointed at.
+  const carry = () => { clearTimeout(waiting); waiting = 0; report('chat'); close(); soon() };
 
   // MARK: Finding them again
 
@@ -465,6 +473,7 @@
     const take = () => { e.preventDefault(); e.stopImmediatePropagation() };
     if (e.isComposing) return;
     if (e.key === 'Escape') { take(); if (cur) shut(); else say('off') }
+    else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && cur) { take(); carry() }
     else if (e.key === 'Enter' && field && field.tagName !== 'BUTTON' && !e.shiftKey) { take(); shut() }
     else if (field?.nudge && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { take(); field.nudge((e.key === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 10 : 1)) }
     else if (e.key === 'ArrowUp' && (!field || field === cur?.said && !field.value) && (cur || hover)) { take(); parent() }

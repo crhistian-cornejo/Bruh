@@ -27,10 +27,6 @@
     "Undo all changes",
     "撤销所有更改"
   ],
-  "Dejarlo escrito en el chat, sin enviar": [
-    "Leave it written in the chat, unsent",
-    "写入聊天框但不发送"
-  ],
   "Resuelto": [
     "Resolved",
     "已解决"
@@ -63,10 +59,6 @@
     "Open a page",
     "打开网页"
   ],
-  "Abre una web local o una dirección HTTPS. En Diseño puedes señalar y comentar.": [
-    "Open a local site or an HTTPS address. Use Design to point and comment.",
-    "打开本地网站或 HTTPS 地址。在设计模式下可以标注和评论。"
-  ],
   "Ver como en un móvil, 390 px": [
     "View as on a phone, 390 px",
     "以手机宽度查看，390 px"
@@ -78,10 +70,6 @@
   "Ver en todo el panel": [
     "View across the whole panel",
     "以整个面板宽度查看"
-  ],
-  "Salir del modo diseño": [
-    "Leave design mode",
-    "退出设计模式"
   ],
   "Señalar, comentar y probar cambios": [
     "Point, comment and try changes",
@@ -194,5 +182,41 @@
   "Fuera de la vista": [
     "Out of view",
     "不在视图中"
+  ],
+  "Señalar": [
+    "Point",
+    "标注"
+  ],
+  "Dejarlos escritos en el mensaje": [
+    "Leave them written in the message",
+    "写入消息框"
+  ],
+  "Enviarlos ya": [
+    "Send them now",
+    "立即发送"
+  ],
+  "Lanzar {}": [
+    "Launch {}",
+    "启动 {}"
+  ],
+  "Arrancando…": [
+    "Starting…",
+    "正在启动…"
+  ],
+  "Instalando y arrancando…": [
+    "Installing and starting…",
+    "正在安装并启动…"
+  ],
+  "{name} no arrancó. En Tareas está lo que dijo.": [
+    "{name} did not start. What it said is in Tasks.",
+    "{name} 未能启动。输出内容在“任务”中。"
+  ],
+  "En {url} señalé esto. Llévalo al código fuente del proyecto y marca cada número con web_comments y resolve al terminar.": [
+    "On {url} I pointed at this. Bring it into the project’s source code, and mark each number with web_comments and resolve when done.",
+    "我在 {url} 上标出了这些内容。请写入项目源代码，完成后用 web_comments 和 resolve 标记每个编号。"
+  ],
+  "Conexiones": [
+    "Connections",
+    "连接"
   ]
 }

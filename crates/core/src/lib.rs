@@ -53,6 +53,7 @@ pub mod routine;
 pub mod android;
 pub mod simulator;
 pub mod stray;
+pub mod sites;
 pub mod sketch;
 pub mod skills;
 pub mod snapshot;

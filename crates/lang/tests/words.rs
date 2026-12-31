@@ -25,7 +25,8 @@ fn marked(folder: &Path, found: &mut Vec<(String, String)>) {
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
-        if path.is_dir() { if !["target", "vendor", "lang", "node_modules", "build"].contains(&name.as_str()) { marked(&path, found) } continue; }
+        // Hidden ones too: a worktree in there is another branch, with words of its own.
+        if path.is_dir() { if !name.starts_with('.') && !["target", "vendor", "lang", "node_modules", "build"].contains(&name.as_str()) { marked(&path, found) } continue; }
         if !name.ends_with(".rs") { continue; }
         let code = std::fs::read_to_string(&path).unwrap();
         for open in ["t!(", "tf!(", "mark!("] {

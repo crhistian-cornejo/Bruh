@@ -69,7 +69,7 @@ fn rows(room: &Room, query: &str) -> Vec<Row> {
     if wanted.is_empty() { return chats.into_iter().filter(|r| !matches!(&r.go, Go::Chat(id) if room.chat.as_ref() == Some(id))).take(LAST).chain(acts).chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row]).collect(); }
     let projects = room.desk.read(|s| s.prefs.projects.clone()).into_iter().map(|p| Row { icon: "folder", words: crate::remote::name_of(&p), note: t!("Conversación nueva en el proyecto").into(), keys: String::new(), go: Go::Project(p) });
     let files = room.parts.outputs.files().into_iter().map(|p| Row { icon: "file-text", words: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), note: t!("Archivo").into(), keys: String::new(), go: Go::File(p) });
-    let pages = std::iter::once(settings::Page::Accounts).chain(settings::GROUPS.iter().flat_map(|g| g.iter().copied())).map(|p| Row { icon: p.symbol(), words: p.title().into(), note: t!("Ajustes").into(), keys: String::new(), go: Go::Page(p) });
+    let pages = std::iter::once(settings::Page::Accounts).chain(settings::GROUPS.iter().flat_map(|g| g.1.iter().copied())).map(|p| Row { icon: p.symbol(), words: p.title().into(), note: t!("Ajustes").into(), keys: String::new(), go: Go::Page(p) });
     let named = acts.chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row, wrap]).chain(chats.iter().cloned()).chain(files).chain(projects).chain(pages).collect();
     found(&wanted, named, chats)
 }

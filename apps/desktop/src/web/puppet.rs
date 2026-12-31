@@ -31,7 +31,8 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "web-send" => { let all = room.web.notes.waiting(); outbox::send(room, all, window, cx) }
         // What would be sent, without a model that answers.
         "web-words" => { let all = room.web.notes.waiting(); eprintln!("mensaje:\n{}", room.web.notes.request(&all)); }
-        "web-field" => { let all = room.web.notes.waiting(); let words = room.web.notes.request(&all); room.picked(&words, window, cx); }
+        "web-field" => { let all = room.web.notes.waiting(); if !all.is_empty() { outbox::leave(room, window, cx); } }
+        "web-launch" => super::launch::order(room, rest.parse().unwrap_or(0), window, cx),
         "web-notes" => eprintln!("notas: {:#?}\nen {} · diseño {}", room.web.notes.listed(&room.web.here()), room.web.here(), room.web.designing),
         "web-tap" => if let Some(at) = two() { press(room, at, true) },
         "web-hover" => if let Some(at) = two() { press(room, at, false) },
@@ -144,7 +145,7 @@ fn key(room: &Room, name: &str) {
     use wry::WebViewExtMacOS;
     let Some(view) = &room.web.view else { return };
     let (web, window) = (view.webview(), view.ns_window());
-    let (words, code, flags) = match name { "escape" => ("\u{1b}", 53u16, 0usize), "up" => ("\u{f700}", 126, 1 << 23), "down" => ("\u{f701}", 125, 1 << 23), "enter" => ("\r", 36, 0), "tab" => ("\t", 48, 0), "cmd-a" => ("a", 0, 1 << 20), "shift-up" => ("\u{f700}", 126, 1 << 23 | 1 << 17), _ => return eprintln!("no conozco esa tecla") };
+    let (words, code, flags) = match name { "escape" => ("\u{1b}", 53u16, 0usize), "up" => ("\u{f700}", 126, 1 << 23), "down" => ("\u{f701}", 125, 1 << 23), "enter" => ("\r", 36, 0), "cmd-enter" => ("\r", 36, 1 << 20), "tab" => ("\t", 48, 0), "cmd-a" => ("a", 0, 1 << 20), "shift-up" => ("\u{f700}", 126, 1 << 23 | 1 << 17), _ => return eprintln!("no conozco esa tecla") };
     let words = NSString::from_str(words);
     // SAFETY: as in `press`.
     unsafe {

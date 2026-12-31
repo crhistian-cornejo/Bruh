@@ -1,6 +1,7 @@
 //! The browser for the web that is being made: the page, where it is seen and how it is talked to. The models use it before the eyes
 //! of the user and only with what this computer serves; the user can also go outside, point at something, comment it and try changes on it.
 pub mod bar;
+pub mod launch;
 pub mod logins;
 mod notes;
 mod outbox;
@@ -76,6 +77,8 @@ impl Web {
     pub fn open_local(&mut self, raw: &str, window: &Window) -> Result<(), String> {
         let url = address(raw).and_then(|_| place(raw).ok()).filter(|u| local(u)).ok_or(t!("Aquí solo se abren páginas de este equipo, como localhost:3000."))?;
         if !self.policy.allows(&url) { return Err(t!("El acceso a este sitio está bloqueado en Ajustes.").into()); }
+        // Blocked by its number, it is not reached by its name.
+        if !self.policy.allows(&if raw.contains("://") { raw.trim().to_owned() } else { format!("http://{}", raw.trim()) }) { return Err(t!("El acceso a este sitio está bloqueado en Ajustes.").into()); }
         self.controlled.store(true, Relaxed);
         self.lent.put(None);
         self.go(url, false, window)
@@ -339,6 +342,8 @@ pub fn told(room: &mut Room, n: u64, what: Told, window: &mut Window, cx: &mut C
         Told::Whole => web.whole(),
         Told::Said(v) => {
             web.said(&v);
+            // It goes to the field of the conversation it is beside.
+            if v["k"] == "chat" { if front { outbox::add(room, &v, window, cx); } return; }
             let opened = (v["k"] == "open").then(|| web.point(v["n"].as_u64().unwrap_or(0) as u32, window));
             // A page that draws itself changes its address without loading anything.
             let moved = v["k"] == "moved";

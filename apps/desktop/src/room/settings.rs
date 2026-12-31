@@ -24,8 +24,13 @@ use std::time::Duration;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page { Accounts, General, Avatar, Look, Sound, Music, Trust, Memory, Projects, Git, Companion, Connectors, Vault, Screen, Browser, Computer, Phone, Automations, Live, Keys }
-/// The accounts go apart, over these.
-pub const GROUPS: [&[Page]; 3] = [&[Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music], &[Page::Trust, Page::Memory, Page::Projects, Page::Git, Page::Companion], &[Page::Connectors, Page::Vault, Page::Screen, Page::Browser, Page::Computer, Page::Phone, Page::Automations, Page::Live, Page::Keys]];
+/// The accounts go apart, over these. Each group with its title.
+pub const GROUPS: [(&str, &[Page]); 4] = [
+    (mark!("Personalizar"), &[Page::General, Page::Avatar, Page::Look, Page::Sound, Page::Music]),
+    (mark!("Trabajo"), &[Page::Trust, Page::Memory, Page::Projects, Page::Git, Page::Companion]),
+    (mark!("Conexiones"), &[Page::Connectors, Page::Vault, Page::Screen, Page::Browser, Page::Computer, Page::Phone]),
+    (mark!("Herramientas"), &[Page::Automations, Page::Live, Page::Keys]),
+];
 impl Page {
     pub fn title(self) -> &'static str { bruh_lang::tr(self.name()) }
     fn name(self) -> &'static str { match self { Page::Accounts => mark!("Cuentas"), Page::General => mark!("General"), Page::Avatar => mark!("Avatar"), Page::Look => mark!("Fondo"), Page::Sound => mark!("Voz y sonidos"), Page::Music => mark!("Música"), Page::Trust => mark!("Permisos"), Page::Memory => mark!("Memoria"), Page::Projects => mark!("Proyectos"), Page::Companion => mark!("Compañía"), Page::Connectors => mark!("Conectores"), Page::Vault => mark!("Contraseñas"), Page::Git => "Git", Page::Screen => mark!("Pantalla"), Page::Browser => mark!("Navegador"), Page::Computer => mark!("Control del equipo"), Page::Phone => mark!("Acceso remoto"), Page::Automations => mark!("Automatizaciones"), Page::Live => mark!("En vivo"), Page::Keys => mark!("Atajos") } }

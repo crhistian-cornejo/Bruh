@@ -31,7 +31,9 @@ impl Room {
                 .child(kit::owner(32.0, cx))
                 .child(div().min_w_0().flex().flex_col().gap(px(1.0)).child(div().truncate().text_size(px(13.0)).line_height(px(16.0)).child(owner)).child(div().text_size(px(11.0)).line_height(px(14.0)).text_color(l.soft).child(t!("Cuentas")))))
             .on_click(cx.listener(|room, _, _, cx| room.open_page(Page::Accounts, cx)));
-        rows(light, l.ink.opacity(0.055)).gap(px(12.0)).child(account).children(GROUPS.map(|group| div().flex().flex_col().gap(px(2.0)).children(group.iter().map(|&page| {
+        rows(light, l.ink.opacity(0.055)).gap(px(12.0)).child(account).children(GROUPS.map(|(title, group)| div().flex().flex_col().gap(px(2.0))
+            .child(div().px(px(8.0)).pt(px(4.0)).pb(px(3.0)).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(bruh_lang::tr(title)))
+            .children(group.iter().map(|&page| {
             crate::feel::stir(page.title(), entry(light, page.title(), self.page == page, false).child(div().flex().items_center().gap(px(8.0)).child(kit::tile(page.symbol(), cx)).child(div().truncate().text_size(px(13.0)).child(page.title())))
                 .on_click(cx.listener(move |room, _, _, cx| room.open_page(page, cx))))
         }).collect::<Vec<_>>()))).into_any_element()

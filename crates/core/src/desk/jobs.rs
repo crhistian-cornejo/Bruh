@@ -67,6 +67,7 @@ impl Job {
         Job { id: id(), chat: chat.into(), name: name.into(), command: command.into(), by, state, code: match state { Work::Done => Some(0), Work::Failed => Some(1), _ => None }, started: now() - 75.0, ended, said: { let all = Said::default(); all.add(said.as_bytes()); Arc::new(all) }, process: 0, folder: PathBuf::new(), stop: None, stopping: false, retried: false, wake: false, told: false, read: false, waited: 0 }
     }
     pub fn working(&self) -> bool { self.state == Work::Working }
+    pub(super) fn runs(&self, command: &str, folder: &Path) -> bool { self.command == command && self.folder == folder }
     pub fn attention(&self) -> bool { self.state == Work::Failed && !self.retried }
     pub fn removable(&self) -> bool {
         !self.working() && self.waited == 0 && !(self.wake && !self.told && !self.read && self.state != Work::Stopped)
@@ -250,7 +251,7 @@ impl Desk {
         self.run_job(chat, &j.name, &j.command, &j.folder, j.by, false, Some(key))
     }
 
-    fn run_job(self: &Arc<Self>, chat: &str, name: &str, command: &str, folder: &Path, by: Client, wake: bool, retry: Option<&str>) -> Done<String> {
+    pub(super) fn run_job(self: &Arc<Self>, chat: &str, name: &str, command: &str, folder: &Path, by: Client, wake: bool, retry: Option<&str>) -> Done<String> {
         let said = Arc::new(Said::default());
         let (stop, request) = std::sync::mpsc::channel();
         let key: String = id().chars().take(8).collect();
