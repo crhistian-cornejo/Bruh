@@ -1,7 +1,7 @@
 //! Groups of agents. A group is a conversation as any other, with a list of who is in it: it is kept, searched, archived and seen on
 //! the phone as the rest, and each agent has in it its own place (`Seat`), as when it is called with «@».
-use super::{Member, talk_of};
-use crate::{Done, desk::{Desk, New, State}, model::{Band, Chat, now}};
+use super::{Member, seat, talk_of};
+use crate::{Done, desk::{Desk, New, State}, model::{Band, Chat, Item, now}, ui};
 use std::sync::Arc;
 
 /// With one alone, its own chat is the group.
@@ -28,6 +28,28 @@ impl State {
         let all = ids(self.band(chat));
         match self.chat(chat).and_then(|c| c.band.as_ref()).and_then(|b| b.lead.clone()).filter(|l| all.contains(l)) { Some(lead) => vec![lead], None => all }
     }
+    /// Which agents what was touched in a card of a group is for: the one that asked and nobody else, whoever the words name. `card` is
+    /// the message it is in, or a piece of it (`id:piece`). If who asked is not known, it goes as any other message there. Nobody when
+    /// it is not a group.
+    fn card_for(&self, chat: &str, card: &str, words: &str) -> Vec<String> {
+        let Some(c) = self.chat(chat).filter(|c| c.band.is_some()) else { return vec![] };
+        let asked = c.items.iter().find(|i| card.strip_prefix(i.id.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with(':')));
+        asked.and_then(|i| self.asker(chat, i)).map_or_else(|| self.addressed(Some(chat), words), |id| vec![id])
+    }
+    /// Which agents a message from a phone is for. The phone sends what was touched in a card as plain words, so in a group they are
+    /// looked for in the cards still waiting there. With the same question asked by several, who was answered is not known.
+    pub fn addressed_afar(&self, chat: &str, words: &str) -> Vec<String> {
+        let mut askers: Vec<String> = self.chat(chat).filter(|c| c.band.is_some()).map_or_else(Vec::new, |c| ui::answered(&c.items, words).filter_map(|i| self.asker(chat, i)).collect());
+        askers.sort();
+        askers.dedup();
+        if askers.len() == 1 { askers } else { self.addressed(Some(chat), words) }
+    }
+    /// Who said that in a conversation. By its own place there, as its name may have changed since; the name is for what that place no
+    /// longer keeps.
+    fn asker(&self, chat: &str, item: &Item) -> Option<String> {
+        let said = |m: &&Member| m.log(&seat(&m.profile.id, chat)).iter().any(|i| i.id == item.id);
+        self.crew.members.iter().find(said).or_else(|| self.crew.named(&item.agent)).map(|m| m.profile.id.clone())
+    }
     /// What an agent is told of the group it is asked in; `others` is how many more got the same message.
     pub(crate) fn band_told(&self, chat: &str, agent: &str, others: usize) -> Option<String> {
         let c = self.chat(chat)?;
@@ -48,6 +70,11 @@ impl State {
 }
 
 impl Desk {
+    /// What was touched in a card goes to who asked: in a group the agent that wrote it, and elsewhere the model of the conversation.
+    pub fn answer_card(self: &Arc<Self>, chat: &str, card: &str, words: &str, workspace: Option<String>) {
+        let team = self.read(|s| s.card_for(chat, card, words));
+        if team.is_empty() { self.send_to(chat, words, vec![], None) } else { self.assign(chat, words, &team, vec![], workspace) }
+    }
     /// Makes a group, or changes the one of `chat`. Gives its conversation.
     pub fn put_band(self: &Arc<Self>, chat: Option<&str>, name: &str, mut band: Band) -> Done<String> {
         let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -76,7 +103,7 @@ impl Desk {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{crew::Profile, model::Item};
+    use crate::crew::Profile;
     fn desk() -> (std::path::PathBuf, Arc<Desk>) {
         let home = std::env::temp_dir().join(format!("bruh-grupos-{}", crate::model::id()));
         let desk = Desk::open(home.clone(), Default::default());
@@ -100,6 +127,53 @@ mod tests {
         let other = desk.start(New::default());
         assert!(desk.read(|s| s.addressed(Some(&other), "hola").is_empty() && s.addressed(None, "hola").is_empty()));
         assert!(desk.put_band(None, "", of(&["ana", "leo"])).is_err() && desk.put_band(None, "Sola", of(&["ana"])).is_err());
+        desk.close();
+        let _ = std::fs::remove_dir_all(home);
+    }
+    /// What an agent said in a conversation, there and in its own place.
+    fn says(desk: &Desk, chat: &str, agent: &str, text: &str) -> String {
+        let item = Item { agent: agent.into(), ..Item::note(text, false) };
+        desk.change(|s| { s.crew.member_mut(agent).unwrap().log_mut(&seat(agent, chat)).push(item.clone()); s.chat_mut(chat).unwrap().items.push(item.clone()); });
+        item.id
+    }
+    const CARD: &str = "Listo.\n\n```ask\n{\"fields\":[{\"label\":\"¿Seguimos?\",\"options\":[\"Sí\",\"Pregunta a @ana\"]}]}\n```";
+    #[test]
+    fn what_is_touched_in_a_card_of_a_group_goes_only_to_who_asked() {
+        let (home, desk) = desk();
+        let heard = |chat: &str| ["ana", "leo", "mia"].map(|a| desk.read(|s| s.crew.items(&seat(a, chat)).unwrap().iter().filter(|i| i.mine).count()));
+        // With a lead that is another, and with none: neither the lead nor the rest get it.
+        for lead in [Some("ana".to_string()), None] {
+            let id = desk.put_band(None, "Equipo", Band { lead, ..of(&["ana", "leo", "mia"]) }).unwrap();
+            let card = says(&desk, &id, "leo", CARD);
+            says(&desk, &id, "ana", "Yo, nada.");
+            desk.answer_card(&id, &card, "¿Seguimos? Sí", None);
+            assert_eq!(heard(&id), [0, 1, 0]);
+            // Said on the way, the card is in a piece of the message, and an option may name another.
+            desk.answer_card(&id, &format!("{card}:t1"), "¿Seguimos? Pregunta a @ana", None);
+            assert_eq!(desk.read(|s| s.card_for(&id, &format!("{card}:t1"), "¿Seguimos? Pregunta a @ana")), ["leo"]);
+            // The model of the conversation did not start, nor has it anything waiting.
+            assert!(desk.read(|s| !s.live.contains_key(&id) && !s.queue.contains_key(&id) && s.chat(&id).unwrap().items.iter().all(|i| i.mine || !i.agent.is_empty())));
+        }
+        desk.close();
+        let _ = std::fs::remove_dir_all(home);
+    }
+    #[test]
+    fn who_asked_is_known_by_its_place_and_else_the_group_answers() {
+        let (home, desk) = desk();
+        let id = desk.put_band(None, "Equipo", of(&["ana", "leo"])).unwrap();
+        let card = says(&desk, &id, "leo", CARD);
+        let to = |card: &str| desk.read(|s| s.card_for(&id, card, "¿Seguimos? Sí"));
+        let mut other = desk.read(|s| s.crew.member("leo").unwrap().profile.clone());
+        other.name = "Leonardo".into();
+        desk.put_agent(other).unwrap();
+        assert_eq!(to(&card), ["leo"], "con otro nombre es el mismo");
+        assert_eq!(to("otra"), ["ana", "leo"]);
+        desk.remove_agent("leo");
+        assert_eq!(to(&card), ["ana"]);
+        // Elsewhere it is for the model of the conversation, also when an agent asked.
+        let plain = desk.start(New::default());
+        let card = says(&desk, &plain, "ana", CARD);
+        assert!(desk.read(|s| s.card_for(&plain, &card, "¿Seguimos? Pregunta a @ana").is_empty()));
         desk.close();
         let _ = std::fs::remove_dir_all(home);
     }

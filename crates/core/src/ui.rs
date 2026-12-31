@@ -365,9 +365,13 @@ impl Ask {
 /// it as something the user wrote. With anything else on it, a file or a reaction, it is seen.
 pub fn touched(items: &[Item], at: usize) -> bool {
     let Some(i) = items.get(at).filter(|i| i.mine && !i.auto && i.files.is_empty() && i.posts.is_empty() && i.source.is_none() && i.reactions.is_empty()) else { return false };
-    // Only the first thing said after a card is what the card shows.
-    items[..at].iter().rev().take_while(|b| !b.mine || b.auto).filter(|b| !b.mine).any(|b| {
-        b.text.split("```ask\n").skip(1).filter_map(|rest| rest.split("\n```").next()).any(|source| matches!(read("ask", source), Ok(Ui::Ask(a)) if a.sent(i.text.trim())))
+    answered(&items[..at], &i.text).next().is_some()
+}
+/// The messages with a card that those words, said after all of them, came out of. Only the first thing said after a card is what the
+/// card shows.
+pub fn answered<'a>(items: &'a [Item], words: &'a str) -> impl Iterator<Item = &'a Item> {
+    items.iter().rev().take_while(|b| !b.mine || b.auto).filter(|b| !b.mine).filter(move |b| {
+        b.text.split("```ask\n").skip(1).filter_map(|rest| rest.split("\n```").next()).any(|source| matches!(read("ask", source), Ok(Ui::Ask(a)) if a.sent(words.trim())))
     })
 }
 
