@@ -1,0 +1,126 @@
+.workshop { padding-top: 122px; display: grid; grid-template-columns: 204px minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); max-width: 1200px; }
+.workshop aside { align-self: start; position: sticky; top: 76px; }
+.workshop #directory { display: grid; gap: 18px; font-size: 15px; max-height: calc(100dvh - 96px); overflow-y: auto; padding: 5px; }
+.workshop #directory h2 { color: var(--mute); margin: 0 12px 6px; font-size: 13px; letter-spacing: 0; font-weight: 500; }
+.workshop #directory a { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 12px; }
+#directory a:hover, #directory [aria-current] { background: var(--press); }
+#directory [aria-current], #directory > a { font-weight: 600; }
+.workshop aside .browse { display: none; }
+.workshop h1 { font-size: clamp(39px, 4vw, 58px); }
+.workshop .lead-text { margin-top: 14px; max-width: 44em; }
+.workshop :is(.toolbar, .lineup, .filename, .pager) { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.workshop .toolbar { margin: 32px 0 14px; scroll-margin-top: 12px; }
+.workshop .seg { background: var(--press); display: inline-flex; border-radius: 15px; padding: 4px; color: var(--mute); }
+.workshop .seg button { min-height: 34px; border-radius: 12px; }
+.workshop .seg button[aria-pressed=true] { background: var(--card); color: var(--text); box-shadow: 0 1px 4px #0002; }
+.theatre {
+  position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r); box-shadow: inset 0 0 0 1px var(--rule);
+  background: color-mix(in srgb, var(--text) 4%, var(--bg)); color: var(--text); height: clamp(340px, 33vw, 490px);
+}
+.theatre[data-theme=light] { color-scheme: light; --bg: #fbfbfa; --card: #fff; --text: #151716; --rule: #1517161c; --press: #1517160d; }
+.theatre[data-ground=dots] { background-image: radial-gradient(var(--rule) 1px, transparent 1px); background-size: 16px 16px; }
+.theatre[data-ground=warm] { background: light-dark(#f5e4d9, #342329); }
+.theatre:is(:fullscreen,.expanded) { border-radius: 0; width: 100%; height: 100dvh; }
+.theatre.expanded { position: fixed; z-index: 51; inset: 0; }
+.model { height: 100%; transition: inset .36s var(--ease); }
+/* What grows past the stage scrolls inside it, and its end clears the tools. */
+.theatre .model { align-content: safe center; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.theatre .model:is([data-slug=agent-steps], [data-slug=task-list], [data-slug=streaming-text]) { padding-bottom: 76px; }
+/* These grow as they work: from the top, so nothing that is there moves. */
+.theatre .model:is([data-slug=agent-steps], [data-slug=streaming-text], [data-slug=task-list]) { align-content: start; }
+.theatre .model[data-slug=task-list] { padding-top: 64px; }
+/* Tall ones get a taller stage. */
+.theatre:has([data-slug=pdf-reader]) { min-height: 500px; }
+.theatre:has([data-slug=compare]) { min-height: 450px; }
+.theatre:has([data-slug=live-code]) { min-height: 420px; }
+.theatre .model:is([data-slug=pdf-reader], [data-slug=compare], [data-slug=live-code]) { padding-block: 60px; }
+.theatre:has([data-slug=agent-steps]) { min-height: 440px; }
+.theatre .model[data-slug=silk-background] { overflow: hidden; }
+.theatre:not([data-ground=plain])[data-ground] .model[data-slug=silk-background] { position: absolute !important; inset: 12%; height: auto; }
+.tools { position: absolute; bottom: 16px; right: 16px; display: flex; gap: 2px; background: var(--card); color: var(--text); padding: 3px; border-radius: 16px; box-shadow: 0 0 0 1px var(--rule), 0 4px 14px #0001; }
+.workshop .tools button { font-size: 16px; width: 38px; padding: 0; }
+.workshop section { margin-top: 36px; }
+.workshop h2 { font-size: 25px; letter-spacing: -.03em; }
+.workshop .settings { background: var(--card); padding: clamp(18px, 3vw, 30px); margin-top: 18px; border-radius: var(--r); border: 1px solid var(--rule); }
+.controls { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); gap: 22px 32px; margin-top: 20px; }
+.controls label { display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: center; gap: 6px; font-size: 15px; min-width: 0; }
+.controls output { color: var(--mute); font-variant-numeric: tabular-nums; font-size: 14px; }
+.controls input { margin: 0; accent-color: var(--text); cursor: pointer; }
+.controls :is([type=range],[type=text],textarea,select) { grid-column: 1 / -1; width: 100%; min-width: 0; min-height: 30px; }
+.controls :is([type=text],select) { min-height: 38px; }
+.controls :is([type=text],[type=color],textarea,select), .setup select { border-radius: 10px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--rule); padding: 6px 10px; }
+.controls :is([type=text],textarea) { cursor: text; }
+.controls textarea { font: 12px/1.6 ui-monospace, Menlo, monospace; letter-spacing: 0; resize: vertical; white-space: pre; }
+.controls label:has(textarea) { grid-column: 1 / -1; }
+.controls [type=color] { width: 50px; height: 36px; padding: 3px; }
+.controls [type=checkbox] { width: 22px; height: 22px; }
+.setup .seg { margin-block: 16px; }
+#cli, #manual, .listing { padding: 14px 18px; background: var(--card); border: 1px solid var(--rule); border-radius: 18px; }
+.workshop pre { font: 14px/1.65 Menlo, monospace; letter-spacing: 0; }
+#cli pre { margin: 14px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.workshop :is(#cli,#manual,.source-panel) p { font-size: 14px; color: var(--mute); }
+.workshop .language, .workshop .packages { display: flex; gap: 2px; flex-wrap: wrap; color: var(--mute); }
+.workshop .language { margin-bottom: 12px; }
+.workshop :is(.language,.packages) button[aria-pressed=true] { background: var(--press); color: var(--text); }
+.listing { margin-block: 10px; padding: 0; overflow: hidden; }
+.filename { background: var(--press); padding: 5px 12px 5px 18px; font-size: 14px; overflow-wrap: anywhere; }
+.listing pre { padding: 18px; max-height: 520px; overflow: auto; overscroll-behavior: contain; background: none !important; }
+[data-theme=dark] .listing pre { color: var(--shiki-dark) !important; }
+.workshop table { border-collapse: collapse; width: 100%; margin: 16px 0 30px; text-align: left; font-size: 15px; }
+.workshop :is(td, th) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rule); overflow-wrap: anywhere; }
+.workshop th { font-weight: 500; overflow-wrap: normal; }
+.workshop td, .workshop dd, .pager small { color: var(--mute); }
+.workshop dl { display: grid; grid-template-columns: 138px 1fr; gap: 14px 10px; font-size: 15px; margin-bottom: 28px; }
+.workshop dt { font-weight: 500; }
+.workshop dd { margin: 0; }
+.workshop section a { display: inline-flex; gap: 5px; align-items: center; font-weight: 500; }
+.pager { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 20px; }
+.pager a { display: grid; font-weight: 500; }
+.pager a:last-child { text-align: right; }
+.workshop .notice { position: fixed; bottom: 28px; left: 50%; translate: -50%; border-radius: 18px; padding: 10px 18px; background: var(--text); color: var(--bg); z-index: 60; }
+@media (max-width: 900px) {
+  .workshop { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 90px; }
+  .workshop aside { position: static; }
+  .workshop aside > #directory { display: none; }
+  .workshop aside .browse { display: inline-flex; background: var(--press); }
+  .workshop dialog { position: fixed; inset: 0 auto 0 0; margin: 0; width: min(320px,88vw); height: 100dvh; max-height: none; border: 0; border-radius: 0 22px 22px 0; background: var(--bg); color: var(--text); }
+  .workshop dialog::backdrop { background: #0006; }
+  body:has(.workshop dialog[open], .theatre.expanded) { overflow: hidden; }
+}
+@media (max-width: 600px) {
+  .workshop { padding-top: 76px; }
+  .workshop .toolbar { margin-top: 22px; }
+  .workshop :is(.toolbar,.packages,.language) button { padding-inline: 9px; }
+  .tools { bottom: 12px; right: 12px; }
+  .workshop dl { grid-template-columns: 1fr; gap: 4px; }
+  .workshop dd { margin-bottom: 10px; }
+  .workshop table { font-size: 14px; table-layout: fixed; }
+  .workshop :is(td,th) { padding-right: 5px; }
+  .workshop th:first-child { width: 26%; }
+  .workshop th:nth-child(2) { width: 18%; }
+  .workshop th:last-child { width: 34%; }
+  .workshop .lead-text { font-size: 16px; }
+  .theatre { height: 316px; }
+  .workshop .controls { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .controls label:has([type=text]) { grid-column: 1 / -1; }
+  #cli { padding: 12px 8px; }
+}
+.lang-icon, .lang-icon svg { display: block; width: 17px; height: 17px; fill: currentColor; }
+.source-panel h2 { font-size: 21px; margin: 26px 0 12px; }
+.workshop .source-panel button[data-core] { color: var(--text); padding: 0; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
+.listing { position: relative; }
+.listing:has([aria-expanded=true]) pre { max-height: max(620px, 78dvh); }
+.listing:has([aria-expanded=false]) .snippet:not(.at-end) {
+  mask-image: linear-gradient(black calc(100% - 78px), transparent);
+}
+.listing pre:focus-visible { outline-offset: -3px; }
+.workshop .listing button[data-expand] { display: flex; background: var(--card); border: 1px solid var(--rule); box-shadow: 0 2px 8px #0001; margin: 12px auto 16px; border-radius: 20px; }
+.workshop .listing button[aria-expanded=false] { margin-top: 4px; }
+.listing button[aria-expanded=true] svg { rotate: 180deg; }
+.listing .filename { font: 14px ui-monospace, Menlo, monospace; letter-spacing: 0; }
+.listing .filename button { font-family: Geist, sans-serif; }
+@media (max-width: 600px) {
+  .workshop .language { display: grid; grid-template-columns: repeat(3,1fr); }
+  .workshop .language button { padding-inline: 2px; font-size: 13px; }
+  .listing pre { font-size: 13px; padding-inline: 12px; }
+}

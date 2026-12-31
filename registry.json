@@ -1,0 +1,7 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "bruh",
+  "homepage": "https://github.com/crhistian-cornejo/Bruh",
+  "include": ["apps/web/src/catalog/registry.json"],
+  "items": []
+}

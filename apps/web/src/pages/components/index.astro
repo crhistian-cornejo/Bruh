@@ -1,0 +1,78 @@
+---
+import Inner from '../../components/Inner.astro';
+import Icon from '../../components/Icon.astro';
+import { components, categories } from '../../catalog/components';
+import { doc } from '../../data/repo';
+import '../../styles/catalog.css';
+---
+<Inner title="Components" lead="Try the pieces of Bruh. Adjust the details, then copy the code or install with shadcn.">
+  <div class="catalog wrap">
+    <div class="find">
+      <label class="search"><Icon name="magnifying-glass" />
+        <input type="search" aria-label="Search components" placeholder="Search components" aria-keyshortcuts="/" />
+        <kbd>/</kbd>
+      </label>
+      <div class="filters" role="group" aria-label="Category">
+        {['All', ...categories].map(type => <button aria-pressed={type === 'All'}>{type}</button>)}
+      </div>
+      <button class="still" aria-pressed="false" aria-label="Pause previews" title="Pause previews"><Icon name="pause" /><Icon name="play" /></button>
+    </div>
+    <div class="collection">
+      {components.map(({ name, type, slug }) => (
+        <article data-category={type}>
+          <div class="sample" data-slug={slug}></div>
+          <a href={'/components/' + slug}><h2>{name}</h2><span>{type}</span><Icon name="arrow-up-right" /></a>
+        </article>
+      ))}
+    </div>
+    <p hidden role="status">No matches. Try another name or category.</p>
+    <p class="rights"><a href={doc + 'LICENSE'}>MIT</a> covers the code. The Bruh name, logo, character and <a href={doc + 'TRADEMARKS.md'}>third-party marks</a> are excluded.</p>
+  </div>
+</Inner>
+<script>
+  import { show, pause } from '../../catalog/show';
+  const input = document.querySelector<HTMLInputElement>('.search input')!;
+  const filters = document.querySelectorAll<HTMLButtonElement>('.filters button');
+  const cards = document.querySelectorAll<HTMLElement>('.collection article');
+  const empty = document.querySelector<HTMLElement>('.catalog [role=status]')!;
+  let category = 'All';
+  function filter() {
+    const term = input.value.trim().toLowerCase();
+    let count = 0;
+    for (const card of cards) {
+      card.hidden = (category !== 'All' && category !== card.dataset.category) ||
+        !card.textContent!.toLowerCase().includes(term);
+      if (!card.hidden) count++;
+    }
+    empty.hidden = count !== 0;
+  }
+  input.oninput = filter;
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && document.activeElement !== input) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+  for (const button of filters) button.onclick = () => {
+    category = button.textContent!;
+    filters.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    filter();
+  };
+  const watch = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const host = entry.target as HTMLElement;
+      show(host);
+      watch.unobserve(host);
+    }
+  });
+  document.querySelectorAll('.sample').forEach(el => watch.observe(el));
+  filter();
+  const still = document.querySelector<HTMLButtonElement>('.still')!;
+  still.onclick = () => {
+    const on = still.getAttribute('aria-pressed') !== 'true';
+    still.setAttribute('aria-pressed', String(on));
+    pause(on);
+  };
+</script>

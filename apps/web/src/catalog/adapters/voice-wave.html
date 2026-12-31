@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Voice wave</title>
+<style>
+  body { margin: 0; display: grid; place-items: center; min-height: 100svh; font: 17px system-ui; }
+  #demo { display: grid; place-items: center; width: 100%; min-width: 0; height: 100svh; }
+</style>
+<div id="demo"></div>
+<script type="module">
+const motionCore = (() => {
+// The movement of Bruh, shared by its components: the curves, numbers that move on a clock and a loop that rests when nothing does.
+// The rules are the ones of crates/ui/src/motion.rs and of `live_code/reel.rs`.
+/** `cubic-bezier` as a function. */
+function curve(x1, y1, x2, y2) {
+    const at = (a, b, t) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
+    return (x) => {
+        if (x <= 0)
+            return 0;
+        if (x >= 1)
+            return 1;
+        let low = 0, high = 1;
+        for (let i = 0; i < 20; i++) {
+            const t = (low + high) / 2;
+            if (at(x1, x2, t) < x)
+                low = t;
+            else
+                high = t;
+        }
+        return at(y1, y2, (low + high) / 2);
+    };
+}
+/** The one movement of the work in Bruh: it leaves at once and takes its time to arrive. */
+const rise = curve(0.22, 1, 0.36, 1);
+const easeOut = curve(0, 0, 0.58, 1), easeIn = curve(0.42, 0, 1, 1), easeInOut = curve(0.42, 0, 0.58, 1);
+const mix = (a, b, t) => a + (b - a) * t;
+const clamp = (v, low = 0, high = 1) => Math.min(high, Math.max(low, v));
+const smooth = (t) => { const x = clamp(t); return x * x * (3 - 2 * x); };
+/** A number that moves on a clock. With another goal half way it leaves from where it is seen. */
+function move(value) {
+    let from = value, goal = value, start = 0, long = 0, ease = easeOut;
+    const at = (c) => (long > 0 && c.now < start + long ? mix(from, goal, ease((c.now - start) / long)) : goal);
+    const self = {
+        at,
+        goal: () => goal,
+        over: (c) => c.now >= start + long,
+        jump(to) { from = goal = to; long = 0; return self; },
+        to(to, seconds, by, c) {
+            if (to === goal)
+                return self;
+            [from, goal, start, long, ease] = [at(c), to, c.now, c.still ? 0 : seconds, by];
+            c.until = Math.max(c.until, c.now + long);
+            return self;
+        },
+    };
+    return self;
+}
+function pull(s, goal, long, dt, still) {
+    if (still) {
+        s.x = goal;
+        s.speed = 0;
+        return;
+    }
+    const w = (Math.PI * 2) / long, off = s.x - goal, e = Math.exp(-w * dt), k = s.speed + w * off;
+    s.x = goal + (off + k * dt) * e;
+    s.speed = (s.speed - w * k * dt) * e;
+    if (Math.abs(s.x - goal) < 0.05 && Math.abs(s.speed) < 0.5) {
+        s.x = goal;
+        s.speed = 0;
+    }
+}
+/** Calls `tick` with the seconds that went by while it says there is more to do, `host` is in sight and the page is not hidden. */
+function beat(host, tick) {
+    let frame = 0, last = 0, seen = typeof IntersectionObserver === 'undefined', gone = false;
+    function step(at) {
+        frame = 0;
+        const dt = last ? Math.min(0.25, (at - last) / 1000) : 1 / 60;
+        last = at;
+        if (tick(dt))
+            frame = requestAnimationFrame(step);
+        else
+            last = 0;
+    }
+    function wake() {
+        const goes = seen && !document.hidden && !gone;
+        if (goes && !frame) {
+            last = 0;
+            frame = requestAnimationFrame(step);
+        }
+        if (!goes && frame) {
+            cancelAnimationFrame(frame);
+            frame = 0;
+        }
+    }
+    const watch = seen ? null : new IntersectionObserver((all) => { seen = all[all.length - 1].isIntersecting; wake(); });
+    watch?.observe(host);
+    document.addEventListener('visibilitychange', wake);
+    return { wake, drop() { gone = true; wake(); watch?.disconnect(); document.removeEventListener('visibilitychange', wake); } };
+}
+// MARK: What they are made of
+const within = (value, low, high, kept) => (typeof value === 'number' && Number.isFinite(value) ? clamp(value, low, high) : kept);
+/** The ink of the words around, or some of it. */
+const ink = (share) => `color-mix(in srgb, currentColor ${share}%, transparent)`;
+const rgb = (c, alpha = 1) => `rgb(${c.join(' ')} / ${alpha})`;
+/** Any colour CSS knows, in numbers. */
+function numbers(color, host) {
+    const was = host.style.color;
+    host.style.color = color;
+    const found = getComputedStyle(host).color.match(/[\d.]+/g)?.slice(0, 3).map(Number);
+    host.style.color = was;
+    return found?.length === 3 ? found : [154, 123, 240];
+}
+/** Give it to what `isDark` will be asked about: `light-dark()` follows the scheme of the page or of any part of it. */
+const SCHEME = 'outline:0 solid light-dark(#000, #fff)';
+const isDark = (host) => getComputedStyle(host).outlineColor === 'rgb(255, 255, 255)';
+/** An element with nothing of the styles of the page. */
+function make(tag, css, ...inside) {
+    const e = document.createElement(tag);
+    e.style.cssText = 'all:unset;box-sizing:border-box;' + css;
+    e.append(...inside);
+    return e;
+}
+/** An icon of one stroke, over 16 by 16. */
+function glyph(path, size) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.setAttribute('viewBox', '0 0 16 16');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = `display:block;flex:none;width:${size}px;height:${size}px;fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round`;
+    line.setAttribute('d', path);
+    svg.append(line);
+    return svg;
+}
+/** The light of what is being read: a wave with no edge, that fades on both sides and leaves its trail behind. `down` is where it is,
+ * `speed` from -1, up, to 1, `long` how far its trail reaches and `tall` how high its waves are. */
+function band(pen, [w, high], { down, speed, strong, time, long, tall, color }) {
+    // The trail is as long as the light is fast: where it turns it has none, so it never jumps from one side to the other.
+    const short = long * 0.3, above = short + (long - short) * Math.max(0, speed), below = short + (long - short) * Math.max(0, -speed);
+    pen.save();
+    pen.beginPath();
+    pen.rect(0, 0, w, high);
+    pen.clip();
+    for (let x = 0; x < w; x += 3) {
+        const u = x / w, y = down + tall * (Math.sin(u * 5.2 + time * 1.5) + 0.55 * Math.sin(u * 9.1 - time * 1.1));
+        const g = pen.createLinearGradient(0, y - above, 0, y + below);
+        g.addColorStop(0, rgb(color, 0));
+        g.addColorStop(above / (above + below), rgb(color, strong * (0.2 + 0.05 * Math.sin(u * 6.3 - time * 0.9))));
+        g.addColorStop(1, rgb(color, 0));
+        pen.fillStyle = g;
+        pen.fillRect(x, y - above, 3, above + below);
+    }
+    pen.restore();
+}
+return { curve, rise, easeOut, easeIn, easeInOut, mix, clamp, smooth, move, pull, beat, within, ink, rgb, numbers, SCHEME, isDark, make, glyph, band };
+})();
+// The web twin of the wave of dictation in Bruh (typing/voice.rs): bars that travel to the left as the sound comes, and dots while
+// there is none. Who listens says how loud it is; with nobody listening it can play a made up voice.
+const { beat, clamp, isDark, make, mix, SCHEME, within } = motionCore;
+export const defaults = { level: 0, sample: true, height: 26, bar: 3, gap: 2, speed: 125, radius: 2, motion: true };
+function merge(kept, next) {
+    return {
+        level: within(next.level, 0, 100, kept.level), sample: next.sample ?? kept.sample, height: within(next.height, 16, 120, kept.height),
+        bar: within(next.bar, 1, 8, kept.bar), gap: within(next.gap, 1, 8, kept.gap), speed: within(next.speed, 40, 300, kept.speed),
+        radius: within(next.radius, 0, 8, kept.radius), motion: next.motion ?? kept.motion,
+    };
+}
+/** Somebody who talks: syllables of different strength, words and a breath now and then. */
+const voice = (t) => {
+    const breath = clamp(Math.sin(t * 1.15) * 2.4 + 1.5), word = clamp(Math.sin(t * 4.3 + Math.sin(t * 0.7) * 2) * 1.6 + 0.7);
+    return clamp(breath * word * (0.42 + 0.34 * Math.sin(t * 17.3) + 0.24 * Math.sin(t * 29.1 + 1)));
+};
+export function mount(host, initial = {}) {
+    let options = merge(defaults, initial), now = 0;
+    const less = matchMedia('(prefers-reduced-motion: reduce)');
+    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    canvas.setAttribute('aria-hidden', 'true');
+    const root = make('div', '', canvas);
+    host.append(root);
+    /** The bars, from the oldest: when each one was heard, and how loud. */
+    let heard = [];
+    function draw() {
+        const w = canvas.clientWidth, h = options.height, dpr = Math.min(3, window.devicePixelRatio || 1);
+        if (!pen || !w)
+            return;
+        const [wide, tall] = [Math.round(w * dpr), Math.round(h * dpr)];
+        if (canvas.width !== wide || canvas.height !== tall) {
+            canvas.width = wide;
+            canvas.height = tall;
+        }
+        const [dim, bright] = isDark(canvas) ? [[142, 142, 150], [246, 246, 250]] : [[152, 154, 162], [40, 40, 44]];
+        pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+        pen.clearRect(0, 0, w, h);
+        const { bar, gap, speed } = options, pitch = bar + gap;
+        const mark = (x, high, loud, light) => {
+            // Both ends fade out.
+            const fade = clamp(Math.min(x / (w * 0.12), (w - x) / (w * 0.06)));
+            pen.fillStyle = `rgb(${dim.map((v, i) => Math.round(mix(v, bright[i], loud))).join(' ')} / ${fade * light})`;
+            pen.beginPath();
+            pen.roundRect(x, (h - high) / 2, bar, high, Math.min(options.radius, bar / 2));
+            pen.fill();
+        };
+        const first = heard[0]?.at ?? now;
+        for (let x = w - ((now * speed) % pitch); x > -bar; x -= pitch)
+            if (now - (w - x) / speed < first)
+                mark(x, bar, 0, 0.48);
+        for (const { at, loud } of heard)
+            mark(w - (now - at) * speed, Math.max(bar, loud * h), clamp(0.22 + loud * 0.85), 1);
+    }
+    function tick(dt) {
+        const still = !options.motion || less.matches, every = (options.bar + options.gap) / options.speed;
+        if (still) {
+            // At rest, one moment of it.
+            now = 20;
+            heard = Array.from({ length: Math.ceil(canvas.clientWidth / options.speed / every) }, (_, n) => ({ at: now - n * every, loud: options.sample ? voice(now - n * every) : options.level / 100 })).reverse();
+        }
+        else {
+            now += dt;
+            for (let last = heard.at(-1)?.at ?? now - every; last + every <= now;) {
+                last += every;
+                heard.push({ at: last, loud: options.sample ? voice(last) : options.level / 100 });
+            }
+            const seen = now - canvas.clientWidth / options.speed - 1;
+            while (heard.length && heard[0].at < seen)
+                heard.shift();
+        }
+        draw();
+        // In silence it stops once the last bar went by.
+        return !still && (options.sample || options.level > 0 || heard.some((b) => b.loud > 0.01));
+    }
+    const loop = beat(root, tick), sizes = new ResizeObserver(() => loop.wake());
+    canvas.addEventListener('transitionend', loop.wake);
+    sizes.observe(root);
+    less.addEventListener('change', loop.wake);
+    function look() {
+        root.style.cssText = 'all:unset;box-sizing:border-box;display:block;width:min(420px, 100% - 32px)';
+        canvas.style.cssText = `display:block;width:100%;height:${options.height}px;${SCHEME};transition:outline-color 1ms`;
+        loop.wake();
+    }
+    look();
+    return {
+        update(next) { options = merge(options, next); look(); },
+        destroy() { loop.drop(); sizes.disconnect(); less.removeEventListener('change', loop.wake); root.remove(); },
+    };
+}
+
+mount(document.getElementById("demo"), {});
+</script>
+</html>
