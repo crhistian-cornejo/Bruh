@@ -62,21 +62,26 @@ fn what_is_touched_on_the_phone_goes_to_the_agent_that_asked() {
     let remote = Remote::new(desk.clone(), "Mac".into(), pretend());
     let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
     let card = |agent: &str| Item { agent: agent.into(), ..Item::note("```ask\n{\"fields\":[{\"label\":\"¿Seguimos?\",\"options\":[\"Sí\",\"No\"]}]}\n```", false) };
-    // Who is given those words in a group where these agents have asked, in the order of the group.
-    let given = |asked: &[&str], words: &str| {
+    // Who is given those words in a group where these agents have asked, in the order of the group. They may quote what one of them asked.
+    let given = |asked: &[&str], quoted: Option<&str>, words: &str| {
         let talk = desk.put_band(None, "Equipo", bruh_core::model::Band { members: vec!["ana".into(), "leo".into()], ..Default::default() }).unwrap();
         desk.edit(&talk, |c| c.items = asked.iter().map(|agent| card(agent)).collect());
-        door.answer(json!({"op": "send", "talk": talk, "text": words})).unwrap();
-        let had = ["ana", "leo"].into_iter().filter(|a| desk.read(|s| s.crew.items(&crew::seat(a, &talk)).unwrap().iter().any(|i| i.mine && i.text == words))).collect::<Vec<_>>();
+        let reply = quoted.map_or_else(String::new, |who| desk.read(|s| s.chat(&talk).unwrap().items.iter().find(|i| i.agent == who).unwrap().id.clone()));
+        door.answer(json!({"op": "send", "talk": talk, "text": words, "reply": reply})).unwrap();
+        let had = ["ana", "leo"].into_iter().filter(|a| desk.read(|s| s.crew.items(&crew::seat(a, &talk)).unwrap().iter().any(|i| i.mine && i.text.ends_with(words)))).collect::<Vec<_>>();
         // And what it asks of the phone meanwhile is known to be of this message.
         assert_eq!(["ana", "leo"].into_iter().filter(|a| remote.said.lock().unwrap().contains_key(&format!("{ASKS}{}", crew::seat(a, &talk)))).collect::<Vec<_>>(), had);
         had
     };
-    assert_eq!(given(&["leo"], "Sí"), ["leo"]);
-    assert_eq!(given(&["leo"], "¿Seguimos? No"), ["leo"]);
+    assert_eq!(given(&["leo"], None, "Sí"), ["leo"]);
+    assert_eq!(given(&["leo"], None, "¿Seguimos? No"), ["leo"]);
+    assert_eq!(given(&["leo"], Some("leo"), "Sí"), ["leo"]);
     // Written by hand, or with the same question asked by both, it goes as any message there.
-    assert_eq!(given(&["leo"], "mejor mañana"), ["ana", "leo"]);
-    assert_eq!(given(&["leo", "ana"], "Sí"), ["ana", "leo"]);
+    assert_eq!(given(&["leo"], None, "mejor mañana"), ["ana", "leo"]);
+    assert_eq!(given(&["leo"], Some("leo"), "mejor mañana"), ["ana", "leo"]);
+    assert_eq!(given(&["leo", "ana"], None, "Sí"), ["ana", "leo"]);
+    // Quoting one of the two says which.
+    for who in ["ana", "leo"] { assert_eq!(given(&["leo", "ana"], Some(who), "Sí"), [who]); }
     desk.close();
     let _ = std::fs::remove_dir_all(home);
 }
