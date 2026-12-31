@@ -46,7 +46,11 @@ function brush(gl) {
   };
 }
 
-export function silk(pieces) {
+let add;
+/** Lights these canvases. Those of a scene that is made later join the ones the page began with. */
+export function silk(pieces) { add ??= studio() ?? (() => {}); pieces.forEach(add); }
+
+function studio() {
   const sheet = document.createElement('canvas');
   const gl = sheet.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' });
   if (!gl) return;
@@ -85,10 +89,10 @@ export function silk(pieces) {
     for (const e of entries) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target);
     wake();
   });
-  pieces.forEach((c) => { sizes.observe(c); watch.observe(c); c.addEventListener('repaint', wake); });
   sheet.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(frame); });
   sheet.addEventListener('webglcontextrestored', () => { paint = brush(gl); wake(); });
   document.addEventListener('visibilitychange', wake);
   calm.addEventListener('change', wake);
   new MutationObserver(wake).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return (c) => { sizes.observe(c); watch.observe(c); c.addEventListener('repaint', wake); };
 }

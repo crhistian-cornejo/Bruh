@@ -1,6 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import Silk from './Silk.astro';
+import '../styles/install.css';
 import { WAYS, needs, typed } from '../scripts/ways.js';
 const dock = ['gmail', 'slack', 'notion', 'github'];
 ---
@@ -17,6 +18,13 @@ const dock = ['gmail', 'slack', 'notion', 'github'];
   <div class="desktop">
     <canvas class="bruh-face" width="480" height="504" role="img" aria-label="Bruh, following your cursor"></canvas>
     <div class="shell"><header><span><i></i><i></i><i></i></span><b>Terminal</b></header><pre tabindex="0"><code set:html={typed(WAYS.mac)} /></pre><p class="note" role="status">{WAYS.mac.note}</p></div>
-    <div class="launch">{dock.map((a) => <img src={`/assets/app/${a}.webp`} width="46" height="46" alt="" loading="lazy">)}<a href="#workspace" aria-label="Bruh: go to the demo"><img src="/assets/icon.webp" width="46" height="46" alt="" loading="lazy"><b>Bruh</b></a></div>
+    <div class="launch">{dock.map((a) => <img src={`/assets/app/${a}.webp`} width="46" height="46" alt="" loading="lazy">)}<a class="lands" href="#workspace" aria-label="Bruh: go to the demo"><img src="/assets/icon.webp" width="46" height="46" alt="" loading="lazy"><b>Bruh</b></a><span class="lands xcode"><img src="/assets/app/xcode.webp" width="46" height="46" alt="Xcode" loading="lazy"></span></div>
+  </div>
+  <div class="rises" aria-hidden="true">
+    <header><span><i></i><i></i><i></i></span>iPhone · iOS 26</header>
+    <div class="phone-frame"><div class="screens">
+      <div class="home">{['iphone', 'android'].map((on) => ['light', 'dark'].map((m) => <img class={`only-${m}`} data-on={on} src={`/assets/shots/${on === 'iphone' ? 'ios' : 'android'}-home-${m}.webp`} width="880" height="1913" alt="" loading="lazy">))}</div>
+      <div class="opens"><Silk cut="hero" phase={9} /><canvas class="opens-face" width="360" height="378"></canvas><b>Bruh</b></div>
+    </div></div>
   </div>
 </section>

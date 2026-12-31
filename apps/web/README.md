@@ -7,7 +7,7 @@ From this directory:
     npm ci
     npm run dev
 
-Open http://127.0.0.1:4173/ on the machine running Astro. Saving a file updates the page. The server binds to loopback only.
+Open http://localhost:4321/ on the machine running Astro. Saving a file updates the page. The server binds to loopback only.
 
 | Where | What |
 | --- | --- |
