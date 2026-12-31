@@ -175,6 +175,26 @@
     "notifications alert",
     "通知 提醒"
   ],
+  "Juntar los pasos": [
+    "Group the steps",
+    "合并步骤"
+  ],
+  "agrupar compacto resumir pasos tiempo respuesta final proceso": [
+    "group compact collapse steps time final answer process",
+    "合并 紧凑 折叠 步骤 时间 最终回答 过程"
+  ],
+  "Todo el trabajo en una línea, con su tiempo. Lo que dice por el camino queda dentro.": [
+    "All the work in one line, with its time. What it says along the way stays inside.",
+    "所有工作合为一行并显示用时。过程中的说明收在其中。"
+  ],
+  "Trabajó {time}": [
+    "Worked for {time}",
+    "工作了 {time}"
+  ],
+  "Pensó {time}": [
+    "Thought for {time}",
+    "思考了 {time}"
+  ],
   "Mostrar el proceso": [
     "Show the process",
     "显示过程"

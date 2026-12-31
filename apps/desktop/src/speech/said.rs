@@ -265,6 +265,29 @@ pub enum Passage { Work(Vec<Step>), Words(String, String), /** Where its client 
 impl Passage {
     pub fn id(&self) -> String { match self { Passage::Work(steps) => format!("w{}", steps.first().map(|s| s.id.as_str()).unwrap_or("")), Passage::Words(id, _) => format!("t{id}"), Passage::Compacted(s) => format!("c{}", s.id) } }
 }
+/// All of the work as one list, for who wants only the answer in sight: what was said on the way goes in with the steps, where it
+/// was said. With nothing done, there is nothing to put it in.
+pub fn gathered(parts: Vec<Passage>) -> Vec<Passage> {
+    if !parts.iter().any(|p| matches!(p, Passage::Work(_))) { return parts; }
+    vec![Passage::Work(parts.into_iter().flat_map(|p| match p {
+        Passage::Work(steps) => steps,
+        Passage::Words(id, said) => vec![Step { id, kind: Kind::Note, title: "Nota".into(), detail: said, ..Step::default() }],
+        Passage::Compacted(step) => vec![step],
+    }).collect())]
+}
+/// Nobody says whether what is being written is the answer or a word before the next step. Something this long, or with the form of
+/// a document, is taken for the answer; the rest waits until it is known.
+pub fn answers(text: &str) -> bool { text.chars().count() > 280 || text.lines().any(|l| ["#", "```", "|"].iter().any(|mark| l.starts_with(mark))) }
+/// How long a row of the list took, the short ones too. Nothing when it was not kept.
+pub(super) fn spent(steps: &[&Step]) -> Option<String> {
+    let began = steps.iter().map(|s| s.began).filter(|t| *t > 0.0).fold(f64::MAX, f64::min);
+    let took = steps.iter().map(|s| s.ended).fold(0.0, f64::max) - began;
+    if took <= 0.0 { return None; }
+    if took < 0.9995 { return Some(format!("{} ms", ((took * 1000.0).round() as u32).max(1))); }
+    if took >= 9.95 { return Some(bruh_core::crew::helpers::length(took)); }
+    let short = format!("{took:.1}");
+    Some(tf!("{s} s", s = if bruh_lang::now() == bruh_lang::Lang::Es { short.replace('.', ",") } else { short }))
+}
 /// A thought nobody told what it was is still time that went by.
 pub fn visible(s: &Step) -> bool { s.running || !matches!(s.kind, Kind::Thinking | Kind::Note) || !s.detail.is_empty() || s.kind == Kind::Thinking && lasted(std::slice::from_ref(s)).is_some() }
 /// An answer in the order it happened: some steps, what was said then, more steps. What is left of the text is the answer itself.
@@ -314,7 +337,7 @@ fn cut(steps: &[Step], text: &str, live: bool, closes: bool) -> (Vec<Passage>, S
 #[cfg(test)]
 mod tests {
     // Not `super::*`: GPUI brings a `test` of its own.
-    use super::{Passage, command, label, lasted, lines, progress, sentence, split, split_item, summary, told};
+    use super::{Passage, answers, command, gathered, label, lasted, lines, progress, sentence, spent, split, split_item, summary, told};
     use bruh_core::model::{Item, Kind, Step};
     fn step(kind: Kind, title: &str, detail: &str) -> Step { Step { id: title.into(), kind, title: title.into(), detail: detail.into(), ..Step::default() } }
 
@@ -355,6 +378,24 @@ mod tests {
         let timed = |began: f64, ended: f64| Step { began, ended, ..Step::default() };
         assert_eq!(lasted(&[timed(10.0, 12.0), timed(11.0, 17.5)]), Some(7.5));
         assert_eq!((lasted(&[timed(0.0, 0.0)]), lasted(&[timed(5.0, 5.2)])), (None, None));
+    }
+    #[test]
+    fn all_of_the_work_in_one_list() {
+        let steps = [step(Kind::Note, "n", "Miro."), step(Kind::Tool, "Leyó a", ""), step(Kind::Note, "m", "Ahora b."), bruh_core::model::Step::compacted("Conversación compactada".into()), step(Kind::Tool, "Leyó b", ""), step(Kind::Note, "z", "Hecho.")];
+        for (live, rest) in [(true, ""), (false, "Hecho.")] {
+            let (parts, last) = split(&steps[..if live { 5 } else { 6 }], rest, live);
+            assert!(parts.len() > 3);
+            let all = gathered(parts);
+            // In the order it happened, with the answer apart, and known by the same name while it works and after.
+            assert!(matches!(&all[..], [Passage::Work(w)] if w.len() == 5 && w[2].detail == "Ahora b." && w[2].kind == Kind::Note) && all[0].id() == "wn" && last == rest);
+        }
+        // Only words: they are said as they were.
+        let (parts, _) = split_item(&Item { steps: vec![step(Kind::Note, "n", "Miro.")], text: "Otra cosa".into(), ..Item::default() });
+        assert_eq!(gathered(parts.clone()), parts);
+        assert!(!answers("Miro primero dónde se mide.") && answers("## Resultado") && answers(&"palabra ".repeat(40)));
+        let timed = |began: f64, ended: f64| Step { began, ended, ..Step::default() };
+        let said = |all: &[Step]| spent(&all.iter().collect::<Vec<_>>());
+        assert_eq!([said(&[timed(5.0, 5.14)]), said(&[timed(5.0, 6.3)]), said(&[timed(5.0, 6.0), timed(5.5, 77.0)]), said(&[timed(5.0, 0.0)])], [Some("140 ms".into()), Some("1,3 s".into()), Some("1 min 12 s".into()), None]);
     }
     #[test]
     fn what_it_is_thinking_now() {

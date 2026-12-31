@@ -75,6 +75,10 @@ pub(super) struct Belt {
     pub wide: Rc<Cell<f32>>, pub base: Rc<Cell<Point<Pixels>>>, pub heap: Rc<Cell<Point<Pixels>>>,
     /// What its line said while it worked, for what it says next to take its place.
     pub said: Option<String>, pub counted: Option<String>, pub shape: super::matrix::Shape,
+    /// Since when the work is over, for its line to change even if its steps had folded before.
+    pub rested: Option<Instant>,
+    /// The list says how long each step took, at its end.
+    pub timed: bool,
     /// Something is still to happen, so another frame is wanted.
     stirs: bool,
 }
@@ -95,7 +99,7 @@ impl Belt {
         let passed = if born.is_empty() { HashSet::new() } else { let all: Vec<&String> = items.iter().flat_map(|i| i.pictures.iter().map(|p| &p.0)).collect(); all.iter().take(all.len().saturating_sub(1)).map(|k| (*k).clone()).collect() };
         Belt {
             by: by.into(), mode: if mode == Mode::Open { Mode::Shut } else { mode }, since: now, born, next: now, lines: HashMap::new(), prints: HashMap::new(), passed, front: None,
-            high: Moving::new(0.0), card: Moving::new(0.0), code: code::Stage::new(items, mode != Mode::Live || there > 1), wide: Rc::default(), base: Rc::default(), heap: Rc::default(), said: None, counted: None, shape: Default::default(), stirs: false,
+            high: Moving::new(0.0), card: Moving::new(0.0), code: code::Stage::new(items, mode != Mode::Live || there > 1), wide: Rc::default(), base: Rc::default(), heap: Rc::default(), said: None, counted: None, shape: Default::default(), rested: None, timed: false, stirs: false,
         }
     }
     /// How long ago it changed the way it is seen.
@@ -104,7 +108,9 @@ impl Belt {
     /// How much shorter it is still to get.
     pub fn folds(&self) -> f32 { (self.high.value() - self.high.goal()).max(0.0) }
     /// Folded and still: nothing of it is left to draw.
-    pub fn over(&self) -> bool { self.mode == Mode::Shut && !self.stirs && self.since() > 0.6 }
+    pub fn over(&self) -> bool { self.mode == Mode::Shut && !self.stirs && self.since() > 0.6 && !self.resting() }
+    /// The work ended a moment ago, and its line is still changing.
+    pub fn resting(&self) -> bool { self.rested.is_some_and(|at| at.elapsed().as_secs_f32() < 0.75) }
     /// Whether a picture is on its way to the pile.
     pub fn flies(&self, picture: &str, now: Instant) -> bool { self.prints.get(picture).and_then(|p| p.gone).is_some_and(|(at, _)| now < at + Duration::from_secs_f32(FLIGHT)) }
     /// The ones that are in the pile or on their way.

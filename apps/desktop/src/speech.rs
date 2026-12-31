@@ -41,12 +41,12 @@ pub use pick::{Pick, Quote};
 pub(crate) use reply::{Prose, formulas};
 pub use reveal::Reveal;
 pub use said::{split, split_item};
-pub(crate) use said::{shown, visible};
+pub(crate) use said::{answers, gathered, sentence, shown, visible};
 pub(crate) use words::{MONO, PILLED, Words};
 pub(crate) use sights::{slides, told_once};
 pub use said::Passage;
 #[allow(unused_imports)]
-pub use steps::{Doing, List, chevron};
+pub use steps::{Doing, IN_ONE, List, Whole, chevron};
 pub(crate) use doing::ticker;
 #[allow(unused_imports)]
 pub use tip::{Edge, Tip, tip};
