@@ -10,8 +10,9 @@ A remote control for Bruh on your computer, the sibling of the [iPhone app](../i
 ## Build and test
 
 ```sh
-apps/android/build.sh            # Rust link, debug APK and JVM tests
-apps/android/build.sh release    # unsigned APK
+apps/android/build.sh            # Rust link, the APK to install and JVM tests
+apps/android/build.sh debug      # the APK to debug, which opens much more slowly
+apps/android/build.sh unsigned   # the APK to sign apart
 apps/android/check.sh            # the real link on a connected emulator or phone, against a made-up computer
 ```
 

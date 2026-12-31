@@ -2,6 +2,7 @@ package pe.corx.bruh
 
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -10,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
 import pe.corx.bruh.ui.Root
+import pe.corx.bruh.ui.Splash
 import pe.corx.bruh.ui.Theme
 import pe.corx.bruh.ui.ThemeMode
 
@@ -19,6 +21,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         enableEdgeToEdge()
+        // The first frame of the app has the same face in the same place: nothing has to fade between them.
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
         if (saved == null) take(intent)
         setContent {
             val mode = store.themeMode
@@ -32,7 +36,7 @@ class MainActivity : ComponentActivity() {
                 val bar = if (night) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = bar, navigationBarStyle = bar)
             }
-            Theme(mode = mode, computerTheme = store.computerTheme) { Root(store) }
+            Theme(mode = mode, computerTheme = store.computerTheme) { Splash(store, starting = saved == null) { Root(store) } }
         }
     }
 
