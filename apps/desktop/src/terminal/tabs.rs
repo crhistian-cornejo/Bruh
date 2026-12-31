@@ -1,16 +1,21 @@
-//! The terminals of the big chat, one beside the other. There is always one (`Terminals.swift`).
+//! The terminals of one conversation, one beside the other. There is always one (`Terminals.swift`).
 use super::session::Session;
-use std::path::Path;
+use std::{path::Path, sync::atomic::{AtomicU64, Ordering::Relaxed}};
 
 pub const MOST: usize = 8;
 
-pub struct Tabs { pub all: Vec<Session>, now: u64, next: u64 }
-impl Default for Tabs { fn default() -> Tabs { Tabs { all: vec![Session::new(1)], now: 1, next: 2 } } }
+/// No two terminals of the window have the same one: what a shell says finds its own, whoever is in front.
+fn number() -> u64 { static NEXT: AtomicU64 = AtomicU64::new(1); NEXT.fetch_add(1, Relaxed) }
+
+pub struct Tabs { pub all: Vec<Session>, now: u64 }
+impl Default for Tabs { fn default() -> Tabs { let one = Session::new(number()); Tabs { now: one.id, all: vec![one] } } }
 impl Tabs {
     fn at(&self, id: u64) -> Option<usize> { self.all.iter().position(|t| t.id == id) }
     pub fn now(&self) -> &Session { &self.all[self.at(self.now).unwrap_or(0)] }
     pub fn now_mut(&mut self) -> &mut Session { let at = self.at(self.now).unwrap_or(0); &mut self.all[at] }
     pub fn get(&mut self, id: u64) -> Option<&mut Session> { self.all.iter_mut().find(|t| t.id == id) }
+    /// Whether something is running in any of them.
+    pub fn busy(&self) -> bool { self.all.iter().any(|t| t.working || t.busy()) }
     pub fn full(&self) -> bool { self.all.len() >= MOST }
     /// Another one comes to the front, at its end again.
     pub fn pick(&mut self, id: u64) {
@@ -23,12 +28,11 @@ impl Tabs {
         if self.full() { return None; }
         // With several, each one stays where it was opened: coming back to it cannot start it again.
         for one in &mut self.all { one.stays = true; }
-        let mut one = Session::new(self.next);
+        let mut one = Session::new(number());
         one.stays = true;
         // Its place is already measured: its shell starts with that size.
         let (columns, rows) = (self.now().grid.columns, self.now().grid.rows);
         one.grid.resize(columns, rows);
-        self.next += 1;
         let id = one.id;
         self.all.push(one);
         self.pick(id);
@@ -65,6 +69,13 @@ impl Tabs {
 mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    #[test]
+    fn what_a_shell_says_never_lands_in_the_terminal_of_another_conversation() {
+        let (mut one, mut other) = (Tabs::default(), Tabs::default());
+        let (mine, more) = (one.now().id, one.add().unwrap());
+        assert!(other.get(mine).is_none() && other.get(more).is_none() && one.get(other.now().id).is_none());
+    }
 
     #[test]
     fn each_one_has_its_folder_and_a_command_goes_to_a_free_one() {

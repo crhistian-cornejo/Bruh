@@ -73,7 +73,7 @@ pub struct Room {
     pub parts: crate::parts::Parts,
     pub desk: Arc<Desk>, pub remote: Arc<Remote>, pub chat: Option<String>, pub new: New, pub fields: Fields,
     pub(crate) list: ListState, shape: (Option<String>, usize, bool), seen: usize,
-    pub side: Option<Side>, pub web: Web,
+    pub side: Option<Side>, /** The page of each one. By itself, the one in front. */ pub web: crate::own::Owned<Web>,
     /// The steps the user opened, the message whose going back is being asked and the text of what went wrong.
     pub open: HashSet<String>, pub back: Option<String>, pub notice: Option<String>,
     pub goal: bool, /** The next message is looked into with Perplexity. */ pub dig: bool, pub compare: Vec<Engine>, pub comparing: bool, pub chosen: HashMap<(String, String), Vec<String>>, pub risky: Option<String>, pub risky_archive: bool,
@@ -204,8 +204,8 @@ impl Room {
                 let _ = reply.send(if crate::canvas::tools::answers(&tool) { crate::canvas::tools::answer(&this, cx, &chat, &tool, &input).await } else { crate::web::tools::answer(&this, cx, &chat, &tool, &input).await });
             }),
             cx.spawn_in(window, async move |this, cx| while let Some(news) = alive.next().await { if this.back_in(cx, |room, window, cx| room.felt(news, window, cx)).is_err() { return; } }),
-            cx.spawn_in(window, async move |this, cx| while let Some(what) = told.next().await {
-                let _ = this.back_in(cx, |room, window, cx| crate::web::told(room, what, window, cx));
+            cx.spawn_in(window, async move |this, cx| while let Some((n, what)) = told.next().await {
+                let _ = this.back_in(cx, |room, window, cx| crate::web::told(room, n, what, window, cx));
             }),
         ];
         let me = cx.weak_entity();
@@ -283,6 +283,8 @@ impl Room {
     /// Something of the desk changed: the rows of the list follow it, and so does the face.
     pub(crate) fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if window.is_window_active() { self.see() }
+        self.settle_own();
+        self.forget_own();
         let (count, tail) = self.chat.as_ref().map(|id| self.desk.read(|s| (s.chat(id).map(|c| c.items.len()).unwrap_or(0), s.live.contains_key(id) || s.quick.get(id).is_some_and(|q| !q.is_empty()) || crate::crew::busy_for(s, id)))).unwrap_or_default();
         let tail = tail || self.chat.as_deref().is_some_and(|id| crate::speech::keeps(self, id));
         let shape = (self.chat.clone(), count, tail);
@@ -369,9 +371,11 @@ impl Room {
         self.files = files;
         self.parts.social.switch(self.chat.as_deref(), chat.as_deref());
         for id in [self.chat.clone(), chat.clone()].into_iter().flatten() { self.used(&id); }
-        let prev_side = self.save_panel();
+        self.settle_own();
+        self.save_panel();
         crate::simulator::leave(self);
         self.chat = chat;
+        self.turn_own();
         self.parts.crew.inside = None;
         crate::stage::talks(self, cx);
         (self.back, self.notice, self.risky, self.risky_archive, self.goal, self.comparing, self.dig) = (None, None, None, false, false, false, false);
@@ -386,7 +390,7 @@ impl Room {
             self.parts.speech.down = None;
             self.parts.speech.page = None;
         }
-        self.switch_panel(prev_side, cx);
+        self.switch_panel(cx);
     }
     /// It is open: it does not go to «Hechas» for an hour. One that is there already stays, or it would jump away from the pointer.
     pub fn used(&mut self, id: &str) {
@@ -717,10 +721,12 @@ impl Room {
         if !self.web.opened() { self.fields.address.update(cx, |f, cx| f.focus(window, cx)); }
         cx.notify();
     }
-    /// A model opened a page for the conversation in front: the user sees it. Only the first time in each one, so that a panel they
-    /// shut stays shut.
+    /// A model opened a page for its conversation: the user sees it there, now or on coming back to it. Only the first time in each
+    /// one, so that a panel they shut stays shut.
     pub fn show_web(&mut self, chat: &str) {
-        if self.chat.as_deref() == Some(chat) && self.parts.sides.agent.is_none() && self.web.seen.insert(chat.to_owned()) { self.side = Some(Side::Web); }
+        // The one of an agent or a subagent waits to be looked at.
+        if self.whose_tools(chat) != chat || std::mem::replace(&mut self.web_of(chat).seen, true) { return; }
+        if self.whose() == chat { self.side = Some(Side::Web); } else { self.parts.sides.panels.entry(chat.to_owned()).or_insert(Side::Web); }
     }
     pub fn visit(&mut self, to: &str, window: &mut Window, cx: &mut Context<Self>) {
         match self.web.open(to, window) {

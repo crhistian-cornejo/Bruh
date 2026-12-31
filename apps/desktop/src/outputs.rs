@@ -335,7 +335,7 @@ pub fn toggle(room: &mut Room, cx: &mut Context<Room>) {
     room.body.chimes.play(if room.side.is_some() { Chime::Fold } else { Chime::Unfold });
     if room.side.is_some() { room.side = None; return cx.notify(); }
     // What was made is of the conversation behind: of an agent, what it has under way.
-    if room.parts.sides.agent.is_some() { let side = room.panel_of_agent(Some(Side::Home)); room.side = side; return cx.notify(); }
+    if room.parts.sides.agent.is_some() { room.side = Some(room.panel_of_agent()); return cx.notify(); }
     if !first(room, cx) { room.turn_to(Side::Home, cx) }
 }
 /// Puts a file beside the chat and reads it away from the window.

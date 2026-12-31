@@ -62,6 +62,8 @@ pub struct State {
     /// Closed files: only their name is shown, and they are read when opened.
     folded: HashSet<String>,
     pick: Option<Pick>, writing: Option<Writing>, notes: Vec<Note>,
+    /// What each of the other conversations was looking at, and the notes it had not sent yet.
+    kept: HashMap<String, (String, Vec<Note>)>,
     /// The file to bring to the top, once its row is there.
     target: Option<usize>, wanted: Option<String>, at: usize,
     loading: bool, empty: &'static str, problem: String, whole: bool, branch: String,
@@ -91,7 +93,7 @@ pub struct State {
 impl Default for State {
     fn default() -> State {
         State {
-            sources: vec![], source: None, files: vec![], project: None, fork: None, commit: None, patches: HashMap::new(), pictures: HashMap::new(), full: HashSet::new(), folded: HashSet::new(), pick: None, writing: None, notes: vec![],
+            kept: HashMap::new(), sources: vec![], source: None, files: vec![], project: None, fork: None, commit: None, patches: HashMap::new(), pictures: HashMap::new(), full: HashSet::new(), folded: HashSet::new(), pick: None, writing: None, notes: vec![],
             target: None, wanted: None, at: 0, loading: false, empty: "", problem: String::new(), whole: false, branch: String::new(), awaiting: false, token: 0, last_note: 0,
             list: ListState::new(0, ListAlignment::Top, px(600.0)), rows: Rc::default(), stale: true, across: 0.0, tight: true, fits: true, one: false, columns: Columns::Auto, narrow: None, drag: None, spans: HashMap::new(), draft: None, comment: None, focus: None,
             quick: None, lang: bruh_lang::now(), shipping: false, seen: (None, 0, false), _subs: vec![],
@@ -145,6 +147,14 @@ pub fn changed(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) {
     let now = (room.chat.clone(), answers(room), room.live());
     let before = std::mem::replace(&mut room.parts.review.seen, now.clone());
     if before.0 == now.0 && before != now { settled(room, cx); }
+}
+/// Another conversation comes to the front, with its own changes and its own notes.
+pub fn turn(room: &mut Room, from: &str) {
+    let s = &mut room.parts.review;
+    let notes = std::mem::take(&mut s.notes);
+    if let Some(source) = s.source.take() { s.kept.insert(from.to_owned(), (source.id, notes)); }
+    // Nobody: the changes are chosen again as soon as they are looked at.
+    s.seen.0 = Some(String::new());
 }
 /// With the changes in front, the conversation on the screen is the one they are of.
 pub fn over(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
@@ -238,7 +248,7 @@ fn offer(room: &mut Room, cx: &mut Context<Room>) {
 fn gather(room: &mut Room) {
     let (front, at) = (room.chat.clone(), now());
     let mut sources: Vec<Source> = room.desk.read(|s| found(s, front.as_ref(), at)).into_iter().take(40).map(|f| f.1).collect();
-    let folder = workspace(room).or_else(|| sources.first().map(|s| s.folder.clone()));
+    let folder = workspace(room);
     let folder = folder.filter(|f| Album::suits(Path::new(f)));
     if let Some(folder) = folder.clone() {
         sources.push(Source { id: format!("git:{folder}"), title: t!("Sin confirmar en git").into(), detail: format!("#{}", leaf(&folder)), folder, scope: Scope::Loose, answer: None, changes: None });
@@ -255,10 +265,12 @@ pub fn open(room: &mut Room, item: Option<String>, path: Option<String>, cx: &mu
     // What an agent answered in this conversation counts as of this conversation.
     let here: HashSet<String> = room.front().map(|c| c.items.iter().map(|i| i.id.clone()).collect()).unwrap_or_default();
     let s = &room.parts.review;
+    // What it was looking at before another one came to the front.
+    let left = s.kept.get(&room.whose()).map(|k| k.0.clone());
     let next = s.sources.iter().find(|s| item.is_some() && s.answer.as_ref().map(|a| &a.1) == item.as_ref())
+        .or_else(|| s.sources.iter().find(|s| item.is_none() && left.as_ref() == Some(&s.id)))
         .or_else(|| s.sources.iter().find(|s| s.answer.as_ref().is_some_and(|a| here.contains(&a.1))))
-        .or_else(|| s.sources.iter().find(|s| s.scope == Scope::Loose))
-        .or_else(|| s.sources.first()).cloned();
+        .or_else(|| s.sources.iter().find(|s| s.scope == Scope::Loose)).cloned();
     room.side = Some(Side::Changes);
     match next {
         Some(next) => choose(room, next, path, cx),
@@ -274,12 +286,15 @@ pub fn open_project(room: &mut Room, cx: &mut Context<Room>) {
     }
 }
 fn choose(room: &mut Room, next: Source, path: Option<String>, cx: &mut Context<Room>) {
+    let who = room.whose();
     let s = &mut room.parts.review;
+    let left = s.kept.remove(&who).filter(|(id, _)| *id == next.id);
     if s.source.as_ref().map(|s| &s.id) != Some(&next.id) {
         for one in s.pictures.drain().filter_map(|p| p.1.1) { if let Ok(small) = &*one { small.drop(cx); } }
         s.notes.clear(); s.quick = None; s.files.clear(); s.patches.clear(); s.folded.clear(); s.full.clear(); s.target = None; s.at = 0;
         (s.rows, s.stale) = (Rc::default(), true);
         s.list.reset(0);
+        if let Some((_, notes)) = left { s.notes = notes; }
     }
     (s.pick, s.writing, s.wanted, s.shipping) = (None, None, path, false);
     s.problem.clear(); s.branch.clear(); s.commit = None;

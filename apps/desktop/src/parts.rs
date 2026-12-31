@@ -40,7 +40,7 @@ pub struct Parts {
     pub dock: crate::dock::State,
     pub life: life::State,
     pub outputs: outputs::State,
-    pub explorer: crate::explorer::State,
+    pub explorer: crate::own::Owned<crate::explorer::State>,
     pub library: crate::library::State,
     #[cfg_attr(windows, allow(dead_code))]
     pub simulator: simulator::State,

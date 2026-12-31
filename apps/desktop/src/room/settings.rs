@@ -191,9 +191,11 @@ pub struct Nav {
     pub scroll: ScrollHandle,
     /// The page of the automations.
     pub auto: automations::Auto,
+    /// Of the page of the browser: the site being blocked, what is wrong with it and the browsers there are.
+    pub(crate) domain_field: Option<Entity<InputState>>, pub(crate) domain_error: Option<&'static str>, pub(crate) browsers: Vec<(String, String)>,
 }
 impl Default for Nav {
-    fn default() -> Nav { Nav { vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
+    fn default() -> Nav { Nav { domain_field: None, domain_error: None, browsers: vec![], vault: Default::default(), bring: Default::default(), past: vec![], next: vec![], lit: None, picked: 0, recording: None, seat: None, open: false, shown: Moving::new(0.0), search: None, login: bruh_system::login::Login::Off, auto: Default::default(), scroll: ScrollHandle::new(), number: None, relay: None } }
 }
 
 impl Room {

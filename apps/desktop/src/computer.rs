@@ -127,6 +127,8 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     None
 }
 pub fn show(room: &mut Room, cx: &mut Context<Room>) { room.side = Some(Side::Computer); cx.notify(); }
+/// Another conversation or agent comes to the front: an agent has its own computer, and the conversations share one.
+pub fn turn(room: &mut Room) { room.parts.computer.chosen = room.parts.sides.agent.clone(); }
 fn choose(room: &mut Room, name: &str) { room.parts.computer.chosen = Some(name.into()).filter(|n| n != SHARED); }
 /// What takes a while, away from the window. The keeper rings when something changes.
 fn work(room: &Room, what: impl FnOnce(&Keeper, &str) + Send + 'static) {

@@ -141,6 +141,8 @@ pub struct State {
     pub jobs: crate::room::panel::jobs::Open,
     /// Which right-side panel each conversation last had open (removed when closed on that thread).
     pub panels: HashMap<String, Side>,
+    /// Another conversation has just come to the front: its panel is there at once, without sliding in with what the other one had.
+    pub turned: bool,
     /// The agent whose chat is in front. The panel is of what is in front: of an agent it shows its conversations, and of a conversation what it touches.
     pub agent: Option<String>,
     /// Groups of the list of threads that are folded.
@@ -160,7 +162,7 @@ impl Default for State {
     fn default() -> State {
         State { whole: false, peek: None, said: None, slide: Slide::default(), marks: Default::default(), saver: None, rail: Moving::new(1.0), panel: Moving::new(0.0), place_in: Moving::new(0.0), lantern: Default::default(), width: Moving::new(372.0), drawn: None, seen: None, dragging: None, past: 0.0, past_at: 0.0, floating: false,
             hot: None, searching: false, search: None, rename: None, renaming: None, heading: false, unread: None, erasing: None, gone: vec![], nav: Default::default(), covered: false, freed: None, wide: HashSet::new(), tucked: HashSet::new(), lately: Default::default(), ready: None, drawing: None, asking: None, target: None, slim_width: Default::default(), page_width: Default::default(), ash: Default::default(), page_search: None, paged: Default::default(), rail_cache: Default::default(), lights: HashMap::new(), logos: HashMap::new(),
-            counts: None, counting: None, place: None, hushed: None, jobs: Default::default(), panels: HashMap::new(), agent: None, shut: HashSet::new(), plus: PlusMenu::default(), context_ui: ContextUi::default(), fake: HashMap::new(), carried: None }
+            counts: None, counting: None, place: None, hushed: None, jobs: Default::default(), panels: HashMap::new(), turned: false, agent: None, shut: HashSet::new(), plus: PlusMenu::default(), context_ui: ContextUi::default(), fake: HashMap::new(), carried: None }
     }
 }
 impl State {
@@ -204,7 +206,9 @@ impl State {
         self.tucked.contains(key)
     }
     /// The settings that cover the window give back a chat with nothing beside it.
-    pub fn forget_beside(&mut self) { self.seen = None; }
+    pub fn forget_beside(&mut self) { self.put_beside(None); }
+    /// What will be beside the chat once the settings leave.
+    pub fn put_beside(&mut self, side: Option<Side>) { (self.seen, self.drawn) = (side, side); }
     /// What is beside the chat while the settings cover the window.
     pub fn beside(&self) -> Option<Side> { self.seen }
     /// A page of the browser goes over all that is drawn: it shows only while its panel is in sight, going with it.
@@ -452,6 +456,9 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let still = cx.reduce_motion();
     let total = f32::from(window.viewport_size().width);
     room.follow_front(cx);
+    room.settle_own();
+    let turned = std::mem::take(&mut room.parts.sides.turned);
+    if turned { crate::web::address_of_front(room, window, cx); }
     // Automations live in the settings, and these cover the window: what is beside the chat stays as it was.
     if room.side == Some(Side::Routines) { (room.side, room.page) = (Some(Side::Settings), crate::room::settings::Page::Automations); }
     let loose = loose(room);
@@ -481,7 +488,7 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         if let Some(to) = side {
             let from_nothing = s.seen.is_none() && s.panel.value() <= 0.0;
             s.drawn = Some(to);
-            if let Some(w) = target { if from_nothing || still { s.width.jump(w) } else { s.width.ease(w, geometry::TRIP, geometry::glide) } }
+            if let Some(w) = target { if from_nothing || still || turned { s.width.jump(w) } else { s.width.ease(w, geometry::TRIP, geometry::glide) } }
             opened = true;
         }
         s.seen = side;
@@ -498,10 +505,10 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     // A canvas with the whole window has it whole: the bar waits, as the user left it, for the chat to be beside it again.
     if whole { s.peek = None; }
     let (panel, rail) = (if side.is_some() { 1.0 } else { 0.0 }, if s.rail_on() { 1.0 } else { 0.0 });
-    if still { s.panel.jump(panel); s.rail.jump(rail); }
-    else { s.panel.ease(panel, geometry::TRIP, geometry::glide); s.rail.ease(rail, geometry::TRIP, geometry::glide); }
+    if still || turned { s.panel.jump(panel); } else { s.panel.ease(panel, geometry::TRIP, geometry::glide); }
+    if still { s.rail.jump(rail); } else { s.rail.ease(rail, geometry::TRIP, geometry::glide); }
     if side.is_none() && !s.panel.moving() { s.drawn = None; }
-    if still { s.place_in.jump(if place { 1.0 } else { 0.0 }) } else { s.place_in.ease(if place { 1.0 } else { 0.0 }, geometry::TRIP, geometry::glide) }
+    if still || turned { s.place_in.jump(if place { 1.0 } else { 0.0 }) } else { s.place_in.ease(if place { 1.0 } else { 0.0 }, geometry::TRIP, geometry::glide) }
     if s.panel.moving() || s.place_in.moving() || s.rail.moving() || s.width.moving() || s.plus.shown.moving() { window.request_animation_frame(); }
     if s.lantern.tick(divided && !loose && !covered && chatting, still) { window.request_animation_frame(); }
     let told = s.lantern.open;

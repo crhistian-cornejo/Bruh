@@ -9,11 +9,12 @@ pub mod puppet;
 pub mod tools;
 
 use crate::room::Room;
+use crate::own::Owned;
 use bruh_core::{door::{address, local}, model::id};
 use futures::channel::{mpsc, oneshot};
 use gpui::{prelude::*, *};
 use serde_json::{Value, json};
-use std::sync::{Arc, atomic::{AtomicBool, Ordering::Relaxed}};
+use std::{sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering::Relaxed}}, time::Instant};
 use wry::{PageLoadEvent, PermissionResponse, WebView, WebViewBuilder};
 
 const EYES: &str = include_str!("web/eyes.js");
@@ -22,6 +23,8 @@ const DESIGN: &str = include_str!("web/design.js");
 const LOUDEST: usize = 64 << 10;
 /// The size it has while nobody has placed it: the panel may stay shut and a model still looks at it.
 const DESK: (f32, f32) = (1024.0, 768.0);
+/// Pages that stay in memory at once. Of the others only the address and the notes are kept, and they are opened again when looked at.
+const AWAKE: usize = 6;
 
 /// What the page tells the window: it went somewhere, it is whole, or what the user does in its design mode.
 pub enum Told { Went(String), Whole, Said(Value) }
@@ -31,13 +34,15 @@ pub struct Skin { pub key: String, pub look: Value, pub words: Value, pub still:
 /// after gets lost.
 pub fn let_go(view: &WebView) { let _ = view.focus_parent(); }
 
+/// The page of one conversation, agent or group (`crate::own`).
 pub struct Web {
+    /// Tells it from the others in what they say.
+    n: u64,
+    /// When it was last in front or in use, and whether it was let go to save memory.
+    used: Instant, asleep: bool,
     policy: bruh_hands::browser::Browser,
     controlled: Arc<AtomicBool>,
-    pub(crate) domain_field: Option<Entity<gpui_component::input::InputState>>,
-    pub(crate) browsers: Vec<(String, String)>,
-    pub(crate) domain_error: Option<&'static str>,
-    view: Option<WebView>, tell: mpsc::UnboundedSender<Told>, pub address: String, bounds: Option<(Bounds<Pixels>, f32, Option<f32>)>, shown: bool,
+    view: Option<WebView>, tell: mpsc::UnboundedSender<(u64, Told)>, pub address: String, bounds: Option<(Bounds<Pixels>, f32, Option<f32>)>, shown: bool,
     /// The design mode, and whether the page is heard, which lasts a moment more.
     pub error: Option<String>,
     pub designing: bool, hears: Arc<AtomicBool>,
@@ -49,15 +54,21 @@ pub struct Web {
     /// How wide the user wants to see the page, and what a model asks for while it looks. Without it, all the room there is.
     pub wide: Option<f32>, trial: Option<f32>, scale: f32,
     skin: Option<Skin>,
-    /// The conversations whose page was already put in front of the user.
-    pub(crate) seen: std::collections::HashSet<String>,
+    /// Whether it was already put in front of the user.
+    pub(crate) seen: bool,
     /// The logins the user lent to the models, and the site of outside they are on.
     pub lent: logins::Lent,
 }
 impl Web {
-    pub fn new(policy: bruh_hands::browser::Browser) -> (Web, mpsc::UnboundedReceiver<Told>) {
+    pub fn new(policy: bruh_hands::browser::Browser) -> (Owned<Web>, mpsc::UnboundedReceiver<(u64, Told)>) {
         let (tell, told) = mpsc::unbounded();
-        (Web { policy, controlled: Arc::default(), seen: Default::default(), domain_field: None, browsers: vec![], domain_error: None, view: None, error: None, tell, address: String::new(), bounds: None, shown: false, designing: false, hears: Arc::default(), free: Arc::default(), outside: Arc::default(), word: id(), notes: Default::default(), wanted: None, wide: None, trial: None, scale: 1.0, skin: None, lent: Default::default() }, told)
+        (Owned::new(Web::with(policy, tell)), told)
+    }
+    /// An empty one, for someone else.
+    pub fn another(&self) -> Web { Web::with(self.policy.clone(), self.tell.clone()) }
+    fn with(policy: bruh_hands::browser::Browser, tell: mpsc::UnboundedSender<(u64, Told)>) -> Web {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Web { n: NEXT.fetch_add(1, Relaxed), used: Instant::now(), asleep: false, policy, controlled: Arc::default(), seen: false, view: None, error: None, tell, address: String::new(), bounds: None, shown: false, designing: false, hears: Arc::default(), free: Arc::default(), outside: Arc::default(), word: id(), notes: Default::default(), wanted: None, wide: None, trial: None, scale: 1.0, skin: None, lent: Default::default() }
     }
     /// Where the user wants to go: a page of this computer, or one of outside by https.
     pub fn open(&mut self, raw: &str, window: &Window) -> Result<(), String> { let url = place(raw)?; self.controlled.store(false, Relaxed); self.lent.put(None); let free = !local(&url); self.go(url, free, window) }
@@ -78,8 +89,9 @@ impl Web {
     }
     fn go(&mut self, url: String, free: bool, window: &Window) -> Result<(), String> {
         self.free.store(free, Relaxed);
+        self.asleep = false;
         if let Some(view) = &self.view { view.load_url(&url).map_err(|e| e.to_string())?; } else {
-            let (said, loads) = (self.tell.clone(), self.tell.clone());
+            let (n, said, loads) = (self.n, self.tell.clone(), self.tell.clone());
             let (free, home, hears) = (self.free.clone(), self.free.clone(), self.hears.clone());
             let (outside, asks, asks_free) = (self.outside.clone(), self.outside.clone(), self.free.clone());
             let (word, lent) = (self.word.clone(), self.lent.site());
@@ -95,12 +107,12 @@ impl Web {
                         outside.store(!there && url != "about:blank", Relaxed);
                         if there { home.store(false, Relaxed); }
                     }
-                    let _ = loads.unbounded_send(if matches!(event, PageLoadEvent::Started) { Told::Went(url) } else { Told::Whole });
+                    let _ = loads.unbounded_send((n, if matches!(event, PageLoadEvent::Started) { Told::Went(url) } else { Told::Whole }));
                 })
                 // A page of outside gets neither the camera, nor the microphone, nor anything else that is asked for.
                 .with_permission_handler(move |_| if asks.load(Relaxed) || asks_free.load(Relaxed) { PermissionResponse::Deny } else { PermissionResponse::Allow })
                 .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny).with_download_started_handler(|_, _| false)
-                .with_ipc_handler(move |m| if hears.load(Relaxed) && let Some(v) = heard(&word, m.body()) { let _ = said.unbounded_send(Told::Said(v)); })
+                .with_ipc_handler(move |m| if hears.load(Relaxed) && let Some(v) = heard(&word, m.body()) { let _ = said.unbounded_send((n, Told::Said(v))); })
                 .build_as_child(window).map_err(|e| tf!("No pude abrir el navegador: {why}", why = e))?;
             self.view = Some(view);
             self.shown = false;
@@ -109,7 +121,21 @@ impl Web {
         self.address = url;
         Ok(())
     }
-    pub fn opened(&self) -> bool { self.view.is_some() }
+    pub fn opened(&self) -> bool { self.view.is_some() || self.asleep }
+    /// Out of memory. Its address, its notes and what the user allowed in it stay.
+    fn sleep(&mut self) {
+        let Some(view) = self.view.take() else { return };
+        let_go(&view);
+        (self.asleep, self.shown, self.bounds, self.designing) = (true, false, None, false);
+        self.hears.store(false, Relaxed);
+        self.lent.unwrite();
+    }
+    /// Opens it again where it was. Answers whether it had to.
+    pub fn wake(&mut self, window: &Window) -> bool {
+        if !self.asleep { return false; }
+        if let Err(why) = self.go(self.address.clone(), self.free.load(Relaxed), window) { self.error = Some(why); }
+        true
+    }
     /// Where it is now, which the page itself may have changed.
     pub fn here(&self) -> String { self.view.as_ref().and_then(|v| v.url().ok()).filter(|u| !u.is_empty()).unwrap_or_else(|| self.address.clone()) }
     pub fn reload(&self) { self.controlled.store(false, Relaxed); if let Some(v) = &self.view { let _ = v.reload(); } }
@@ -124,7 +150,7 @@ impl Web {
     /// What a model does in the page cannot take it out of this computer.
     pub fn leash(&self) { self.controlled.store(true, Relaxed); self.free.store(false, Relaxed); }
     /// The notes stay: they are of the address, and it may be opened again.
-    pub fn close(&mut self) { if let Some(v) = self.view.take() { let_go(&v); } self.error = None; self.address.clear(); self.shown = false; self.bounds = None; self.designing = false; self.hears.store(false, Relaxed); self.outside.store(false, Relaxed); self.leash(); self.lent.forget(); }
+    pub fn close(&mut self) { if let Some(v) = self.view.take() { let_go(&v); } self.error = None; self.asleep = false; self.address.clear(); self.shown = false; self.bounds = None; self.designing = false; self.hears.store(false, Relaxed); self.outside.store(false, Relaxed); self.leash(); self.lent.forget(); }
 
     // MARK: Where it is seen
 
@@ -174,7 +200,7 @@ impl Web {
     /// Opens the card of a note, in its page.
     fn point(&mut self, n: u32, window: &Window) -> Result<(), String> {
         let Some(at) = self.notes.get(n).map(|m| m.page.clone()) else { return Ok(()) };
-        if !self.opened() || notes::page(&self.here()) != at { self.wanted = Some(n); return self.open(&at, window); }
+        if self.view.is_none() || notes::page(&self.here()) != at { self.wanted = Some(n); return self.open(&at, window); }
         self.design(true);
         self.show(Some(n));
         if let Some(v) = &self.view { let _ = v.focus(); }
@@ -270,21 +296,59 @@ fn fit(room: Bounds<Pixels>, wide: Option<f32>) -> (Bounds<Pixels>, f32) {
 /// The room the page takes. The window tells it where it is each time it draws.
 pub fn hole(place: impl Fn(Bounds<Pixels>, &mut App) + 'static) -> impl IntoElement { canvas(move |b, _, cx| place(b, cx), |_, _, _, _| {}).size_full() }
 
-/// The news of the page, one by one.
-pub fn told(room: &mut Room, what: Told, window: &mut Window, cx: &mut Context<Room>) {
-    match what {
-        Told::Went(url) => room.web.went(&url),
-        Told::Whole => room.web.whole(),
-        Told::Said(v) => {
-            room.web.said(&v);
-            if v["k"] == "open" { let done = room.web.point(v["n"].as_u64().unwrap_or(0) as u32, window); room.say(done, cx); }
-            // A page that draws itself changes its address without loading anything.
-            if v["k"] == "moved" { room.web.address = room.web.here(); }
-            else { return cx.notify(); }
-        }
+/// Another one comes to the front, with its own page. The one before goes on out of sight, for the model that uses it.
+pub fn turn(room: &mut Room, who: &str) {
+    room.web.hide();
+    room.web.used = Instant::now();
+    room.web.turn(who, Web::another);
+    room.web.used = Instant::now();
+    rest(room);
+}
+/// The pages nobody has used for longest go out of memory, but never the one of who is at work.
+pub fn rest(room: &mut Room) {
+    let awake: Vec<(String, Instant)> = room.web.others().filter(|(_, w)| w.view.is_some()).map(|(who, w)| (who.clone(), w.used)).collect();
+    let mut idle: Vec<_> = room.desk.read(|s| awake.iter().filter(|(who, _)| !s.live.contains_key(who) && !s.crew.live.keys().any(|a| crate::own::of_agent(bruh_core::crew::owner(a)) == *who)).cloned().collect());
+    idle.sort_by_key(|(_, used)| *used);
+    let over = (awake.len() + usize::from(room.web.view.is_some())).saturating_sub(AWAKE);
+    for (who, _) in idle.into_iter().take(over) { room.web.of_mut(&who, Web::another).sleep(); }
+}
+impl Room {
+    /// The page of the conversation a model works for, if it has one.
+    pub(crate) fn page_of(&self, chat: &str) -> Option<&Web> { self.web.of(&self.whose_tools(chat)) }
+    /// The same one to use it, made if it was not there.
+    pub(crate) fn web_of(&mut self, chat: &str) -> &mut Web {
+        self.settle_own();
+        let who = self.whose_tools(chat);
+        let web = self.web.of_mut(&who, Web::another);
+        web.used = Instant::now();
+        web
     }
+}
+
+/// The address in the field is the one of the page in front.
+pub fn address_of_front(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let at = room.web.address.clone();
     room.fields.address.update(cx, |f, cx| if f.value().as_ref() != at { f.set_value(at, window, cx) });
+}
+/// The news of a page, one by one. The ones out of sight only keep theirs.
+pub fn told(room: &mut Room, n: u64, what: Told, window: &mut Window, cx: &mut Context<Room>) {
+    let front = room.web.n == n;
+    let Some(web) = room.web.all_mut().find(|w| w.n == n) else { return };
+    match what {
+        Told::Went(url) => web.went(&url),
+        Told::Whole => web.whole(),
+        Told::Said(v) => {
+            web.said(&v);
+            let opened = (v["k"] == "open").then(|| web.point(v["n"].as_u64().unwrap_or(0) as u32, window));
+            // A page that draws itself changes its address without loading anything.
+            let moved = v["k"] == "moved";
+            if moved { web.address = web.here(); }
+            if let Some(done) = opened { room.say(done, cx); }
+            if !moved { return cx.notify(); }
+        }
+    }
+    if !front { return; }
+    address_of_front(room, window, cx);
     cx.notify();
 }
 
