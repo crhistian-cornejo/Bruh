@@ -25,6 +25,7 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 - The environment of a group shows each agent: what it does, the files it is changing with their lines, and the subagents it launched. The stop button stops all of them.
 - Environment is on or off for each conversation, agent and group, as the side panel already was.
 - The chat of a subagent also has its steps in one line with **Group the steps**.
+- In a group, what you touch in the questions of an agent goes to that agent alone. Before, the model of the conversation took it and went to work by itself.
 - The web of your project starts with a button. Bruh finds it (Astro, Next.js, Nuxt, Vite, React, Angular and others, or a plain page), and Environment and the start of the browser offer to launch it: it installs what is missing, starts its server and opens the page.
 - The pages of your computer are always at `localhost`, with the usual port of each tool, and no longer at a number such as 127.0.0.1.
 - What you point at in a page goes to the message field, with your comment or alone, so you can go on writing before you send it. Its button in the browser is now called Point.

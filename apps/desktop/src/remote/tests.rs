@@ -51,6 +51,38 @@ fn what_the_phone_sees_and_touches_of_replies_reactions_and_agents() {
     assert_eq!(told::told(&[ran("Dos nuevos", 0), ran(&bruh_core::routine::silent("Gastos", 3), 3)]).iter().map(|i| i.text.as_str()).collect::<Vec<_>>(), ["**Corrí «Gastos»**\n\nDos nuevos", "Corrí «Gastos» 3 veces: sin novedades."]);
     let _ = std::fs::remove_dir_all(home);
 }
+/// The phone sends what was touched as plain words: in a group they are for the agent whose card is waiting.
+#[test]
+fn what_is_touched_on_the_phone_goes_to_the_agent_that_asked() {
+    let home = std::env::temp_dir().join(format!("bruh-remote-{}", bruh_core::model::id()));
+    std::fs::create_dir_all(&home).unwrap();
+    let member = |id: &str| Member { profile: Profile { id: id.into(), name: id.into(), ..Profile::default() }, ..Member::default() };
+    store::keep(&home.join("agentes.json"), &["ana", "leo"].map(member).to_vec()).unwrap();
+    let desk = quiet(&home);
+    let remote = Remote::new(desk.clone(), "Mac".into(), pretend());
+    let door = Behind { remote: Arc::downgrade(&remote), generation: 0 };
+    let card = |agent: &str| Item { agent: agent.into(), ..Item::note("```ask\n{\"fields\":[{\"label\":\"¿Seguimos?\",\"options\":[\"Sí\",\"No\"]}]}\n```", false) };
+    // Who is given those words in a group where these agents have asked, in the order of the group.
+    let given = |all: bool, asked: &[&str], words: &str| {
+        let talk = desk.put_band(None, "Equipo", bruh_core::model::Band { members: vec!["ana".into(), "leo".into()], all, ..Default::default() }).unwrap();
+        desk.edit(&talk, |c| c.items = asked.iter().map(|agent| card(agent)).collect());
+        door.answer(json!({"op": "send", "talk": talk, "text": words})).unwrap();
+        let had = ["ana", "leo"].into_iter().filter(|a| desk.read(|s| s.crew.items(&crew::seat(a, &talk)).unwrap().iter().any(|i| i.mine && i.text == words))).collect::<Vec<_>>();
+        // And what it asks of the phone meanwhile is known to be of this message.
+        assert_eq!(["ana", "leo"].into_iter().filter(|a| remote.said.lock().unwrap().contains_key(&format!("{ASKS}{}", crew::seat(a, &talk)))).collect::<Vec<_>>(), had);
+        had
+    };
+    for all in [false, true] {
+        assert_eq!(given(all, &["leo"], "Sí"), ["leo"]);
+        assert_eq!(given(all, &["leo"], "¿Seguimos? No"), ["leo"]);
+        // Written by hand, or with the same question asked by both, it goes as any message there: to who answers for the group, or to all.
+        let any: &[&str] = if all { &["ana", "leo"] } else { &["ana"] };
+        assert_eq!(given(all, &["leo"], "mejor mañana"), any);
+        assert_eq!(given(all, &["leo", "ana"], "Sí"), any);
+    }
+    desk.close();
+    let _ = std::fs::remove_dir_all(home);
+}
 #[test]
 fn what_the_phone_sets_of_agents_models_skills_and_files() {
     let home = std::env::temp_dir().join(format!("bruh-remote-edit-{}", bruh_core::model::id()));

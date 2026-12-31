@@ -673,14 +673,20 @@ fn who_leads_does_not_leave_the_work_of_the_others_half_done() {
     assert_eq!(p.desk.read(|s| s.band_work(&group))[0].waits, ["Carla"]);
     // Asked again with the same words, it is the same request.
     let again = ask("Carla", "demora 7 hallazgo-carla");
-    let fast = ask("Beto", "di hallazgo-beto").join().unwrap().unwrap();
-    // Of several calls at once, one brings what there is.
-    assert!(!fast.contains("hallazgo-carla"), "{fast}");
+    // Of several calls at once, any of them brings what there is, and the others go on waiting.
+    let mut calls = vec![slow, again, ask("Beto", "di hallazgo-beto")];
+    let since = std::time::Instant::now();
+    let first = loop {
+        if let Some(n) = calls.iter().position(|c| c.is_finished()) { break calls.remove(n).join().unwrap().unwrap(); }
+        assert!(since.elapsed() < Duration::from_secs(25), "nobody answered");
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    assert!(first.contains("hallazgo-beto") && !first.contains("hallazgo-carla"), "{first}");
     p.until("que cierre", |s| s.chat(&group).is_some_and(|c| c.items.iter().any(|i| i.text.contains("cierro"))));
     let items = p.desk.read(|s| s.chat(&group).unwrap().items.clone());
     assert_eq!(items.iter().filter(|i| !i.mine).map(|i| i.text.as_str()).collect::<Vec<_>>(), ["cierro: hallazgo-carla"]);
     assert!(p.items(&carla).iter().filter(|i| !i.mine).all(|i| !i.stopped) && p.items(&carla).len() == 2);
-    let _ = (slow.join(), again.join());
+    for call in calls { let _ = call.join(); }
     let work = p.desk.read(|s| s.band_work(&group));
     assert!(work.iter().all(|w| w.doing.is_none() && w.waits.is_empty()) && work[2].ended.as_ref().is_some_and(|e| !e.0 && e.2 == "hallazgo-carla"));
 }
