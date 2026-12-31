@@ -1,0 +1,11 @@
+---
+import Inner from '../components/Inner.astro';
+import Entry from '../components/Entry.astro';
+import Icon from '../components/Icon.astro';
+import { entries } from '../data/changelog';
+import { doc } from '../data/repo';
+---
+<Inner title="Product updates" lead="What is new in Bruh, newest first. It is early, it moves fast, and every change is public.">
+  {entries.map((it) => <Entry {...it} />)}
+  <p class="whole"><a href={`${doc}CHANGELOG.md`}>Read every change on GitHub<Icon name="out" /></a></p>
+</Inner>

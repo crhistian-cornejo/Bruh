@@ -3,7 +3,7 @@ import Land from './Land.astro';
 import Shot from './Shot.astro';
 import Icon from './Icon.astro';
 const pic = (n: string) => ['light', 'dark'].map((m) => ({ src: `/assets/shots/ios-${n}-${m}.webp`, only: `only-${m}` }));
-const more = [['home-list', 'Every project', 'Chats grouped by project, with what waits for you marked.'], ['changes', 'The diff', 'Read a file line by line before you say yes.'], ['chat-steps', 'Every step', 'What was read, edited and checked, with the same names.'], ['lock', 'The lock screen', 'Follow the whole team without unlocking.']];
+const more = [['home', 'The welcome', 'Your agents, what waits for you and what was done today.'], ['changes', 'The diff', 'Read a file line by line before you say yes.'], ['chat-steps', 'Every step', 'What was read, edited and checked, with the same names.'], ['lock', 'The lock screen', 'Follow the whole team without unlocking.']];
 ---
 <section class="scene part coast" id="phone">
   <Land name="coast" />
@@ -12,8 +12,8 @@ const more = [['home-list', 'Every project', 'Chats grouped by project, with wha
     <div class="switcher" role="group" aria-label="Where your phone is"><button type="button" data-way="near" aria-pressed="true">Same network</button><button type="button" data-way="tail" aria-pressed="false">Tailscale</button><button type="button" data-way="far" aria-pressed="false">Your relay</button></div>
   </div>
   <div class="sync" data-live="sync">
-    <div class="mac"><div class="window" style="display:grid"><Shot name="mac-live" class="a" alt="The conversation at work on the Mac" /><Shot name="mac-chat" class="b off" alt="The same conversation, finished, on the Mac" /></div></div>
-    <div><div class="phone-frame"><div class="screens">
+    <div class="mac"><div class="window print"><div class="lining" data-paper></div><Shot name="mac-live" class="a" alt="The conversation at work on the Mac" /><Shot name="mac-chat" class="b off" alt="The same conversation, finished, on the Mac" /></div></div>
+    <div><div class="phone-frame"><div class="screens print"><div class="lining" data-paper></div>
       {[['permission', 'a', 'The iPhone app asks whether to run the tests'], ['chat', 'b off', 'The same conversation on the iPhone, finished']].map(([n, c, alt]) => <div class={c}>{pic(n).map((p) => <img class={p.only} src={p.src} width="660" height="1435" alt={alt} loading="lazy">)}</div>)}
     </div><button type="button" class="allow" aria-label="Allow once"></button></div>
     <p class="link" role="status"><span><i></i><b style="font-weight:500">Connected · On this network</b></span></p></div>
@@ -22,5 +22,5 @@ const more = [['home-list', 'Every project', 'Chats grouped by project, with wha
   </div>
 </section>
 <section class="wrap pocket" aria-label="More of the iPhone app">
-  {more.map(([n, title, says]) => <figure><div class="phone-frame"><div class="screens">{pic(n).map((p) => <img class={p.only} src={p.src} width="660" height="1435" alt={`${title} in the iPhone app`} loading="lazy">)}</div></div><figcaption><b>{title}</b>{says}</figcaption></figure>)}
+  {more.map(([n, title, says]) => <figure><div class="phone-frame"><div class:list={['screens', { print: n !== 'lock' }]}>{n !== 'lock' && <div class="lining" data-paper></div>}{pic(n).map((p) => <img class={p.only} src={p.src} width="660" height="1435" alt={`${title} in the iPhone app`} loading="lazy">)}</div></div><figcaption><b>{title}</b>{says}</figcaption></figure>)}
 </section>

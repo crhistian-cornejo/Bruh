@@ -1,0 +1,140 @@
+/* Close-ups of the app. The big card keeps the 3:4 crop and the panel running
+   off the left of the original. Each shorter one frames just one interaction. */
+.moments {
+  width: min(1128px, 100% - 2 * var(--gap)); margin-top: clamp(60px, 7vw, 98px);
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px);
+}
+.moment {
+  --rim: 255 158 120;
+  grid-column: span 6; position: relative; isolation: isolate; container-type: inline-size;
+  /* Cut all at once: with `overflow` each layer is cut by itself, and the dark of the light shows along the corners */
+  clip-path: inset(0 round clamp(23px, 2.3vw, 30px)); border-radius: clamp(23px, 2.3vw, 30px); color: #fff; min-width: 0;
+}
+.together { grid-row: span 2; aspect-ratio: 3 / 4; max-width: 100%; }
+.moment.voice, .moment.figures { min-height: 310px; } .moment.voice { min-height: 330px; }
+.moment.review { grid-column: span 7; min-height: 456px; }
+.moment.mentions { grid-column: span 5; min-height: 456px; }
+.moment.voice { --rim: 255 150 186; }
+.moment.figures { --rim: 255 196 113; }
+.moment.review { --rim: 212 163 255; }
+.moment.voice .silk { filter: hue-rotate(-14deg); }
+.moment.figures .silk { filter: hue-rotate(28deg); }
+.moment.review .silk { filter: hue-rotate(-38deg); }
+.moment .pane {
+  position: absolute; inset: 0 6.4% 37% 0; display: flex; align-items: end; isolation: isolate; overflow: hidden;
+  border-radius: 0 0 clamp(18px, 4.2cqw, 28px) 0;
+  background: linear-gradient(to top, rgb(16 8 20 / .42), rgb(0 0 0 / .82) 76%);
+  -webkit-backdrop-filter: blur(3.4cqw); backdrop-filter: blur(3.4cqw);
+}
+.moment .pane::after {
+  content: ''; position: absolute; inset: -2px 0 0 -2px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: radial-gradient(85% 85% at 100% 100%, rgb(var(--rim)), rgb(var(--rim) / .7) 28%, rgb(var(--rim) / .14) 68%, transparent);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+/* Every other window comes in from the right, with its light on that side too */
+.flip .pane { inset: 0 0 37% 6.4%; border-radius: 0 0 0 clamp(18px, 4.2cqw, 28px); }
+.flip .pane::after { inset: -2px -2px 0 0; background: radial-gradient(85% 85% at 0 100%, rgb(var(--rim)), rgb(var(--rim) / .7) 28%, rgb(var(--rim) / .14) 68%, transparent); }
+.flip .silk { scale: -1 1; }
+.moment .lining { opacity: .84; }
+[data-place='natural'][data-theme='dark'] .moment .lining { display: none; }
+[data-theme='light'] .moment .pane { background: linear-gradient(to top, #ffffff91, #fff 74%); }
+.moment .caption { position: absolute; inset: auto 7% 0; height: 37%; display: flex; flex-direction: column; justify-content: center; }
+.moment h2 { font-size: clamp(23px, 5.6cqw, 32px); font-weight: 500; letter-spacing: -.025em; line-height: 1.15; text-wrap: pretty; }
+.moment h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
+.moment .caption p { margin-top: clamp(7px, 1.8cqw, 12px); font-size: clamp(14px, 3.15cqw, 17.5px); line-height: 1.42; color: #fffffff5; text-wrap: pretty; max-width: 31em; }
+.moment .bruh.piece { width: 100%; min-width: 0; padding: clamp(12px, 3.7cqw, 23px); }
+.moment .bruh .gi { width: 17px; height: 17px; }
+.moment .bruh :is(button, summary) { cursor: pointer; }
+.together .pane { top: 6cqw; bottom: auto; height: 91cqw; border-top-right-radius: 4.2cqw; }
+.together .caption { top: 104cqw; bottom: auto; height: auto; right: 10%; }
+.together .caption p { margin-top: 2.2cqw; }
+.together .bruh.piece { padding: 0 20px 20px; }
+.together .bruh :is(.mine, .crew-at, .composer) { width: 100%; max-width: none; margin: 0; }
+.together .bruh .mine { padding: 0 0 14px; opacity: 0; transition: opacity .5s; }
+.together .bruh .mine.in { opacity: 1; }
+.together .bruh .turn { padding: 0; height: 0; opacity: 0; transition: height .5s var(--ease), opacity .4s; }
+.together .bruh .turn.in { height: 68px; opacity: 1; }
+.together .bruh .turn .said { margin: 5px 0 0; }
+.together .crew header .shine { white-space: nowrap; }
+.together .placeholder { padding: 0 5px; line-height: 22px; font-size: 14px; color: var(--soft); }
+.together .bruh .entry { padding-top: 13px; }
+@container (max-width: 440px) {
+  .together .bruh .turn, .together .bruh .tool:not(.engine) strong, .together .bruh .mate > span:nth-of-type(2) { display: none; }
+  .together .caption { top: 101cqw; right: 6%; }
+}
+@container (min-width: 441px) {
+  .together .bruh .tool strong, .together .bruh .mate > span:nth-of-type(2) { display: block; }
+}
+.moment.voice .pane { align-items: center; }
+.moment.voice .bruh .entry { display: block; width: 100%; padding: 16px 12px 10px; border-radius: 22px; background: var(--panel); }
+.moment.voice .hearing > .transcript { display: block; font-size: 16px; padding-top: 8px; line-height: 26px; min-height: 60px; }
+.moment.voice .heard { white-space: normal; }
+.moment.voice .tech { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; height: 23px; padding: 0 6px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent); background: color-mix(in srgb, var(--ink) 6.5%, transparent); font: 12.8px Menlo, ui-monospace, monospace; letter-spacing: 0; white-space: nowrap; vertical-align: middle; margin-top: -3px; overflow: hidden; }
+.moment.voice .tech[data-kind='file'] { font: 500 14.5px Inter; letter-spacing: -.01em; }
+.moment.voice .tech i { font-style: normal; font-size: 11px; color: var(--soft); } .moment.voice .tech[data-kind='symbol'] i { font-size: 14px; }
+.moment.voice .bruh .hearing strong { font-weight: 500; }
+.moment.figures .pane { align-items: center; }
+.moment.figures .bruh.piece { padding-block: 0; }
+.moment.figures .figure { padding: 10px 14px; border-radius: 17px; background: var(--panel); }
+.moment.figures .graph { cursor: crosshair; }
+.review .pane, .mentions .pane { bottom: 34%; align-items: center; }
+.review .caption, .mentions .caption { height: 34%; }
+.review .bruh .bar { padding: 0 3px 12px; height: auto; gap: 8px; }
+.review .bruh .diff { margin: 0; background: var(--panel); border-radius: 14px; }
+.review .bruh .diff td:not(.n) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review .bruh .diff .note p { font-family: Inter, system-ui, sans-serif; }
+.review .bruh .changes { min-height: 204px; }
+/* The «@» of the composer: the list over the field, and each name as the app writes it */
+.mentions .pane { align-items: end; }
+.mentions .bruh.piece { font-size: 14px; }
+.mentions .entry { padding: 12px 8px 6px; }
+.mentions .draft { min-height: 25px; padding: 0 5px; line-height: 25px; overflow-wrap: anywhere; }
+.mentions .draft:has(> u:only-child)::after, .mentions .draft:empty::before { content: 'Message Bruh'; color: var(--soft); }
+.mentions .draft u { display: inline-block; width: 2px; height: 17px; margin: 0 -1px -3px 0; border-radius: 1px; background: var(--ink); }
+.mentions .calls { position: absolute; z-index: 3; inset: auto 0 calc(100% + 8px); padding: 9px 8px 8px; border-radius: 17px; background: var(--float); box-shadow: 0 0 0 1px var(--line), 0 14px 34px -12px rgb(0 0 0 / .3); opacity: 0; transform: translateY(10px) scale(.985); transform-origin: 50% 100%; pointer-events: none; transition: opacity .2s, transform .36s var(--ease); }
+.mentions .calls.on { opacity: 1; transform: none; pointer-events: auto; }
+.mentions .calls header { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 6px 7px; font-size: 13px; white-space: nowrap; }
+.mentions .calls small, .mentions .offer small { font-size: 11px; color: var(--soft); white-space: nowrap; }
+.mentions .offers { position: relative; height: 100px; overflow: hidden; transition: height .36s var(--ease); }
+.mentions .spot { position: absolute; inset: 0 0 auto; height: 32px; border-radius: 9px; background: color-mix(in srgb, #007aff 17%, transparent); transition: transform .26s var(--ease); }
+.mentions .offer { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 8px; font-size: 13px; cursor: pointer; transition: transform .36s var(--ease), opacity .2s; }
+.mentions .offer > span:first-child { display: grid; place-items: center; width: 24px; height: 24px; flex: none; }
+.mentions .offer > strong { flex: 1; min-width: 0; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mentions .offer img:not(.brand-i) { width: 21px; height: 21px; border-radius: 5px; }
+.mentions .call { white-space: nowrap; }
+.mentions .call.agent { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px 0 5px; border-radius: 11px; vertical-align: middle; margin-top: -3px; line-height: 1; font-weight: 500; background: color-mix(in srgb, var(--tone) 13%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 46%, transparent); }
+[data-theme='dark'] .mentions .call.agent { background: color-mix(in srgb, var(--tone) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 62%, transparent); }
+.mentions .call.thread { display: inline-flex; align-items: center; gap: 4px; height: 21px; padding: 0 6px 0 4px; border-radius: 6px; vertical-align: middle; margin-top: -3px; background: color-mix(in srgb, var(--ink) 13%, transparent); }
+.mentions .call.thread .i { width: 14px; height: 14px; }
+.mentions .call.app { color: #005fcc; } [data-theme='dark'] .mentions .call.app { color: #5cb0ff; }
+.mentions .spoken { padding-bottom: 14px; }
+.mentions .spoken .mine { padding: 0 0 12px 24px; } .mentions .spoken .mine p { line-height: 25px; }
+.mentions .spoken .line { display: flex; align-items: center; gap: 8px; height: 26px; }
+.mentions .send { transition: background .2s, color .2s; }
+@media (min-width: 801px) and (max-width: 1090px) {
+  .together { aspect-ratio: auto; }
+  .together .pane { height: auto; bottom: 27%; }
+  .together .caption { top: 78%; }
+}
+@media (max-width: 800px) {
+  .moments { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+  .moments .moment { grid-column: 1; grid-row: auto; }
+  .together { min-height: 408px; }
+  .moment.review { min-height: 494px; }
+  .moment.mentions { min-height: 422px; }
+}
+@container (max-width: 420px) {
+  .review .bruh .bar small { display: none; }
+  .review .bruh .diff table { font-size: 11px; line-height: 16px; }
+  .review .bruh .diff .cn { width: 28px; }
+  .review .bruh .bar { font-size: 13px; }
+  .moment.voice .hearing > .transcript { font-size: 14px; }
+  .moment.voice .tech { font-size: 12px; } .moment.voice .tech[data-kind='file'] { font-size: 13.5px; }
+  .mentions .bruh.piece { padding: 14px; font-size: 13px; } .mentions .draft, .mentions .spoken .mine p { line-height: 24px; } .mentions .spoken .mine { padding-left: 0; } .mentions .offer small { display: none; } .mentions .calls header small { display: none; }
+}
+@media (max-width: 370px) {
+  .together .caption { top: 99cqw; }
+  .together h2 { font-size: 20px; }
+  .together .caption p { font-size: 13px; }
+}

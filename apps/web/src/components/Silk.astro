@@ -1,0 +1,23 @@
+---
+const { cut = 'card', phase = 0 } = Astro.props;
+---
+<canvas class="silk" data-cut={cut} data-phase={phase} aria-hidden="true"></canvas>
+
+<script>
+  import { silk } from '../backdrop/silk.js';
+  silk(document.querySelectorAll('canvas.silk'));
+</script>
+
+<style>
+  .silk {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none;
+    background: radial-gradient(120% 80% at 100% 104%, #ffd691, #d14a72 32%, #421653 66%, #050209);
+  }
+  .silk[data-cut="hero"], .silk[data-cut="install"] {
+    background: radial-gradient(ellipse at 48% 9%, var(--bg) 23%, transparent 66%),
+      linear-gradient(135deg, #7949c4, #e2649d 30%, #ffad72 60%, #db4a79 80%, #6f3fba);
+  }
+  /* A pixel past the card, or what is painted before the light shows along its edge */
+  .silk[data-cut="install"] { inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px); }
+  .silk[data-cut="hero"] { mask-image: linear-gradient(#000 64%, transparent); }
+</style>

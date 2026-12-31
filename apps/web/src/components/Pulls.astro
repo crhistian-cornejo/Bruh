@@ -1,15 +1,12 @@
 ---
-import Shot from './Shot.astro';
+import Land from './Land.astro';
 ---
-<section class="wrap part merge" id="pulls" data-tabs>
-  <div class="head">
+<section class="scene part merge" id="pulls" data-live="pulls">
+  <Land name="branch" />
+  <div class="needs-you">
     <h2>Pull requests, sorted by what they need.</h2>
-    <div class="switcher" role="group" aria-label="Views"><button type="button" aria-pressed="true">List</button><button type="button" aria-pressed="false">Summary</button><button type="button" aria-pressed="false">Changes</button></div>
+    <p class="lead-text">What waits for you comes first, then what you can merge now. Open one to read its changes, and merge it from there.</p>
+    <div class="piles" role="group" aria-label="What the pull requests need"></div>
   </div>
-  <div class="frames">
-    <Shot on name="mac-pulls" alt="Bruh’s pull request list, grouped by review requested, ready to merge, needs fixes and waiting on checks" />
-    <Shot name="mac-pull" alt="A pull request in Bruh with its status, checks, branch, reviewers and description" />
-    <Shot name="mac-diff" alt="The changes of a pull request beside the list, with a comment on a line" />
-  </div>
-  <p class="lead-text says"><span>What waits for you comes first, then what you can merge now.</span><span hidden>Checks, reviewers and unresolved comments on one page. Merge from here.</span><span hidden>Read the diff beside the list and answer on the line.</span></p>
+  <div class="queue bruh piece"><div class="lining" data-paper></div><div class="main"></div></div>
 </section>

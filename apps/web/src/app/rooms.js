@@ -9,8 +9,9 @@ const agentOf = (id) => D.agents.find((a) => a.id === id), groupOf = (id) => D.g
 export const trio = (who, size, more = '') => `<span class="trio ${more}${who.length === 2 ? ' two' : ''}" style="--h:${size}px">${who.slice(0, 3).map((id, n) => `<span style="--n:${n}">${face(agentOf(id).tone, size, { portrait: agentOf(id).portrait })}</span>`).join('')}</span>`;
 export const head = (a, state = 'work') => `<div class="who">${face(a.tone, 20, { state, portrait: a.portrait })}<strong>${a.name}</strong><small>${a.model}</small></div>`;
 
-/** `looking` says whether this room is the one in front, `field` is where one writes and `rail` hears who is at work. */
-export function rooms({ looking, field, rail, sent }) {
+/** `looking` says whether this room is the one in front, `field` is where one writes, `rail` hears
+ * which room is at work and `speaks` who is answering in it. */
+export function rooms({ looking, field, rail, sent, speaks = () => {} }) {
   const all = new Map();
   function open(id, isGroup) {
     const it = isGroup ? groupOf(id) : agentOf(id), node = document.createElement('div'); node.className = 'talk scroll personal';
@@ -23,8 +24,8 @@ export function rooms({ looking, field, rail, sent }) {
   /** Everyone who answers starts a little after the one before, as people do. */
   const answer = (r, all) => Promise.all(all.map(async ({ agent, script }, n) => {
     await nap(calm.matches ? 0 : 420 + n * 1500); if (r.dead) return;
-    const a = agentOf(agent), said = script.at(-1).text.split('\n')[0].replace(/[*`]/g, ''); works(r, 1);
-    const run = play(column(r), script, { model: a.model, head: head(a), plain: true, seen: () => r.dead || (r.own ? true : looking(r)), scroll: r.follow }); r.runs.add(run); await run.ended; r.runs.delete(run);
+    const a = agentOf(agent), said = script.at(-1).text.split('\n')[0].replace(/[*`]/g, ''); works(r, 1); speaks(agent, true);
+    const run = play(column(r), script, { model: a.model, head: head(a), plain: true, seen: () => r.dead || (r.own ? true : looking(r)), scroll: r.follow }); r.runs.add(run); await run.ended; r.runs.delete(run); speaks(agent, false);
     if (r.isGroup) Object.assign(r.it, { ago: 'now', last: `${a.name}: ${said}` }); else r.it.last = said; r.last = r.isGroup ? r.it.last : said; works(r, -1);
   }));
   async function type(r, text) {

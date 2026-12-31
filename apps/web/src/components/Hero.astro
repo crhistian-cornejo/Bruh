@@ -1,12 +1,15 @@
 ---
-import Land from './Land.astro';
+import Silk from './Silk.astro';
 import Icon from './Icon.astro';
 import Workspace from './Workspace.astro';
 ---
 <section class="hero">
-  <Land name="day" night="night" />
+  <Silk cut="hero" />
   <h1>All your coding agents.<br>One app.</h1>
-  <p>Run Claude Code, Codex and others side by side, watch them work and review what they change. For Mac and Windows.</p>
-  <div class="acts"><a class="go" href="#get">Get Bruh</a><a class="go soft" href="https://github.com/crhistian-cornejo/Bruh"><Icon name="github-logo" />View on GitHub</a></div>
+  <p>Run Claude Code, Codex and more side by side. Follow their work and review every change in Bruh.</p>
+  <div class="acts">
+    <a class="go" href="#get"><Icon name="terminal-window" /><span>Get Bruh<span data-device></span></span></a>
+    <a class="go soft" href="https://github.com/crhistian-cornejo/Bruh/archive/refs/heads/main.zip" aria-label="Download source code as a ZIP"><Icon name="github-logo" />Download source</a>
+  </div>
   <Workspace />
 </section>

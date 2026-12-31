@@ -1,0 +1,14 @@
+---
+// The arrow of a button: under the pointer its shaft grows and the head goes ahead.
+---
+<svg class="arrow" viewBox="0 0 22 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h11.4"/><path d="m9.8 5.2 4.8 4.8-4.8 4.8"/></svg>
+
+<style>
+  .arrow { width: 20px; height: 18px; flex: none; overflow: visible; margin-right: -3px; }
+  path { transition: transform .38s var(--ease); transform-origin: 3px 10px; }
+  @media (hover: hover) {
+    :global(a:hover) > .arrow path:first-child { transform: scaleX(1.34); }
+    :global(a:hover) > .arrow path:last-child { transform: translateX(4px); }
+  }
+  @media (prefers-reduced-motion: reduce) { path { transition: none; } }
+</style>

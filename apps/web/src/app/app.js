@@ -1,7 +1,7 @@
 // The app on the page: what is in it and what each thing does. What it does by itself is in tour.js and rooms.js.
 import * as D from './data.js';
 import * as P from './pages.js';
-import { esc, icon, btn, face, tile, mark, brand, words, enliven, lifeOf, file, clock } from './parts.js';
+import { esc, icon, btn, face, tile, mark, brand, words, enliven, lifeOf, file } from './parts.js';
 import { play, crew, fold, changes, deeds, who } from './turn.js';
 import { edits } from './talks.js';
 import { usage } from './usage.js';
@@ -9,19 +9,24 @@ import { picker, pick } from './picker.js';
 import { rooms, trio } from './rooms.js';
 import { tour } from './tour.js';
 import './figures.js';
-import { backdrop } from '../backdrop/backdrop.js';
+import { dictate } from './dictation.js';
+import { appearance } from '../backdrop/shared.js';
 import { calm, tail } from './motion.js';
 
 const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'Good evening,' : h < 12 ? 'Good morning,' : 'Good afternoon,'; };
 
 export function mount(root) {
-  const S = { page: 'new', chat: null, project: null, rail: true, side: null, model: 'Opus 5.6', effort: 2, access: 2, client: 'claude', view: 'open', tab: 'summary', pull: null, find: null, atab: 'yours', kind: 'All', box: 'inbox', letter: null, place: 'falls', grain: 50, blur: 20, letters: true, folded: {} };
+  const S = { page: 'new', chat: null, project: null, rail: true, side: null, model: 'Opus 5.6', effort: 2, access: 2, client: 'claude', view: 'open', tab: 'summary', pull: null, find: null, atab: 'yours', kind: 'All', box: 'inbox', letter: null, place: 'natural', grain: 50, blur: 20, letters: true, folded: {} };
   const nodes = new Map(), drafts = new Map(), turns = new Map(); // The place of each conversation is kept: one goes on working while another is read.
   let shut = null, ear = null, quote = null, meter = null;
   root.innerHTML = `<div class="paper"></div><aside class="rail" aria-label="Sidebar"></aside><section class="main"></section><aside class="side" aria-label="Tools"></aside><div class="tip-toast" role="status"></div>`;
   const $ = (q) => root.querySelector(q), rail = $('.rail'), main = $('.main'), side = $('.side'), toast = $('.tip-toast');
-  const behind = backdrop($('.paper'), { place: 'falls', dark: document.documentElement.dataset.theme === 'dark', grain: S.grain, blur: S.blur, letters: true });
-  new MutationObserver(() => behind.set({ dark: document.documentElement.dataset.theme === 'dark' })).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const behind = appearance($('.paper'), S);
+  new MutationObserver(() => {
+    behind.set({ dark: document.documentElement.dataset.theme === 'dark' });
+    root.querySelectorAll('[data-do=scheme]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === document.documentElement.dataset.theme));
+    paintPlaces(root);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   const chatOf = (id) => D.chats.find((c) => c.id === id), agentOf = (id) => D.agents.find((a) => a.id === id), groupOf = (id) => D.groups.find((g) => g.id === id);
   const say = (text) => { toast.textContent = text; toast.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove('on'), 1900); };
 
@@ -119,10 +124,10 @@ export function mount(root) {
   function work(chat, text, script, { again = false } = {}) {
     const node = nodes.get(chat.id), column = node.querySelector('.column'), shows = () => S.page === 'chat' && S.chat === chat.id, mark_ = (on) => { chat.live = on; drawRail(); };
     column.insertAdjacentHTML('beforeend', `<div class="mine in"><p>${esc(text)}</p></div>`); node.follow(true); chat.told = script; let turn = null;
-    turn = play(column, script, { model: chat.model ?? S.model, pace: again ? 1.25 : 1, seen: () => (again ? !shows() || root.seen !== false : true) && !document.hidden, scroll: node.follow,
+    turn = play(column, script, { model: chat.model ?? S.model, pace: again ? 1.25 : 1, seen: () => !again || ((!shows() || root.seen !== false) && !document.hidden), scroll: node.follow,
       onTeam(all, live) {
         const at = document.createElement('div'); at.className = 'crew-at'; turn.crew = at; if (shows()) main.querySelector('.crew-at')?.replaceWith(at);
-        const over = crew(at, all, live, () => { at.classList.add('gone'); node.follow(500); setTimeout(() => { at.innerHTML = ''; at.classList.remove('gone', 'open'); }, 520); }, (a) => helper(a));
+        const over = crew(at, all, live, () => { at.classList.add('gone'); node.follow(500); setTimeout(() => { at.innerHTML = ''; at.classList.remove('gone', 'open'); }, 520); }, (a) => helper(a), calm.matches || document.hidden);
         requestAnimationFrame(() => at.classList.add('open')); turn.waits = over; node.follow(700);
       },
       onEnd(ok, item) {
@@ -145,7 +150,7 @@ export function mount(root) {
       browser: () => `<div class="address">${btn('side-again', 'arrow-clockwise', 'Reload')}<span>localhost:3000</span></div><div class="scroll web">${P.site()}</div>`,
       terminal: () => `<div class="term" tabindex="-1"><div class="out"><p>orbit on main</p></div><label><b>❯</b><input data-in="term" aria-label="Terminal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="npm test"></label></div>`,
       canvas: () => `<div class="shotted"><img class="only-light" loading="lazy" src="/assets/shots/canvas-light.webp" alt="Two screens drawn by agents on the canvas of Bruh"><img class="only-dark" loading="lazy" src="/assets/shots/canvas-dark.webp" alt=""></div>`,
-      simulator: () => `<div class="shotted phone"><img loading="lazy" src="/assets/shots/ios-home-list-light.webp" alt="Bruh for iPhone" width="260"></div>`,
+      simulator: () => `<div class="shotted phone print">${['light','dark'].map((mode) => `<img class="only-${mode}" loading="lazy" src="/assets/shots/ios-home-${mode}.webp" alt="Bruh for iPhone" width="260">`).join('')}</div>`,
       helper: () => `<div class="scroll"><div class="column"><div class="mine"><p>${esc(extra.task ?? `Do your part: ${extra.work.map((w) => w[0].toLowerCase()).join(', then ')}`)}</p></div><div class="turn"><div class="who">${face(extra.tone, 20, { state: 'work' })}<strong>${extra.name}</strong><small>${extra.model}</small></div><ul class="deeds-list">${extra.work.map((w) => `<li>${icon(w[1] === 'run' ? 'terminal-window' : w[1] === 'search' ? 'magnifying-glass' : 'file-text')}${w[0]}</li>`).join('')}</ul></div></div></div>`,
     }[what];
     side.innerHTML = `<div class="bar">${what === 'home' ? '' : QUICK.map((id) => { const t = TOOLS.find((x) => x[0] === id); return btn('side', t[1], t[2], id === what ? 'on' : '').replace('data-do', `data-to="${id}" data-do`); }).join('')}${btn('side', 'plus', 'All tools', what === 'home' ? 'on' : '').replace('data-do', 'data-to="home" data-do')}<h3>${of?.[2] ?? extra?.name ?? ''}</h3><span class="grow"></span>${btn('side-off', 'sidebar-simple', 'Hide tools', 'flip on')}</div>${inside()}`;
@@ -180,20 +185,15 @@ export function mount(root) {
   /** Words come as they are heard. In the page nothing listens: it plays a sentence. */
   function listen(text = 'Make the totals bigger and show last week next to them') {
     if (ear) return; const box = main.querySelector('.entry'); if (!box || !box.querySelector('.hearing')) return;
-    box.classList.add('listening'); const p = box.querySelector('.hearing p'), time = box.querySelector('time'), from = performance.now(), wave = box.querySelector('.wave'), pen = wave.getContext('2d'); p.textContent = '';
-    const w = wave.clientWidth, h = 26; wave.width = w * 2; wave.height = h * 2; const dots = Math.floor(w / 5), level = Array(dots).fill(0); let frame, n = 0; const all = text.split(' ');
-    const step = (now) => { frame = requestAnimationFrame(step); if (now - (step.last ?? 0) < 45) return; step.last = now; level.shift(); level.push(n < all.length ? Math.abs(Math.sin(now / 130) * Math.sin(now / 47 + 1)) * 0.9 + 0.08 : 0.03); pen.setTransform(2, 0, 0, 2, 0, 0); pen.clearRect(0, 0, w, h); pen.fillStyle = getComputedStyle(root).getPropertyValue('--ink'); level.forEach((v, i) => { const t = Math.max(2, v * h); pen.globalAlpha = 0.25 + Math.min(0.6, v) ; pen.beginPath(); pen.roundRect(i * 5 + 1.5, (h - t) / 2, 2, t, 1); pen.fill(); }); time.textContent = clock((now - from) / 1000); };
-    frame = requestAnimationFrame(step);
-    const timer = setInterval(() => { if (n >= all.length) return; const s = document.createElement('span'); s.className = 'w'; s.textContent = `${all[n++]} `; p.append(s); }, calm.matches ? 60 : 210);
-    ear = { get text() { return all.slice(0, Math.max(1, n)).join(' '); }, get over() { return n >= all.length; }, stop() { cancelAnimationFrame(frame); clearInterval(timer); box.classList.remove('listening'); ear = null; } };
+    ear = dictate(box, text);
   }
-  const hush = () => ear?.stop();
-  const heard = () => { const t = ear.text; ear.stop(); const f = field(); f.value = `${f.value ? `${f.value} ` : ''}${t}`; grow(); f.focus({ preventScroll: true }); };
+  const hush = () => { ear?.stop(); ear = null; };
+  const heard = () => { const t = ear.text; hush(); const f = field(); f.value = `${f.value ? `${f.value} ` : ''}${t}`; grow(); f.focus({ preventScroll: true }); };
 
   // MARK: What each thing does
-  const go = (page, more = {}) => { Object.assign(S, { page }, more); if (root.clientWidth < 760) S.rail = false; draw(); };
-  const dressed = (id, from) => { S.place = id; behind.set({ ...(id === 'natural' ? { theme: 'natural', place: null } : { place: id, theme: null }), from }); root.querySelectorAll('[data-do=place]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === id)); root.querySelectorAll('.dress strong').forEach((s) => { s.textContent = P.nameOf(id); }); };
-  const paintPlaces = (where) => { const dark = document.documentElement.dataset.theme === 'dark'; where.querySelectorAll('canvas[data-place]').forEach(async (c) => { const pen = c.getContext('2d'); if (c.dataset.place === 'natural') { const g = pen.createLinearGradient(0, 0, 240, 150); (dark ? ['#2a2a2b', '#19191a'] : ['#fcfcfc', '#e4e5e8']).forEach((k, i) => g.addColorStop(i, k)); pen.fillStyle = g; pen.fillRect(0, 0, 240, 150); return; } const made = await behind.thumb(c.dataset.place, dark, 240, 150).catch?.(() => null); if (made && c.isConnected) pen.drawImage(made, 0, 0, 240, 150); }); };
+  const go = (page, more = {}) => { Object.assign(S, { page }, more); if (compact.matches) S.rail = false; draw(); };
+  const dressed = (id, from) => { S.place = id; behind.choose(id, from); root.querySelectorAll('[data-do=place]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === id)); root.querySelectorAll('.dress strong').forEach((s) => { s.textContent = P.nameOf(id); }); };
+  const paintPlaces = (where) => { const dark = document.documentElement.dataset.theme === 'dark'; where.querySelectorAll('canvas[data-place]').forEach(async (c) => { const pen = c.getContext('2d'); if (c.dataset.place === 'natural') { const g = pen.createLinearGradient(0, 0, 240, 150); (dark ? ['#2a2a2b', '#19191a'] : ['#fcfcfc', '#e4e5e8']).forEach((k, i) => g.addColorStop(i, k)); pen.fillStyle = g; pen.fillRect(0, 0, 240, 150); return; } const made = await behind.thumb(c.dataset.place, dark, 240, 150).catch?.(() => null); if (made && c.isConnected && dark === (document.documentElement.dataset.theme === 'dark')) pen.drawImage(made, 0, 0, 240, 150); }); };
   const act = {
     rail() { S.rail = !S.rail; drawRail(); }, new(_, to) { S.project = to || S.project; go('new', { chat: null }); }, chat: (_, id) => go('chat', { chat: id }), agent: (_, id) => go('agent', { chat: id }), group: (_, id) => go('group', { chat: id }),
     back() { if (S.page === 'pulls' && S.pull) { S.pull = null; draw(); } else if (S.last && S.last !== S.page) go(S.last === 'chat' && !chatOf(S.lastChat) ? 'new' : S.last, { chat: S.lastChat }); else go('new', { chat: null }); },
@@ -211,7 +211,7 @@ export function mount(root) {
     toggle(b, n) { D.routines[n].on = !D.routines[n].on; b.setAttribute('aria-checked', D.routines[n].on); }, routine(b) { const all = D.moreRoutines.filter((r) => !D.routines.some((x) => x.name === r[0])); menu(b, all.map((r) => ['routine-ok', r[0], icon('clock-countdown'), r[0], r[1]]), 'end'); }, 'routine-ok'(_, name) { D.routines.push({ name, when: D.moreRoutines.find((r) => r[0] === name)[1], on: true }); draw(true); },
     box(_, id) { Object.assign(S, { box: id, letter: null }); draw(true); }, letter(_, id) { S.letter = id; draw(true); }, later: () => moved('later'), put: () => moved('archived'), 'answer-letter': () => go('chat', { chat: D.chats[0].id }), draft() { const m = letter(); go('new', { chat: null }); field().value = `Draft a short, warm reply to ${m.from}: “${m.subject}”`; grow(); },
     restore(_, n) { const [[title, project]] = D.archived.splice(n, 1); const c = { id: `r${Date.now()}`, title, project, items: [{ mine: true, text: title }, { model: 'Sonnet 5.6', text: 'Done.' }], own: true }; D.chats.push(c); draw(true); say('Back in its project'); },
-    place(b, id) { const r = b.getBoundingClientRect(), o = root.getBoundingClientRect(); dressed(id, { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }); }, scheme(_, to) { document.documentElement.dataset.theme = to; try { localStorage.setItem('bruh-theme', to); } catch {} root.querySelectorAll('[data-do=scheme]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.to === to)); paintPlaces(root); },
+    place(b, id) { const r = b.getBoundingClientRect(), o = root.getBoundingClientRect(); dressed(id, { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }); }, scheme(_, to) { document.documentElement.dataset.theme = to; try { localStorage.setItem('bruh-theme', to); } catch {} },
     where(b) { menu(b, D.projects.map((p) => ['where-ok', p.id, mark(p, 20), p.name, `~/${p.id}`, p.id === S.project])); }, 'where-ok'(_, id) { S.project = id; main.querySelector('.lip button').innerHTML = context() + icon('caret-down'); },
     access(b) { menu(b, D.ACCESS.map(([n, i, note], k) => ['access-ok', k, icon(i), n, note, k === S.access])); }, 'access-ok'(_, k) { S.access = +k; const b = main.querySelector('[data-do=access]'); b.innerHTML = `${icon(D.ACCESS[k][1])}<strong>${D.ACCESS[k][0]}</strong>`; },
     add(b) { menu(b, [['add-ok', '@Coder ', icon('users'), 'Mention an agent', '@Coder, @Designer…'], ['add-ok', 'Plan first: ', icon('list'), 'Plan first', 'Proposes a plan and waits for your approval'], ['add-ok', 'Goal: ', icon('seal-check'), 'Goal', 'Works until it is reached']]); }, 'add-ok'(_, t) { const f = field(); f.value = t + f.value; grow(); f.focus({ preventScroll: true }); },
@@ -248,7 +248,14 @@ export function mount(root) {
     else if (e.target.dataset?.in === 'term' && e.key === 'Enter') { const v = e.target.value.trim(); e.target.value = ''; if (v) terminal(v); }
     else if (e.target.dataset?.in === 'search' && e.key === 'Enter') root.querySelector('.searching [data-do]')?.click();
   });
-  if (root.clientWidth < 760) S.rail = false;
+  const compact = matchMedia('(max-width: 760px)');
+  let desktopRail = S.rail;
+  compact.addEventListener('change', () => {
+    if (compact.matches) desktopRail = S.rail;
+    S.rail = !compact.matches && desktopRail;
+    shut?.(); drawRail();
+  });
+  if (compact.matches) S.rail = false;
   draw();
 
   const shown = tour({ root, S, go, send, field, grow, openSide, turnOf: (id) => turns.get(id), room: talks.of,
