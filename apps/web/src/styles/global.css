@@ -197,7 +197,7 @@ html .queue.bruh.piece { position: relative; isolation: isolate; height: min(690
 @media (min-width: 761px) and (max-width: 960px) {
   .top nav { font-size: 14px; } .top .ends .repo { padding-inline: 10px; } .top .repo > span { display: none; } .top .repo > .gi { width: 18px; height: 18px; }
 }
-@media (min-width: 761px) and (max-width: 1000px) {
+@media (min-width: 761px) and (max-width: 1060px) {
   .top nav { grid-template-columns: auto 1fr auto; }
   .top .ways, .top.notch .ways { justify-content: center; gap: clamp(9px, 1.5vw, 15px); font-size: 13px; }
   .top .stars { display: none; }
