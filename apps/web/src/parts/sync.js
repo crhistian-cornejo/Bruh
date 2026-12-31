@@ -14,20 +14,63 @@ export default function (el, seen) {
     relay.style.left = `${at[0]}px`; relay.style.top = `${at[1]}px`; relay.style.opacity = far ? 1 : 0;
   }
   new ResizeObserver(draw).observe(el);
-  const show = (over) => el.querySelectorAll('.a, .b').forEach((x) => x.classList.toggle('off', x.classList.contains('a') === over));
-  function fly(back) {
-    if (calm.matches) return Promise.resolve();
-    const long = path.getTotalLength(), ms = way === 'far' ? 1100 : 620, from = performance.now();
-    return new Promise((done) => { const step = (now) => { const t = Math.min(1, (now - from) / ms), e = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, at = path.getPointAtLength(long * (back ? 1 - e : e)); packet.setAttribute('cx', at.x); packet.setAttribute('cy', at.y); packet.setAttribute('opacity', t < 1 ? 1 : 0); t < 1 ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); });
+  const show = (over) => {
+    el.querySelectorAll('.a, .b').forEach((x) => x.classList.toggle('off', x.classList.contains('a') === over));
+    allow.hidden = over;
+  };
+  function cancel() {
+    turn++;
+    packet.setAttribute('opacity', 0);
+    allow.classList.remove('tap');
+    text.textContent = WAYS[way];
   }
-  async function pass(mineOwn) {
-    const me = ++turn, on = () => me === turn; show(false); draw(); if (!mineOwn) { await nap(1900); if (!on()) return; }
-    allow.classList.remove('tap'); void allow.offsetWidth; allow.classList.add('tap'); await nap(260); if (!on()) return;
-    await fly(true); if (!on()) return; el.querySelectorAll('.mac .a, .mac .b').forEach((x) => x.classList.toggle('off', x.classList.contains('a'))); await nap(480); if (!on()) return; await fly(false); if (!on()) return; show(true); await nap(3400);
-    return on();
+  function fly(back, current) {
+    const ms = way === 'far' ? 1100 : 620, from = performance.now();
+    return new Promise((done) => {
+      function step(now) {
+        if (!current()) return done();
+        const t = Math.min(1, (now - from) / ms), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+        const at = path.getPointAtLength(path.getTotalLength() * (back ? 1 - e : e));
+        packet.setAttribute('cx', at.x); packet.setAttribute('cy', at.y);
+        packet.setAttribute('opacity', t < 1 ? 1 : 0);
+        if (t < 1) requestAnimationFrame(step); else done();
+      }
+      requestAnimationFrame(step);
+    });
   }
-  async function go(to) { way = to; tabs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.way === to)); text.textContent = 'Searching…'; draw(); await nap(500); text.textContent = WAYS[way]; }
-  tabs.forEach((b) => { b.onclick = async () => { own = true; turn++; await go(b.dataset.way); pass(); }; });
-  allow.onclick = () => { own = true; pass(true); };
-  (async () => { for (let n = 0; !own; n++) { while (!seen()) await nap(300); if (own) return; if (n) await go(ORDER[n % 3]); if (own) return; if (!await pass()) return; } })();
+  // Each route owns its whole trip, including the connection delay. Selecting
+  // another one cancels both the old timer and the packet already in flight.
+  async function pass(to, manual = false) {
+    cancel();
+    const id = turn, current = () => id === turn && seen() && !calm.matches;
+    const changed = to !== way;
+    way = to;
+    tabs.forEach((b) => b.setAttribute('aria-pressed', b.dataset.way === to));
+    text.textContent = WAYS[to]; draw(); show(false);
+    if (!current()) { if (manual) show(true); return; }
+    if (changed) {
+      text.textContent = 'Searching…'; await nap(500); if (!current()) return;
+      text.textContent = WAYS[to];
+    }
+    if (!manual) { await nap(1900); if (!current()) return; }
+    allow.classList.add('tap'); await nap(260); if (!current()) return;
+    await fly(true, current); if (!current()) return;
+    mac.querySelectorAll('.a, .b').forEach((x) => x.classList.toggle('off', x.classList.contains('a')));
+    await nap(480); if (!current()) return;
+    await fly(false, current); if (!current()) return;
+    show(true);
+    if (own) return;
+    await nap(3400);
+    if (current() && !own) pass(ORDER[(ORDER.indexOf(way) + 1) % ORDER.length]);
+  }
+  tabs.forEach((b) => { b.onclick = () => { own = true; pass(b.dataset.way); }; });
+  allow.onclick = () => { own = true; pass(way, true); };
+  function resume() {
+    if (seen() && !calm.matches && !own) return pass(way);
+    cancel();
+    if (!allow.hidden) show(false);
+  }
+  document.addEventListener('visibilitychange', resume);
+  calm.addEventListener('change', resume);
+  return { seen: resume };
 }

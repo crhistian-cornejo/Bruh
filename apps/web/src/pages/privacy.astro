@@ -1,0 +1,50 @@
+---
+import Inner from '../components/Inner.astro';
+import { doc, repo } from '../data/repo';
+---
+<Inner title="Privacy" lead="What Bruh keeps, what leaves your computer and when. The code is open, so all of it can be checked.">
+  <div class="prose">
+    <p class="brief">Bruh has no account, no server of its own, no analytics and no crash reports. Your conversations stay on your computer, and what you write goes to the model you choose.</p>
+
+    <h2>What stays on your computer</h2>
+    <p>Conversations, agents and settings are in <code>~/Library/Application Support/Bruh Native</code> on a Mac and in <code>%APPDATA%\Bruh Native</code> on Windows. They are not encrypted: another program that runs as you can read them.</p>
+    <p>Saved passwords and the keys of voice services are in the keychain of the system, and so is the key that pairs your phones. If the keychain fails, that last one stays in a file only your user can read, and Bruh tells you.</p>
+
+    <h2>What goes to the models</h2>
+    <p>Bruh works through the command-line programs you already have, such as Claude Code or Codex, with your own accounts. What you write, the files you share and what an agent reads go to that provider, under its terms. When Bruh looks at your screen for you, the picture goes to that model too.</p>
+
+    <h2>What Bruh asks for on its own</h2>
+    <ul>
+      <li>Whether there is a newer version of your command-line programs, to npm and Homebrew. Only the name of the program is sent.</li>
+      <li>Your pull requests, to GitHub, with the session of your own <code>gh</code>.</li>
+      <li>How much is left of your plans, through the programs of Claude, Codex and Antigravity.</li>
+      <li>The cover of the song that is playing, to Spotify, YouTube or iTunes, while Bruh follows your music.</li>
+      <li>The pictures and icons of the sites an answer cites, and the pictures inside an email you open.</li>
+    </ul>
+    <p>As with any page you visit, each of them can see your IP address.</p>
+
+    <h2>What it asks for when you use it</h2>
+    <ul>
+      <li>Pictures: your search goes to Openverse and Wikimedia Commons.</li>
+      <li>Places and routes on a Mac: to Apple Maps. Your location is asked for only when it is needed, and is not kept.</li>
+      <li>Papers: to Crossref, OpenAlex, arXiv and other open catalogs.</li>
+      <li>Prices and scores of models: to artificialanalysis.ai, when you open the list of models.</li>
+      <li>Lyrics, if you turn them on: the title and the artist go to LRCLIB.</li>
+      <li>Links to X that you paste: the number of the post goes to a service that reads it, such as FxTwitter.</li>
+      <li>Perplexity, mail, Slack and the rest of your apps: only if you connect them.</li>
+    </ul>
+
+    <h2>Your voice</h2>
+    <p>Dictation on a Mac runs on the device. On Windows it uses the speech recognition of the system, which goes through Microsoft. On a phone it runs on the device when it can, and through the system when it cannot. Live calls send your voice to Phonic or Gemini, with your own key and under their terms.</p>
+
+    <h2>Your phone</h2>
+    <p>The link between your phone and your computer is encrypted from end to end. It works on your network, through Tailscale or through a relay that you host yourself. The relay passes sealed packets: it can see addresses, sizes and times, and never what is said. Notices are made on the phone, with no push server in between.</p>
+
+    <h2>This website</h2>
+    <p>It has no cookies and no analytics. It keeps two things in your browser: whether you chose light or dark, and how many stars the repository had. For that number it asks GitHub at most once an hour, and GitHub can see your IP address. What you write in the demo stays in the page.</p>
+
+    <h2>Ask or correct</h2>
+    <p>If something here does not match the code, that is a bug: <a href={`${repo}/issues`}>open an issue</a>. For a flaw that could harm someone, follow the <a href={`${doc}SECURITY.md`}>security guide</a>. Bruh is free software under the <a href={`${doc}LICENSE`}>MIT license</a>, and comes without warranty.</p>
+    <p class="when">Last changed on December 31, 2026, for version 0.0.1. The <a href={`${repo}/commits/main/apps/web/src/pages/privacy.astro`}>history of this page</a> is public.</p>
+  </div>
+</Inner>

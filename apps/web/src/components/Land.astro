@@ -1,10 +1,11 @@
 ---
-// A painted landscape: the day one or the night one, and only the one that is seen comes down.
-const { name, night = `${name}-night` } = Astro.props;
-const set = (n: string) => ({ src: `/assets/scenes/${n}-2240.webp`, srcset: `/assets/scenes/${n}-1120.webp 1120w, /assets/scenes/${n}-2240.webp 2240w` });
-const how = { loading: 'lazy' as const };
+import Silk from './Silk.astro';
+const { name } = Astro.props;
 ---
-<div class="land" aria-hidden="true">
-  <img class="only-light" {...set(name)} {...how} sizes="100vw" width="2240" height="1260" alt="" decoding="async">
-  <img class="only-dark" {...set(night)} {...how} sizes="100vw" width="2240" height="1260" alt="" decoding="async">
-</div>
+<div class="land" aria-hidden="true"><Silk cut={name} /></div>
+
+<style>
+  .land { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #fdf6f2; }
+  :global([data-theme='dark']) .land, .sky .land { background: #0b0811; }
+  .land :global(.silk) { z-index: 0; background: transparent; }
+</style>

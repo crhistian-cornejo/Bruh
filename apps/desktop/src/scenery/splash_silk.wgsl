@@ -1,6 +1,6 @@
-// Luminous sculpted silk folds for Bruh's full-screen start splash and in-app onboarding hero.
-// Sweeping diagonal studio drapery with broad pillowy satin crests, deep velvety creases,
-// 3-tap heightfield soft cast shadows, viscous pointer inertia, and platinum/obsidian worlds.
+// Silk lit from below for Bruh's full-screen start splash and in-app onboarding hero: the same
+// folds as the cards of the website (`apps/web/src/backdrop/silk.glsl`), with their thread of
+// light, their soft hollow, their embers over violet and their grain.
 // Supports three continuous modes from the same clock:
 //   1. Full-screen splash: blooms radially in greys out of the logo, sweeps into Bruh's colours.
 //   2. Morph-to-card exit: contracts smoothly with rounded corners straight into the in-app
@@ -36,139 +36,46 @@ fn hash(p: vec2f) -> f32 {
     return f32(h >> 8u) / 16777216.;
 }
 
-fn noise(p: vec2f) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let w = f * f * (3. - 2. * f);
-    return mix(
-        mix(hash(i), hash(i + vec2f(1., 0.)), w.x),
-        mix(hash(i + vec2f(0., 1.)), hash(i + vec2f(1., 1.)), w.x),
-        w.y
-    );
+// One fold, from the thread into the hollow and back to the edge. Both sides meet at .82, so the
+// repeat has no seam.
+fn pleat(x: f32, soft: f32) -> f32 {
+    let s = fract(x);
+    let crease = (s - .8) * 34.;
+    let back = 1. - s;
+    var cloth = (mix(.1, .3, s) + .5 * ss(.46 - soft, .46 + soft, s)) * (1. - .62 / (1. + crease * crease));
+    cloth = mix(cloth, .42, 1. - ss(0., .16, back));
+    return cloth + .4 * exp(-back * 26.) + .72 * exp(-s * 48.);
 }
 
-fn fbm(q: vec2f) -> f32 {
-    var p = q;
-    var v = 0.;
-    var a = .55;
-    for (var i = 0; i < 3; i++) {
-        v += a * noise(p);
-        p = vec2f(p.x * 1.64 - p.y * 1.16, p.x * 1.16 + p.y * 1.64) + vec2f(6.7, 3.9);
-        a *= .48;
-    }
-    return v;
-}
-
-// True cloth pleat: subtracting pinch*sin(phase) broadens the luminous top dome into a soft
-// satin pillow while pinching the valley into a deep, crisp draped crease.
-fn cloth_pleat(phase: f32, pinch: f32, lean: f32) -> f32 {
-    let w1 = phase - pinch * sin(phase - lean);
-    let w2 = w1 - pinch * .38 * sin(w1 - lean * .65);
-    return cos(w2);
-}
-
-// Tapered silk fold: starts wide and soft where tension gathers, sharpening smoothly as it deepens.
-fn open_crease(x: f32, width: f32, depth: f32, ramp: f32) -> f32 {
-    let w = mix(width * 1.9, width, ramp);
-    let s = x / w;
-    let groove = -exp(-s * s * 1.25) + .36 * exp(-(s - .92) * (s - .92) * .85);
-    return groove * depth * (ramp * ramp);
-}
-
-// Sculpted silk heightfield H(p) at aspect-corrected coords p (center 0,0).
-// Returns vec2f(height, crevice_occlusion).
+// The cloth at aspect-corrected coords p (centre 0,0): how much light each point gives back, and
+// a slow swell without creases for the edges that travel over it.
 fn drape(p: vec2f, t: f32, ptr: vec2f, ptr_on: f32, unfurl: f32) -> vec2f {
-    // Sweeping architectural diagonal (~46 deg) from top-left toward bottom-right.
-    let along_dir = vec2f(.690, .724);
-    let across_dir = vec2f(.724, -.690);
-    let along = dot(p, along_dir);
-    let across = dot(p, across_dir);
-
-    // Subtle fan: pleats gather slightly tighter toward top-left and open graciously down-right.
-    let fan = 1. - .16 * along;
-
-    // Languid organic suspension drift and curved cloth gravity bow.
-    let flow = fbm(vec2f(along * .62 - t * .055, across * .70 + t * .04) + vec2f(2.4, 5.1)) - .5;
-    let bow = .088 * sin(along * 1.42 - t * .25 + .45)
-            + .036 * cos(along * 2.25 + across * .85 + t * .17)
-            + .028 * (along * along);
-
-    // Viscous satin deflection around the pointer.
+    // Satin gives way around the pointer.
     let dp = p - ptr;
-    let r2 = dot(dp, dp);
-    let touch = exp(-r2 * 3.5) * ptr_on;
-    let ptr_shift = dot(dp, across_dir) * touch * .14;
-
-    // Widen the central billowing sheet gracefully behind Bruh's wordmark while keeping bold
-    // sculpted diagonal pleats sweeping across the left and right thirds.
-    let s_raw = across * fan + bow + flow * .11 + ptr_shift + unfurl * .13;
-    let s_wide = s_raw - .13 * sin(s_raw * 2.35) * exp(-s_raw * s_raw * 1.3);
-
-    // Primary grand pleats: broad pillowy crest through center, deep flanking troughs on left/right.
-    let ph1 = s_wide * 8.10 - .22 + .15 * sin(t * .28 + along * .75);
-    let f1 = cloth_pleat(ph1, .50, .26);
-
-    // Broad harmonic swell giving natural variation in fold depth and height across the frame.
-    let ph_swell = (s_raw * 3.55 + .18 * sin(along * 1.2 + .6) - t * .14) + .18;
-    let f_swell = cloth_pleat(ph_swell, .35, .18);
-
-    // Tapered sculptural fold emerging smoothly from upper-center-right toward lower-right.
-    let al_r = dot(p, vec2f(.602, .799));
-    let ac_r = dot(p, vec2f(.799, -.602));
-    let curve_r = .075 * sin(al_r * 1.65 - t * .22 + .3) + flow * .07;
-    let right_ramp = ss(-.68, .42, al_r + .24);
-    let right_crease = open_crease(ac_r - .28 + curve_r, .155, .42, right_ramp);
-
-    // Bold upper-right sweeping fold curving out toward the right edge.
-    let far_right_ramp = ss(-.75, .15, al_r + .36);
-    let far_right_crease = open_crease(ac_r - .64 + curve_r * .75, .175, .48, far_right_ramp);
-
-    // Dramatic left diagonal drapery fold from top-left down across bottom-left.
-    let left_ramp = ss(-.86, -.08, along + .48);
-    let left_crease = open_crease(s_raw + .36 - curve_r * .5, .155, .48, left_ramp);
-
-    // Lower-left deep corner pleat.
-    let corner_crease = open_crease(s_raw + .74 + bow * .4, .17, .42, 1.0);
-
-    // Delicate tension ripple along taut cloth.
-    let micro = sin(s_wide * 20.0 + along * 1.9 - t * .36) * .005;
-
-    let h = f1 * .33
-          + f_swell * .22
-          + right_crease
-          + far_right_crease
-          + left_crease
-          + corner_crease
-          + micro
-          + touch * .055;
-
-    // Self-occlusion tucked deep inside pinched valleys and open creases.
-    let v1 = pow(saturate(.5 - .5 * f1), 2.15);
-    let vs = pow(saturate(.5 - .5 * f_swell), 2.0);
-    let groove_dip = saturate(
-        max(-right_crease, 0.) * 1.65
-        + max(-far_right_crease, 0.) * 1.60
-        + max(-left_crease, 0.) * 1.68
-        + max(-corner_crease, 0.) * 1.55
-    );
-    let crevice = saturate(v1 * .68 + vs * .28 + groove_dip * .82);
-
-    return vec2f(h, crevice);
+    let touch = exp(-dot(dp, dp) * 3.5) * ptr_on;
+    var q = vec2f(p.x + .86, .5 - p.y) * 1.06 + dp * touch * .16;
+    q += .28 * vec2f(sin(q.y * 2.5 + t), cos(q.x * 1.9 - t * .8));
+    q += .11 * vec2f(sin(q.y * 3.9 - t * 1.3 + 1.7), cos(q.x * 3.1 + t + .6));
+    let soft = mix(.05, .3, .5 + .5 * sin(q.y * 3.2 + t * .7));
+    let across = q.x * 1.36 + q.y * .5 - t * .1 + unfurl * .16;
+    let swell = sin(across * 3.1 + 1.2) * .62 + sin(q.y * 2.3 - t) * .3;
+    return vec2f(pleat(across, soft), swell);
 }
 
-// Filmic ACES-like curve preserving deep velvety shadows and smooth pearlescent rolloff.
-fn film(c: vec3f) -> vec3f {
-    let x = max(c, vec3f(0.));
-    return (x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14);
+// Night: black, wine, rose, ember and candle.
+fn ember(v: f32) -> vec3f {
+    var c = mix(vec3f(.012, .008, .020), vec3f(.169, .059, .271), ss(0., .16, v));
+    c = mix(c, vec3f(.678, .192, .400), ss(.12, .46, v));
+    c = mix(c, vec3f(1.000, .541, .290), ss(.42, .86, v));
+    return mix(c, vec3f(1.000, .839, .569), ss(.84, 1.2, v));
 }
 
-// Five-stop ramp for the brand hues that flow diagonally across the drapery (display space).
-fn ramp5(d: f32, a: vec3f, b: vec3f, c: vec3f, e: vec3f, f: vec3f) -> vec3f {
-    let x = saturate(d) * 4.;
-    var col = mix(a, b, ss(0., 1., x));
-    col = mix(col, c, ss(1., 2., x));
-    col = mix(col, e, ss(2., 3., x));
-    return mix(col, f, ss(3., 4., x));
+// Day: the same cloth in the morning, from milk to lilac, rose and apricot.
+fn dawn(v: f32) -> vec3f {
+    var c = mix(vec3f(1.000, .984, .973), vec3f(.868, .784, .988), ss(.02, .24, v));
+    c = mix(c, vec3f(.940, .520, .700), ss(.20, .52, v));
+    c = mix(c, vec3f(1.000, .690, .478), ss(.48, .88, v));
+    return mix(c, vec3f(1.000, .894, .722), ss(.86, 1.2, v));
 }
 
 @fragment fn silk_fragment(in: Raster) -> @location(0) vec4f {
@@ -229,114 +136,35 @@ fn ramp5(d: f32, a: vec3f, b: vec3f, c: vec3f, e: vec3f, f: vec3f) -> vec3f {
     let q = p * zoom;
     let ptr_q = ptr * zoom;
 
-    // Central-difference normal and concavity for sculptural 3D relief.
-    let e = .003;
-    let c0 = drape(q, t, ptr_q, ptr_on, unfurl);
-    let hx = drape(q + vec2f(e, 0.), t, ptr_q, ptr_on, unfurl).x;
-    let hmx = drape(q - vec2f(e, 0.), t, ptr_q, ptr_on, unfurl).x;
-    let hy = drape(q + vec2f(0., e), t, ptr_q, ptr_on, unfurl).x;
-    let hmy = drape(q - vec2f(0., e), t, ptr_q, ptr_on, unfurl).x;
+    let cloth = drape(q, t * .2, ptr_q, ptr_on, unfurl);
+    let fold_h = clamp(cloth.y, -1., 1.);
 
-    let slope = vec2f((hx - hmx) / (2. * e), (hy - hmy) / (2. * e));
-    let n = normalize(vec3f(-slope.x * 1.42, -slope.y * 1.42, 1.));
-    let lap = saturate(((hx + hmx + hy + hmy) - 4. * c0.x) / (e * e) * .016);
-
-    let v = normalize(vec3f(-p.x * .16, -p.y * .16, 1.));
-
-    // Studio softbox key light from upper-right-front, casting genuine silky penumbrae into troughs.
-    let drift = vec2f(sin(t * .22), cos(t * .17)) * .045 * motion;
-    let light_bias = vec2f(u.look.x * .15, u.look.y * .12) * ptr_on;
-    let l_key = normalize(vec3f(.62 + drift.x + light_bias.x, -.48 + drift.y + light_bias.y, .62));
-    let l_fill = normalize(vec3f(-.70, .48, .53));
-    let l_rim = normalize(vec3f(.12, -.84, .52));
-
-    // 3-tap heightfield soft self-shadowing along the key-light direction.
-    let lxy = normalize(l_key.xy);
-    let s1 = saturate((drape(q + lxy * .034, t, ptr_q, ptr_on, unfurl).x - c0.x - .012) * 5.6);
-    let s2 = saturate((drape(q + lxy * .092, t, ptr_q, ptr_on, unfurl).x - c0.x - .034) * 3.8);
-    let s3 = saturate((drape(q + lxy * .180, t, ptr_q, ptr_on, unfurl).x - c0.x - .068) * 2.5);
-    let cast_sh = saturate(s1 * .56 + s2 * .48 + s3 * .34);
-    let shadow_lit = 1. - cast_sh * .90;
-
-    // Directional studio diffuse with strong shadow falloff for sculptural depth.
-    let ndl = dot(n, l_key);
-    let key_diff = pow(saturate((ndl + .02) / 1.02), 1.45) * shadow_lit;
-    let fill_diff = pow(saturate((dot(n, l_fill) + .14) / 1.14), 1.6);
-
-    // Broad liquid-satin sheen across pillowy domes plus subtle shoulder highlight.
-    let h_key = normalize(l_key + v);
-    let ndh = saturate(dot(n, h_key));
-    let broad_sheen = pow(ndh, 4.2) * .42 * shadow_lit;
-    let velvet_gleam = pow(ndh, 13.0) * .26 * shadow_lit;
-
-    let h_rim = normalize(l_rim + v);
-    let rim_sheen = pow(saturate(dot(n, h_rim)), 7.0) * .15 * (.25 + .75 * shadow_lit);
-
-    // Grazing silk Fresnel along curved fold shoulders.
-    let fresnel = pow(1. - saturate(dot(n, v)), 2.6);
-
-    // Deep velvety crease occlusion in pinched valleys.
-    let ao = saturate(1. - c0.y * .90 - lap * .28);
-    let valley = pow(ao, 1.42);
-
-    // Barely perceptible fine satin weave where light grazes.
-    let weave_coord = (q.x * .690 + q.y * .724) * 620. + c0.x * 12.;
-    let weave = (sin(weave_coord) * .5 + .5) * .005 * (broad_sheen + .22);
-
-    // Subtle center composure behind Bruh's wordmark on full-screen splash; relaxed in banner.
-    let center_d = length(p * vec2f(.80, 1.32));
-    let clearing = exp(-center_d * center_d * 2.5) * (1. - gather * .55);
-    let edge_vig = ss(.54, 1.32, length(p * vec2f(.82, 1.02)));
-
-    // --- Light mode: sculpted platinum & silver-alabaster studio silk ---
-    let l_trough = vec3f(.005, .006, .0075);
-    let l_bounce = vec3f(.032, .036, .042);
-    let l_body = vec3f(.245, .265, .288);
-    let l_crest = vec3f(.68, .702, .724);
-    let pearl = mix(vec3f(.86, .885, .915), vec3f(.93, .915, .902), saturate(.5 + p.x * .55));
-
-    let l_lit = valley * (.22 + .78 * shadow_lit);
-    var light_col = mix(l_trough, l_bounce, saturate(fill_diff * .52 + valley * .18));
-    light_col = mix(light_col, l_body, saturate(l_lit * .74 + key_diff * .26));
-    light_col = mix(light_col, l_crest, saturate(key_diff * (.28 + .72 * valley) * 1.12));
-    light_col += pearl * (broad_sheen * .38 + velvet_gleam * .44 + rim_sheen * .22) * (.10 + .90 * valley);
-    light_col += vec3f(.62, .66, .72) * fresnel * .08 * valley * shadow_lit;
-    light_col = mix(light_col, vec3f(.42, .448, .475), clearing * .18);
-    light_col *= 1. - edge_vig * .14;
-
-    // --- Dark mode: deep obsidian & liquid-titanium satin (pure neutral, zero purple) ---
-    let d_trough = vec3f(.0016, .0019, .0023);
-    let d_bounce = vec3f(.008, .0092, .0112);
-    let d_body = vec3f(.030, .0335, .0395);
-    let d_crest = vec3f(.135, .148, .170);
-    let d_sheen = mix(vec3f(.38, .415, .465), vec3f(.46, .475, .505), saturate(.5 - p.y * .55));
-
-    let d_lit = valley * (.18 + .82 * shadow_lit);
-    var dark_col = mix(d_trough, d_bounce, saturate(fill_diff * .48 + valley * .15));
-    dark_col = mix(dark_col, d_body, saturate(d_lit * .68 + key_diff * .32));
-    dark_col = mix(dark_col, d_crest, saturate(key_diff * (.25 + .75 * valley) * 1.06));
-    dark_col += d_sheen * (broad_sheen * .30 + velvet_gleam * .48 + rim_sheen * .24) * (.08 + .92 * valley);
-    dark_col += vec3f(.18, .205, .240) * fresnel * .10 * valley * shadow_lit;
-    dark_col = mix(dark_col, vec3f(.016, .018, .022), clearing * .58);
-    dark_col *= 1. - edge_vig * .24;
-
-    var col = mix(light_col, dark_col, dark);
-    col = col * (1. - weave);
+    // The light comes from under the right side and grazes the far corner; the middle stays quiet
+    // behind Bruh's wordmark. The card has no room for that calm and is lit all along.
+    let slant = p.y + p.x * .34 / max(aspect * .62, 1.) + .05 * fold_h;
+    let below = ss(-.30, .52, slant);
+    let far = (1. - ss(-.62, -.12, slant)) * .74;
+    let center_d = length((p - vec2f(0., -.01)) * vec2f(1.12, 2.35));
+    let clearing = exp(-center_d * center_d * 2.1) * (1. - gather);
+    let lit = mix(max(below, far), .80 + .16 * fold_h, gather) * (1. - clearing * .62);
+    let v = cloth.x * lit * mix(1.34, 1.12, dark);
+    // The grey entrance is lit whole, or there would be nothing to see growing out of the logo.
+    let plain = cloth.x * mix(lit, .86, .62) * 1.1;
 
     // Choreographed entrance light bloom & smooth exit settle.
     let bloom = mix(.76, 1., ss(0., 1., reveal)) * (1. - exit_p * .16 * (1. - morph_mode));
-    col *= mix(bloom, 1.06, banner_mode);
 
-    var rgb = pow(saturate(film(col * 1.12)), vec3f(1. / 2.2));
+    // Before the colour: the same folds in platinum or graphite.
+    let grey_day = vec3f(.955 - .43 * ss(.08, .70, plain) + .40 * ss(.70, 1.15, plain));
+    let grey_night = vec3f(.024 + .80 * plain * plain / (.42 + plain));
+    var rgb = mix(grey_day, grey_night * bloom, dark);
 
     // Farthest corner from the logo, so both waves are sure to cover any screen shape.
     let far_corner = length(vec2f(aspect * .5, .5));
-    let fold_h = clamp(c0.x, -1., 1.);
-
     // --- Colour: a wave born at the logo that travels along the pleats ---
     // Start at Orejas, 140 viewBox units to the left of the wordmark centre.
     let face = vec2f(-.305 * clamp(u.frame.x * .188, 180., 282.) / u.frame.y, .01);
-    let r_col = length((p_full - face) * vec2f(.86, 1.06)) - fold_h * .085;
+    let r_col = length((p_full - face) * vec2f(.86, 1.06)) - fold_h * .06;
     let band = .55;
     let col_edge = mix(-.15, far_corner * 1.06 + .16 + band, hue_wave);
     let color_mask = max(
@@ -347,40 +175,18 @@ fn ramp5(d: f32, a: vec3f, b: vec3f, c: vec3f, e: vec3f, f: vec3f) -> vec3f {
         banner_mode
     );
 
-    // Sky at the top left, through violet and rose, to peach and champagne at the bottom right.
+    // Violet where the light is far, fire where it is near.
     let d_span = mix(p.x / max(aspect, .5), (local_uv.x - .5) * 1.25, gather);
-    let d = saturate(.5 + d_span * .62 + p.y * .55 + fold_h * .12);
-    let tone = dot(rgb, vec3f(.2126, .7152, .0722));
+    let d = saturate(.5 + d_span * .72 + p.y * .62 + fold_h * .08);
+    let cool = (1. - ss(.18, .66, d)) * (1. - ss(.62, 1.05, v));
+    let night = mix(ember(v), vec3f(.46, .29, .92) * (.03 + v * 1.25), cool * .84);
+    let day = mix(dawn(v), mix(vec3f(.985, .972, 1.), vec3f(.530, .470, .960), ss(.06, .54, v)), cool * .82);
+    rgb = mix(rgb, mix(day, night * bloom, dark), color_mask);
 
-    // Light: indigo-slate creases, nacre body, pearl crests.
-    let lc_body = ramp5(d,
-        vec3f(.565, .780, .975), vec3f(.670, .640, .988), vec3f(.950, .610, .775),
-        vec3f(1.000, .665, .540), vec3f(1.000, .800, .545));
-    let lc_shade = lc_body * vec3f(.56, .50, .80);
-    let lc_crest = mix(lc_body, vec3f(1.000, .975, .985), .74);
-    var lc = mix(vec3f(.115, .100, .265), lc_shade, ss(.08, .48, tone));
-    lc = mix(lc, lc_body, ss(.42, .72, tone));
-    lc = mix(lc, lc_crest, ss(.73, .95, tone));
-    lc = mix(lc, vec3f(.905, .875, .965), clearing * .46);
-    lc *= 1. - edge_vig * .05;
-
-    // Dark: abyssal indigo creases, iridescent cosmic velvet, liquid lavender and rose-gold shine.
-    let dc_body = ramp5(d,
-        vec3f(.215, .400, .690), vec3f(.415, .390, .860), vec3f(.565, .285, .650),
-        vec3f(.790, .335, .315), vec3f(.765, .490, .240));
-    let dc_shine = mix(vec3f(.760, .835, 1.000), vec3f(1.000, .780, .700), ss(.25, .80, d));
-    var dc = mix(vec3f(.022, .018, .075), dc_body * vec3f(.42, .38, .62), ss(.04, .19, tone));
-    dc = mix(dc, dc_body, ss(.17, .43, tone));
-    dc = mix(dc, dc_shine, ss(.43, .78, tone) * .88);
-    dc = mix(dc, vec3f(.082, .070, .200), clearing * .72);
-    dc *= 1. - edge_vig * .12;
-
-    rgb = mix(rgb, mix(lc, dc, dark), color_mask);
-
-    // Pearly iridescent halo riding the very front of the colour wave (screen blend).
+    // A warm glow riding the very front of the colour wave (screen blend).
     let wave_edge = color_mask * (1. - color_mask) * 4.;
-    let halo = mix(vec3f(.72, .86, 1.00), vec3f(1.00, .80, .90), d);
-    rgb = 1. - (1. - rgb) * (1. - halo * wave_edge * mix(.24, .15, dark) * (.30 + .70 * valley));
+    let halo = mix(vec3f(.78, .66, 1.00), vec3f(1.00, .72, .52), d);
+    rgb = 1. - (1. - rgb) * (1. - halo * wave_edge * mix(.10, .26, dark));
 
     // --- Card surface transition (used both during morph-to-card and in live banner mode) ---
     // Exact pure-neutral card ground colors matching `onboarding.rs`: #121212 in dark, #ffffff in light.
@@ -400,12 +206,12 @@ fn ramp5(d: f32, a: vec3f, b: vec3f, c: vec3f, e: vec3f, f: vec3f) -> vec3f {
     if (morph_mode > .5 && exit_p > .001) {
         let rim = exp(-abs(d_box) * .42) * box_mask;
         let rim_pulse = sin(morph * 3.14159) * .45 + morph * .14;
-        let rim_tint = mix(vec3f(.62, .74, 1.0), vec3f(1.0, .74, .84), saturate(local_uv.x));
+        let rim_tint = mix(vec3f(.76, .60, 1.0), vec3f(1.0, .66, .52), saturate(local_uv.x));
         rgb = saturate(rgb + rim_tint * rim * rim_pulse * mix(.26, .48, dark));
     }
 
     // --- Veil: straight alpha ---
-    let r_veil = length(p_full * vec2f(.92, 1.04)) - fold_h * .075;
+    let r_veil = length(p_full * vec2f(.92, 1.04)) - fold_h * .055;
     let feather = .40;
     let veil_edge = mix(-.10, far_corner * 1.06 + .12 + feather, reveal);
     let bloomed = max(
@@ -433,6 +239,9 @@ fn ramp5(d: f32, a: vec3f, b: vec3f, c: vec3f, e: vec3f, f: vec3f) -> vec3f {
     let splash_alpha = mix(standalone_alpha, morph_alpha, morph_mode);
     let veil_alpha = mix(splash_alpha, banner_mask, banner_mode);
 
-    let grain = (hash(in.uv * u.frame.xy * u.frame.z + fract(t) * 73.1) - .5) * .010;
+    // The grain of the cards: it stays with the cloth and shows where there is light, or colour by day.
+    let speck = hash(in.pos.xy) + hash(in.pos.yx + vec2f(71., 113.)) - 1.;
+    let energy = mix(1. - min(rgb.r, rgb.b), max(rgb.r, rgb.b), dark);
+    let grain = speck * (.008 + .078 * ss(.1, .8, energy)) * (1. - body_melt * melt_strength);
     return vec4f(saturate(rgb + grain * veil_alpha), veil_alpha);
 }

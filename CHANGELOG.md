@@ -4,6 +4,7 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- The opening of Bruh is painted anew: a cloth with folds lit from below, in ember and violet by night and in milk, lilac and apricot by day, with a fine grain. It comes in from the logo in greys and then takes its colour, and the welcome card goes on with the same cloth.
 - Automations work behind the chat of their agent. What they were asked is no longer written there each time: only what they found, under the name of the automation, and one line for all the times in a row with nothing new. While one runs you see it over the message field, where it can be stopped, and you can go on talking with the agent. What earlier versions left in your chats is tidied up too.
 - The chat of an agent has the guide of the conversations at its right edge: a line for each message of yours, with what you asked under the pointer, and a click goes there. Under a long answer are its actions (react, reply, copy, listen), so there is no going back up for them.
 - An answer of an agent lists only the code that agent touched. Before, one that read your mail in the folder of a project signed what others were writing there meanwhile, and could take it back. Your saved answers are put right too.

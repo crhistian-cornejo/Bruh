@@ -1,17 +1,17 @@
 ---
-import Shot from './Shot.astro';
+import '../styles/day.css';
 const all = [
-  ['Usage', '', 'Tokens and what they would cost, by day, by agent and by model. It reads the logs on your computer and nothing leaves it.', ''],
-  ['Canvas', 'mac-canvas', 'Agents draw the screens here, with their cursors in view. Select a part and change it by hand.', 'A website and a phone screen drawn on Bruh’s canvas'],
-  ['Automations', 'mac-automations', 'Triage an issue when it arrives, fix a failing check or get a brief at nine.', 'Scheduled automations in Bruh, one of them for new issues'],
-  ['Inbox', 'mac-inbox', 'Mail, Slack and what your agents ask, in one list.', 'Bruh’s inbox with messages from people and agents'],
+  ['Usage', 'usage', 'Tokens and what they would cost, by day, by agent and by model. It reads the logs on your computer and nothing leaves it.'],
+  ['Canvas', 'canvas', 'Agents draw the screens here, with their cursors in view. Select a part and change it by hand.'],
+  ['Automations', 'automations', 'Triage an issue when it arrives, fix a failing check or get a brief at nine.'],
+  ['Inbox', 'inbox', 'Mail, Slack and what your agents ask, in one list.'],
 ];
 ---
-<section class="wrap part rest" id="usage" data-tabs>
+<section class="wrap part rest day" id="usage" data-tabs>
   <h2>View your usage. <span>And the rest of your day.</span></h2>
   <div class="names">{all.map(([name, , says], n) => <button type="button" aria-pressed={n === 0 ? 'true' : 'false'}>{name}<span><span>{says}</span></span></button>)}</div>
-  <div class="frames">
-    <div class="window meter on"><div class="bruh piece" data-live="usage"></div><p>Sample data</p></div>
-    {all.slice(1).map(([, shot, , alt]) => <Shot name={shot} alt={alt} />)}
+  <div class="frames print">
+    <div class="lining" data-paper></div>
+    {all.map(([name, part], n) => <div class:list={['window', part, { meter: part === 'usage', on: n === 0 }]} role="group" aria-label={`${name}, with sample data`}><div class="bruh piece" data-live={part}></div>{part === 'usage' && <p>Sample data</p>}</div>)}
   </div>
 </section>

@@ -13,7 +13,7 @@ export const money = (v, unit) => (unit === '$' ? `$${short(v)}` : unit === '%' 
 /** A canvas that is as sharp as the screen, is drawn while it grows, and again when it changes size or light. */
 export function board(host, tall, draw, { grow = true } = {}) {
   const canvas = document.createElement('canvas'), pen = canvas.getContext('2d'); canvas.style.cssText = `display:block;width:100%;height:${tall}px`; host.append(canvas);
-  let shown = grow && !calm.matches ? 0 : 1, frame = 0, wide = 0, from = 0;
+  let shown = grow && !calm.matches && !document.hidden ? 0 : 1, frame = 0, wide = 0, from = 0;
   const paint = () => { if (!wide) return; const k = Math.min(3, Math.max(2, devicePixelRatio || 1)); if (canvas.width !== Math.round(wide * k) || canvas.height !== Math.round(tall * k)) { canvas.width = wide * k; canvas.height = tall * k; } pen.setTransform(k, 0, 0, k, 0, 0); pen.clearRect(0, 0, wide, tall); draw(pen, wide, tall, ease(shown)); };
   const step = (now) => { frame = 0; from ||= now; shown = Math.min(1, (now - from) / NS); paint(); if (shown < 1) frame = requestAnimationFrame(step); };
   const size = new ResizeObserver(([e]) => { const w = Math.floor(e.contentRect.width); if (w === wide) return; wide = w; paint(); }); size.observe(host);

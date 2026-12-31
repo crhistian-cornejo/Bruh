@@ -17,7 +17,7 @@ export function paint(text, css = false) {
 }
 const out = (t) => 1 - (1 - t) ** 3.4, both = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
 /** Calls `draw` with how much of `ms` has gone, from 0 to 1, at each frame. */
-const during = (ms, draw) => (calm.matches ? (draw(1), Promise.resolve()) : new Promise((done) => { let from = 0; const step = (now) => { from ||= now; const t = Math.min(1, (now - from) / ms); draw(t); t < 1 ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); }));
+const during = (ms, draw) => (calm.matches || document.hidden ? (draw(1), Promise.resolve()) : new Promise((done) => { let from = 0; const step = (now) => { from ||= now; const t = Math.min(1, (now - from) / ms); draw(t); t < 1 ? requestAnimationFrame(step) : done(); }; requestAnimationFrame(step); }));
 const SPREAD = (all, most) => (all.length <= most ? all : Array.from({ length: most }, (_, k) => all[Math.round(k * (all.length - 1) / (most - 1))]));
 
 export function codebox(host) {

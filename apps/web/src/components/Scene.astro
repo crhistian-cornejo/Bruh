@@ -1,0 +1,70 @@
+---
+// A close-up of the app over the light: what is inside of a card of the front page, and the picture of an entry of the changelog.
+import Icon from './Icon.astro';
+import Silk from './Silk.astro';
+import '../styles/moments.css';
+const { name } = Astro.props;
+const phase = { voice: 13, figures: 23, review: 4, mentions: 18 }[name as string] ?? 0;
+---
+<Silk phase={phase} />
+{name === 'together' && (
+  <div class="pane">
+    <div class="lining" data-paper data-live-paper></div>
+    <div class="bruh piece">
+      <div class="mine in"><p>Make sure none of Bruh’s faces look sad</p></div>
+      <div class="turn in"><div class="who"></div><div class="said">I’ll split the work across all three apps.</div></div>
+      <div class="crew-at open"></div>
+      <div class="composer" aria-hidden="true">
+        <div class="entry">
+          <div class="placeholder">Message Bruh</div>
+          <div class="tools">
+            <span class="ib"><Icon name="plus" /></span>
+            <span class="tool"><Icon name="check-circle" /><strong>Automatic</strong></span>
+            <span class="grow"></span><span class="tool engine"></span>
+            <span class="ib"><Icon name="microphone" /></span><span class="send"><Icon name="arrow-up" /></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+{name === 'voice' && (
+  <div class="pane">
+    <div class="lining" data-paper data-live-paper></div>
+    <div class="bruh piece">
+      <button type="button" class="entry listening" aria-label="Play the next dictation example">
+        <span class="hearing"><span><Icon name="microphone" /><strong>Dictating</strong><time>0:00</time></span><span class="transcript"></span></span>
+        <span class="tools voice"><span class="ib round"><Icon name="x" /></span><canvas class="wave" aria-hidden="true"></canvas><span class="ib round"><Icon name="check" /></span><span class="send ready"><Icon name="arrow-up" /></span></span>
+      </button>
+    </div>
+  </div>
+)}
+{name === 'figures' && (
+  <div class="pane">
+    <div class="lining" data-paper data-live-paper></div>
+    <div class="bruh piece"><div class="plot"></div></div>
+  </div>
+)}
+{name === 'review' && (
+  <div class="pane">
+    <div class="lining" data-paper data-live-paper></div>
+    <div class="bruh piece">
+      <div class="bar"><Icon name="git-pull-request" /><strong>Charge cards in two steps</strong><span class="grow"></span><small>web #128</small></div>
+      <div class="changes"></div>
+    </div>
+  </div>
+)}
+{name === 'mentions' && (
+  <div class="pane">
+    <div class="lining" data-paper data-live-paper></div>
+    <div class="bruh piece" role="img" aria-label="Typing @ in the composer offers agents, threads and apps. The one that is called answers.">
+      <div class="spoken"></div>
+      <div class="entry">
+        <div class="calls"><header><strong>Agents, threads and apps</strong><small>↑ ↓&ensp;Choose&emsp;⇥&ensp;Add</small></header><div class="offers"><i class="spot"></i></div></div>
+        <div class="draft"></div>
+        <div class="tools"><span class="ib"><Icon name="plus" /></span><span class="tool"><Icon name="check-circle" /></span><span class="grow"></span><span class="ib"><Icon name="microphone" /></span><span class="send"><Icon name="arrow-up" /></span></div>
+      </div>
+    </div>
+  </div>
+)}
+<slot />

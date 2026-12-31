@@ -1,0 +1,24 @@
+---
+// The frame of the pages around the front one: the bar, an opening with its light, a sheet between two rails and the foot.
+import SiteLayout from '../layouts/SiteLayout.astro';
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+import Silk from './Silk.astro';
+import '../styles/pages.css';
+const { title, lead } = Astro.props;
+---
+<SiteLayout title={`${title} | Bruh`} says={lead}>
+  <Header />
+  <main class="inner">
+    <div class="opening"><Silk cut="news" /><h1>{title}</h1><p>{lead}</p></div>
+    <div class="sheet"><slot /></div>
+  </main>
+  <Footer />
+</SiteLayout>
+
+<script>
+  import '../scripts/site.js';
+  import { appearance } from '../backdrop/shared.js';
+  // Without the app to choose it, the paper under the pieces is the one it starts with
+  appearance(null, { place: 'natural', grain: 50, blur: 20, letters: true });
+</script>

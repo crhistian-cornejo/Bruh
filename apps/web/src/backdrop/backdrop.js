@@ -80,7 +80,7 @@ export function backdrop(host, options = {}) {
     function fade(e, to, ms, easing, from) {
         const start = from ?? getComputedStyle(e).opacity;
         e.style.opacity = to;
-        return calm.matches ? Promise.resolve() : e.animate([{ opacity: start }, { opacity: to }], { duration: ms, easing }).finished.catch(() => {});
+        return calm.matches || document.hidden ? Promise.resolve() : e.animate([{ opacity: start }, { opacity: to }], { duration: ms, easing }).finished.catch(() => {});
     }
 
     // MARK: Changes
@@ -125,7 +125,7 @@ export function backdrop(host, options = {}) {
         // The size may be another one by now.
         arrange(layer);
         // Words change their ink at once: a day is never opened over a night.
-        const reset = !before || (before.place && layer.place && before.dark !== layer.dark);
+        const reset = !before || before.dark !== layer.dark;
         still(before);
         layers.push(layer); stack.append(layer.root);
         cover();
@@ -138,7 +138,7 @@ export function backdrop(host, options = {}) {
         } else {
             if (!layer.wash) layer.root.style.background = layer.ground;
             // A picture fades, as in the app: only what the shader or a gradient draws opens as light.
-            if (calm.matches) layer.root.style.opacity = 1; else if (id.startsWith('picture:')) await fade(layer.root, 1, FADING, 'ease-out', 0); else await reveal(layer, from);
+            if (calm.matches || document.hidden || !shown) layer.root.style.opacity = 1; else if (id.startsWith('picture:')) await fade(layer.root, 1, FADING, 'ease-out', 0); else await reveal(layer, from);
             if (gone || !layers.includes(layer)) return;
             open(layer); drop(layer);
         }
@@ -157,7 +157,7 @@ export function backdrop(host, options = {}) {
         const clock = layer.root.animate(null, { duration: OPENING, easing: OPEN_EASE });
         return new Promise(done => {
             const step = () => {
-                const e = clock.playState === 'finished' || gone ? 1 : clock.effect.getComputedTiming().progress ?? 0;
+                const e = clock.playState === 'finished' || gone || !shown || document.hidden || calm.matches || layer !== last() ? 1 : clock.effect.getComputedTiming().progress ?? 0;
                 const mask = e >= 1 ? '' : `radial-gradient(circle at ${at.x}px ${at.y}px,#000 ${0.8 * e * reach}px,transparent ${(0.06 + 0.94 * e) * reach}px)`;
                 layer.root.style.webkitMaskImage = mask; layer.root.style.maskImage = mask;
                 if (e >= 1) done(); else requestAnimationFrame(step);
@@ -198,7 +198,7 @@ export function backdrop(host, options = {}) {
         const layer = last(), scene = layer?.place && layer.open && !placeOf(layer.place).gradient;
         // Who turns movement off gets the still picture back; out of sight it keeps its last moment.
         if (scene && layer.life && (!now.motion || calm.matches)) still(layer);
-        if (beating || !watched() || !(woven?.weave || scene && now.motion)) return;
+        if (beating || !now.motion || !watched() || !(woven?.weave || scene)) return;
         beating = true;
         // The beat is kept from one moment to the next, so that waiting for the screen does not slow it.
         const step = 1000 / (scene ? FPS : WEAVING), began = performance.now();

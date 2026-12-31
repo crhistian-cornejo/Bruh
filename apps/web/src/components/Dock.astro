@@ -1,0 +1,24 @@
+---
+// The Dock of a Mac, with Bruh under its notch. What moves in it is in parts/dock.js
+const left = [['Gmail', 'gmail'], ['Calendar', 'google-calendar'], ['Slack', 'slack']], right = [['Notion', 'notion'], ['Drive', 'google-drive'], ['GitHub', 'github']];
+---
+<div class="dock">
+  {left.map(([name, file]) => <span class="app" aria-hidden="true"><img src={`/assets/app/${file}.webp`} width="54" height="54" alt="" loading="lazy"><b>{name}</b></span>)}
+  <a class="app open" href="#workspace" aria-label="Bruh: go to the demo"><img src="/assets/icon.png" width="54" height="54" alt="" loading="lazy"><b>Bruh</b><em aria-hidden="true">1</em></a>
+  {right.map(([name, file]) => <span class="app" aria-hidden="true"><img src={`/assets/app/${file}.webp`} width="54" height="54" alt="" loading="lazy"><b>{name}</b></span>)}
+</div>
+
+<style>
+  .dock { --side: 54px; --gap: 9px; position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: flex-end; gap: var(--gap); height: calc(var(--side) + 21px); padding: 0 10px 11px; border-radius: 24px; background: #ffffff21; box-shadow: inset 0 0 0 1px #ffffff2e, 0 18px 40px -18px #000c; backdrop-filter: blur(26px) saturate(1.5); -webkit-backdrop-filter: blur(26px) saturate(1.5); }
+  .app { position: relative; flex: none; width: calc(var(--side) * var(--s, 1)); aspect-ratio: 1; transition: width .16s ease-out; }
+  .app img { display: block; width: 100%; height: 100%; border-radius: 23%; background: #fff; }
+  .open img { background: none; box-shadow: 0 0 0 1px #ffffff2b; border-radius: 23%; }
+  .open::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fffc; }
+  .app b { position: absolute; left: 50%; bottom: calc(100% + 12px); translate: -50% 4px; padding: 5px 12px; border-radius: 9px; background: #1d1a24f2; box-shadow: 0 0 0 1px #ffffff24; color: #fff; font: 500 13px Inter; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, translate .25s var(--ease); }
+  .open:focus-visible b { opacity: 1; translate: -50% 0; }
+  .app em { position: absolute; top: -6px; right: -7px; display: grid; place-items: center; min-width: 23px; height: 23px; padding: 0 6px; border-radius: 12px; background: #ff3b30; color: #fff; font: 600 13px Inter; scale: 0; transition: scale .2s ease-in; }
+  .dock.asks em { scale: 1; transition: scale .5s cubic-bezier(.3, 1.6, .5, 1); }
+  @media (hover: hover) { .app:hover b { opacity: 1; translate: -50% 0; } }
+  @media (max-width: 760px) { .dock { --side: 38px; --gap: 7px; border-radius: 19px; bottom: 12px; } .app em { min-width: 19px; height: 19px; font-size: 11px; } }
+  @media (max-width: 350px) { .dock { --side: 32px; --gap: 6px; } }
+</style>
