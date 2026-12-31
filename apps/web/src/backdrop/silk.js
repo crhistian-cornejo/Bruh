@@ -1,4 +1,4 @@
-// One drawing buffer for the page, including the cards. Only visible pieces
+// One drawing buffer for the page. Only visible pieces
 // take a turn, and the copies survive when the browser reclaims the context.
 import silkSource from './silk.glsl?raw';
 import shapes from './shapes.glsl?raw';
@@ -37,9 +37,9 @@ function brush(gl) {
     gl.uniform1f(time, t + Number(dataset.phase));
     gl.uniform1f(pixel, width / canvas.clientWidth);
     gl.uniform1f(speck, Math.max(1, width / canvas.clientWidth * .75));
-    gl.uniform1i(cut, { card: 0, hero: 1, install: 2, valley: 3, coast: 4, sky: 5, footer: 6, cast: 7, branch: 8, dusk: 9, news: 10 }[dataset.cut]);
+    gl.uniform1i(cut, { hero: 1, install: 2, footer: 6, dusk: 9, news: 10 }[dataset.cut]);
     gl.uniform1i(dark, isDark());
-    // Who is chosen in it, if it follows somebody (parts/cast.js)
+    // Who is chosen in it, if it follows somebody (parts/word.js)
     if (canvas.halo) { gl.uniform4fv(focus, canvas.halo.at); gl.uniform3fv(tint, canvas.halo.tint); }
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (!gl.isContextLost()) canvas.getContext('2d').drawImage(gl.canvas, 0, gl.canvas.height - height, width, height, 0, 0, width, height);

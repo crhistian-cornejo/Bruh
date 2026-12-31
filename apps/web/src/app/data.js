@@ -1,5 +1,6 @@
 // The made up world of the demo: the same one the pictures of the app were taken with. Nothing here is of anyone.
 import { THREADS } from './talks.js';
+import { OPENING } from './opening.js';
 export const FILES = {
   tsx: 'react', jsx: 'react', ts: 'typescript', css: 'css', json: 'json', md: 'markdown',
 };
@@ -58,7 +59,7 @@ export const projects = [
 ];
 const thread = (id, title, project, more = {}) => ({ id, title, project, items: [], ...THREADS[id], ...more });
 export const chats = [
-  thread('checkout', 'Fix slow checkout', 'orbit'), thread('report', 'Weekly revenue report', 'orbit'),
+  thread('friday', 'Friday’s launch', 'orbit', OPENING), thread('checkout', 'Fix slow checkout', 'orbit'), thread('report', 'Weekly revenue report', 'orbit'),
   thread('onboarding', 'Onboarding copy', 'lumen', { news: true }), thread('dark', 'Dark mode pass', 'lumen'),
   thread('flaky', 'Flaky login test', 'harbor'),
   thread('launch-week', 'Plan the launch week', null), thread('names', 'Names for the beta', null),

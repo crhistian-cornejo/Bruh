@@ -9,7 +9,7 @@ const vec3 mid = vec3(173., 49., 102.) / 255.;
 const vec3 light = vec3(255., 138., 74.) / 255.;
 const vec3 glow = vec3(255., 214., 145.) / 255.;
 
-// One fold of the card, from the thread into the hollow and back to the edge.
+// One fold of the cloth, from the thread into the hollow and back to the edge.
 // Both sides meet at .82 so the repeat has no seam.
 float fold(float x, float soft) {
   float s = fract(x);
@@ -26,21 +26,6 @@ vec3 dye(float v) {
   c = mix(c, mid, smoothstep(.12, .46, v));
   c = mix(c, light, smoothstep(.42, .86, v));
   return mix(c, glow, smoothstep(.84, 1.2, v));
-}
-
-vec3 card(vec2 uv, float t) {
-  vec2 q = vec2(uv.x * size.x / size.y, uv.y) * 1.15;
-  q += .30 * vec2(sin(q.y * 2.6 + t), cos(q.x * 2.2 - t * .8));
-  q += .13 * vec2(sin(q.y * 4.1 - t * 1.3 + 1.7), cos(q.x * 3.3 + t + .6));
-  float soft = mix(.03, .3, .5 + .5 * sin(q.y * 3.2 + t * .7));
-  float cloth = fold(q.x * 1.05 + q.y * .3 - t * .1, soft);
-  float lit = 1. - smoothstep(.08, .68, uv.y - uv.x * .16 + .07 * sin(q.x * 3. + t));
-  float v = cloth * lit * mix(.8, 1.1, uv.x);
-  v += .6 * (1. - smoothstep(0., .3, uv.y)) * smoothstep(.05, .95, uv.x);
-  vec2 label = size.x > .85 * size.y ? vec2(.44, .18) : vec2(.3, .15);
-  float words = 1. - smoothstep(.8, 1.55, length((uv - label) / vec2(.62, .2)));
-  v = mix(v, .47 * (1. - exp(-v * v * 3.2 - v * .5)), words);
-  return dye(v);
 }
 
 // Turn the folds across the opening. Their crest dips behind the demo so the
@@ -72,11 +57,11 @@ vec3 opening(vec2 uv, float t) {
 
 void main() {
   vec2 uv = gl_FragCoord.xy / size;
-  vec3 c = cut == 0 ? card(uv, time*.2) : cut <= 2 ? opening(uv, time*.2) : shapes(uv, time*.2);
+  vec3 c = cut <= 2 ? opening(uv, time*.2) : shapes(uv, time*.2);
   vec2 g = floor(gl_FragCoord.xy / speck);
   float n = fract(sin(dot(g, vec2(12.9898, 78.233))) * 43758.5453)
           + fract(sin(dot(g, vec2(39.346, 11.135))) * 24634.6345) - 1.;
   float energy = max(c.r, c.b);
-  if (!dark && cut != 0 && cut != 5) energy = 1. - min(c.r, c.b);
+  if (!dark) energy = 1. - min(c.r, c.b);
   gl_FragColor = vec4(c + n * (.012 + (cut > 2 ? .095 : .078) * smoothstep(.1, .8, energy)), 1.);
 }

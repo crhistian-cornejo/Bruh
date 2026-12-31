@@ -1,11 +1,7 @@
 // What only the front page has.
 import './site.js';
-import { device, WAYS } from './ways.js';
 import { mount } from '../app/app.js';
 const $ = (q, from = document) => from.querySelector(q), $$ = (q, from = document) => [...from.querySelectorAll(q)];
-
-const platform = device();
-if (platform) $('[data-device]').textContent = ` for ${WAYS[platform].name}`;
 
 // The app. Its demo starts by itself when it comes into sight (app/tour.js)
 globalThis.bruh = mount($('.stage .bruh'));

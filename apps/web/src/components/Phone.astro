@@ -1,14 +1,14 @@
 ---
-import Land from './Land.astro';
+import Field from './Field.astro';
 import Shot from './Shot.astro';
 import Icon from './Icon.astro';
 const pic = (n: string) => ['light', 'dark'].map((m) => ({ src: `/assets/shots/ios-${n}-${m}.webp`, only: `only-${m}` }));
 const more = [['home', 'The welcome', 'Your agents, what waits for you and what was done today.'], ['changes', 'The diff', 'Read a file line by line before you say yes.'], ['chat-steps', 'Every step', 'What was read, edited and checked, with the same names.'], ['lock', 'The lock screen', 'Follow the whole team without unlocking.']];
 ---
 <section class="scene part coast" id="phone">
-  <Land name="coast" />
+  <Field place="sunset" />
   <div class="head">
-    <div><h2>Start at your desk. Say yes from anywhere.</h2><p class="lead-text">Scan one code to pair your phone. The conversation stays on your computer and follows you, encrypted end to end.</p></div>
+    <div><h2>Say yes from the sofa</h2><p class="lead-text">Pair your phone with one code. The conversation stays on your computer and your phone follows it, encrypted end to end.</p></div>
     <div class="switcher" role="group" aria-label="Where your phone is"><button type="button" data-way="near" aria-pressed="true">Same network</button><button type="button" data-way="tail" aria-pressed="false">Tailscale</button><button type="button" data-way="far" aria-pressed="false">Your relay</button></div>
   </div>
   <div class="sync" data-live="sync">

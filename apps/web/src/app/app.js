@@ -16,7 +16,7 @@ import { calm, tail } from './motion.js';
 const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'Good evening,' : h < 12 ? 'Good morning,' : 'Good afternoon,'; };
 
 export function mount(root) {
-  const S = { page: 'new', chat: null, project: null, rail: true, side: null, model: 'Opus 5.6', effort: 2, access: 2, client: 'claude', view: 'open', tab: 'summary', pull: null, find: null, atab: 'yours', kind: 'All', box: 'inbox', letter: null, place: 'natural', grain: 50, blur: 20, letters: true, folded: {} };
+  const S = { page: 'chat', chat: 'friday', project: null, rail: true, side: null, model: 'Opus 5.6', effort: 2, access: 2, client: 'claude', view: 'open', tab: 'summary', pull: null, find: null, atab: 'yours', kind: 'All', box: 'inbox', letter: null, place: 'natural', grain: 50, blur: 20, letters: true, folded: {} };
   const nodes = new Map(), drafts = new Map(), turns = new Map(); // The place of each conversation is kept: one goes on working while another is read.
   let shut = null, ear = null, quote = null, meter = null;
   root.innerHTML = `<div class="paper"></div><aside class="rail" aria-label="Sidebar"></aside><section class="main"></section><aside class="side" aria-label="Tools"></aside><div class="tip-toast" role="status"></div>`;
@@ -33,7 +33,7 @@ export function mount(root) {
   // MARK: The sidebar
   function drawRail() {
     const at = rail.querySelector('.scroll')?.scrollTop ?? 0;
-    const row = (c) => `<button type="button" class="chat" data-do="chat" data-to="${c.id}" aria-current="${S.page === 'chat' && S.chat === c.id}"><span>${esc(c.title)}</span>${c.live ? '<canvas data-matrix="think"></canvas>' : c.news ? `<b class="fresh">${icon('check')}</b>` : ''}</button>`;
+    const row = (c) => `<button type="button" class="chat" data-do="chat" data-to="${c.id}" aria-current="${S.page === 'chat' && S.chat === c.id}"><span>${esc(c.title)}</span>${c.live ? `<canvas data-matrix="${c.asks ? 'wait' : 'think'}"></canvas>` : c.news ? `<b class="fresh">${icon('check')}</b>` : ''}</button>`;
     const label = (name, right, id) => `<div class="label">${id ? `<button type="button" data-do="fold" data-to="${id}">${name}${icon('caret-down', S.folded[id] ? 'turned' : '')}</button>` : `<span>${name}</span>`}<span class="grow"></span>${right}</div>`;
     const news = D.inbox.filter((m) => !m.at && m.hot).length, asked = D.pulls.filter((p) => p.state === 'open' && p.group === 0).length;
     const dock = [['inbox', 'tray', 'Inbox', news], ['pulls', 'git-pull-request', 'Pull requests', asked], ['automations', 'clock-countdown', 'Automations'], ['agents', 'users', 'Agents'], ['usage', 'chart-bar', 'Usage']];
@@ -76,11 +76,11 @@ export function mount(root) {
     const node = shell(chat); requestAnimationFrame(() => { if (nodes.get(chat.id) === node && node.isConnected) work(chat, chat.ask, chat.script, { again: true }); }); return node;
   }
   /** Leaving something that was only being shown ends it. */
-  function leave() { const { id, kind } = leave.at ?? {}; if (!id) return; if (kind === 'chat') { const c = chatOf(id); if (c?.script && !c.own) { turns.get(id)?.stop(true); turns.delete(id); nodes.delete(id); c.live = false; } } else talks.leave(id); leave.at = null; }
+  function leave() { const { id, kind } = leave.at ?? {}; if (!id) return; if (kind === 'chat') { const c = chatOf(id); if (c?.script && !c.own) { turns.get(id)?.stop(true); turns.delete(id); nodes.delete(id); c.live = c.asks = false; } } else talks.leave(id); leave.at = null; }
   const floor = () => { const t = main.querySelector('.talk'); if (t) t.scrollTop = t.scrollHeight; };
   function draw(back = false) {
     shut?.(); hush(); meter?.drop(); meter = null; if (leave.at && (leave.at.id !== S.chat || !back)) leave();
-    const pages = { pulls: P.pulls, agents: P.agents, automations: P.automations, inbox: P.inbox, usage: () => P.head('Usage', dress()) + '<div class="scroll spent"></div>', archive: P.archive, look: P.look };
+    const pages = { pulls: P.pulls, agents: P.agents, automations: () => P.automations(), inbox: P.inbox, usage: () => P.head('Usage', dress()) + '<div class="scroll spent"></div>', archive: P.archive, look: P.look };
     main.className = `main at-${S.page}`; root.dataset.page = S.page;
     if (pages[S.page]) main.innerHTML = btn('rail', 'sidebar-simple', 'Show sidebar', 'only-shut loose-rail') + pages[S.page](S);
     else if (S.page === 'agent' || S.page === 'group') personal();
@@ -123,12 +123,13 @@ export function mount(root) {
   /** Asks `text` in `chat` and plays the answer there. `again` is a thread that is only being shown. */
   function work(chat, text, script, { again = false } = {}) {
     const node = nodes.get(chat.id), column = node.querySelector('.column'), shows = () => S.page === 'chat' && S.chat === chat.id, mark_ = (on) => { chat.live = on; drawRail(); };
-    column.insertAdjacentHTML('beforeend', `<div class="mine in"><p>${esc(text)}</p></div>`); node.follow(true); chat.told = script; let turn = null;
+    column.insertAdjacentHTML('beforeend', `<div class="mine${script[0].past ? '' : ' in'}"><p>${esc(text)}</p></div>`); node.follow(true); chat.told = script; let turn = null;
     turn = play(column, script, { model: chat.model ?? S.model, pace: again ? 1.25 : 1, seen: () => !again || ((!shows() || root.seen !== false) && !document.hidden), scroll: node.follow,
-      onTeam(all, live) {
-        const at = document.createElement('div'); at.className = 'crew-at'; turn.crew = at; if (shows()) main.querySelector('.crew-at')?.replaceWith(at);
-        const over = crew(at, all, live, () => { at.classList.add('gone'); node.follow(500); setTimeout(() => { at.innerHTML = ''; at.classList.remove('gone', 'open'); }, 520); }, (a) => helper(a), calm.matches || document.hidden);
-        requestAnimationFrame(() => at.classList.add('open')); turn.waits = over; node.follow(700);
+      onAsk(on) { chat.asks = on; drawRail(); },
+      onTeam(all, live, more) {
+        const at = document.createElement('div'); at.className = `crew-at${more.since ? ' open' : ''}`; turn.crew = at; if (shows()) main.querySelector('.crew-at')?.replaceWith(at);
+        const over = crew(at, all, live, () => { at.classList.add('gone'); node.follow(500); setTimeout(() => { at.innerHTML = ''; at.classList.remove('gone', 'open'); }, 520); }, (a) => helper(a), calm.matches || document.hidden, more);
+        requestAnimationFrame(() => { at.classList.add('open'); setTimeout(() => node.follow(700), 80); }); turn.waits = over; node.follow(700);
       },
       onEnd(ok, item) {
         if (turns.get(chat.id) !== turn) return; if (!again) chat.items.push({ mine: true, text }, item); if (!shows()) chat.news = true; if (turn.crew && !ok) turn.crew.innerHTML = '';

@@ -1,17 +1,16 @@
 ---
 import Icon from './Icon.astro';
-import { repo, stars } from '../data/repo';
-const count = await stars();
+import { repo } from '../data/repo';
 ---
 <header class="top">
   <nav aria-label="Main">
     <a class="name" href="/#top"><img src="/assets/icon.webp" width="34" height="34" alt="">Bruh</a>
     <div class="ways" id="ways">
-      <a href="/#highlights">Features</a><a href="/#files">Documents</a><a href="/#pulls">Pull requests</a><a href="/#phone">Phone</a><a href="/components">Components</a><a href="/changelog">Changelog</a><a class="small-only" href={repo}><Icon name="github-logo" />GitHub<b class="stars" data-stars hidden={count === null}><Icon name="star" /><span>{count}</span></b></a>
+      <a href="/#highlights">Features</a><a href="/#files">Documents</a><a href="/#agents">Agents</a><a href="/#phone">Phone</a><a href="/components">Components</a><a href="/changelog">Changelog</a><a class="small-only" href={repo}><Icon name="github-logo" />GitHub</a>
     </div>
     <div class="ends">
       <button type="button" id="theme" aria-label="Switch between light and dark"><Icon name="moon" /></button>
-      <a class="repo" href={repo} target="_blank" rel="noopener"><Icon name="github-logo" /><span>GitHub</span><b class="stars" data-stars hidden={count === null}><Icon name="star" /><span>{count}</span></b></a>
+      <a class="repo" href={repo} target="_blank" rel="noopener"><Icon name="github-logo" /><span>GitHub</span></a>
       <button type="button" id="menu" aria-label="Menu" aria-controls="ways" aria-expanded="false"><Icon name="list" /></button>
     </div>
   </nav>

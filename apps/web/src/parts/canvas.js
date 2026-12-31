@@ -12,13 +12,13 @@ const app = (sizes) => ['light', 'dark'].map((m) => `<img class="only-${m}" src=
 const name = '<strong><img src="/assets/icon.webp" alt="">Bruh</strong>';
 const BOARD = `<div class="board"><div class="world">
   <section class="bit b-web"><h5><img src="/assets/claude.svg" alt="">Bruh, the first screen · Opus 5.6<span>1440 × 943</span></h5><div class="paper">${ground(0)}
-    <nav data-part>${name}<span>Features</span><span>Documents</span><span>Pull requests</span><span>Phone</span><span>Changelog</span><b>${icon('github-logo')}GitHub</b></nav>
-    <h4 data-part>All your coding agents.<br>One app.</h4><p data-part>Run Claude Code, Codex and more side by side.<br>Follow their work and review every change in Bruh.</p>
-    <div class="acts"><b class="get" data-part data-link="get">${icon('terminal-window')}Get Bruh</b><b class="soft" data-part>${icon('github-logo')}Download source</b></div>
+    <nav data-part>${name}<span>Features</span><span>Documents</span><span>Agents</span><span>Phone</span><span>Changelog</span><b>${icon('github-logo')}GitHub</b></nav>
+    <h4 data-part>A calm place<br>for busy agents</h4><p data-part>Claude Code, Codex and your other agents in one tidy window,<br>for code, automations and everyday work.</p>
+    <div class="acts"><b class="get" data-part data-link="get">${icon('terminal-window')}Build from source</b><b class="soft" data-part>${icon('github-logo')}Download ZIP</b></div>
     <div class="stands" data-part>${app('width="1216" height="600"')}</div></div></section>
   <section class="bit b-phone"><h5><canvas data-matrix="edit"></canvas>Phone<span>390 × 844</span></h5><div class="paper">${ground(9)}
-    <nav data-part>${name}<b>${icon('list')}</b></nav><h4 data-part>All your coding agents.<br>One app.</h4><p data-part>Run Claude Code, Codex and more side by side.</p>
-    <b class="get" data-part data-link="get">${icon('terminal-window')}Get Bruh</b><b class="soft" data-part>${icon('github-logo')}Download source</b><div class="stands" data-part>${app('width="1216" height="600"')}</div></div></section>
+    <nav data-part>${name}<b>${icon('list')}</b></nav><h4 data-part>A calm place<br>for busy agents</h4><p data-part>Your agents in one tidy window, for code and everyday work.</p>
+    <b class="get" data-part data-link="get">${icon('terminal-window')}Build from source</b><b class="soft" data-part>${icon('github-logo')}Download ZIP</b><div class="stands" data-part>${app('width="1216" height="600"')}</div></div></section>
   <section class="bit b-note"><h5>Direction</h5><div>One window for every agent. Big type, silk behind it and the app itself in sight.</div></section>
   <section class="bit b-type"><h5>Type</h5><div><strong>Aa</strong><span>Geist<br>600, −4.5 %</span></div></section>
   <section class="bit b-hues"><h5>Silk</h5><div>${['#050209', '#421653', '#7949c4', '#d14a72', '#ffad72', '#ffd691'].map((c) => `<i style="background:${c}"></i>`).join('')}</div></section>

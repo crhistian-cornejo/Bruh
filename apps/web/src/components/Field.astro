@@ -1,0 +1,12 @@
+---
+// A background of the app, printed once: colour that stays still behind a piece. The silk is only for the opening, the end and how to get Bruh.
+// `night` keeps the dark print by day too.
+const { place, night = false } = Astro.props;
+const print = (mode: string) => `url(/assets/fields/${place}-${mode}.webp)`;
+---
+<div class="field" style={`--day: ${print(night ? 'dark' : 'light')}; --night: ${print('dark')}`} aria-hidden="true"></div>
+
+<style>
+  .field { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/assets/fields/grain.png) 0 0 / 96px, var(--day) center / cover; }
+  :global([data-theme='dark']) .field { background: url(/assets/fields/grain.png) 0 0 / 96px, var(--night) center / cover; filter: brightness(1.22); }
+</style>

@@ -45,9 +45,17 @@ export function tour({ root, S, go, send, field, grow, openSide, turnOf, room, b
     const type = async (text) => { for (let i = 1; i <= text.length; i++) { const f = field(); if (!f || mine !== run) throw STOP; f.value = text.slice(0, i); grow(); await nap(text[i - 1] === ' ' ? 44 : 24); } await wait(420); };
     const close = () => { const e = root.querySelector('.engine[aria-expanded=true]'); return e ? press(e) : null; };
     try {
-      for (;;) {
+      for (let round = 0; ; round++) {
+        // The page opens with work going on (app/opening.js): somebody needs an answer, gets it and everything ends
+        if (round) { openSide(null); begin(); go('chat', { chat: 'friday' }); }
+        await wait(3600); await press('.permit .yes'); await turnOf('friday')?.ended; await wait(3400);
+        // A thread that answers with figures
+        await press('.rail [data-to=report]', () => go('chat', { chat: 'report' })); await turnOf('report')?.ended; await wait(900); const talk = root.querySelector('.main .talk'), graph = talk?.querySelector('.graph');
+        if (graph) { talk.scrollTo({ top: graph.offsetTop - 150, behavior: 'smooth' }); await wait(700); await sweep(graph, 0.1, 0.8, 2100); } await wait(700);
+        // What goes on by itself, and what came in
+        await press('.rail [data-do=automations]', () => go('automations')); await wait(2600); await press('.rail [data-do=inbox]', () => go('inbox')); await wait(2800);
         // A new thread: the model, the effort, the question
-        openSide(null); begin(); go('new', { chat: null }); field().value = ''; grow(); await wait(1500);
+        begin(); await press('.rail [data-do=new]', () => go('new', { chat: null })); field().value = ''; grow(); await wait(900);
         if (wide()) {
           await press('.engine'); await wait(420); await press('.picker [data-to=codex]'); await wait(620); await press('.picker [data-to="GPT-6.3 Astra"]'); await wait(420);
           const range = root.querySelector('[data-in=effort]');
@@ -62,9 +70,6 @@ export function tour({ root, S, go, send, field, grow, openSide, turnOf, room, b
         // A group that answers, and somebody of it alone
         await press('.rail [data-to=launch]', () => go('group', { chat: 'launch' })); await until(() => mine !== run || room('launch')?.did >= 2); await wait(2200);
         await press('.rail [data-to=scout]', () => go('agent', { chat: 'scout' })); await until(() => mine !== run || room('scout')?.did >= 1); await wait(2600);
-        // A thread that answers with figures
-        await press('.rail [data-to=report]', () => go('chat', { chat: 'report' })); await turnOf('report')?.ended; await wait(900); const talk = root.querySelector('.main .talk'), graph = talk?.querySelector('.graph');
-        if (graph) { talk.scrollTo({ top: graph.offsetTop - 150, behavior: 'smooth' }); await wait(700); await sweep(graph, 0.1, 0.8, 2100); } await wait(700);
         // What waits for a review, and what was spent
         await press('.rail [data-do=pulls]', () => go('pulls', { pull: null })); await wait(1500); await press('.main .pr', () => {}); await wait(1800); await press('.main [data-to=changes]'); await wait(2800);
         await press('.rail [data-do=usage]', () => go('usage')); await wait(1700); await sweep('.main .days', 0.15, 0.85, 2300); await press('.main [data-range="90d"]'); await wait(1900); await press('.main [data-only="1"]'); await wait(1900);
