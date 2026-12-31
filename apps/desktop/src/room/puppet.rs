@@ -191,7 +191,7 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                 use std::sync::atomic::Ordering::Relaxed;
                 crate::pane::ALONE.store(true, Relaxed);
                 for _ in 0..4 { let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(cx)); window.draw(cx).clear(cx); }); cx.background_executor().timer(Duration::from_millis(60)).await; }
-                let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(cx)); crate::pane::DRAWN.with(|d| d.set([0; 7])); window.draw(cx).clear(cx); match window.render_to_image() { Ok(i) => { let _ = i.save(rest); eprintln!("foto {rest}, hechas de nuevo {:?}", crate::pane::DRAWN.with(|d| d.get())); } Err(e) => eprintln!("sin foto: {e}") } });
+                let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(cx)); crate::pane::DRAWN.with(|d| d.set([0; 8])); window.draw(cx).clear(cx); match window.render_to_image() { Ok(i) => { let _ = i.save(rest); eprintln!("foto {rest}, hechas de nuevo {:?}", crate::pane::DRAWN.with(|d| d.get())); } Err(e) => eprintln!("sin foto: {e}") } });
                 crate::pane::ALONE.store(false, Relaxed);
             }
             // Only the bar moves, as with the pointer over it, and the column is given back as it was: whoever is in the music stays.
