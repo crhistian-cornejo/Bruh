@@ -8,7 +8,7 @@ Bruh is at version 0.0.1. It is early, it is not signed by Apple or Microsoft, a
 
 ![Bruh takes a request, shows its steps and replies when the tests pass](images/features/chat.webp)
 
-- Steps appear as the model works: what it thinks, reads, edits and runs. Each one opens. **Settings → General → Show the process** controls how much you see.
+- Steps appear as the model works: what it thinks, reads, edits and runs. Each one opens. **Settings → General → Show the process** controls how much you see. With **Group the steps**, on from the start, all the work of an answer is one line with its time, and what the model says on the way is inside it.
 - What you type while a model is working reaches it without stopping the task.
 - **Side question** (`/side`) asks something without stopping the task or adding to it.
 - On a reply you can **Go back here** or **Fork from here**. Split the window to follow two conversations.

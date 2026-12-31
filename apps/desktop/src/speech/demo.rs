@@ -403,6 +403,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         #[cfg(target_os = "macos")]
         "compartir" => { crate::speech::brand::share("Texto de prueba", point(px(520.0), px(480.0)), window); eprintln!("compartir: abierto"); }
         "proceso" => { room.body.prefs.set("verbose", rest != "no"); room.remeasure(); }
+        "juntos" => { room.body.prefs.set(super::IN_ONE, rest != "no"); room.remeasure(); }
         "tarjeta" => { room.parts.speech.narrow = rest != "no"; room.remeasure(); }
         "menu" => { let at = room.front().and_then(|c| c.items.iter().rev().find(|i| !i.mine).map(|i| i.id.clone())); if let Some(i) = at { room.more_at(&i, point(px(rest.split(' ').next().and_then(|v| v.parse().ok()).unwrap_or(420.0)), px(rest.split(' ').nth(1).and_then(|v| v.parse().ok()).unwrap_or(600.0))), cx); } }
         "copiar" => { let at = room.front().and_then(|c| c.items.iter().rev().find(|i| !i.mine).map(|i| (i.id.clone(), i.text.clone()))); if let Some((i, text)) = at { room.copy(&format!("c{i}"), &text, cx); } }

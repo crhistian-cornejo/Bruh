@@ -66,6 +66,9 @@ impl Room {
             let id = format!("{key}/{}", item.id);
             let opens = mode == Mode::Open && opens(row);
             let meta: Vec<(String, Option<Hsla>)> = row.meta(if found == item.sites.len() { row.steps.iter().map(|s| s.webs.len()).sum() } else { found }).into_iter().map(|(w, tone)| (w, Some(match tone { Tone::Plain => meta_tone, Tone::Good => l.good, Tone::Bad => l.bad }))).collect();
+            let took = (belt.timed && mode == Mode::Open).then(|| super::super::said::spent(&row.steps)).flatten();
+            // It is at the end of the row already.
+            let meta = if took.is_some() && row.meta_is_time() { vec![] } else { meta };
             // The number of what it finds goes up without taking the place of itself.
             let mark = if row.what == What::Web && found > 0 { "found".to_owned() } else { meta.iter().map(|m| m.0.as_str()).collect::<Vec<_>>().join(" ") };
             let sited = line.up.value() * if item.sites.is_empty() { 0.0 } else { 1.0 };
@@ -98,7 +101,9 @@ impl Room {
                 let measure = canvas(move |b, window, _| { let h = f32::from(b.size.height); if (tall.get() - h).abs() > 0.5 { tall.set(h); window.on_next_frame(|window, _| window.refresh()); } }, |_, _, _, _| {}).absolute().inset_0();
                 div().absolute().top(px(35.0)).left(px(6.0)).right(px(6.0)).h(px(belt.lines[&item.id].tall.get() * inside)).overflow_hidden().opacity(inside).child(div().relative().w_full().child(what).child(measure))
             });
-            all.push(div().absolute().top(px(TOP + y)).left_0().right_0().h(px(ROW)).py(px(1.0)).opacity(light).flex().items_center().child(chip).children(body).into_any_element());
+            all.push(div().absolute().top(px(TOP + y)).left_0().right_0().h(px(ROW)).py(px(1.0)).opacity(light).flex().items_center().child(chip)
+                .children(took.map(|t| div().flex_none().ml_auto().pl(px(10.0)).pr(px(11.0)).h(px(28.0)).flex().items_center().text_size(px(12.0)).text_color(meta_tone).font_features(crate::cards::tabular()).opacity(card).child(t)))
+                .children(body).into_any_element());
         }
         // What hangs from the one in front.
         for &i in &listed {

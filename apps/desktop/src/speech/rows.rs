@@ -143,8 +143,11 @@ impl<'a> Row<'a> {
             _ => vec![],
         };
         // With nothing else to say, how long it took.
-        if brought.is_empty() && self.what != What::Note { said::lasted(std::slice::from_ref(s)).map(|t| plain(bruh_core::crew::helpers::length(t))).unwrap_or_default() } else { brought }
+        if brought.is_empty() && self.what != What::Note { self.lasted() } else { brought }
     }
+    fn lasted(&self) -> Vec<(String, Tone)> { said::lasted(std::slice::from_ref(self.steps[0])).map(|t| vec![(bruh_core::crew::helpers::length(t), Tone::Plain)]).unwrap_or_default() }
+    /// All it has to say is how long it took.
+    pub fn meta_is_time(&self) -> bool { !self.running() && !self.failed() && self.meta(0) == self.lasted() }
     /// What is being done while this one is at work, for the line over them.
     pub fn doing(&self) -> Option<String> {
         let s = self.steps[0];

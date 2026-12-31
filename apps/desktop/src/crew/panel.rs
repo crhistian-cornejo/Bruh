@@ -55,7 +55,7 @@ fn view(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) 
             Passage::Work(steps) => {
                 let working = working && rest.is_empty() && i + 1 == count;
                 let shape = crate::speech::matrix::Shape::from_activity(&now.steps, &now.draft, &now.doing, false, false);
-                room.step_list(List { key: format!("{key}-wait"), owner: &key, steps: &steps, working, faced: false, doing: now.doing.clone(), shape: Some(shape), listed: true, quiet: false, open: true, since: None, slides: &slides }, window, cx)
+                room.step_list(List { key: format!("{key}-wait"), owner: &key, steps: &steps, working, faced: false, doing: now.doing.clone(), shape: Some(shape), listed: true, quiet: false, open: true, since: None, whole: None, slides: &slides }, window, cx)
             }
             Passage::Compacted(s) => crate::speech::compacted::line(&s.id, &s.detail, s.ended, window, cx).into_any_element(),
             Passage::Words(_, said) => { room.author(&format!("m{at}"), &now.name, cx); crate::cards::answer(&said, &at, false, &[], window, cx) }
@@ -67,7 +67,7 @@ fn view(room: &mut Room, id: &str, window: &mut Window, cx: &mut Context<Room>) 
     }
     if working { if !lively {
         let shape = crate::speech::matrix::Shape::from_activity(&now.steps, &now.draft, &now.doing, false, false);
-        all.push(room.step_list(List { key: format!("{key}-wait"), owner: &key, steps: &[], working: true, faced: false, doing: now.doing.clone(), shape: Some(shape), listed: false, quiet: false, open: false, since: None, slides: &slides }, window, cx));
+        all.push(room.step_list(List { key: format!("{key}-wait"), owner: &key, steps: &[], working: true, faced: false, doing: now.doing.clone(), shape: Some(shape), listed: false, quiet: false, open: false, since: None, whole: None, slides: &slides }, window, cx));
     } } else {
         all.push(div().flex().items_center().gap(px(6.0)).text_size(px(11.5)).line_height(px(14.0)).text_color(l.soft).child(helpers::mark(&now.state, false, cx)).child(now.doing.clone()).into_any_element());
     }

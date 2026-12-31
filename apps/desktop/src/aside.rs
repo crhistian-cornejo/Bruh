@@ -220,7 +220,7 @@ fn answer(room: &mut Room, chat: &str, i: &Item, last: bool, window: &mut Window
     let handed = crate::cards::given(i);
     crate::speech::told_once(&mut parts, &handed);
     let webs = crate::speech::webs::behind(&i.steps, &i.text, cx);
-    let passages = room.passages(&i.id, parts, &name, None, &webs, window, cx);
+    let passages = room.passages(&i.id, parts, &name, None, Some(i.seconds).filter(|s| *s > 0.0), &webs, window, cx);
     room.author(&format!("m{}", i.id), &name, cx);
     let words = (!rest.is_empty() || !handed.is_empty()).then(|| crate::cards::sourced(&rest, &i.id, i.failed, &handed, (&webs, true), window, cx));
     let changes = i.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(chat, &i.id, c, cx));

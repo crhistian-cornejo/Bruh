@@ -56,7 +56,7 @@ pub fn owner(size: f32, cx: &App) -> Div {
 impl Room {
     /// A switch that only keeps what it says, until its engine reads it.
     pub(super) fn kept(&mut self, key: &'static str, usual: bool, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        switch(key, self.body.prefs.on(key, usual), window, cx, move |room, on, _, _| { room.body.prefs.set(key, on); if key == "verbose" { room.remeasure(); room.remote.whole(on); } if key == "flow" { room.desk.connections.flow(on); } })
+        switch(key, self.body.prefs.on(key, usual), window, cx, move |room, on, _, _| { room.body.prefs.set(key, on); if key == "verbose" { room.remeasure(); room.remote.whole(on); } if key == crate::speech::IN_ONE { room.remeasure(); } if key == "flow" { room.desk.connections.flow(on); } })
     }
 }
 /// A field on a row, with the look of the buttons.

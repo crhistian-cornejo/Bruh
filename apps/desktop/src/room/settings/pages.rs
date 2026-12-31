@@ -68,6 +68,7 @@ impl Room {
             if on && let Some(id) = room.chat.clone() && !room.live() { room.desk.suggest_prompts(&id); }
             cx.notify();
         });
+        let in_one = self.kept(crate::speech::IN_ONE, true, window, cx);
         let (process, percent, colour, alerts, duet) = (self.kept("verbose", false, window, cx), self.kept("barPercent", false, window, cx), self.kept("barColour", false, window, cx), self.kept(crate::usage::ALERTS_PREF, true, window, cx), self.kept("duetCreditShown", true, window, cx));
         let (themes, backdrop, swatch) = crate::scenery::general(self, window, cx);
         let to_look = div().id("to-look").w_full().min_h(px(64.0)).px(px(16.0)).py(px(8.0)).flex().items_center().gap(px(12.0))
@@ -127,6 +128,7 @@ impl Room {
                 kit::row(t!("Avisarme cuando termine"), t!("Con una notificación si no ves el chat. Apagado, con su burbuja."), None, Some(notices), self.lit("Avisarme cuando termine"), cx),
                 kit::row(t!("Retomar al abrir"), t!("Sigue solo las tareas que quedaron a medias."), None, Some(revive), self.lit("Retomar al abrir"), cx),
                 kit::row(t!("Mostrar el proceso"), t!("Razonamiento, comandos y cambios de código."), None, Some(process), self.lit("Mostrar el proceso"), cx),
+                kit::row(t!("Juntar los pasos"), t!("Todo el trabajo en una línea, con su tiempo. Lo que dice por el camino queda dentro."), None, Some(in_one), self.lit("Juntar los pasos"), cx),
                 kit::row(t!("Sugerencias de respuesta"), t!("Propone el siguiente mensaje dentro del campo, en el idioma del hilo."), None, Some(prompt_suggestions), self.lit("Sugerencias de respuesta"), cx),
                 kit::row(t!("Compactar el contexto"), t!("Resume lo anterior al llegar a esa parte de la memoria del modelo."), None, Some(sums), self.lit("Compactar el contexto"), cx),
                 kit::row(t!("Tope de los subagentes"), t!("Lo que gastan entre todos en una tarea. Al llegar, se detienen."), None, Some(cap), self.lit("Tope de los subagentes"), cx),

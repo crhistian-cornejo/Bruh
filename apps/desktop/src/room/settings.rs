@@ -39,7 +39,7 @@ impl Page {
 }
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 120] = [
+const SETTINGS: [(&str, Page, &str); 121] = [
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
     (mark!("Preparar las copias"), Page::Projects, mark!("worktree script instalar dependencias npm setup copia apartada")),
@@ -57,6 +57,7 @@ const SETTINGS: [(&str, Page, &str); 120] = [
     (mark!("Avisarme cuando termine"), Page::General, mark!("notificaciones aviso")),
     (mark!("Retomar al abrir"), Page::General, mark!("reanudar continuar seguir tareas interrumpidas cierre fallo reinicio")),
     (mark!("Mostrar el proceso"), Page::General, mark!("razonamiento comandos cambios detalle pensamiento")),
+    (mark!("Juntar los pasos"), Page::General, mark!("agrupar compacto resumir pasos tiempo respuesta final proceso")),
     (mark!("Sugerencias de respuesta"), Page::General, mark!("sugerencias prompt siguientes mensajes ideas contexto tab")),
     (mark!("Compactar el contexto"), Page::General, mark!("autocompactar compactación automática resumir tokens ventana memoria porcentaje límite")),
     (mark!("Archivar por inactividad"), Page::General, mark!("archivar autoarchivar inactividad horas tiempo automatico conversaciones comprimidas")),

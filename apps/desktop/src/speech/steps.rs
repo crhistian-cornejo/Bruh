@@ -45,7 +45,12 @@ fn aside(steps: &[Step], now: f64) -> bool {
 
 /// What a turn is doing, for the stretch of its work that is not over.
 #[derive(Clone)]
-pub struct Doing { pub key: String, pub doing: String, pub shape: Shape, pub open: bool, pub since: Option<f64> }
+pub struct Doing { pub key: String, pub doing: String, pub shape: Shape, pub open: bool, pub since: Option<f64>, /** It writes the answer. */ pub writes: bool }
+/// All of the work of an answer in one line, from its beginning to its end.
+#[derive(Clone, Copy, Default)]
+pub struct Whole { /** The answer is being written: the steps are folded, and the line goes on. */ pub writes: bool, /** How long all of it took, in seconds. */ pub took: Option<f64> }
+/// Whether each answer has one line for all of its work.
+pub const IN_ONE: &str = "stepsInOne";
 
 pub struct List<'a> {
     /// Its name while it works. Once it is over it is known by its first step.
@@ -65,11 +70,14 @@ pub struct List<'a> {
     pub open: bool,
     /// Since when it does what it does, to count it in its line.
     pub since: Option<f64>,
+    /// It is all the work of the answer, and not a stretch of it.
+    pub whole: Option<Whole>,
     /// The pictures of the whole answer, for the viewer to go from one to the next.
     pub slides: &'a Rc<Vec<Slide>>,
 }
 
 impl Room {
+    pub(crate) fn in_one(&self) -> bool { self.body.prefs.on(IN_ONE, true) }
     /// What it is thinking, one sentence at a time. Nothing when it does something else or does not tell.
     fn thought(&mut self, key: &str, steps: &[Step]) -> Option<String> {
         let all = &mut self.parts.speech.thoughts;
@@ -99,7 +107,8 @@ impl Room {
         let rows = rows::rows(it.steps);
         // Without the process, only what it sees, where it looks and the code in its hands goes up; the list always has them all.
         let open = listed && { let s = &self.parts.speech; s.opened.contains(&name) || !s.folded.contains_key(&name) && !it.quiet && !it.working && self.open.contains(it.owner) };
-        let mode = if open { Mode::Open } else if it.working { Mode::Live } else { Mode::Shut };
+        let writes = it.whole.is_some_and(|w| w.writes);
+        let mode = if open { Mode::Open } else if it.working && !writes { Mode::Live } else { Mode::Shut };
         let rows: Vec<Row> = rows.into_iter().filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages) || rows::code(r.steps[0]).is_some()).collect();
         let rows = if mode == Mode::Live { rows::joined(rows) } else { rows };
 
@@ -113,9 +122,11 @@ impl Room {
         let mut items: Vec<belt::Item> = rows.iter().map(|r| {
             // Asked for now, so that it is read by the time it is its turn.
             for p in r.steps.iter().flat_map(|s| &s.pictures).filter(|_| it.working) { let _ = crate::shown::get(Path::new(&p.path), sights::large(p, wide).0, sights::large(p, wide).1, window, cx); }
-            belt::item(r, wide, |path| crate::shown::known(Path::new(path), cx))
+            let item = belt::item(r, wide, |path| crate::shown::known(Path::new(path), cx));
+            // What it says on the way is told by the line, as what it thinks.
+            belt::Item { quiet: item.quiet || it.whole.is_some() && r.what == What::Note, ..item }
         }).collect();
-        if belt.is_none() && (it.working && !rows.is_empty() || open) { belt = Some(Belt::new(it.owner, mode, &items)); }
+        if belt.is_none() && (it.working && !writes && !rows.is_empty() || open) { belt = Some(Belt::new(it.owner, mode, &items)); }
         let hung: Vec<belt::Hung> = rows.iter().zip(&items).map(|(r, i)| belt::hangs(r, &i.sites, wide, window)).collect();
         for ((item, row), hung) in items.iter_mut().zip(&rows).zip(&hung) {
             (item.hangs, item.spots) = (hung.tall, hung.spots.clone());
@@ -130,21 +141,27 @@ impl Room {
         if belt.as_ref().is_some_and(|b| b.stirs()) { window.request_animation_frame(); }
 
         // Its line.
+        let many = rows::rows(it.steps).iter().filter(|r| r.what != What::Think && (it.whole.is_none() || r.what != What::Note)).count();
         let thought = if it.working { self.thought(&it.key, it.steps) } else { None };
         let title = if let Some(thought) = thought { thought }
             else if it.working { rows.iter().rev().find(|r| r.running() || just_done(r)).and_then(|r| r.doing()).or_else(|| it.steps.iter().rev().find(|s| s.running).and_then(said::progress)).unwrap_or_else(|| said::shown(&it.doing)) }
+            else if let Some(took) = it.whole.and_then(|w| w.took.or_else(|| said::lasted(it.steps))) { let time = bruh_core::crew::helpers::length(took.max(1.0)); if many == 0 { tf!("Pensó {time}", time = time) } else { tf!("Trabajó {time}", time = time) } }
             else if it.quiet { said::told(it.steps) } else { said::summary(it.steps) };
         let webs = bruh_core::webs::consulted(it.steps);
         let group: SharedString = format!("sum{line_id}").into();
         // A thought that was only told to be one opens nothing.
         let opens = listed && !(it.quiet && it.steps.iter().all(|s| s.kind == Kind::Thinking && s.detail.trim().is_empty()));
         let (head_tone, meta_tone) = muted(&l);
-        let many = rows::rows(it.steps).iter().filter(|r| r.what != What::Think).count();
-        let steps = if !it.working || many == 0 || !it.open { String::new() } else if many == 1 { t!("1 paso").to_owned() } else { tf!("{} pasos", many) };
-        let (count, took) = if it.quiet && !it.working { (said::lines(it.steps), said::lasted(it.steps)) } else { (None, None) };
+        let steps = if many == 0 || it.whole.is_none() && !(it.working && it.open) { String::new() } else if many == 1 { t!("1 paso").to_owned() } else { tf!("{} pasos", many) };
+        let (count, took) = if it.quiet && !it.working && it.whole.is_none() { (said::lines(it.steps), said::lasted(it.steps)) } else { (None, None) };
         let shape = it.shape.unwrap_or_else(|| Shape::from_activity(it.steps, "", &it.doing, false, false));
+        if let Some(b) = &mut belt {
+            b.timed = it.whole.is_some();
+            if it.working { b.rested = None; } else if b.said.is_some() { b.rested.get_or_insert_with(Instant::now); }
+            if b.resting() { window.request_animation_frame(); }
+        }
         // Over a moment ago: what it says now takes the place of what it said, and its dots fold.
-        let just = belt.as_ref().filter(|b| !it.working && b.said.is_some() && b.since() < 0.7).map(|b| (b.since(), b.shape, b.said.clone(), b.counted.clone()));
+        let just = belt.as_ref().filter(|b| !it.working && b.said.is_some()).and_then(|b| Some((b.rested?.elapsed().as_secs_f32(), b))).filter(|(t, _)| *t < 0.7).map(|(t, b)| (t, b.shape, b.said.clone(), b.counted.clone()));
         let (said_before, counted_before) = just.as_ref().map_or((None, None), |j| (j.2.clone(), j.3.clone()));
         let dots = if it.faced { None } else if it.working { Some(matrix::dots(SharedString::from(format!("matrix {line_id}")), l.ink, shape).into_any_element()) } else {
             just.as_ref().filter(|j| j.0 < 0.42).map(|j| { let t = j.0 / 0.42; let left = 1.0 - super::swap::rise(t); div().flex_none().w(px(12.5 * left)).mr(px(-7.0 * (1.0 - left))).overflow_hidden().opacity(1.0 - ease_out((t * 2.1).min(1.0))).child(matrix::dots(SharedString::from(format!("matrix over {name}")), l.ink, j.1)).into_any_element() })
@@ -158,9 +175,9 @@ impl Room {
             .child(swap(format!("title {line_id}"), title.clone(), vec![(title, None)]).sized(13.0, FontWeight::MEDIUM).shining(it.working).gives().comes(it.working).stays(if it.working { 0.4 } else { 0.0 }).after(said_before.map(|s| (s.into(), None))))
             // The sites it goes through, as they come.
             .when(!webs.is_empty(), |d| d.child(seen::stack(format!("icons {line_id}"), &webs, 16.0).live(it.working)))
-            .when_some(said::errors(it.steps).filter(|_| listed), |d, e| d.child(swap(format!("errors {line_id}"), e.clone(), vec![(e, Some(l.bad))]).sized(13.0, FontWeight::MEDIUM).comes(it.working || just.is_some())))
+            .when_some(said::errors(it.steps).filter(|_| listed && it.whole.is_none()), |d, e| d.child(swap(format!("errors {line_id}"), e.clone(), vec![(e, Some(l.bad))]).sized(13.0, FontWeight::MEDIUM).comes(it.working || just.is_some())))
             .when_some(count, |d, (more, less)| d.child(small(if less == 0 { format!("+{more}") } else if more == 0 { format!("−{less}") } else { format!("+{more} −{less}") })))
-            .child(if it.working { meta("steps", steps).comes(true) } else { meta("took", took.map(bruh_core::crew::helpers::length).unwrap_or_default()).after(counted_before.map(|s| (s.into(), Some(meta_tone)))) })
+            .child(if it.working { meta("steps", steps).comes(true) } else if it.whole.is_some() { let before = counted_before.filter(|b| *b != steps); meta("steps", steps).after(before.map(|s| (s.into(), Some(meta_tone)))) } else { meta("took", took.map(bruh_core::crew::helpers::length).unwrap_or_default()).after(counted_before.map(|s| (s.into(), Some(meta_tone)))) })
             .when_some(it.since.filter(|t| it.working && *t > 0.0), |d, since| d.child(div().flex_none().font_weight(FontWeight::NORMAL).text_color(meta_tone).font_features(crate::cards::tabular()).child(crate::crew::bits::elapsed(since))))
             .when(opens, |d| d.child(chevron(format!("c{line_id}"), open, 11.0, meta_tone, -90.0, 0.0)));
         let line = if opens {
@@ -180,15 +197,15 @@ impl Room {
         let pictures: Vec<_> = sights::of(it.steps).collect();
         let spot = belt.as_ref().map(|b| b.heap.clone()).unwrap_or_default();
         let heap = (!pictures.is_empty()).then(|| {
-            let cards: Vec<_> = pictures.into_iter().filter(|(key, _)| belt.as_ref().map_or(!it.working, |b| b.piled(key))).collect();
+            let cards: Vec<_> = pictures.into_iter().filter(|(key, _)| belt.as_ref().map_or(!it.working || writes, |b| b.piled(key))).collect();
             sights::heap(sights::Heap { key: &name, cards, slides: it.slides, away: open, from: None }, belt.as_ref(), spot, window, cx)
         });
         let head = div().w_full().h(px(HEAD)).flex().items_center().gap(px(8.0)).child(line).children(heap);
         let Some(mut belt) = belt else { return head.into_any_element() };
         let drawn = self.belt_drawn(&mut belt, &name, &rows, &items, &hung, placed.unwrap_or_default(), it.slides, window, cx);
         let base = belt.base.clone();
-        // Folded and still, it is only its line again.
-        if !belt.over() { self.parts.speech.belts.insert(name, belt); }
+        // Folded and still, it is only its line again: while the answer is written, to be taken up when it ends.
+        if !belt.over() || writes { self.parts.speech.belts.insert(name, belt); }
         div().relative().w_full().flex().flex_col().child(canvas(move |b, _, _| base.set(b.origin), |_, _, _, _| {}).absolute().inset_0()).child(head).child(drawn.stack).children(drawn.over).into_any_element()
     }
 

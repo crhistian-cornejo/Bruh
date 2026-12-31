@@ -1,6 +1,6 @@
 //! The chat with one agent (`AgentChat.swift`): its face sits above what was said, and its own field is under it.
 use super::{At, WIDE, avatar, bits, face, go, model_name};
-use crate::{feel::{tap, tint}, look::*, room::{Room, guide}, speech::{Entry, List, Quote, replies, tip::{Edge, tip}}, stage, typing::{menu, tray}};
+use crate::{feel::{tap, tint}, look::*, room::{Room, guide}, speech::{Entry, List, Quote, Whole, replies, tip::{Edge, tip}}, stage, typing::{menu, tray}};
 use bruh_core::{crew::{Profile, seat, talk_of}, model::*};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
@@ -73,18 +73,21 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
         let mut row = response().child(super::helpers::signed(mark, name, model, cx));
         let open = room.body.prefs.on("verbose", false);
         let steps = activity(&run.steps, &run.draft);
-        let since = (run.draft.is_empty() && now.asks.is_empty()).then_some(run.started);
+        // All in one line, a word before the next step is told there.
+        let one = room.in_one() && !steps.is_empty();
+        let waits = one && !run.draft.is_empty() && !crate::speech::answers(&run.draft);
+        let since = ((one || run.draft.is_empty()) && now.asks.is_empty()).then_some(run.started);
         let slides = crate::speech::slides(run.steps.iter());
-        let doing: String = bruh_lang::tr(doing).into();
+        let doing: String = if waits && now.asks.is_empty() { crate::speech::sentence(&run.draft).unwrap_or_else(|| t!("Pensando").into()) } else { bruh_lang::tr(doing).into() };
         // Its steps go up while it works, and fold into their line when it writes.
-        let writes = !run.draft.is_empty();
-        if !steps.is_empty() { row = row.child(room.step_list(List { key: format!("{key}:work"), owner: &run.turn, steps: &steps, working: !writes, faced: true, doing: doing.clone(), shape: None, listed: true, quiet: true, open, since, slides: &slides }, window, cx)); }
+        let writes = !run.draft.is_empty() && !waits;
+        if !steps.is_empty() { row = row.child(room.step_list(List { key: format!("{key}:work"), owner: &run.turn, steps: &steps, working: one || !writes, faced: true, doing: doing.clone(), shape: None, listed: true, quiet: true, open, since, whole: one.then_some(Whole { writes, took: None }), slides: &slides }, window, cx)); }
         if writes {
             room.author(&key, name, cx);
             room.sourced(&key, &crate::speech::webs::behind(&run.steps, &run.draft, cx));
             row = row.child(room.writing(&key, &run.draft, window, cx));
         }
-        if writes || steps.is_empty() { row = row.child(room.step_list(List { key: format!("{key}:work"), owner: &run.turn, steps: &[], working: true, faced: true, doing, shape: None, listed: false, quiet: true, open, since, slides: &slides }, window, cx)); }
+        if writes && !one || steps.is_empty() { row = row.child(room.step_list(List { key: format!("{key}:work"), owner: &run.turn, steps: &[], working: true, faced: true, doing, shape: None, listed: false, quiet: true, open, since, whole: None, slides: &slides }, window, cx)); }
         let row = room.steady(&format!("agent {id}"), &run.turn, row.into_any_element(), cx);
         all.push(row.into_any_element());
     }
@@ -316,7 +319,7 @@ fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, last: bool,
     let words = steps.iter().all(|s| s.kind == Kind::Note);
     if words && !shown { steps.clear(); }
     let slides = crate::speech::slides(item.steps.iter());
-    let work = (!steps.is_empty()).then(|| room.step_list(List { key: String::new(), owner: &item.id, steps: &steps, working: false, faced: false, doing: String::new(), shape: None, listed: true, quiet: !words, open: false, since: None, slides: &slides }, window, cx));
+    let work = (!steps.is_empty()).then(|| room.step_list(List { key: String::new(), owner: &item.id, steps: &steps, working: false, faced: false, doing: String::new(), shape: None, listed: true, quiet: !words, open: false, since: None, whole: (!words && room.in_one()).then_some(Whole { writes: false, took: Some(item.seconds).filter(|s| *s > 0.0) }), slides: &slides }, window, cx));
     room.author(&format!("m{}", item.id), &name, cx);
     // What it made or links to is seen here, as in a conversation.
     let mut handed = crate::cards::given(&item);

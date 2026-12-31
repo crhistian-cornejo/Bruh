@@ -2,7 +2,7 @@
 //! waits for an answer. How it moves is in `speech`. The same list serves the small card and the big window (`roomy`).
 use crate::speech::tip::Named as _;
 use super::*;
-use crate::{feel::{Moving, ease_out, follow, smooth, tap, tint}, speech::{self, Doing, Entry, Edge, List, Passage, Quote, brand, replies, split, tip}};
+use crate::{feel::{Moving, ease_out, follow, smooth, tap, tint}, speech::{self, Doing, Entry, Edge, List, Passage, Quote, Whole, brand, replies, split, tip}};
 use std::time::Instant;
 
 /// How wide the text of a conversation gets (`Readable`).
@@ -329,14 +329,17 @@ impl Room {
     }
 
     /// What was said between the steps, and each stretch of them in one line that opens. `doing` is for the last one, while it is not
-    /// over: its steps go up under it, and it folds where it is when something is said.
-    pub(crate) fn passages(&mut self, owner: &str, parts: Vec<Passage>, author: &str, doing: Option<Doing>, webs: &[bruh_core::webs::Web], window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// over: its steps go up under it, and it folds where it is when something is said. Who wants it all in one line has one, and `took`
+    /// is how long the whole answer did.
+    pub(crate) fn passages(&mut self, owner: &str, parts: Vec<Passage>, author: &str, doing: Option<Doing>, took: Option<f64>, webs: &[bruh_core::webs::Web], window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let whole = self.in_one().then(|| Whole { writes: doing.as_ref().is_some_and(|d| d.writes), took });
+        let parts = if whole.is_some() { speech::gathered(parts) } else { parts };
         let count = parts.len();
         let slides = speech::slides(parts.iter().flat_map(|p| match p { Passage::Work(steps) => steps.as_slice(), _ => &[] }));
         parts.into_iter().enumerate().map(|(i, p)| match p {
             Passage::Work(steps) => match doing.as_ref().filter(|_| i + 1 == count) {
-                Some(d) => self.step_list(List { key: d.key.clone(), owner, steps: &steps, working: true, faced: false, doing: d.doing.clone(), shape: Some(d.shape), listed: true, quiet: true, open: d.open, since: d.since, slides: &slides }, window, cx),
-                None => self.step_list(List { key: String::new(), owner, steps: &steps, working: false, faced: false, doing: String::new(), shape: None, listed: true, quiet: true, open: false, since: None, slides: &slides }, window, cx),
+                Some(d) => self.step_list(List { key: d.key.clone(), owner, steps: &steps, working: true, faced: false, doing: d.doing.clone(), shape: Some(d.shape), listed: true, quiet: true, open: d.open, since: d.since, whole, slides: &slides }, window, cx),
+                None => self.step_list(List { key: String::new(), owner, steps: &steps, working: false, faced: false, doing: String::new(), shape: None, listed: true, quiet: true, open: false, since: None, whole, slides: &slides }, window, cx),
             },
             Passage::Compacted(s) => speech::compacted::line(&s.id, &s.detail, s.ended, window, cx).into_any_element(),
             Passage::Words(ref id, ref said) => {
@@ -419,7 +422,7 @@ impl Room {
             if r.ready(now) { self.parts.speech.reveals.remove(&i.id); } else { (shown, coming) = (r.buffer.visible.clone(), true); }
         }
         let webs = crate::speech::webs::behind(&i.steps, &i.text, cx);
-        let passages = self.passages(&i.id, parts, &name, None, &webs, window, cx);
+        let passages = self.passages(&i.id, parts, &name, None, Some(i.seconds).filter(|s| *s > 0.0), &webs, window, cx);
         let key = format!("m{}", i.id);
         self.author(&key, &name, cx);
         // The line of its work already says what it used, and opens to tell it step by step.
@@ -613,27 +616,33 @@ impl Room {
         if let Some(live) = live {
             let t = self.entrance(&live.turn, window, cx);
             let (parts, rest) = split(&live.steps, &live.draft, true);
-            let written = !rest.is_empty();
+            // With all in one line, what may be only a word before the next step waits there until it is known.
+            let one = self.in_one();
+            let worked = parts.iter().any(|p| matches!(p, Passage::Work(_)));
+            let waits = one && !rest.is_empty() && !speech::answers(&rest);
+            let word = if waits && worked { Some(speech::sentence(&rest)) } else { None };
+            let written = !rest.is_empty() && word.is_none();
             let began = match parts.last() { Some(Passage::Work(steps)) if rest.is_empty() => steps.first().map(|s| s.began), _ => None };
             // Its time is the one of what it does: with an answer being written, or a question waiting for you, there is none.
-            let since = if !rest.is_empty() || !asks.is_empty() { None } else { Some(began.unwrap_or(live.started)) };
+            let since = if one && asks.is_empty() { Some(live.started) } else if !rest.is_empty() || !asks.is_empty() { None } else { Some(began.unwrap_or(live.started)) };
             let now = Instant::now();
-            let shown = match self.parts.speech.reveals.get_mut(&live.turn) { Some(r) => { r.step(now); r.buffer.visible.clone() } None => rest };
+            let shown = match self.parts.speech.reveals.get_mut(&live.turn) { _ if waits => String::new(), Some(r) => { r.step(now); r.buffer.visible.clone() } None => rest };
             let webs = crate::speech::webs::behind(&live.steps, &live.draft, cx);
             let phase = live.phase.trim_matches(['…', ' ']);
             let doing = if !asks.is_empty() { t!("Esperando tu respuesta").into() } else if !phase.is_empty() && phase != "Pensando" && phase != t!("Pensando") { phase.to_owned() } else if !written { t!("Pensando").into() } else { t!("Escribiendo la respuesta").into() };
             // The step of the plan says more than the word for what it does, but not that it stopped to leave room.
             let doing = if live.compacting { doing } else { self.desk.read(|s| s.todos.get(id).and_then(|l| l.iter().find(|t| t.state == bruh_core::todo::Stage::Doing)).map(|t| t.text.clone())).unwrap_or(doing) };
+            let doing = word.flatten().filter(|_| asks.is_empty() && !live.compacting).unwrap_or(doing);
             let shape = crate::speech::matrix::Shape::from_activity(&live.steps, if written { &live.draft } else { "" }, &doing, live.compacting, !asks.is_empty());
-            let doing = Doing { key: format!("{}:wait", live.turn), doing, shape, open: self.body.prefs.on("verbose", false), since };
+            let doing = Doing { key: format!("{}:wait", live.turn), doing, shape, open: self.body.prefs.on("verbose", false), since, writes: one && !shown.is_empty() };
             let (client, name) = if engine.model.is_empty() { (Some(engine.client), engine.client.name().to_owned()) } else { who(Some(engine.client), &engine.model) };
             // What it does now is told by the line of its steps, where they are; with none yet, or while it writes, by one of its own.
-            let stretch = shown.is_empty() && matches!(parts.last(), Some(Passage::Work(_)));
-            let mut column = self.passages(&live.turn, parts, &name, stretch.then(|| doing.clone()), &webs, window, cx);
+            let stretch = if one { worked } else { shown.is_empty() && matches!(parts.last(), Some(Passage::Work(_))) };
+            let mut column = self.passages(&live.turn, parts, &name, stretch.then(|| doing.clone()), None, &webs, window, cx);
             let key = format!("w{}", live.turn);
             self.author(&key, &name, cx);
             if !shown.is_empty() { self.sourced(&key, &webs); column.push(self.reply(&key, &shown, Some(&live.turn), window, cx)); }
-            if !stretch { column.push(self.step_list(List { key: doing.key, owner: &live.turn, steps: &[], working: true, faced: false, doing: doing.doing, shape: Some(shape), listed: false, quiet: true, open: false, since, slides: &Default::default() }, window, cx)); }
+            if !stretch { column.push(self.step_list(List { key: doing.key, owner: &live.turn, steps: &[], working: true, faced: false, doing: doing.doing, shape: Some(shape), listed: false, quiet: true, open: false, since, whole: None, slides: &Default::default() }, window, cx)); }
             all.push(div().relative().top(px((1.0 - t) * 12.0)).opacity(t).w_full().flex().flex_col().gap(px(7.0)).px(px(4.0)).child(byline(client, name)).children(column).into_any_element());
             // What it has handed over so far, small.
             // The pictures among it are already where they were shown.
@@ -641,7 +650,7 @@ impl Room {
             let offers = self.desk.read(|s| s.offers.get(id).cloned().unwrap_or_default());
             all.extend(crate::threads::cards(self, id, &offers, window, cx).map(|w| div().w_full().px(px(4.0)).opacity(t).child(w).into_any_element()));
             all.extend(crate::cards::work(&handed, cx).map(|w| div().w_full().px(px(4.0)).opacity(t).child(w).into_any_element()));
-            if self.parts.speech.reveals.get(&live.turn).is_some_and(|r| r.busy(now)) { bruh_ui::beat::step(window, cx); }
+            if !waits && self.parts.speech.reveals.get(&live.turn).is_some_and(|r| r.busy(now)) { bruh_ui::beat::step(window, cx); }
         }
         for a in asks {
             // It comes from below.
