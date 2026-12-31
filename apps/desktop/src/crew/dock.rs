@@ -1,7 +1,7 @@
 //! The agents and the groups while the bar is away: a notch at the left edge of the chat, at half its height. Under the pointer it is
 //! the Dock of the Mac: a wave goes with the pointer, what it reaches grows out of the bar and the one under it says its name. Who is at
 //! work goes first and, after a line, the groups. Where the words of the chat need that edge it is only a mark until the pointer comes.
-use super::{avatar, badge::Why, bands, rail};
+use super::{At, GRID, avatar, badge::Why, bands, rail};
 use crate::{feel::{Moving, follow, mix, smooth, spring, tint}, look::*, pane, room::{Room, field::READABLE}, speech::shimmer, stage::View};
 use gpui::{prelude::*, *};
 use std::{cell::Cell, collections::HashMap, f32::consts::FRAC_PI_2, rc::Rc};
@@ -77,6 +77,9 @@ fn plan(agents: usize, groups: usize, high: f32) -> Plan {
     Plan { unit, agents: a, groups: g, more, spots, line: both.then(|| (first as f32 * SLOT - (SLOT - BASE) / 2.0 + LINE / 2.0) * unit), tall: whole(count, both) * unit }
 }
 
+/// Whether a page of that width, in the middle of `area`, leaves no room at its left for the whole of it.
+fn tight(area: f32, page: f32) -> bool { (area - page) / 2.0 < LEFT + BASE + RIGHT + 6.0 }
+
 fn busy(r: &rail::Row) -> bool { r.doing.is_some() || r.count.is_some_and(|n| n.why != Why::News) }
 /// Who goes in it, each half with those at work first.
 fn who(room: &Room) -> (Vec<rail::Row>, Vec<bands::Row>, Vec<String>) {
@@ -131,8 +134,9 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let Plan { unit, agents: some, groups: few, more, spots, line, tall } = plan(agents.len(), groups.len(), high - 2.0 * APART);
     if high < 2.0 * APART || spots.is_empty() { return Empty.into_any_element(); }
     let names: Vec<String> = agents[..some].iter().map(|r| r.id.clone()).chain((more > 0).then(|| " more".to_owned())).chain(groups[..few].iter().map(|r| r.id.clone())).collect();
-    // Beside words that reach this edge there is no room for faces.
-    let narrow = room.divided() || (f32::from(area.size.width) - READABLE) / 2.0 < LEFT + BASE + RIGHT + 6.0;
+    // Beside words that reach this edge there is no room for faces. The templates reach it before the rest: under it they lose their clicks.
+    let grid = room.parts.stage.view() == View::Agents && room.parts.crew.at == At::List && room.parts.crew.templates;
+    let narrow = room.divided() || tight(f32::from(area.size.width), if grid { GRID } else { READABLE });
 
     let s = &mut room.parts.crew.dock;
     let put = |m: &mut Moving, to: f32, how: SpringConfig| if still { m.jump(to) } else { m.to(to, how) };
@@ -250,7 +254,7 @@ fn ground(o: Point<Pixels>, top: f32, foot: f32, wide: f32, l: &Look, window: &m
 
 #[cfg(test)]
 mod tests {
-    use super::{BASE, BIG, LEAST, Lens, SLOT, plan};
+    use super::{BASE, BIG, GRID, LEAST, Lens, READABLE, SLOT, plan, tight};
     #[test]
     fn what_is_under_the_pointer_does_not_move_and_nothing_overlaps() {
         for at in [0.0, 40.0, 131.0, 240.0] {
@@ -271,6 +275,12 @@ mod tests {
         assert!((wide(5.0) - BASE).abs() < 0.01 && (lens.place(300.0) - 300.0 - lens.push).abs() < 0.01 && (lens.place(500.0) - 500.0 - lens.push).abs() < 0.01);
         // Closed, nobody has moved.
         assert_eq!(Lens::new(40.0, BASE, 0.0).place(77.0), 77.0);
+    }
+    #[test]
+    fn it_is_only_a_mark_where_the_page_reaches_it() {
+        for (page, least) in [(READABLE, 744.0), (GRID, 864.0)] { assert!(tight(least - 1.0, page) && !tight(least, page), "{page}"); }
+        // Where the words of the chat leave it room and the templates do not.
+        assert!(!tight(800.0, READABLE) && tight(800.0, GRID));
     }
     #[test]
     fn the_groups_go_after_a_line_that_is_only_there_between_two() {
