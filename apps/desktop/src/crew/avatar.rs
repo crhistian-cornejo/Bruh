@@ -381,6 +381,16 @@ fn shown(room: &mut Room, tone: usize, mood: Mood, size: f32, client: Option<Cli
     let out = px(-size * ROOM);
     div().relative().size(px(size)).flex_none().child(div().absolute().top(out).bottom(out).left(out).right(out).child(placed(face))).children(badge).into_any_element()
 }
+/// The same drawn for `made` points and seen at `size`. While it moves only the layer over its column is drawn (`spark`), so nothing else
+/// goes over it.
+pub fn sized(room: &mut Room, tone: usize, mood: Mood, made: f32, size: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let face = drawn(room, tone, mood, made, true, window, cx);
+    let out = px(-size * ROOM);
+    div().relative().size(px(size)).flex_none().child(div().absolute().top(out).bottom(out).left(out).right(out).child(
+        canvas(|_, _, _| {}, move |b, _, window, cx| crate::pane::spark::paint(b, window, cx, move |b, window, cx| face(b, window, cx))).size_full())).into_any_element()
+}
+/// Asks for the still picture of a face that will be wanted, and says whether it is there.
+pub fn ready(room: &mut Room, tone: usize, mood: Mood, size: f32, window: &Window) -> bool { let (key, _) = still(room, tone, mood, size, window); room.parts.crew.faces.made.contains_key(&key) }
 /// The place its picture takes, for a face of `size` with its middle there.
 pub fn around(middle: Point<Pixels>, size: f32) -> Bounds<Pixels> { let side = px(size * (1.0 + 2.0 * ROOM)); Bounds::centered_at(middle, size_of(side)) }
 /// The same face without a place of its own, for who paints several and moves them (`bands::cover`).

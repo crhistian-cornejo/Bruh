@@ -49,6 +49,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - Call it with `@name` inside a sentence. It reads what was said, answers there and can keep working in its own chat.
 - Each agent can have its own skills, apps and daily token limit.
 - An agent can ask another for help. The helper has no more permissions than the one asking.
+- Hide the bar and they stay in a notch at the left edge of the chat, the ones at work first and the groups after a line. Under the pointer it opens as a dock.
 - A model can split big work among subagents that run in parallel. **Settings → General → Subagent limit** caps them.
 
 ## Permissions

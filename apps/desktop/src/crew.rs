@@ -9,6 +9,7 @@ pub(crate) mod bits;
 mod chat;
 #[cfg(feature = "puppet")]
 mod demo;
+pub(crate) mod dock;
 mod form;
 pub mod forms;
 mod gifs;
@@ -126,7 +127,7 @@ pub struct State {
     cited: HashMap<String, crate::speech::Quote>, barred: Option<String>,
     /// The message whose bar is out, and what takes it away a moment after the pointer leaves both.
     over: Option<String>, near: [bool; 2], leaving: Option<Task<()>>,
-    rail: rail::State, board: board_view::State,
+    rail: rail::State, dock: dock::State, board: board_view::State,
     /// The helper whose chat is in the place of its conversation.
     pub inside: Option<String>,
     /// It has the keyboard while it is there: the field that had it is not drawn, and Escape would reach nobody.

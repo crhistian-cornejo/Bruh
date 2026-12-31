@@ -7,7 +7,7 @@ use bruh_system::chime::Chime;
 use crate::sides::geometry::{EDGE, ICON, PAIR, PART};
 use gpui::{prelude::*, *};
 
-const MOST: usize = 3;
+pub(super) const MOST: usize = 3;
 /// How many go under the pinned ones before the disclosure.
 const FEW: usize = 3;
 /// A row is as tall as that of a conversation, and the point under it.
@@ -16,9 +16,11 @@ const WELL: f32 = LINE * 4.0;
 /// The first row there is, with nobody yet.
 const FIRST: f32 = 33.0;
 /// The picture of a pinned one, its place with the name under it, and the picture of a row.
-const LARGE: f32 = 56.0;
+pub(super) const LARGE: f32 = 56.0;
 const TILE: f32 = 88.0;
-const SMALL: f32 = 32.0;
+pub(super) const SMALL: f32 = 32.0;
+/// How much of its picture the face takes.
+pub(super) const FACE: f32 = 0.76;
 const PINS: &str = "crew.pins";
 
 #[derive(Default)]
@@ -39,23 +41,33 @@ pub fn toggled(id: &str, saved: Option<&[String]>, members: &[String]) -> Vec<St
     all
 }
 
-struct Row { id: String, name: String, tone: usize, doing: Option<&'static str>, /// What it was asked to do, and what it asks the user.
-    task: String, question: String, last: Option<(f64, String)>, count: Option<badge::Count> }
+pub(super) struct Row { pub(super) id: String, pub(super) name: String, pub(super) tone: usize, pub(super) doing: Option<&'static str>, /// What it was asked to do, and what it asks the user.
+    task: String, question: String, last: Option<(f64, String)>, pub(super) count: Option<badge::Count> }
 
 impl Row {
-    fn asks(&self) -> bool { self.count.is_some_and(|n| n.why == badge::Why::Asks) }
+    pub(super) fn asks(&self) -> bool { self.count.is_some_and(|n| n.why == badge::Why::Asks) }
+    pub(super) fn mood(&self) -> Mood { if self.doing.is_some() { Mood::Thinking } else { Mood::Calm } }
+}
+/// All of them, in the order they were made.
+pub(super) fn all(room: &Room) -> Vec<Row> {
+    room.desk.read(|s| s.crew.members.iter().map(|m| Row {
+        id: m.profile.id.clone(), name: m.profile.name.clone(), tone: avatar::guise(&m.profile),
+        doing: s.crew.at_work(&m.profile.id).map(|r| word(r.activity())), task: s.crew.at_work(&m.profile.id).map(|r| first_line(r.task.about())).unwrap_or_default(),
+        question: s.approvals.iter().find(|a| a.chat.strip_prefix(bruh_core::crew::ASKS).is_some_and(|who| bruh_core::crew::owner(who) == m.profile.id)).map(|a| a.title.clone()).unwrap_or_default(),
+        last: m.items.last().map(|i| (i.created, first_line(&i.text))), count: badge::of(s, &m.profile.id),
+    }).collect())
+}
+/// The pinned ones, as the user has them.
+pub(super) fn pins(room: &Room, all: &[Row]) -> Vec<String> {
+    let members: Vec<String> = all.iter().map(|r| r.id.clone()).collect();
+    pinned(room.body.prefs.get::<Vec<String>>(PINS).as_deref(), &members)
 }
 
 /// Return the extra height with the rows so scrolling uses the same count as the rendered roster.
 pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> (AnyElement, f32) {
     let l = Look::of(cx);
     let light = room.parts.sides.light("crew", cx);
-    let mut all: Vec<Row> = room.desk.read(|s| s.crew.members.iter().map(|m| Row {
-        id: m.profile.id.clone(), name: m.profile.name.clone(), tone: avatar::guise(&m.profile),
-        doing: s.crew.at_work(&m.profile.id).map(|r| word(r.activity())), task: s.crew.at_work(&m.profile.id).map(|r| first_line(r.task.about())).unwrap_or_default(),
-        question: s.approvals.iter().find(|a| a.chat.strip_prefix(bruh_core::crew::ASKS).is_some_and(|who| bruh_core::crew::owner(who) == m.profile.id)).map(|a| a.title.clone()).unwrap_or_default(),
-        last: m.items.last().map(|i| (i.created, first_line(&i.text))), count: badge::of(s, &m.profile.id),
-    }).collect());
+    let mut all = all(room);
     let add = action("crew-add", "plus", t!("Nuevo agente"), false, cx).on_click(cx.listener(|room, _, window, cx| room.create_agent(window, cx)));
     let head = div().h(px(28.0)).mr(px(-crate::sides::geometry::OUT)).flex_none().flex().items_center().pl(px(EDGE))
         .child(div().flex_1().text_size(text::NOTE).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(t!("Agentes"))).children(busy(room, cx)).child(add)
@@ -68,9 +80,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
             .child(div().text_size(text::BODY).child(t!("Crea tu primer agente")))
             .on_click(cx.listener(|room, _, window, cx| room.create_agent(window, cx)))));
     } else {
-        let members: Vec<String> = all.iter().map(|r| r.id.clone()).collect();
-        let saved: Option<Vec<String>> = room.body.prefs.get(PINS);
-        let pins = pinned(saved.as_deref(), &members);
+        let pins = pins(room, &all);
         // With the full list open, selecting a row must not move it away from the pointer.
         let open = room.parts.crew.rail.all;
         let front = all.iter().find(|r| is_on(room, &r.id)).map(|r| r.id.clone());
@@ -78,7 +88,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
         all.sort_by_key(|r| (pins.iter().position(|id| id == &r.id).unwrap_or(MOST), !r.asks(),
             !selected(r), !open && r.doing.is_none(), !open && r.count.is_none()));
         let last_name = (pins.len() == MOST).then(|| all[MOST - 1].name.clone());
-        let says = |id: &str| if pins.iter().any(|p| p == id) { t!("Desanclar").to_owned() } else { last_name.as_ref().map_or_else(|| t!("Anclar arriba").into(), |n| tf!("Anclar en el lugar de {n}", n = n)) };
+        let says = |id: &str| pinning(&pins, id, last_name.as_deref());
         // The pinned ones have their own place, three to a line whoever they are, so nobody moves when one is taken away.
         let rest = all.split_off(pins.len());
         if !all.is_empty() {
@@ -127,7 +137,11 @@ pub fn first_line(text: &str) -> String {
     text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").chars().filter(|c| !"*_`#>".contains(*c)).collect::<String>().trim().to_owned()
 }
 
-fn is_on(room: &Room, id: &str) -> bool { room.parts.stage.view() == View::Agents && matches!(&room.parts.crew.at, At::Chat(who) if bruh_core::crew::owner(who) == id) }
+/// What pinning this one does. `last` is the pinned one that would leave its place, when there is no other.
+pub(super) fn pinning(pins: &[String], id: &str, last: Option<&str>) -> String {
+    if pins.iter().any(|p| p == id) { t!("Desanclar").to_owned() } else { last.map_or_else(|| t!("Anclar arriba").into(), |n| tf!("Anclar en el lugar de {n}", n = n)) }
+}
+pub(super) fn is_on(room: &Room, id: &str) -> bool { room.parts.stage.view() == View::Agents && matches!(&room.parts.crew.at, At::Chat(who) if bruh_core::crew::owner(who) == id) }
 fn pin(room: &mut Room, id: &str, cx: &mut Context<Room>) {
     let members: Vec<String> = room.desk.read(|s| s.crew.members.iter().map(|m| m.profile.id.clone()).collect());
     let saved: Option<Vec<String>> = room.body.prefs.get(PINS);
@@ -152,7 +166,7 @@ fn hover(id: &str, cx: &mut Context<Room>) -> impl Fn(&bool, &mut Window, &mut A
     })
 }
 /// «Abrir» and pinning, under the right button.
-fn options(id: &str, says: &str, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+pub(super) fn options(id: &str, says: &str, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
     let (me, id, says) = (cx.weak_entity(), id.to_owned(), says.to_owned());
     move |e, window, cx| {
         let _ = me.update(cx, |room, cx| super::about::hush(room, cx));
@@ -175,9 +189,13 @@ fn pin_button(room: &Room, id: &str, says: String, cx: &mut Context<Room>) -> Op
 
 /// An agent on the ground of its own colours, square as a picture: the round ones are of people.
 fn portrait(room: &mut Room, r: &Row, size: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
+    let picture = avatar::lively(room, r.tone, r.mood(), size * FACE, None, window, cx);
+    framed(r, picture, size, cx)
+}
+/// A face on that ground.
+pub(super) fn framed(r: &Row, picture: AnyElement, size: f32, cx: &App) -> Div {
     let dark = avatar::dark(cx);
     let own = avatar::plain(r.tone);
-    let picture = avatar::lively(room, r.tone, if r.doing.is_some() { Mood::Thinking } else { Mood::Calm }, size * 0.76, None, window, cx);
     let (top, foot) = if dark { (0.34, 0.16) } else { (0.36, 0.17) };
     div().size(px(size)).flex_none().flex().items_center().justify_center().rounded(px(size * 0.23))
         .bg(linear_gradient(180.0, linear_color_stop(own.opacity(top), 0.0), linear_color_stop(own.opacity(foot), 1.0))).child(div().flex_none().child(picture))
