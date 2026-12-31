@@ -1,9 +1,15 @@
 ---
 import '../styles/global.css';
-import '../styles/app.css';
 import ScreenFilters from '../components/ScreenFilters.astro';
 import symbols from '../app/icons.svg?raw';
-const { title = 'Bruh | A calm place for busy agents', says = 'Claude Code, Codex and your other agents in one tidy window, for code, automations and everyday work. Bruh is a native app for Mac and Windows.' } = Astro.props;
+const { title = 'Bruh | A calm place for busy agents', says = 'Claude Code, Codex and your other agents in one tidy window, for code, automations and everyday work. Bruh is a native app for Mac and Windows.', about = [], app = false, hidden = false } = Astro.props;
+const inside = await Astro.slots.render('default');
+// The app draws its icons as it goes, so its pages take all of them. The others take the ones they show, and the two of the theme.
+const shown = new Set(['sun', 'moon', ...[...inside.matchAll(/#i-([\w-]+)/g)].map((it) => it[1])]);
+const icons = app ? symbols : symbols.replace(/<symbol id="i-([\w-]+)".*?<\/symbol>/gs, (all, name) => (shown.has(name) ? all : ''));
+// The address of the web, when it is known (astro.config.mjs). Search engines and previews take nothing relative.
+const at = (path) => Astro.site && new URL(path, Astro.site).href, here = at(Astro.url.pathname);
+const facts = [{ '@type': 'WebSite', name: 'Bruh', url: at('/') }, ...about].map((one) => ({ '@context': 'https://schema.org', ...one }));
 ---
 
 <!doctype html>
@@ -18,7 +24,12 @@ const { title = 'Bruh | A calm place for busy agents', says = 'Claude Code, Code
   <meta property="og:title" content={title}>
   <meta property="og:description" content={says}>
   <meta property="og:type" content="website">
-  <meta property="og:image" content="/og.jpg">
+  <meta property="og:site_name" content="Bruh">
+  {here && !hidden && <link rel="canonical" href={here}>}
+  {here && !hidden && <meta property="og:url" content={here}>}
+  {hidden && <meta name="robots" content="noindex">}
+  <meta property="og:image" content={at('/og.jpg') ?? '/og.jpg'}>
+  <meta property="og:image:alt" content="Bruh: a calm place for busy agents">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -29,11 +40,12 @@ const { title = 'Bruh | A calm place for busy agents', says = 'Claude Code, Code
     try { const pref = localStorage.getItem('bruh-theme'); if (pref) dark = pref === 'dark' } catch {}
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   </script>
+  {!hidden && <script is:inline type="application/ld+json" set:html={JSON.stringify(facts).replaceAll('<', '\\u003c')} />}
   <meta name="generator" content={Astro.generator} />
 </head>
 <body id="top">
-  <div hidden aria-hidden="true" set:html={symbols}></div>
+  <div hidden aria-hidden="true" set:html={icons}></div>
   <ScreenFilters />
-  <slot />
+  <Fragment set:html={inside} />
 </body>
 </html>

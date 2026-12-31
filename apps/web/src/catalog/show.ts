@@ -1,8 +1,8 @@
 // The catalog shows its components by itself: a pointer goes to each one in sight and presses it, round and round. Whoever puts
 // their own pointer over one takes it, and it goes on when they leave.
 import { POINTER } from '../scripts/pointer.js';
-import { components, type Values } from './components';
-import { mount } from './mount';
+import type { Values } from './choices';
+import { load } from './mount';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let paused = false;
@@ -12,17 +12,18 @@ export function pause(on: boolean) { paused = on; all.forEach(wake => wake()); }
 calm.addEventListener('change', () => all.forEach(wake => wake()));
 document.addEventListener('visibilitychange', () => all.forEach(wake => wake()));
 
-export function show(sample: HTMLElement) {
-  const { card, shows = [], again = 0, slug } = components.find(item => item.slug === sample.dataset.slug)!;
+export async function show(sample: HTMLElement) {
+  const slug = sample.dataset.slug!, mount = await load(slug);
+  const { card, shows = [], again = 0 }: { card?: Values; shows?: string[]; again?: number } = JSON.parse(sample.dataset.plays!);
   const stage = document.createElement('div');
   stage.className = 'stage';
   stage.dataset.slug = slug;
   // Nobody has it in their hands: it takes no focus and says nothing to who reads the screen.
   stage.inert = true;
   sample.append(stage);
-  let view = mount(stage, card as Values | undefined);
+  let view = mount(stage, card);
   if (!shows.length && !again) return;
-  const anew = () => { view.destroy(); view = mount(stage, card as Values | undefined); };
+  const anew = () => { view.destroy(); view = mount(stage, card); };
 
   const hand = document.createElement('div');
   hand.className = 'hand';

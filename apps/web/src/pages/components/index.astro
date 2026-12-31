@@ -5,7 +5,7 @@ import { components, categories } from '../../catalog/components';
 import { doc } from '../../data/repo';
 import '../../styles/catalog.css';
 ---
-<Inner title="Components" lead="Try the pieces of Bruh. Adjust the details, then copy the code or install with shadcn.">
+<Inner title="Components" name="Interface components for React, Vue and Svelte" says="Open source interface components for React, Vue, Svelte and plain HTML, taken from the Bruh app. Try each one, adjust it and copy the code or install it with shadcn." lead="Try the pieces of Bruh. Adjust the details, then copy the code or install with shadcn.">
   <div class="catalog wrap">
     <div class="find">
       <label class="search"><Icon name="magnifying-glass" />
@@ -18,10 +18,10 @@ import '../../styles/catalog.css';
       <button class="still" aria-pressed="false" aria-label="Pause previews" title="Pause previews"><Icon name="pause" /><Icon name="play" /></button>
     </div>
     <div class="collection">
-      {components.map(({ name, type, slug }) => (
+      {components.map(({ name, type, slug, card, shows, again }) => (
         <article data-category={type}>
-          <div class="sample" data-slug={slug}></div>
-          <a href={'/components/' + slug}><h2>{name}</h2><span>{type}</span><Icon name="arrow-up-right" /></a>
+          <div class="sample" data-slug={slug} data-plays={JSON.stringify({ card, shows, again })}></div>
+          <a href={'/components/' + slug + '/'}><h2>{name}</h2><span>{type}</span><Icon name="arrow-up-right" /></a>
         </article>
       ))}
     </div>
@@ -66,7 +66,8 @@ import '../../styles/catalog.css';
       show(host);
       watch.unobserve(host);
     }
-  });
+    // A little before it is in sight, for its code to be there
+  }, { rootMargin: '240px' });
   document.querySelectorAll('.sample').forEach(el => watch.observe(el));
   filter();
   const still = document.querySelector<HTMLButtonElement>('.still')!;

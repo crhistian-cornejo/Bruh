@@ -4,7 +4,7 @@ const left = [['Gmail', 'gmail'], ['Calendar', 'google-calendar'], ['Slack', 'sl
 ---
 <div class="dock">
   {left.map(([name, file]) => <span class="app" aria-hidden="true"><img src={`/assets/app/${file}.webp`} width="54" height="54" alt="" loading="lazy"><b>{name}</b></span>)}
-  <a class="app open" href="#workspace" aria-label="Bruh: go to the demo"><img src="/assets/icon.png" width="54" height="54" alt="" loading="lazy"><b>Bruh</b><em aria-hidden="true">1</em></a>
+  <a class="app open" href="#workspace" aria-label="Bruh: go to the demo"><img src="/assets/icon-large.webp" width="54" height="54" alt="" loading="lazy"><b>Bruh</b><em aria-hidden="true">1</em></a>
   {right.map(([name, file]) => <span class="app" aria-hidden="true"><img src={`/assets/app/${file}.webp`} width="54" height="54" alt="" loading="lazy"><b>{name}</b></span>)}
 </div>
 

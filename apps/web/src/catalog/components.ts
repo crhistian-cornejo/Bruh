@@ -15,12 +15,9 @@ import { defaults as reader } from './core/pdf-reader-core.ts';
 import { defaults as tasks } from './core/task-list-core.ts';
 import { defaults as compare } from './core/compare-core.ts';
 import { defaults as chart } from './core/dither-chart-core.ts';
+import type { Values } from './choices.ts';
 
 export const categories = ['Backgrounds', 'Text', 'Controls', 'Motion', 'Surfaces'];
-export const languages = ['React', 'Vue', 'Svelte', 'HTML', 'TypeScript', 'GPUI'];
-export const managers = { npm: 'npx', pnpm: 'pnpm dlx', yarn: 'yarn dlx', bun: 'bunx' };
-
-export type Values = Record<string, string | number | boolean | object[]>;
 export type Field = { label: string; help: string; min?: number; max?: number; step?: number; unit?: string; color?: boolean;
   /** Several lines of text, or data that is only given in code, with the name of its type. */
   long?: boolean; data?: string;

@@ -80,7 +80,7 @@
 
 /* The middle */
 .bruh > .main { position: relative; display: flex; flex-direction: column; min-width: 0; height: 100%; min-height: 0; }
-.bruh > .main > .bar { padding: 0 12px 0 15px; gap: 6px; } .bruh > .main > .bar h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bruh > .main > .bar { padding: 0 12px 0 15px; gap: 6px; } .bruh > .main > .bar :is(h2, h3) { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bruh > .main > .bar.mid h3 { position: absolute; left: 50%; translate: -50%; }
 .bruh > .main > .bar .round { margin-left: -5px; }
 .bruh:not(.no-rail) .only-shut { display: none; } .bruh .loose-rail { position: absolute; top: 8px; left: 12px; z-index: 2; } .bruh.no-rail .loose-rail + .bar { padding-left: 52px; }
@@ -247,7 +247,7 @@
   .bruh.has-side, .bruh.no-rail.has-side { grid-template-columns: 0 0 100%; } .bruh.has-side > .main { visibility: hidden; }
   .bruh .talk { padding-inline: 14px; } .bruh .composer, .bruh .crew-at, .bruh .welcome h1 { width: calc(100% - 20px); } .bruh .welcome h1 { font-size: 25px; } .bruh .tool:not(.dress, .engine) strong { display: none; }
   .stage .bruh .dress { height: 38px; flex-shrink: 0; }
-  .stage .bruh > .main > .bar h3 { display: block; min-width: 0; }
+  .stage .bruh > .main > .bar :is(h2, h3) { display: block; min-width: 0; }
   .bruh .kpis { grid-template-columns: 1fr 1fr; } .bruh .two { grid-template-columns: minmax(0, 1fr); } .bruh .facts { grid-template-columns: 1fr 1fr; } .bruh .whole { flex-direction: column; align-items: stretch; } .bruh .ring { margin: auto; } .bruh .dresser .places { grid-template-columns: repeat(3, 1fr); } .bruh .hand { display: none; } .bruh .mail { grid-template-columns: 1fr; } .bruh .mail .open { min-height: 190px; } .bruh .pr .id, .bruh .pr .person, .bruh .pr .less, .bruh .pr .plus, .bruh .crew .mate > span:nth-of-type(2) { display: none; } .bruh dl { grid-template-columns: 110px 1fr; } .bruh .under { flex-wrap: wrap; } .bruh .diff { overflow-x: auto; } .bruh textarea { font-size: 16px !important; } .bruh .mine { padding-left: 30px; } .bruh > .main > .bar.mid h3 { position: static; translate: none; } .bruh .loose-rail + .bar { padding-left: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { .bruh *, .bruh *::before, .bruh *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }

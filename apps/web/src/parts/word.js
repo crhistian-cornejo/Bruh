@@ -2,7 +2,7 @@
 // each one there is an agent: it looks out when the pointer comes near, the light around takes its colour, and a press makes it speak.
 import { agent } from '../figure/figure.js';
 import { calm } from '../app/motion.js';
-import { agents, TONES } from '../app/data.js';
+import { agents, TONES } from '../app/agents.js';
 const WHO = ['coder', 'designer', 'reviewer', 'tester'], SAYS = { coder: 'It builds. Ship it?', designer: 'Two more pixels.', reviewer: 'I read all of it.', tester: 'Do that again. Slower.' };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 

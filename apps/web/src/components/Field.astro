@@ -1,12 +1,15 @@
 ---
 // A background of the app, printed once: colour that stays still behind a piece. The silk is only for the opening, the end and how to get Bruh.
-// `night` keeps the dark print by day too.
+// `night` keeps the dark print by day too, with its colour under it: there are white words on top.
 const { place, night = false } = Astro.props;
 const print = (mode: string) => `url(/assets/fields/${place}-${mode}.webp)`;
 ---
-<div class="field" style={`--day: ${print(night ? 'dark' : 'light')}; --night: ${print('dark')}`} aria-hidden="true"></div>
+<div class="field" style={`--day: ${print(night ? 'dark' : 'light')}; --night: ${print('dark')}${night ? '; background-color: #191439' : ''}`} aria-hidden="true"></div>
 
 <style>
-  .field { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(/assets/fields/grain.png) 0 0 / 96px, var(--day) center / cover; }
-  :global([data-theme='dark']) .field { background: url(/assets/fields/grain.png) 0 0 / 96px, var(--night) center / cover; filter: brightness(1.22); }
+  /* The colour is a piece inside, that is not even asked for while its card is far from sight */
+  .field { position: absolute; inset: 0; z-index: -1; pointer-events: none; content-visibility: auto; }
+  .field::before { content: ''; position: absolute; inset: 0; background: url(/assets/fields/grain.png) 0 0 / 96px, var(--day) center / cover; }
+  :global([data-theme='dark']) .field { filter: brightness(1.22); }
+  :global([data-theme='dark']) .field::before { background-image: url(/assets/fields/grain.png), var(--night); }
 </style>
