@@ -695,3 +695,79 @@ fn the_limits_of_only_some_models_are_told_too() {
     assert_eq!(all.iter().map(|u| (u.name.as_str(), u.span.as_str(), u.minutes, u.resets)).collect::<Vec<_>>(),
         [("Antigravity", "5 horas", 300, Some(9)), ("Antigravity", "Semana · Otros", 10_080, None)]);
 }
+/// From the phone to the program that asked, with the door in C the phones use, the line, the desk and a client that only pretends.
+#[cfg(unix)]
+#[test]
+fn a_yes_whose_answer_is_lost_reaches_the_client_once() {
+    use bruh_link::ffi::{bruh_link, bruh_link_free};
+    use std::{ffi::{CStr, CString}, os::unix::fs::PermissionsExt};
+    fn phone(order: Value) -> Value {
+        let order = CString::new(order.to_string()).unwrap();
+        unsafe {
+            let told = bruh_link(order.as_ptr());
+            let said = serde_json::from_slice(CStr::from_ptr(told).to_bytes()).unwrap();
+            bruh_link_free(told);
+            said
+        }
+    }
+    /// The real one, but the first time that a decision is applied the line falls before its answer leaves.
+    struct Falls { door: Behind, decided: Arc<Mutex<Vec<bool>>> }
+    impl Door for Falls {
+        fn answer(&self, ask: Value) -> Result<Value, String> {
+            let decides = ask["op"] == "answer";
+            let told = self.door.answer(ask);
+            if decides {
+                let first = { let mut all = self.decided.lock().unwrap(); all.push(told.is_ok()); all.len() == 1 };
+                if first { assert_eq!(phone(json!({"op": "sleep"}))["ok"], true); }
+            }
+            told
+        }
+        fn devices_at(&self, revision: u64, devices: &[Device]) -> Result<(), String> { self.door.devices_at(revision, devices) }
+    }
+    let home = std::env::temp_dir().join(format!("bruh-remote-corte-{}", bruh_core::model::id()));
+    let project = home.join("proyecto");
+    std::fs::create_dir_all(&project).unwrap();
+    // The client writes down all it is told, so that a second yes would be seen.
+    let (client, heard) = (home.join("claude"), home.join("oido"));
+    let pretends = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/core/tests/fingidos/claude");
+    std::fs::write(&client, format!("#!/bin/sh\ntee -a '{}' | FINGIDO_CASA='{}' '{}' \"$@\"\n", heard.display(), home.display(), pretends.display())).unwrap();
+    std::fs::set_permissions(&client, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let desk = Desk::open(home.join("casa"), HashMap::from([(Client::Claude, client)]));
+    let until = |what: &str, ok: &dyn Fn(&bruh_core::desk::State) -> bool| {
+        let start = Instant::now();
+        while !desk.read(ok) { assert!(start.elapsed() < Duration::from_secs(25), "it never came: {what}"); std::thread::sleep(Duration::from_millis(20)); }
+    };
+    let chat = desk.start(New { project: Some(project.to_string_lossy().into()), access: bruh_core::model::Access::Ask, engine: Engine::new(Client::Claude, "claude-opus-5-6", ""), ..New::default() });
+    desk.send(&chat, "ejecuta rm -rf build");
+    until("the permission", &|s| s.approvals.len() == 1);
+    let approval = desk.read(|s| s.approvals[0].id.clone());
+
+    let remote = Remote::asleep(desk.clone(), "Mac".into(), pretend());
+    let decided = Arc::new(Mutex::new(vec![]));
+    let door = Falls { door: Behind { remote: Arc::downgrade(&remote), generation: 0 }, decided: decided.clone() };
+    let port = std::net::UdpSocket::bind("[::]:0").unwrap().local_addr().unwrap().port();
+    let host = Host::start(Identity::new().unwrap(), vec![], Options { name: "Mac".into(), port, address: Some("127.0.0.1".into()), relay: None }, Arc::new(door)).unwrap();
+    let paired = phone(json!({"op": "pair", "code": host.invite_here().unwrap().code, "name": "iPhone"}));
+    assert_eq!(paired["ok"], true, "{paired}");
+    host.limit(&host.devices()[0].id, |d| d.access = words::Access::All).unwrap();
+    let ask = |id: &str, what: Value| phone(json!({"op": "ask", "identity": paired["value"]["identity"], "computer": paired["value"]["computer"], "id": id, "ask": what}));
+    let yes = json!({"op": "answer", "approval": approval, "yes": true, "choices": []});
+
+    let first = ask("yes", yes.clone());
+    assert_eq!((&first["ok"], &first["kind"]), (&json!(false), &json!("away")), "{first}");
+    assert_eq!(*decided.lock().unwrap(), [true], "it was applied, and the phone does not know");
+    let again = ask("yes", yes.clone());
+    assert_eq!(again["ok"], true, "{again}");
+    // Pressed again on the phone it is another letter: nothing waits for it any more.
+    let other = ask("another yes", yes);
+    assert_eq!((&other["ok"], &other["kind"]), (&json!(false), &json!("refused")), "{other}");
+    assert_eq!(ask("look", json!({"op": "state"}))["value"]["approvals"], json!([]));
+    assert_eq!(*decided.lock().unwrap(), [true], "neither of them got to the desk");
+
+    until("the end", &|s| s.live.is_empty());
+    assert!(desk.read(|s| s.approvals.is_empty()));
+    assert_eq!(desk.read(|s| s.chat(&chat).unwrap().items.last().unwrap().text.clone()), "permiso: allow");
+    let told = std::fs::read_to_string(&heard).unwrap();
+    assert_eq!(told.lines().filter(|line| line.contains("\"behavior\"")).count(), 1, "{told}");
+    let _ = std::fs::remove_dir_all(home);
+}
