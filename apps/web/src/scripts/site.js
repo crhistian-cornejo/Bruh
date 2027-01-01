@@ -1,10 +1,12 @@
 // What every page has: the bar, the theme and the parts that wake up when they are about to be seen and sleep when they leave.
+import { changeTheme } from './theme.js';
+
 const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)], root = document.documentElement;
 
 // The bar is the notch as soon as the page moves
 const top = $('.top'), bar = () => top.classList.toggle('notch', scrollY > 40); addEventListener('scroll', bar, { passive: true }); bar();
 const dress = () => { $('#theme use').setAttribute('href', root.dataset.theme === 'dark' ? '#i-sun' : '#i-moon'); };
-$('#theme').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('bruh-theme', root.dataset.theme); } catch {} };
+$('#theme').onclick = (event) => changeTheme(event.currentTarget);
 new MutationObserver(dress).observe(root, { attributes: true, attributeFilter: ['data-theme'] }); dress();
 const menu = $('#menu'), ways = $('#ways'), open = (yes) => { menu.setAttribute('aria-expanded', yes); ways.classList.toggle('open', yes); };
 menu.onclick = () => open(!ways.classList.contains('open')); ways.onclick = () => open(false); addEventListener('keydown', (e) => { if (e.key === 'Escape' && ways.classList.contains('open')) { open(false); menu.focus(); } });

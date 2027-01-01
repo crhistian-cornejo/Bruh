@@ -12,6 +12,7 @@ import './figures.js';
 import { dictate } from './dictation.js';
 import { appearance } from '../backdrop/shared.js';
 import { calm, tail } from './motion.js';
+import { changeTheme } from '../scripts/theme.js';
 
 const hello = () => { const h = new Date().getHours(); return h < 5 || h >= 19 ? 'Good evening,' : h < 12 ? 'Good morning,' : 'Good afternoon,'; };
 
@@ -212,7 +213,8 @@ export function mount(root) {
     toggle(b, n) { D.routines[n].on = !D.routines[n].on; b.setAttribute('aria-checked', D.routines[n].on); }, routine(b) { const all = D.moreRoutines.filter((r) => !D.routines.some((x) => x.name === r[0])); menu(b, all.map((r) => ['routine-ok', r[0], icon('clock-countdown'), r[0], r[1]]), 'end'); }, 'routine-ok'(_, name) { D.routines.push({ name, when: D.moreRoutines.find((r) => r[0] === name)[1], on: true }); draw(true); },
     box(_, id) { Object.assign(S, { box: id, letter: null }); draw(true); }, letter(_, id) { S.letter = id; draw(true); }, later: () => moved('later'), put: () => moved('archived'), 'answer-letter': () => go('chat', { chat: D.chats[0].id }), draft() { const m = letter(); go('new', { chat: null }); field().value = `Draft a short, warm reply to ${m.from}: “${m.subject}”`; grow(); },
     restore(_, n) { const [[title, project]] = D.archived.splice(n, 1); const c = { id: `r${Date.now()}`, title, project, items: [{ mine: true, text: title }, { model: 'Sonnet 5.6', text: 'Done.' }], own: true }; D.chats.push(c); draw(true); say('Back in its project'); },
-    place(b, id) { const r = b.getBoundingClientRect(), o = root.getBoundingClientRect(); dressed(id, { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }); }, scheme(_, to) { document.documentElement.dataset.theme = to; try { localStorage.setItem('bruh-theme', to); } catch {} },
+    place(b, id) { const r = b.getBoundingClientRect(), o = root.getBoundingClientRect(); dressed(id, { x: r.left + r.width / 2 - o.left, y: r.top + r.height / 2 - o.top }); },
+    scheme: changeTheme,
     where(b) { menu(b, D.projects.map((p) => ['where-ok', p.id, mark(p, 20), p.name, `~/${p.id}`, p.id === S.project])); }, 'where-ok'(_, id) { S.project = id; main.querySelector('.lip button').innerHTML = context() + icon('caret-down'); },
     access(b) { menu(b, D.ACCESS.map(([n, i, note], k) => ['access-ok', k, icon(i), n, note, k === S.access])); }, 'access-ok'(_, k) { S.access = +k; const b = main.querySelector('[data-do=access]'); b.innerHTML = `${icon(D.ACCESS[k][1])}<strong>${D.ACCESS[k][0]}</strong>`; b.ariaLabel = `Access: ${D.ACCESS[k][0]}`; },
     add(b) { menu(b, [['add-ok', '@Coder ', icon('users'), 'Mention an agent', '@Coder, @Designer…'], ['add-ok', 'Plan first: ', icon('list'), 'Plan first', 'Proposes a plan and waits for your approval'], ['add-ok', 'Goal: ', icon('seal-check'), 'Goal', 'Works until it is reached']]); }, 'add-ok'(_, t) { const f = field(); f.value = t + f.value; grow(); f.focus({ preventScroll: true }); },
