@@ -51,7 +51,7 @@ pub const PARTS: [(&str, &str, Page, &str); 4] = [
 ];
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 125] = [
+const SETTINGS: [(&str, Page, &str); 126] = [
     (mark!("Seguir al servidor"), Page::Projects, mark!("git fetch pull origin remoto actualizar commits nuevos worktree")),
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
@@ -64,6 +64,7 @@ const SETTINGS: [(&str, Page, &str); 125] = [
     (mark!("Esquinas"), Page::General, mark!("bordes redondos radio radius cuadrado curvas apariencia")),
     (mark!("Iconos"), Page::General, mark!("estilo phosphor duotone normal regular trazos apariencia")),
     (mark!("Puntero de Bruh"), Page::General, mark!("ratón cursor flecha mouse apariencia")),
+    (mark!("Dock de agentes"), Page::General, mark!("agentes grupos barra lateral ocultar borde izquierdo notch")),
     (mark!("Idioma"), Page::General, mark!("lengua language español english inglés chino 语言 中文")),
     (mark!("Splash y bienvenida"), Page::General, mark!("splash again ver de nuevo inicio onboarding bienvenida apariencia intro seda")),
     (mark!("Abrir al iniciar sesión"), Page::General, mark!("arranque encender inicio")),
@@ -349,7 +350,7 @@ mod tests {
     use super::{GROUPS, PARTS, Page, SETTINGS, search};
     #[test]
     fn agent_settings_are_searchable() {
-        for (query, page) in [("coautor", Page::Projects), ("captura", Page::Computer), ("dominios", Page::Computer), ("csv", Page::Connectors), ("apps bloqueadas", Page::Computer), ("teléfono", Page::Phone)] {
+        for (query, page) in [("coautor", Page::Projects), ("captura", Page::Computer), ("dominios", Page::Computer), ("csv", Page::Connectors), ("apps bloqueadas", Page::Computer), ("teléfono", Page::Phone), ("dock", Page::General)] {
             assert!(search(query).iter().any(|s| s.1 == page), "{query}");
         }
     }

@@ -85,6 +85,7 @@ impl Room {
         let icons_control = icon_style_picker(window, cx);
         let (letters, corners) = (crate::dressing::letters(cx), crate::dressing::corners(cx));
         let pointer = kit::switch("own-pointer", self.body.prefs.on("ownPointer", true), window, cx, |room, on, _, _| { room.body.prefs.set("ownPointer", on); crate::cursor::wear(on); });
+        let crew_dock = self.kept(crate::crew::dock::PREF, true, window, cx);
         let zoom = kit::menu("zoom", crate::zoom::KEY, crate::zoom::STEPS.map(|p| (p.to_string().into(), format!("{p} %").into())).to_vec(), crate::zoom::percent().to_string().into(), cx, |room, key, choice, cx| {
             let Ok(percent) = choice.parse::<u32>() else { return };
             room.body.prefs.set(key, percent);
@@ -122,6 +123,7 @@ impl Room {
                 kit::row(t!("Esquinas"), "", None, Some(corners), self.lit("Esquinas"), cx),
                 kit::row(t!("Iconos"), "", None, Some(icons_control), self.lit("Iconos"), cx),
                 kit::row(t!("Puntero de Bruh"), t!("La flecha con su cara dentro de la app."), None, Some(pointer), self.lit("Puntero de Bruh"), cx),
+                kit::row(t!("Dock de agentes"), t!("En el borde izquierdo al ocultar la barra lateral."), None, Some(crew_dock), self.lit("Dock de agentes"), cx),
             ], "", cx).into_any_element(),
             kit::group(t!("Comportamiento"), None, vec![
                 kit::row(t!("Idioma"), "", None, Some(language), self.lit("Idioma"), cx),

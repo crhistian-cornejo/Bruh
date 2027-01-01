@@ -2,9 +2,28 @@
 //! the Dock of the Mac: a wave goes with the pointer, what it reaches grows out of the bar and the one under it says its name. Who is at
 //! work goes first and, after a line, the groups. Where the words of the chat need that edge it is only a mark until the pointer comes.
 use super::{At, GRID, avatar, badge::Why, bands, rail};
-use crate::{feel::{Moving, follow, mix, smooth, spring, tint}, look::*, pane, room::{Room, field::READABLE}, speech::shimmer, stage::View};
+use crate::{feel::{Moving, follow, mix, smooth, spring, tint}, look::*, pane, room::{Room, field::READABLE}, speech::shimmer, stage::View, typing::menu::{self, Entry}};
+use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
 use std::{cell::Cell, collections::HashMap, f32::consts::FRAC_PI_2, rc::Rc};
+
+fn open_menu(entries: Vec<Entry>, at: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    menu::open(entries, Bounds::new(at, gpui::size(px(1.0), px(1.0))), true, window, cx);
+}
+/// Preference key that shows or hides the dock while the sidebar is collapsed.
+pub const PREF: &str = "crew.dock";
+pub fn on(room: &Room) -> bool { room.body.prefs.on(PREF, true) }
+fn hide_entry(me: &WeakEntity<Room>) -> Entry {
+    let me = me.clone();
+    Entry::row(t!("Ocultar dock de agentes"), move |_, cx| {
+        let _ = me.update(cx, |room, cx| {
+            room.body.prefs.set(PREF, false);
+            room.body.chimes.play(Chime::Off);
+            room.parts.crew.dock.over = false;
+            cx.notify();
+        });
+    }).sf("eye.slash", "eye-off")
+}
 
 /// A tile at rest and the one under the pointer, and the air between two.
 const BASE: f32 = 24.0;
@@ -92,7 +111,7 @@ fn who(room: &Room) -> (Vec<rail::Row>, Vec<bands::Row>, Vec<String>) {
 
 /// Its place over the chat: it comes out of the edge as the bar leaves.
 pub fn slot(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
-    let there = matches!(room.parts.stage.view(), View::Chat | View::Agents) && !room.parts.panes.hosted
+    let there = on(room) && matches!(room.parts.stage.view(), View::Chat | View::Agents) && !room.parts.panes.hosted
         && room.desk.read(|s| !s.crew.members.is_empty() || !s.bands().is_empty());
     let shown = follow("crew-dock", if there { 1.0 } else { 0.0 }, smooth(0.28), window, cx) * (1.0 - room.parts.sides.rail.value().clamp(0.0, 1.0));
     let s = &mut room.parts.crew.dock;
@@ -170,7 +189,12 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     }).collect();
     let reach = if over { LEFT + BIG + RIGHT } else { bar.max(FIND) };
     let me = cx.weak_entity();
+    let bg_menu = me.clone();
     out = out.child(div().absolute().left_0().top(px(y(-END))).h(px(y(tall + END) - y(-END))).w(px(reach)).occlude()
+        .on_mouse_down(MouseButton::Right, move |e, window, cx| {
+            cx.stop_propagation();
+            open_menu(vec![hide_entry(&bg_menu)], e.position, window, cx);
+        })
         .child(canvas(|b, window, _| window.insert_hitbox(b, HitboxBehavior::Normal), move |_, hit, window, _| {
             let gone = me.clone();
             window.on_mouse_event(move |e: &MouseMoveEvent, phase, window, cx| if phase == DispatchPhase::Capture {
@@ -219,10 +243,31 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             .children(tile.dot.map(|ink| { let side = mix(8.0, 12.0, grown); div().absolute().left(px(x + size - side * 0.7)).top(px(up - side * 0.3)).size(px(side)).rounded_full().border(px(1.5)).border_color(l.float).opacity(full).bg(ink) }));
         let place = if n < some {
             let says = rail::pinning(&pins, id, last.as_deref());
-            place.on_click(cx.listener(move |room, _, window, cx| super::open(room, key.clone(), window, cx))).on_mouse_down(MouseButton::Right, rail::options(id, &says, cx))
+            let (me, id) = (cx.weak_entity(), id.clone());
+            place.on_click(cx.listener(move |room, _, window, cx| super::open(room, key.clone(), window, cx))).on_mouse_down(MouseButton::Right, move |e, window, cx| {
+                cx.stop_propagation();
+                let mut all = rail::entries(&me, &id, &says);
+                all.extend([Entry::line(), hide_entry(&me)]);
+                open_menu(all, e.position, window, cx);
+            })
         } else if n + few >= names.len() {
-            place.on_click(cx.listener(move |room, _, window, cx| room.show(Some(key.clone()), window, cx))).on_mouse_down(MouseButton::Right, bands::options(&groups[n + few - names.len()], cx))
-        } else { place.on_click(cx.listener(|room, _, window, cx| room.show_agents(window, cx))) };
+            let group = &groups[n + few - names.len()];
+            let (me, id, busy, begun) = (cx.weak_entity(), group.id.clone(), group.all.iter().any(|m| m.busy), group.begun());
+            place.on_click(cx.listener(move |room, _, window, cx| room.show(Some(key.clone()), window, cx))).on_mouse_down(MouseButton::Right, move |e, window, cx| {
+                cx.stop_propagation();
+                let mut all = bands::entries(&me, &id, busy, begun, cx);
+                all.extend([Entry::line(), hide_entry(&me)]);
+                open_menu(all, e.position, window, cx);
+            })
+        } else {
+            let me = cx.weak_entity();
+            place.on_click(cx.listener(|room, _, window, cx| room.show_agents(window, cx))).on_mouse_down(MouseButton::Right, move |e, window, cx| {
+                cx.stop_propagation();
+                let open = me.clone();
+                let all = vec![Entry::row(t!("Ver todos"), move |window, cx| { let _ = open.update(cx, |room, cx| room.show_agents(window, cx)); }).sf("person.2", "users"), Entry::line(), hide_entry(&me)];
+                open_menu(all, e.position, window, cx);
+            })
+        };
         out = out.child(place);
         if (over || open > 0.01) && hot.as_ref() == Some(id) {
             let doing = if n < some { let r = &agents[n]; r.count.filter(|n| n.why != Why::Works).map(|n| div().child(n.says()).into_any_element()).or_else(|| r.doing.map(|d| shimmer(d).into_any_element())) }

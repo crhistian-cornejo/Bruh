@@ -197,6 +197,7 @@ impl Row {
             asks: s.status_of(c) == Status::Waiting || s.approvals.iter().any(|a| super::asked_in(s, a, &c.id)),
         })
     }
+    pub(super) fn begun(&self) -> bool { self.last.is_some() }
     /// What goes under the name: what is happening, what was said last or, with nothing said yet, who is in it.
     pub(super) fn says(&self, l: &Look) -> AnyElement {
         match doing(&self.all) {
@@ -269,20 +270,24 @@ fn hover(all: &[Member], cx: &mut Context<Room>) -> impl Fn(&bool, &mut Window, 
     let tones: Vec<usize> = all.iter().take(3).map(|m| m.tone).collect();
     cx.listener(move |room, on: &bool, _, cx| if *on { for tone in &tones { avatar::poke(room, *tone); } cx.notify(); })
 }
+/// Group actions under the right button, shared with the collapsed-sidebar dock.
+pub(super) fn entries(me: &WeakEntity<Room>, id: &str, busy: bool, begun: bool, cx: &App) -> Vec<Entry> {
+    let pinned = me.read_with(cx, |room, _| room.parts.sides.marks.pins.contains(&id.to_owned())).unwrap_or(false);
+    let does = |words: &'static str, act: fn(&mut Room, &str, &mut Window, &mut Context<Room>)| { let (me, id) = (me.clone(), id.to_owned()); Entry::row(words, move |window, cx| { let _ = me.update(cx, |room, cx| act(room, &id, window, cx)); }) };
+    let mut all = vec![does(t!("Abrir"), |room, id, window, cx| room.show(Some(id.into()), window, cx)).sf("bubble.left", "message-circle"),
+        does(t!("Editar grupo…"), edit).sf("pencil", "pencil"),
+        if pinned { does(t!("Desanclar"), |room, id, _, cx| room.pin(id, cx)).sf("pin.slash", "pin-off") } else { does(t!("Anclar arriba"), |room, id, _, cx| room.pin(id, cx)).sf("pin", "pin") }];
+    if !busy {
+        all.push(Entry::line());
+        if begun { all.push(does(t!("Archivar"), |room, id, window, cx| { room.archive_chat(id, false, window, cx); }).sf("archivebox", "archive")); }
+        all.push(Entry::more(t!("Borrar"), vec![Entry::header(t!("No se puede deshacer")), does(t!("Borrar grupo"), |room, id, window, cx| room.erase_band(id, window, cx)).sf("trash", "trash")]).sf("trash", "trash"));
+    }
+    all
+}
 pub(super) fn options(r: &Row, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
-    let (me, id, busy, begun) = (cx.weak_entity(), r.id.clone(), r.all.iter().any(|m| m.busy), r.last.is_some());
+    let (me, id, busy, begun) = (cx.weak_entity(), r.id.clone(), r.all.iter().any(|m| m.busy), r.begun());
     move |e, window, cx| {
-        let pinned = me.read_with(cx, |room, _| room.parts.sides.marks.pins.contains(&id)).unwrap_or(false);
-        let does = |words: &'static str, act: fn(&mut Room, &str, &mut Window, &mut Context<Room>)| { let (me, id) = (me.clone(), id.clone()); Entry::row(words, move |window, cx| { let _ = me.update(cx, |room, cx| act(room, &id, window, cx)); }) };
-        let mut all = vec![does(t!("Abrir"), |room, id, window, cx| room.show(Some(id.into()), window, cx)).sf("bubble.left", "message-circle"),
-            does(t!("Editar grupo…"), edit).sf("pencil", "pencil"),
-            if pinned { does(t!("Desanclar"), |room, id, _, cx| room.pin(id, cx)).sf("pin.slash", "pin-off") } else { does(t!("Anclar arriba"), |room, id, _, cx| room.pin(id, cx)).sf("pin", "pin") }];
-        if !busy {
-            all.push(Entry::line());
-            if begun { all.push(does(t!("Archivar"), |room, id, window, cx| { room.archive_chat(id, false, window, cx); }).sf("archivebox", "archive")); }
-            all.push(Entry::more(t!("Borrar"), vec![Entry::header(t!("No se puede deshacer")), does(t!("Borrar grupo"), |room, id, window, cx| room.erase_band(id, window, cx)).sf("trash", "trash")]).sf("trash", "trash"));
-        }
-        menu::open(all, Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
+        menu::open(entries(&me, &id, busy, begun, cx), Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
     }
 }
 

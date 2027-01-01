@@ -165,15 +165,18 @@ fn hover(id: &str, cx: &mut Context<Room>) -> impl Fn(&bool, &mut Window, &mut A
         cx.notify();
     })
 }
+/// «Abrir» and pinning, shared with the collapsed-sidebar dock.
+pub(super) fn entries(me: &WeakEntity<Room>, id: &str, says: &str) -> Vec<Entry> {
+    let (a, b, open, held) = (me.clone(), me.clone(), id.to_owned(), id.to_owned());
+    vec![Entry::row(t!("Abrir"), move |window, cx| { let _ = a.update(cx, |room, cx| super::open(room, open.clone(), window, cx)); }).sf("bubble.left", "message-circle"),
+        Entry::row(says.to_owned(), move |_, cx| { let _ = b.update(cx, |room, cx| pin(room, &held, cx)); }).sf(if says == t!("Desanclar") { "pin.slash" } else { "pin" }, if says == t!("Desanclar") { "pin-off" } else { "pin" })]
+}
 /// «Abrir» and pinning, under the right button.
 pub(super) fn options(id: &str, says: &str, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
     let (me, id, says) = (cx.weak_entity(), id.to_owned(), says.to_owned());
     move |e, window, cx| {
         let _ = me.update(cx, |room, cx| super::about::hush(room, cx));
-        let (a, b, open, held) = (me.clone(), me.clone(), id.clone(), id.clone());
-        let entries = vec![Entry::row(t!("Abrir"), move |window, cx| { let _ = a.update(cx, |room, cx| super::open(room, open.clone(), window, cx)); }).sf("bubble.left", "message-circle"),
-            Entry::row(says.clone(), move |_, cx| { let _ = b.update(cx, |room, cx| pin(room, &held, cx)); }).sf(if says == t!("Desanclar") { "pin.slash" } else { "pin" }, if says == t!("Desanclar") { "pin-off" } else { "pin" })];
-        menu::open(entries, Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
+        menu::open(entries(&me, &id, &says), Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
     }
 }
 /// Over the row and not in it: a button inside another one does not get its clicks. It does not cover the row for the pointer either:

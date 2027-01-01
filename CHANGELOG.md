@@ -4,6 +4,7 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- The dock of agents at the left edge can be hidden, from its own menu or in **Settings → General**. Your agents stay in the sidebar.
 - The notch no longer says that all is ready when something failed: it counts apart what waits for you and what went wrong, and those always keep their row. The card at the end says in a sentence what the answer came to, without paths, keys or addresses, and is first of the one that failed.
 - The iPhone says when an automation begins, has its result or fails, with the name of its agent, in a notice and on the lock screen. Each run is told once, and a touch opens its conversation. The result itself is only read in the app.
 - The iPhone has three widgets, for the home and the lock screen: the open pull requests and the open issues of the project in use, with the ones that wait for you first, and your agents, with how each is and the lines its last answer changed.

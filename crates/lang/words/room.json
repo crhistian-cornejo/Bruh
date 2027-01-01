@@ -267,6 +267,22 @@
     "mouse cursor arrow pointer appearance",
     "鼠标 光标 箭头 指针 外观"
   ],
+  "Dock de agentes": [
+    "Agents dock",
+    "智能体程序坞"
+  ],
+  "En el borde izquierdo al ocultar la barra lateral.": [
+    "On the left edge when the sidebar is hidden.",
+    "隐藏侧边栏时显示在左侧边缘。"
+  ],
+  "agentes grupos barra lateral ocultar borde izquierdo notch": [
+    "agents groups sidebar hide left edge notch dock",
+    "智能体 群组 侧边栏 隐藏 左侧 边缘 刘海 程序坞"
+  ],
+  "Ocultar dock de agentes": [
+    "Hide agents dock",
+    "隐藏智能体程序坞"
+  ],
   "Icono en color": [
     "Color icon",
     "彩色图标"
