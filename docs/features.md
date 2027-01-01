@@ -168,6 +168,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - On a Mac, what you ask to hear plays inside Bruh with its own YouTube Music page. It also controls Spotify and Apple Music.
 - Lyrics, cover colours, listening history, and Bruh dancing to the beat. Lyrics from lrclib.net are fetched only if you turn that on.
 - On a Mac, the notch holds the song, running agents, permissions and files you drag to it. It only remembers where the files are.
+- When several tasks run at once, the ones that wait for you or failed always keep their row. Once all are over, a card says in a sentence what the last one came to, without paths, keys or addresses.
 
 ## Inbox
 

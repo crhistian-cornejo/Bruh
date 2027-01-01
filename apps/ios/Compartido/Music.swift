@@ -15,7 +15,7 @@ nonisolated struct BruhAttributes:ActivityAttributes {
         /// What is said when Bruh has slept too long to know.
         var old = "", ask = ""
         /// Who did it, by the name of its mark, and the words of the button that goes to it.
-        var client:String? = nil, button:String? = nil
+        var client:String? = nil, button:String? = nil, failed:Bool? = nil
     }
     /// Those at work, each in a row. What ended stays in its own until the last one does.
     struct Crew:Codable, Hashable {

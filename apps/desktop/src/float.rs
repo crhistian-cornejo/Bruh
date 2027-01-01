@@ -227,23 +227,28 @@ pub fn changed(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 }
 /// What he would say of the last answer of that conversation.
 pub fn notice_of(room: &Room, chat: &str) -> Option<String> { room.desk.read(|s| s.chat(chat)?.items.last().filter(|i| !i.mine).map(|i| notice(&i.text, i.failed))) }
-/// What he says when an answer is ready, as `Brain.notice` words it: its first sentence, without the marks of the text.
+/// What he says when an answer is ready, as `Brain.notice` words it.
 fn notice(answer: &str, failed: bool) -> String {
     if failed { return t!("No pude terminar. Mira qué pasó en el chat.").into(); }
+    let short = gist(answer);
+    if short.is_empty() { t!("Ya tengo tu respuesta.").into() } else { tf!("Ya tengo tu respuesta: {short}", short = short) }
+}
+/// The first sentence of an answer, without the marks of the text; empty when it has none.
+pub(crate) fn gist(answer: &str) -> String {
     let line = answer.lines().find(|l| !l.trim().is_empty() && !l.starts_with("```") && !l.starts_with('|')).unwrap_or("");
     let mut plain = line.replace("**", "").replace("__", "").replace('`', "");
     while let Some((open, mid)) = plain.find('[').and_then(|a| plain[a..].find("](").map(|b| (a, a + b))) {
         let Some(end) = plain[mid..].find(')') else { break };
         plain = format!("{}{}{}", &plain[..open], &plain[open + 1..mid], &plain[mid + end + 1..]);
     }
-    let clean = plain.trim_matches(|c| "#>*-• \t".contains(c));
-    let short = if clean.chars().count() > 110 {
+    // A bullet only opens a line: at its end, «•••» is what covers a key.
+    let clean = plain.trim_start_matches(|c| "#>*-• \t".contains(c)).trim_end_matches(|c| "#>*- \t".contains(c));
+    if clean.chars().count() > 110 {
         let cut: String = clean.chars().take(110).collect();
         let mut words: Vec<&str> = cut.split(' ').filter(|w| !w.is_empty()).collect();
         words.pop();
         words.join(" ") + "…"
-    } else { clean.to_string() };
-    if short.is_empty() { t!("Ya tengo tu respuesta.").into() } else { tf!("Ya tengo tu respuesta: {short}", short = short) }
+    } else { clean.to_string() }
 }
 /// He takes what has just happened: something went well or badly.
 pub fn react(room: &Room, mood: bruh_figure::Mood, cx: &mut App) { if let Some(hub) = &room.parts.float.hub { hub.update(cx, |h, _| h.react(mood)); } }

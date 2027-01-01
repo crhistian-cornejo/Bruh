@@ -57,9 +57,16 @@ struct Root:View {
         .onChange(of:nav.settings) { _,open in Sounds.shared.play(open ? .open : .close) }
         // Once the first screen is there: making them ready is work, and one that is needed before makes itself ready.
         .task { try? await Task.sleep(for:.seconds(2)); if !Task.isCancelled { Sounds.shared.warm() } }
+        .onChange(of:Foreground.shared.destination,initial:true) { _,talk in
+            guard let talk else { return }
+            Foreground.shared.destination = nil
+            guard store.pairing != nil else { return }
+            nav.settings = false; nav.place = .chats; nav.open(.talk(talk))
+        }
         // A link with a code, from the camera or from the computer: it pairs only when the user says so.
         // A touch on the island opens its conversation.
         .onOpenURL { url in
+            if let page = WidgetLink.page(url), store.pairing != nil { UIApplication.shared.open(page); return }
             guard url.scheme == "bruh" else { return }
             nav.settings = false
             if url.host() != "abrir" { store.invitation = url.absoluteString }

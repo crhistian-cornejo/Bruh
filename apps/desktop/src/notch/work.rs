@@ -47,6 +47,8 @@ pub struct Job {
     pub doing: String, pub stops: bool, pub act: Act,
     /// Seconds since 1970.
     pub began: f64, pub ended: f64,
+    /// Once it is over, what it came to in a sentence, with nothing private in it. Empty when it said nothing worth a line.
+    pub gist: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -57,16 +59,25 @@ pub struct Round {
 }
 impl Round {
     pub fn is_empty(&self) -> bool { self.jobs.is_empty() }
+    /// The ones that ended, well or badly.
     pub fn done(&self) -> usize { self.jobs.iter().filter(|j| !j.stage.busy()).count() }
+    pub fn count(&self, stage: Stage) -> usize { self.jobs.iter().filter(|j| j.stage == stage).count() }
     pub fn began(&self) -> f64 { self.jobs.iter().map(|j| j.began).fold(f64::MAX, f64::min) }
     /// The time of the round, which stops with it.
     pub fn seconds(&self, now: f64) -> f64 { if self.is_empty() { 0.0 } else { (if self.over > 0.0 { self.over } else { now } - self.began()).max(0.0) } }
     pub fn spent(&self, now: f64) -> bool { self.over > 0.0 && now - self.over > LINGER }
-    /// The one to look at once all are over: the last conversation or agent to end. A helper answers to its conversation.
-    pub fn last(&self) -> Option<&Job> {
+    /// The one to look at once all are over: the last conversation or agent to fail, or else the last to end. A helper answers to
+    /// its conversation.
+    pub fn last(&self) -> Option<&Job> { self.last_of(|_| true) }
+    /// The same among some of them.
+    pub fn last_of(&self, among: impl Fn(&Job) -> bool) -> Option<&Job> {
         if self.over <= 0.0 { return None; }
-        self.jobs.iter().filter(|j| !matches!(j.place, Place::Helper(..))).max_by(|a, b| a.ended.total_cmp(&b.ended))
+        let failed = |j: &Job| j.stage == Stage::Failed;
+        self.jobs.iter().filter(|j| !matches!(j.place, Place::Helper(..)) && among(j)).max_by(|a, b| failed(a).cmp(&failed(b)).then(a.ended.total_cmp(&b.ended)))
     }
+    /// Whether it is told as failed once over, as the card tells it: a helper that failed has its row, and its conversation may have
+    /// ended well without it.
+    pub fn failed(&self) -> bool { self.last().is_some_and(|j| j.stage == Stage::Failed) }
     /// What the closed island says is being done: who waits for the user first, and else the first that began. A helper only speaks when
     /// nobody else is at work, as it answers to its conversation.
     pub fn act(&self) -> Option<Act> {
@@ -135,18 +146,18 @@ fn busy(s: &State) -> Vec<Job> {
         let client = live.map_or(chat.engine.client, |l| l.engine.client);
         let began = live.map(|l| l.started).or_else(|| s.crew.live.values().filter(|r| r.task.talk.as_deref() == Some(id)).map(|r| r.started).min_by(f64::total_cmp)).unwrap_or_default();
         let title = if chat.title.trim().is_empty() { t!("Conversación nueva").to_owned() } else { chat.title.clone() };
-        all.push(Job { place: Place::Chat(id.into()), title, who: place(chat.project.as_deref(), client.brand()), client, stage: if asked(id) { Stage::Waiting } else { Stage::Working }, share: s.todos.get(id).filter(|l| !l.is_empty()).map(|l| todo::share(l) as f32), doing: if asked(id) { t!("Te espera").into() } else { live.map(|l| at(&l.steps, &l.draft)).unwrap_or_default() }, stops: live.is_some(), act: Act::new(Shape::from_chat(s, id), !live.is_some_and(|l| runs(&l.steps))), began, ended: 0.0 });
+        all.push(Job { place: Place::Chat(id.into()), title, who: place(chat.project.as_deref(), client.brand()), client, stage: if asked(id) { Stage::Waiting } else { Stage::Working }, share: s.todos.get(id).filter(|l| !l.is_empty()).map(|l| todo::share(l) as f32), doing: if asked(id) { t!("Te espera").into() } else { live.map(|l| at(&l.steps, &l.draft)).unwrap_or_default() }, stops: live.is_some(), act: Act::new(Shape::from_chat(s, id), !live.is_some_and(|l| runs(&l.steps))), began, ended: 0.0, gist: String::new() });
         for h in s.crew.helpers.of(id).iter().filter(|h| h.working()) {
-            all.push(Job { place: Place::Helper(id.into(), h.id.clone()), title: h.name.clone(), who: place(None, &h.engine.name()), client: h.engine.client, stage: Stage::Working, share: None, doing: crate::speech::shown(&h.doing()), stops: true, act: Act::of(&h.steps, &h.draft, &h.doing(), false), began: h.started, ended: 0.0 });
+            all.push(Job { place: Place::Helper(id.into(), h.id.clone()), title: h.name.clone(), who: place(None, &h.engine.name()), client: h.engine.client, stage: Stage::Working, share: None, doing: crate::speech::shown(&h.doing()), stops: true, act: Act::of(&h.steps, &h.draft, &h.doing(), false), began: h.started, ended: 0.0, gist: String::new() });
         }
     }
     for (id, run) in &s.crew.live {
         let Some(m) = s.crew.member(id) else { continue };
-        all.push(Job { place: Place::Agent(id.clone()), title: m.profile.name.clone(), who: place(run.task.folder.as_deref(), m.profile.client.brand()), client: m.profile.client, stage: if asked(&format!("{ASKS}{id}")) { Stage::Waiting } else { Stage::Working }, share: None, doing: if asked(&format!("{ASKS}{id}")) { t!("Te espera").into() } else { at(&run.steps, &run.draft) }, stops: true, act: Act::of(&run.steps, &run.draft, run.activity(), asked(&format!("{ASKS}{id}"))), began: run.started, ended: 0.0 });
+        all.push(Job { place: Place::Agent(id.clone()), title: m.profile.name.clone(), who: place(run.task.folder.as_deref(), m.profile.client.brand()), client: m.profile.client, stage: if asked(&format!("{ASKS}{id}")) { Stage::Waiting } else { Stage::Working }, share: None, doing: if asked(&format!("{ASKS}{id}")) { t!("Te espera").into() } else { at(&run.steps, &run.draft) }, stops: true, act: Act::of(&run.steps, &run.draft, run.activity(), asked(&format!("{ASKS}{id}"))), began: run.started, ended: 0.0, gist: String::new() });
         // The ones it asked for help are listed as those of a conversation are.
         let who = format!("{ASKS}{id}");
         for h in s.crew.helpers.of(&who).iter().filter(|h| h.working()) {
-            all.push(Job { place: Place::Helper(who.clone(), h.id.clone()), title: h.name.clone(), who: place(None, &h.engine.name()), client: h.engine.client, stage: Stage::Working, share: None, doing: crate::speech::shown(&h.doing()), stops: true, act: Act::of(&h.steps, &h.draft, &h.doing(), false), began: h.started, ended: 0.0 });
+            all.push(Job { place: Place::Helper(who.clone(), h.id.clone()), title: h.name.clone(), who: place(None, &h.engine.name()), client: h.engine.client, stage: Stage::Working, share: None, doing: crate::speech::shown(&h.doing()), stops: true, act: Act::of(&h.steps, &h.draft, &h.doing(), false), began: h.started, ended: 0.0, gist: String::new() });
         }
     }
     // Two that begin together keep one order, whatever the map says.
@@ -160,6 +171,29 @@ fn outcome(s: &State, place: &Place) -> Option<Stage> {
         Place::Helper(_, id) => match s.crew.helpers.find(id)?.1.state { Ended::Done => Some(Stage::Done), Ended::Failed => Some(Stage::Failed), Ended::Stopped | Ended::Working => None },
     }
 }
+/// What it came to. Why one failed can hold paths, commands or keys, so that is only told in its conversation.
+fn gist(s: &State, job: &Job) -> String {
+    if job.stage == Stage::Failed { return t!("Mira qué pasó en el chat.").into(); }
+    let last = match &job.place { Place::Chat(id) => s.chat(id).and_then(|c| c.items.last()), Place::Agent(id) => s.crew.member(id).and_then(|m| m.ended(id)), Place::Helper(..) => None };
+    last.filter(|i| !i.mine && !i.failed && !i.stopped).map(|i| discreet(&i.text)).unwrap_or_default()
+}
+/// The first sentence of an answer for whoever looks at the screen: no code, keys, cards or addresses of mail, and of a link or a
+/// path only where it goes. It is covered before it is cut, as half a key would no longer look like one.
+pub(crate) fn discreet(answer: &str) -> String {
+    use regex::Regex;
+    use std::sync::LazyLock;
+    static LINK: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(?i)\b[a-z][a-z0-9+.\-]*://(?:[^/\s@)>"']*@)?([^/\s?#)>"'`]*)[^\s)>"'`]*"#).expect("a fixed pattern"));
+    static MAIL: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+").expect("a fixed pattern"));
+    static PATH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r#"(^|[\s(`"'])(?:~|[A-Za-z]:)?(?:[/\\][^/\\\s)`"']+)+[/\\]([^/\\\s)`"']+)"#).expect("a fixed pattern"));
+    let mut code = false;
+    let words: Vec<&str> = answer.lines().filter(|l| { let fence = l.trim_start().starts_with("```"); code ^= fence; !fence && !code }).collect();
+    let safe = bruh_hands::discretion::clean(&bruh_core::review::veiled(&words.join("\n")));
+    let safe = MAIL.replace_all(&safe, "•••");
+    let safe = LINK.replace_all(&safe, "$1");
+    let short = crate::float::gist(&PATH.replace_all(&safe, "$1$2"));
+    // A line that is all covered, or only marks, tells nothing.
+    if short.chars().any(char::is_alphanumeric) { short } else { String::new() }
+}
 /// Brings the round up to date. The window hears of every piece of an answer, so what is asked here is little.
 pub fn follow(room: &Room, round: &mut Round) {
     let now = bruh_core::model::now();
@@ -167,6 +201,8 @@ pub fn follow(room: &Room, round: &mut Round) {
         let busy = busy(s);
         if busy.is_empty() && round.is_empty() { return; }
         round.take(busy, now, |place| outcome(s, place));
+        // Only the card tells it, and there is none until all are over.
+        if round.over > 0.0 { for job in round.jobs.iter_mut().filter(|j| j.gist.is_empty()) { job.gist = gist(s, job); } }
     });
     if round.spent(now) { *round = Round::default(); }
 }

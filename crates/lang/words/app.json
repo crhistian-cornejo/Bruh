@@ -671,6 +671,22 @@
     "{done} of {all} done",
     "已完成 {done}/{all}"
   ],
+  "1 te espera": [
+    "1 waiting for you",
+    "1 个等你处理"
+  ],
+  "{n} te esperan": [
+    "{n} waiting for you",
+    "{n} 个等你处理"
+  ],
+  "{n} con error": [
+    "{n} failed",
+    "{n} 个出错"
+  ],
+  "Mira qué pasó en el chat.": [
+    "See what happened in the chat.",
+    "请在对话中查看情况。"
+  ],
   "Revisar la respuesta": [
     "Review",
     "查看回答"

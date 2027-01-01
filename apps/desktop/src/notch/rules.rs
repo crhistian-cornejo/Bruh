@@ -43,6 +43,9 @@ pub const WORK_MOST: usize = 5;
 pub const WORK_CARD: f32 = 49.0 + 34.0 + 16.0;
 /// How far the island comes down before what is in it counts as open: less than the shortest list, or it would never be.
 pub const WORK_DROP: f32 = 56.0;
+/// A line of what the answer says, over the button of the card, and the room around them.
+pub const WORK_GIST: f32 = 16.0;
+pub fn work_gist(lines: usize) -> f32 { if lines == 0 { 0.0 } else { lines as f32 * WORK_GIST + 5.0 } }
 pub fn work_list(jobs: usize) -> f32 { WORK_HEAD + WORK_GAP + jobs.min(WORK_MOST) as f32 * WORK_ROW + if jobs > WORK_MOST { WORK_MORE } else { 0.0 } + WORK_FOOT }
 /// What sticks out on each side of the camera while files wait and nothing plays.
 pub const EAR: f32 = 42.0;

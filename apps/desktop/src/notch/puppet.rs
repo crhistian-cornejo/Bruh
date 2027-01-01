@@ -123,15 +123,18 @@ fn song(playing: bool) -> Tune {
 /// What each of them is at, and what `act` changes the first one to.
 fn act(i: usize) -> Act { use crate::speech::matrix::Shape::*; Act::new([Making, Searching, Making, Reading, Running, Thinking, Helping, Waiting, Packing][i % 9], i == 2) }
 /// Made up conversations, agents and helpers, `done` of them over: the first, the third, the second…
-fn team(count: usize, done: usize) -> Round {
+/// The first `failed` of those went wrong.
+fn team(count: usize, done: usize, failed: usize) -> Round {
     let now = bruh_core::model::now();
     let all = [("Revisar el diseño de la portada", "Claude · tienda-web", Client::Claude, Some(0.62)), ("Títulos y sonido", "ChatGPT · pelicula", Client::Codex, Some(0.3)), ("Ana", "Claude · informes", Client::Claude, None),
         ("Buscar referencias", "Gemini 4 Neon High", Client::Antigravity, None), ("Un hilo con un título tan largo que no cabe en la fila", "Grok · un-proyecto-de-nombre-largo", Client::Grok, Some(0.85)), ("Pruebas", "OpenCode", Client::Opencode, None), ("Traducir los textos", "Claude", Client::Claude, None)];
     let over = [0usize, 2, 1, 3, 4, 5, 6];
     let jobs: Vec<Job> = all.into_iter().take(count).enumerate().map(|(i, (title, who, client, share))| {
-        let ended = over.iter().position(|o| *o == i).is_some_and(|at| at < done);
+        let turn = over.iter().position(|o| *o == i).filter(|at| *at < done);
+        let (ended, bad) = (turn.is_some(), turn.is_some_and(|at| at < failed));
         let place = if i == 2 { Place::Agent("ana".into()) } else { Place::Chat(format!("demo-{i}")) };
-        Job { place, title: title.into(), who: who.into(), client, stage: if ended { Stage::Done } else if i == 3 && count > 4 { Stage::Waiting } else { Stage::Working }, share: share.filter(|_| !ended), doing: ["Editando portada.css", "Buscando en la web", "Escribiendo", "Leyendo un documento de nombre larguísimo.md"][i % 4].into(), stops: !ended, act: act(if i == 3 && count > 4 { 7 } else { i }), began: now - 243.0, ended: if ended { now - if i == 1 { 0.0 } else { 0.5 } } else { 0.0 } }
+        Job { place, title: title.into(), who: who.into(), client, stage: if bad { Stage::Failed } else if ended { Stage::Done } else if i == 3 && count > 4 { Stage::Waiting } else { Stage::Working }, share: share.filter(|_| !ended), doing: ["Editando portada.css", "Buscando en la web", "Escribiendo", "Leyendo un documento de nombre larguísimo.md"][i % 4].into(), stops: !ended, act: act(if i == 3 && count > 4 { 7 } else { i }), began: now - 243.0, ended: if ended { now - if i == 1 { 0.0 } else { 0.5 } } else { 0.0 },
+            gist: if bad { t!("Mira qué pasó en el chat.").into() } else if ended { super::work::discreet("**Hecho**: los títulos entran con el sonido y el corte final dura 42 segundos, guardado en `/Users/ana/peliculas/corte-final.mov`.") } else { String::new() } }
     }).collect();
     let over = if count > 0 && done >= count { now } else { 0.0 };
     Round { jobs, over }
@@ -182,12 +185,14 @@ fn stage(notch: &mut Notch, word: &str, rest: &str, cx: &mut Context<Notch>) {
             notch.tray.files = names.iter().take(rest.parse().unwrap_or(0)).map(|n| { let p = at.join(n); if n.ends_with(".png") { let _ = image::RgbImage::from_fn(320, 200, |x, y| image::Rgb([(90 + y / 2) as u8, (60 + x / 5) as u8, (190 - y / 2) as u8])).save(&p); } else if n.contains('.') { let _ = std::fs::write(&p, "Ejemplo\n".repeat(12)); } else { let _ = std::fs::create_dir_all(&p); } p }).collect(); }
         "tray" => notch.set_tray(rest != "off", cx),
         "over" => { notch.lure(rest != "off", cx); notch.tray.over = rest != "off"; }
-        // `work 3 1`: three at work with one of them over; `work off`. `work review` is all over with a card, and `list` opens it.
+        // `work 3 1`: three at work with one of them over, and `work 7 3 1` with one of those failed; `work off`. `work review` is all
+        // over with a card, `work review 1` with one that failed, and `list` opens it.
         "work" => {
             let mut words = rest.split(' ');
             let first = words.next().unwrap_or("");
-            let (count, done) = if first == "review" { (3, 3) } else { (first.parse().unwrap_or(0), words.next().and_then(|n| n.parse().ok()).unwrap_or(0)) };
-            let round = team(count, done);
+            let mut number = || words.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+            let (count, done, failed) = if first == "review" { (3, 3, number()) } else { (first.parse().unwrap_or(0), number(), number()) };
+            let round = team(count, done, failed);
             let review = if first == "review" { round.last().cloned() } else { None };
             notch.follow_work(round, review, cx);
         }

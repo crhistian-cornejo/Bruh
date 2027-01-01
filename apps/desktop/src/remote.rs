@@ -8,6 +8,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::HashMap, path::Path, sync::{Arc, Mutex, Weak, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 mod door;
+mod github;
+mod runs;
 mod key;
 mod strides;
 mod told;
@@ -90,6 +92,7 @@ pub struct Remote { desk: Arc<Desk>, kept: Mutex<KeptState>, /// Serializes writ
     tune: Mutex<Option<words::Tune>>,
     /// Who is at work, as the notch tells it.
     round: Mutex<Option<words::Round>>,
+    github: github::Feed,
     /// Told what the phone does with a conversation that the window keeps in its marks.
     deeds: Mutex<Option<Box<dyn Fn(Deed) + Send>>>,
     /// The last words of each conversation that came from a phone.
@@ -141,10 +144,12 @@ impl Remote {
     fn asleep(desk: Arc<Desk>, name: String, secrets: Option<Arc<dyn Secrets>>) -> Arc<Remote> {
         let kept: Kept = store::load(&desk.home.join("movil.json")).unwrap_or_default();
         let on = kept.on;
-        let me = Arc::new(Remote { desk: desk.clone(), kept: Mutex::new(KeptState { data: kept, ..KeptState::default() }), saving: Mutex::default(), host: Mutex::default(), rung: Arc::default(), code: Mutex::default(), name, plans: Mutex::default(), joined: AtomicBool::default(), fresh: Mutex::default(), secrets, turning: Mutex::default(), wished: AtomicBool::new(on), trouble: Mutex::default(), untold: AtomicBool::default(), whole: AtomicBool::default(), said: Mutex::default(), place: Whereabouts::default(), marks: Mutex::new(Marks::read(&desk.home.join("barra.json"))), theme: Mutex::default(), tune: Mutex::default(), round: Mutex::default(), deeds: Mutex::default(), simulator: Simulator::default() });
+        let me = Arc::new(Remote { desk: desk.clone(), kept: Mutex::new(KeptState { data: kept, ..KeptState::default() }), saving: Mutex::default(), host: Mutex::default(), rung: Arc::default(), code: Mutex::default(), name, plans: Mutex::default(), joined: AtomicBool::default(), fresh: Mutex::default(), secrets, turning: Mutex::default(), wished: AtomicBool::new(on), trouble: Mutex::default(), untold: AtomicBool::default(), whole: AtomicBool::default(), said: Mutex::default(), place: Whereabouts::default(), marks: Mutex::new(Marks::read(&desk.home.join("barra.json"))), theme: Mutex::default(), tune: Mutex::default(), round: Mutex::default(), github: github::Feed::default(), deeds: Mutex::default(), simulator: Simulator::default() });
         let weak = Arc::downgrade(&me);
         desk.listen(move || if let Some(me) = weak.upgrade() { me.rung.ring() });
         let weak = Arc::downgrade(&me);
+        let changed = me.rung.clone();
+        me.github.listen(move || changed.ring());
         let rung = me.rung.clone();
         // It sleeps until something changes: with no phone around it costs nothing.
         std::thread::spawn(move || loop {
@@ -400,9 +405,13 @@ impl Remote {
                     _ => (words::Status::Idle, m.items.iter().rev().find(|i| !i.mine).map(|i| first_line(&i.text)).unwrap_or_default()),
                 };
                 let tone = p.tone.unwrap_or(0);
-                words::Agent { sound: p.sound.clone(), spent: spending(&m.spent, run.map(|r| r.tokens)), id, name: p.name.clone(), tone: tone as u32, colors: crate::crew::avatar::told(crate::crew::avatar::guise(p)), role: p.role.clone(), model: model_name(p.client, &p.model), client: p.client.command().into(), engine: words::Engine { client: key_of(p.client), model: p.model.clone(), effort: p.effort.clone() }, status, line, at: run.map(|r| r.started).or(m.items.last().map(|i| i.created)).unwrap_or(0.0) as u64 }
+                words::Agent { changes: m.items.last().filter(|i| !i.mine && !i.failed).and_then(|i| i.changes.as_ref()).map(sum), sound: p.sound.clone(), spent: spending(&m.spent, run.map(|r| r.tokens)), id, name: p.name.clone(), tone: tone as u32, colors: crate::crew::avatar::told(crate::crew::avatar::guise(p)), role: p.role.clone(), model: model_name(p.client, &p.model), client: p.client.command().into(), engine: words::Engine { client: key_of(p.client), model: p.model.clone(), effort: p.effort.clone() }, status, line, at: run.map(|r| r.started).or(m.items.last().map(|i| i.created)).unwrap_or(0.0) as u64 }
             }).collect(),
             // What each one is told to do stays here: the phone only says which there are and when they start.
+            runs: runs::recent(s, now),
+            github: self.github.snapshot(s.talks().filter_map(|c| c.project.as_deref().map(|p| (p,c.updated)))
+                .filter(|(p,_)| s.prefs.projects.iter().any(|known| known == p)).max_by(|a,b| a.1.total_cmp(&b.1))
+                .map(|(p,_)| p).or_else(|| s.prefs.projects.first().map(String::as_str))),
             automations: s.routines.iter().map(|r| words::Automation {
                 id: r.id.clone(), name: if r.name.trim().is_empty() { t!("Automatización").into() } else { r.name.clone() }, when: r.summary(), agent: s.crew.member(&r.agent).map(|m| m.profile.name.clone()).unwrap_or_default(),
                 next: r.on.then(|| r.next(now)).flatten().map(|t| t as u64), on: r.on, failed: r.on && (r.failed || !r.problem.is_empty()), cloud: r.cloud,

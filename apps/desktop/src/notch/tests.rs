@@ -165,7 +165,7 @@ fn only_what_has_a_picture_shows_it() {
     for (name, drawn) in [("a.png", None), ("a.MOV", None), ("a.PDF", None), ("a.txt", Some("file-text")), ("sin extension", Some("file-text")), ("a.mp3", Some("music"))] { assert_eq!(sign(Path::new(name)), drawn, "{name}"); }
 }
 
-fn job(name: &str, stage: work::Stage, ended: f64) -> work::Job { work::Job { place: work::Place::Chat(name.into()), title: name.into(), who: "Claude".into(), client: bruh_core::model::Client::Claude, stage, share: None, doing: "Pensando".into(), stops: stage.busy(), act: Default::default(), began: 100.0, ended } }
+fn job(name: &str, stage: work::Stage, ended: f64) -> work::Job { work::Job { place: work::Place::Chat(name.into()), title: name.into(), who: "Claude".into(), client: bruh_core::model::Client::Claude, stage, share: None, doing: "Pensando".into(), stops: stage.busy(), act: Default::default(), began: 100.0, ended, gist: String::new() } }
 #[test]
 fn what_ends_stays_in_its_row_until_the_last_one_does() {
     use work::{Place, Round, Stage};
@@ -208,6 +208,18 @@ fn a_helper_is_never_what_is_left_to_look_at() {
     let helper = work::Job { place: Place::Helper("a".into(), "h".into()), ended: 200.0, ..job("h", Stage::Done, 200.0) };
     let round = Round { jobs: vec![job("a", Stage::Done, 190.0), helper], over: 200.0 };
     assert_eq!(round.last().unwrap().title, "a");
+}
+#[test]
+fn a_helper_that_failed_does_not_make_a_round_an_error() {
+    use work::{Place, Round, Stage::*};
+    let helper = work::Job { place: Place::Helper("a".into(), "h".into()), ..job("h", Failed, 190.0) };
+    let of = |stage, place| Round { jobs: vec![work::Job { place, ..job("a", stage, 200.0) }, helper.clone()], over: 200.0 };
+    let chat = || Place::Chat("a".into());
+    // The closed island says the same as the card, which is of the conversation. The list still counts the row of the helper.
+    let round = of(Done, chat());
+    assert!(!round.failed() && round.last().unwrap().stage == Done);
+    assert_eq!(super::crew::heading(&round), "1 de 2 listos · 1 con error");
+    assert!(of(Failed, chat()).failed() && of(Failed, Place::Agent("a".into())).failed());
 }
 #[test]
 fn only_the_letters_that_change_move() {
@@ -260,4 +272,63 @@ fn the_closed_island_says_what_the_first_one_does_unless_someone_waits() {
     assert_eq!(word(vec![at("a", Stage::Done, Form::Making), helper]), Some("Buscando"));
     assert_eq!(word(vec![at("a", Stage::Done, Form::Making)]), None);
     assert_eq!((Act::new(Form::Making, true).word, Act::new(Form::Searching, true).word), ("Escribiendo", "Buscando"));
+}
+
+#[test]
+fn a_round_with_something_failed_is_not_told_as_ready() {
+    use work::{Round, Stage::*};
+    let of = |stages: &[work::Stage]| Round { jobs: stages.iter().enumerate().map(|(i, s)| job(&i.to_string(), *s, if s.busy() { 0.0 } else { 200.0 + i as f64 })).collect(), over: if stages.iter().any(|s| s.busy()) { 0.0 } else { 300.0 } };
+    let said = |stages: &[work::Stage]| super::crew::heading(&of(stages));
+    assert_eq!([said(&[Working]), said(&[Waiting]), said(&[Done]), said(&[Failed])], ["Trabajando", "Te espera", "Listo", "No pudo terminar"]);
+    assert_eq!(said(&[Working, Working]), "2 trabajando");
+    assert_eq!(said(&[Done, Done, Working]), "2 de 3 listos");
+    assert_eq!(said(&[Done, Failed, Done]), "2 de 3 listos · 1 con error");
+    assert_eq!(said(&[Failed, Failed]), "2 con error");
+    assert_eq!(said(&[Working, Waiting]), "1 trabajando · 1 te espera");
+    assert_eq!(said(&[Waiting, Waiting]), "2 te esperan");
+    assert_eq!(said(&[Done, Working, Waiting, Failed]), "1 te espera · 1 con error");
+    // The card is of the one that failed though another ended later, and of the next one when that was seen.
+    let round = of(&[Done, Failed, Failed, Done]);
+    assert_eq!(round.last().unwrap().title, "2");
+    assert_eq!(round.last_of(|j| j.stage != Failed).unwrap().title, "3");
+    assert!(round.last_of(|_| false).is_none());
+}
+#[test]
+fn who_waits_and_who_failed_always_have_a_row() {
+    use super::crew::{left_out, rows};
+    use work::{Round, Stage::*};
+    let of = |stages: &[work::Stage]| Round { jobs: stages.iter().enumerate().map(|(i, s)| job(&i.to_string(), *s, 0.0)).collect(), over: 0.0 };
+    let shown = |round: &Round| rows(round).iter().map(|j| j.title.clone()).collect::<Vec<_>>().join("");
+    let round = of(&[Failed, Done, Working, Working, Working, Working, Done, Waiting]);
+    assert_eq!((shown(&round).as_str(), left_out(&round).as_deref()), ("02347", Some("y 3 más")));
+    // With room, the last ones that ended stay.
+    assert_eq!(shown(&of(&[Done, Done, Working, Working, Working, Done])), "12345");
+    let round = of(&[Failed, Waiting, Waiting, Waiting, Failed, Waiting, Waiting, Waiting]);
+    assert_eq!((shown(&round).as_str(), left_out(&round).as_deref()), ("12356", Some("y 3 más · 1 te espera · 2 con error")));
+    assert_eq!(left_out(&of(&[Waiting; 5])), None);
+}
+#[test]
+fn the_card_says_what_it_came_to_and_nothing_private() {
+    use work::discreet;
+    assert_eq!(discreet("\n## **Listo**: mira [la nota](/Users/ana/privado/a.md)\nmás"), "Listo: mira la nota");
+    assert_eq!(discreet("Guardado en `/Users/ana/clientes/acme/informe.pdf` y en C:\\Users\\ana\\b.txt"), "Guardado en informe.pdf y en b.txt");
+    assert_eq!(discreet("Abre https://ana:clave@tienda.example/pedido/9?sesion=abc123 ya"), "Abre tienda.example ya");
+    assert_eq!(discreet("Listo y/o pendiente, 3/4 hechos"), "Listo y/o pendiente, 3/4 hechos");
+    for (said, secret) in [("La clave es sk-abcdefghijklmnop__qrstuv", "abcdef"), ("API_KEY=abcdef123456 puesta", "abcdef"), ("Escribí a ana.perez@correo.example", "ana.perez"), ("Tarjeta 4111 1111 1111 1111 guardada", "4111")] {
+        let out = discreet(said);
+        assert!(out.contains("•••") && !out.contains(secret), "{out}");
+    }
+    // A key cut in half by the end of the line is still covered.
+    let long = format!("{}sk-abcdefghijklmnopqrstuvwxyz0123456789", "palabra ".repeat(12));
+    assert!(!discreet(&long).contains("sk-"));
+    // Code is not a sentence, nor is what was all covered.
+    assert_eq!(discreet("```sh\nrm -rf casa\n```\nBorrada la carpeta."), "Borrada la carpeta.");
+    assert_eq!([discreet("```\nsolo código\n```"), discreet("sk-abcdefghijklmnopqrstuv"), discreet("")], ["", "", ""]);
+}
+#[test]
+fn the_card_grows_with_its_sentence_and_fits_its_window() {
+    use super::crew::lines;
+    assert_eq!([lines(""), lines("Hecho."), lines(&"a".repeat(47)), lines(&"好".repeat(24))], [0, 1, 2, 2]);
+    assert_eq!(work_gist(0), 0.0);
+    assert!(work_gist(2) > work_gist(1) && WORK_CARD + work_gist(2) <= ASK_TALLEST);
 }

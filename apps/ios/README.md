@@ -33,10 +33,14 @@ To install it on an iPhone, open `apps/ios/Bruh.xcodeproj`, choose your team and
 - Shows conversations by project, your plan limits, the steps of each answer and the captures an agent is looking at.
 - Pins, marks as done and deletes conversations, and unlinks or deletes projects. The folder on the computer is never touched.
 - Shows what is playing on the cover, the Dynamic Island and the lock screen.
+- Says when an automation begins, has its result or fails, with the name of its agent. A touch opens its conversation.
+- Has three widgets, for the home and the lock screen: the open pull requests and the open issues of the project in use, and your agents.
 
 ## Limits
 
 - Notifications are made by the app itself while iOS lets it look. They can arrive late or not at all. Reliable ones need an Apple developer account and a server that sends them.
+- The widgets show the last thing the app heard from the computer, with its age. The computer reads GitHub with your `gh` session, every five minutes at most and only while a phone is connected. Only projects on github.com are shown.
+- The app and its widgets share the group `group.pe.corx.Bruh.movil`. Without it in your signing, the widgets stay empty.
 - iOS does not let the Dynamic Island animate all the time or hear other apps. The wave is drawn from the tempo, and the next song shows when you come back to Bruh.
 - Some features need a recent version of Bruh on the computer.
 
@@ -55,5 +59,6 @@ To install it on an iPhone, open `apps/ios/Bruh.xcodeproj`, choose your team and
 | `BRUH_OPEN` | With the welcome: `approved`, `wide` (landscape), `play` (walks through it) or `type` (keyboard up, on the pairing screen) |
 | `BRUH_STEPS=1` | On the made-up computer: keeps working in the `web` conversation |
 | `BRUH_SIGHTS=1` | On the made-up computer: looks at one capture after another |
+| `BRUH_WORK=1`, with `BRUH_RUN=1` | On the made-up computer: three at work, and an automation of Ana with them |
 
 With a simulator running, the Mac shows "Connect the simulator" in Settings › Remote access.

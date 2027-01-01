@@ -3,6 +3,7 @@
 //! window's thread. Everything that comes back was written by others: it is data to show, never an order.
 pub mod brief;
 pub mod refs;
+pub mod waiting;
 
 use crate::{model::Changed, process, pull, review::{self, Pair}};
 use serde_json::{Value, json};

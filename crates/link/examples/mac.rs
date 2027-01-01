@@ -5,7 +5,7 @@ use bruh_link::{
     Desk, Host, Identity, Options, Page, State, Update,
     invite::Qr,
     now,
-    words::{AGENT, Access, Agent, Archive, Automation, Quick, Skin, Stored, Approval, Changes, Choice, Engine, Family, Item, Model, Named, Project, Question, Quote, Reaction, Day, Made as Handed, Remark, Sight, Step, Stretch, Stride, Work, Setup, Sheet, Skill, Spending, Status, Talk, Theme, Todo, Tone, Usage, Changed, Diff, Files, Row},
+    words::{AGENT, Access, AutomationRun, Github, Review, Agent, Archive, Automation, Quick, Skin, Stored, Approval, Changes, Choice, Engine, Family, Item, Model, Named, Project, Question, Quote, Reaction, Day, Made as Handed, Remark, Sight, Step, Stretch, Stride, Work, Setup, Sheet, Skill, Spending, Status, Talk, Theme, Todo, Tone, Usage, Changed, Diff, Files, Row},
 };
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -59,7 +59,7 @@ fn felt(by: &str, emoji: &str) -> Reaction {
     Reaction { by: by.into(), emoji: emoji.into() }
 }
 fn agent(name: &str, tone: u32, colors: [u32; 7], role: &str, model: &str, status: Status, line: &str, ago: u64) -> Agent {
-    Agent { id: format!("{AGENT}{}", name.to_lowercase()), name: name.into(), tone, colors: colors.to_vec(), role: role.into(), model: model.into(), client: if model.starts_with("GPT") { "codex" } else { "claude" }.into(), engine: if model.starts_with("GPT") { engine("codex", "sol", "medium") } else { engine("claude", "opus", "high") }, status, line: line.into(), at: now() - ago, sound: String::new(), spent: Spending::default() }
+    Agent { changes: None, id: format!("{AGENT}{}", name.to_lowercase()), name: name.into(), tone, colors: colors.to_vec(), role: role.into(), model: model.into(), client: if model.starts_with("GPT") { "codex" } else { "claude" }.into(), engine: if model.starts_with("GPT") { engine("codex", "sol", "medium") } else { engine("claude", "opus", "high") }, status, line: line.into(), at: now() - ago, sound: String::new(), spent: Spending::default() }
 }
 
 /// As many tasks as said, the last ones with what each spent.
@@ -296,6 +296,10 @@ impl Room {
         let ago = |mut one: Talk| { one.done = true; one };
         let mut state = State {
             theme: Some(sand()),
+            github: Some(Github { repo: "acme/tienda".into(), at: now(),
+                pulls: vec![Review { number: 42, title: "Redondear el total una sola vez".into(), asked: true }, Review { number: 39, title: "Portada en modo oscuro".into(), asked: false }],
+                issues: vec![Review { number: 51, title: "El total cambia al aplicar el cupón".into(), asked: true }, Review { number: 48, title: "Buscar sin acentos".into(), asked: false }] }),
+            runs: vec![AutomationRun { id: "ventas-1".into(), routine: "ventas".into(), talk: "agente:ana".into(), at: (now()-3600) as f64, working: false, failed: false }],
             // A song that has just begun, with its beat known.
             today: Some(Day { sent: 14, talks: 5, project: "tienda-web".into(), model: "Opus 5.6".into(), client: "claude".into(), seconds: 3373 }),
             tune: std::env::var_os("BRUH_MUSIC").map(|long| bruh_link::words::Tune { title: "Persiana Americana".into(), artist: "Soda Stereo".into(), playing: true, began: now() as f64 - 62.0, duration: long.to_str().and_then(|s| s.parse().ok()).unwrap_or(291.0), tempo: 130, colors: [0xE0435C, 0x4B6BD8], ..Default::default() }),
@@ -390,12 +394,18 @@ impl Room {
             projects: ["tienda-web", "informes"].iter().enumerate().map(|(place, name)| Project { id: place.to_string(), name: (*name).into() }).collect(),
             agents: vec![
                 Agent { sound: "cristal".into(), spent: spending(23, &[21_400, 48_900, 33_100, 12_700, 64_200, 29_800, 41_500, 18_300, 52_600, 37_400, 9_800, 71_300, 44_100, 26_900, 31_200, 57_800]), ..agent("Ana", 1, ANA, "Revisa los cambios antes de subirlos", "Claude Opus 5.6", Status::Needs, "Publicar la revisión", 60 * 2) },
-                Agent { spent: spending(3, &[15_200, 8_400, 26_100]), ..agent("Rui", 2, RUI, "Cuida el diseño de la tienda", "GPT-6.2 Sol", Status::Idle, "Dejé dos propuestas de portada", 60 * 47) },
+                Agent { changes: Some(Changes { files: 3, added: 46, removed: 12 }), spent: spending(3, &[15_200, 8_400, 26_100]), ..agent("Rui", 2, RUI, "Cuida el diseño de la tienda", "GPT-6.2 Sol", Status::Idle, "Dejé dos propuestas de portada", 60 * 47) },
             ],
             ..State::default()
         };
         // What waits for a yes goes before who works: with somebody at work nothing is asked.
         if state.round.is_some() { state.approvals.clear(); }
+        // A demo started from the simulator, with the same clock as BRUH_END.
+        if let Some(round) = state.round.as_mut().filter(|_| std::env::var_os("BRUH_RUN").is_some()) {
+            state.agents[0].status = Status::Working;
+            state.runs.insert(0, AutomationRun { id: "ventas-2".into(), routine: "ventas".into(), talk: "agente:ana".into(), at: now() as f64, working: true, failed: false });
+            round.jobs.insert(0, bruh_link::words::Job { id: "agente:ana@auto:ventas".into(), talk: "agente:ana@auto:ventas".into(), title: "Ana".into(), client: "claude".into(), status: Status::Working, ..Default::default() });
+        }
         let mut found = item("t2", false, "El importe se redondeaba **antes** de sumar el IVA. Ya se redondea una sola vez, al final, y he añadido una prueba con `19,99 €`.\n\nMe falta ejecutar las pruebas.");
         found.steps = ["Leyó checkout.ts", "Buscó «redondeo» en 14 archivos", "Editó checkout.ts y total.ts"].map(String::from).to_vec();
         found.sights = [(0, 0), (1, 1), (2, 1), (3, 2), (4, 2)].map(|(n, step)| sight(n, step)).to_vec();
@@ -795,6 +805,12 @@ impl Room {
             if now() as i64 >= round.began as i64 + 243 + end {
                 round.over = now();
                 for job in &mut round.jobs { (job.status, job.share) = (Status::Ready, None); }
+                if let Some(run) = self.state.runs.first_mut().filter(|r| r.working) {
+                    run.working = false;
+                    run.at = now() as f64;
+                    self.state.agents[0].status = Status::Idle;
+                    self.state.agents[0].at = now();
+                }
                 self.set("web", Status::Ready, "Listo para revisar");
             }
         }

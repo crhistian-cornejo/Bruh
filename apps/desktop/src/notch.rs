@@ -137,7 +137,7 @@ fn live(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     room.remote.round(work::told(&round));
     room.parts.notch.round = round.clone();
     if !tells_work(room) { round = Default::default(); }
-    let review = round.last().filter(|j| !work::seen(room, &j.place)).cloned();
+    let review = round.last_of(|j| !work::seen(room, &j.place)).cloned();
     let view = room.parts.notch.view.clone();
     if view.is_none() && room.parts.notch.opening.is_none() && !scripted() && (hides || !round.is_empty() || takes && !tray::kept(room).is_empty() || !room.parts.notch.asks.is_empty() || tune.as_ref().is_some_and(feed::Tune::playing)) { open(room, window, cx); }
     let Some(view) = view else { return };

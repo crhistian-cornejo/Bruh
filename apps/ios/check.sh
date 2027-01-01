@@ -7,7 +7,7 @@ out="$HOME/Library/Caches/bruh-build/movil/check"; mkdir -p "$out"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/cargo}"
 cargo build -p bruh_link --lib --example mac --manifest-path "$here/../../Cargo.toml"
 swiftc -swift-version 6 -o "$out/check" -import-objc-header "$here/../../crates/link/bruh_link.h" -L "$CARGO_TARGET_DIR/debug" -lbruh_link \
-    "$here/Bruh/Link/Words.swift" "$here/Bruh/Link/Wire.swift" "$here/Bruh/Link/Shelf.swift" "$here/Bruh/Link/Pace.swift" "$here/Bruh/Link/Greeting.swift" "$here/Bruh/Link/Whereabouts.swift" "$here"/Bruh/Answer/*.swift "$here/Tests/reading.swift" "$here/Tests/welcome.swift" "$here/Tests/main.swift"
+    "$here/Bruh/Link/Words.swift" "$here/Bruh/Link/Runs.swift" "$here/Compartido/WidgetLink.swift" "$here/Bruh/Link/Wire.swift" "$here/Bruh/Link/Shelf.swift" "$here/Bruh/Link/Pace.swift" "$here/Bruh/Link/Greeting.swift" "$here/Bruh/Link/Whereabouts.swift" "$here"/Bruh/Answer/*.swift "$here/Tests/reading.swift" "$here/Tests/welcome.swift" "$here/Tests/main.swift"
 rm -f "$out/code"
 # A port of its own: the usual one is taken while Bruh, or another made-up computer, is open. The tests read it too.
 export BRUH_PORT="${BRUH_PORT:-38433}"
