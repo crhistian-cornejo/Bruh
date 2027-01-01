@@ -8,7 +8,7 @@ pub(super) fn web(url: &str) -> bool { url.starts_with("https://") || url.starts
 /// What others wrote: only links of the web open from it, and nothing is fetched by drawing it.
 fn prose(id: impl Into<ElementId>, words: &str) -> Div {
     div().w_full().min_w_0().overflow_hidden().text_size(text::BODY).line_height(px(19.0))
-        .child(TextView::markdown(id, core::readable(words)).selectable(true).on_link_click(|url, _, _, cx| if web(url) { cx.open_url(url) }))
+        .child(TextView::markdown(id, core::readable(words)).selectable(true).on_link_click(|url, _, window, cx| if web(url) { links::follow(url, window, cx) }))
 }
 
 /// A frame for what someone says.

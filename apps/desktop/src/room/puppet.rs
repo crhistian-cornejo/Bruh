@@ -25,15 +25,15 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                 continue;
             }
             // A whole press there: `click 120 300`. With a second place it is dragged to it: `click 120 300 200 300`, and `hold` does not let go.
-            if what == "click" || what == "hold" {
+            if what == "click" || what == "hold" || what == "rightclick" {
                 let n: Vec<f32> = rest.split(' ').filter_map(|v| v.parse().ok()).collect();
                 let _ = cx.update(|window, cx| if let [x, y, more @ ..] = &n[..] {
                     let (from, to) = (point(px(*x), px(*y)), if let [x, y] = more { point(px(*x), px(*y)) } else { point(px(*x), px(*y)) });
-                    let (button, modifiers) = (MouseButton::Left, Modifiers::default());
+                    let (button, modifiers) = (if what == "rightclick" { MouseButton::Right } else { MouseButton::Left }, Modifiers::default());
                     window.dispatch_event(PlatformInput::MouseMove(MouseMoveEvent { position: from, pressed_button: None, modifiers }), cx);
                     window.dispatch_event(PlatformInput::MouseDown(MouseDownEvent { button, position: from, modifiers, click_count: 1, first_mouse: false }), cx);
                     if to != from { window.dispatch_event(PlatformInput::MouseMove(MouseMoveEvent { position: to, pressed_button: Some(button), modifiers }), cx); }
-                    if what == "click" { window.dispatch_event(PlatformInput::MouseUp(MouseUpEvent { button, position: to, modifiers, click_count: 1 }), cx); }
+                    if what != "hold" { window.dispatch_event(PlatformInput::MouseUp(MouseUpEvent { button, position: to, modifiers, click_count: 1 }), cx); }
                 });
                 continue;
             }

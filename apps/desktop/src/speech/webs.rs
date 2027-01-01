@@ -554,7 +554,7 @@ pub(super) fn card(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
     let link = tap("cite-url", move |p, _, _| div().w_full().h(px(26.0)).px(px(8.0)).rounded(px(7.0)).flex().items_center().gap(px(6.0)).bg(l.ink.opacity(0.05 + 0.05 * p.light)).text_color(tint(l.soft, l.ink, p.light))
         .child(div().flex_1().min_w_0().truncate().font_family(MONO).text_size(px(11.0)).child(link))
         .child(icon("arrow-up-right").size(px(14.0)).flex_none().text_color(tint(l.soft, l.ink, p.light))))
-        .w_full().mt(px(3.0)).aria_label(tf!("Abrir {}", host(&web.url))).on_click(move |_, _, cx| { cx.stop_propagation(); cx.open_url(&url); close(cx); });
+        .w_full().mt(px(3.0)).aria_label(tf!("Abrir {}", host(&web.url))).on_click(move |_, window, cx| { cx.stop_propagation(); crate::pulls::links::follow(&url, window, cx); close(cx); });
     let arrow = |id: &'static str, name: &'static str, words: &'static str, by: isize, can: bool| {
         tap(id, move |p, _, _| div().w(px(28.0 * p.scale)).h(px(26.0 * p.scale)).rounded(px(8.0)).flex().items_center().justify_center().bg(l.ink.opacity(if can { 0.08 * p.light } else { 0.0 })).child(icon(name).size(px(14.0)).text_color(l.soft.opacity(if can { 1.0 } else { 0.3 })).fixed(!can)))
             .w(px(28.0)).h(px(26.0)).aria_label(words).when(!can, |d| d.cursor_default()).on_click(move |_, _, cx| { cx.stop_propagation(); turn(by, cx); })

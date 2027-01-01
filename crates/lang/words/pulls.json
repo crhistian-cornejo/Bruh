@@ -578,5 +578,21 @@
   "Corrige PR #{n}": [
     "Fix PR #{n}",
     "修复 PR #{n}"
+  ],
+  "Abrir en Bruh": [
+    "Open in Bruh",
+    "在 Bruh 中打开"
+  ],
+  "Abrir las pull requests en Bruh": [
+    "Open pull requests in Bruh",
+    "在 Bruh 中打开拉取请求"
+  ],
+  "Al pulsar su enlace. Apagado, se abren en GitHub.": [
+    "When you click their link. Off, they open on GitHub.",
+    "点击其链接时。关闭后，将在 GitHub 中打开。"
+  ],
+  "pr prs github enlace navegador link": [
+    "pr prs github link browser",
+    "pr prs github 链接 浏览器"
   ]
 }

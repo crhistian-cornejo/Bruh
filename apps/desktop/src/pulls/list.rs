@@ -239,7 +239,7 @@ pub(super) fn column(room: &Room, width: f32, cx: &mut Context<Room>) -> AnyElem
     let body = if found.is_empty() {
         let loading = kept.is_empty() || kept.iter().any(|k| k.loading);
         match trouble.clone().or_else(|| kept.iter().find_map(|k| k.trouble.clone())) {
-            Some(why) if !loading => stuck(&why, cx),
+            Some(why) if !loading => stuck(&why, None, cx),
             _ => div().size_full().flex().flex_col().items_center().justify_center().gap(px(10.0)).child(bruh_ui::components::Spinner::new(l.soft)).child(div().text_size(text::NOTE).text_color(l.soft).child(t!("Leyendo GitHub…"))).into_any_element(),
         }
     } else {

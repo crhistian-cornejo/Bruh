@@ -5,6 +5,7 @@ mod diff;
 pub(crate) mod field;
 pub(crate) mod kit;
 pub(crate) mod known;
+pub(crate) mod links;
 mod list;
 mod overview;
 #[cfg(feature = "puppet")]
@@ -16,7 +17,7 @@ use bruh_lang::Lang;
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
 use kit::{BUTTON, EDGE, HEAD, PAD, amiss, blank, button, choices, face, ground, sign, takes};
-use std::{cell::Cell, collections::HashMap, path::Path, rc::Rc, sync::Arc, time::Duration};
+use std::{cell::Cell, collections::HashMap, path::{Path, PathBuf}, rc::Rc, sync::Arc, time::Duration};
 
 /// The least the list and what is read take side by side. With less there is room for one.
 const LIST: f32 = 400.0;
@@ -90,8 +91,13 @@ impl State {
     /// A folder of the repository it is in: where `gh` is asked from, and where an agent works on it.
     fn home(&self, at: &At) -> Option<String> {
         let found = |open: bool| self.lists.iter().find(|(key, kept)| key.1 != open && kept.value.as_ref().is_some_and(|l| l.repo == at.0)).map(|(key, _)| key.0.clone());
-        found(true).or_else(|| found(false)).or_else(|| self.folder.clone())
+        // The one of the chat serves until its list says that it is of another repository.
+        let other = |f: &String| self.lists.iter().any(|(key, kept)| key.0 == *f && kept.value.as_ref().is_some_and(|l| l.repo != at.0));
+        found(true).or_else(|| found(false)).or_else(|| self.folder.clone().filter(|f| !other(f)))
     }
+    /// Where `gh` is run for it. One that came in a link may be of a repository that is in no project: any folder will do, as each
+    /// order names its repository.
+    fn place(&self, at: &At) -> PathBuf { self.home(at).map_or_else(std::env::temp_dir, PathBuf::from) }
     fn detail(&self) -> Option<&Detail> { self.details.get(self.chosen.as_ref()?)?.value.as_ref() }
 }
 
@@ -135,12 +141,12 @@ fn read_list(room: &mut Room, folder: String, closed: bool, force: bool, cx: &mu
 fn read_detail(room: &mut Room, older: Duration, cx: &mut Context<Room>) {
     let s = &mut room.parts.pulls;
     let (false, Some(at)) = (s.demo, s.chosen.clone()) else { return };
-    let Some(folder) = s.home(&at) else { return };
+    let folder = s.place(&at);
     let kept = s.details.entry(at.clone()).or_default();
     if !kept.due(older) { return; }
     kept.loading = true;
     let (repo, number) = at.clone();
-    let work = cx.background_executor().spawn(async move { core::detail(Path::new(&folder), &repo, number) });
+    let work = cx.background_executor().spawn(async move { core::detail(&folder, &repo, number) });
     cx.spawn(async move |this, cx| {
         let got = work.await;
         let _ = this.update(cx, |room, cx| {
@@ -161,12 +167,12 @@ fn read_detail(room: &mut Room, older: Duration, cx: &mut Context<Room>) {
 fn read_patch(room: &mut Room, older: Duration, cx: &mut Context<Room>) {
     let s = &mut room.parts.pulls;
     let (false, Tab::Changes, Some(at)) = (s.demo, s.tab, s.chosen.clone()) else { return };
-    let Some(folder) = s.home(&at) else { return };
+    let folder = s.place(&at);
     let kept = s.patches.entry(at.clone()).or_default();
     if !kept.due(older) { return; }
     kept.loading = true;
     let (repo, number) = at.clone();
-    let work = cx.background_executor().spawn(async move { core::diff(Path::new(&folder), &repo, number).map(Arc::new) });
+    let work = cx.background_executor().spawn(async move { core::diff(&folder, &repo, number).map(Arc::new) });
     cx.spawn(async move |this, cx| {
         let got = work.await;
         let _ = this.update(cx, |room, cx| { room.parts.pulls.patches.entry(at).or_default().land(got); cx.notify(); });
@@ -241,7 +247,8 @@ pub fn back(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> boo
 fn hand_over(room: &mut Room, fix: bool, window: &mut Window, cx: &mut Context<Room>) {
     let s = &room.parts.pulls;
     let (Some(at), Some(d)) = (s.chosen.clone(), s.detail().cloned()) else { return };
-    let folder = s.home(&at);
+    // Nobody is sent to work on it in the folder of another repository.
+    let folder = s.home(&at).filter(|f| known::home(f, cx).is_none_or(|r| r == at.0));
     // What it finds is repaired by another, which gives it back to be looked at again.
     let who = crate::crew::templates::looks_after_pulls(room);
     let mate = crate::crew::templates::repairs(room).filter(|m| who.as_ref() != Some(m));
@@ -275,7 +282,7 @@ fn ask(room: &mut Room, kind: Kind, window: &mut Window, cx: &mut Context<Room>)
 /// The yes: only from here does anything go to GitHub.
 fn send(room: &mut Room, cx: &mut Context<Room>) {
     let s = &mut room.parts.pulls;
-    let folder = s.ask.as_ref().and_then(|a| s.home(&a.at)).unwrap_or_default();
+    let folder = s.ask.as_ref().map(|a| s.place(&a.at)).unwrap_or_default();
     let Some(ask) = s.ask.as_mut().filter(|a| !a.sending) else { return };
     let words = ask.field.as_ref().map(|f| f.read(cx).value().to_string()).unwrap_or_default();
     let (what, done) = match (ask.kind, ask.method) {
@@ -292,7 +299,7 @@ fn send(room: &mut Room, cx: &mut Context<Room>) {
     if s.demo { (s.ask, s.done) = (None, Some((at, done))); return cx.notify(); }
     (ask.sending, ask.why) = (true, None);
     let (repo, number) = at.clone();
-    let work = cx.background_executor().spawn(async move { core::act(Path::new(&folder), &repo, number, &what) });
+    let work = cx.background_executor().spawn(async move { core::act(&folder, &repo, number, &what) });
     cx.spawn(async move |this, cx| {
         let got = work.await;
         let _ = this.update(cx, |room, cx| { landed(room, at, done, got, cx) });
@@ -378,8 +385,9 @@ pub fn rail_button(room: &Room, cx: &mut Context<Room>) -> AnyElement {
 }
 
 /// The same for what GitHub would not give: with what gets out of it.
-fn stuck(why: &Trouble, cx: &mut Context<Room>) -> AnyElement {
-    let again = |cx: &mut Context<Room>| button("pulls-again", "refresh-cw", t!("Reintentar"), false, cx).on_click(cx.listener(|room, _, _, cx| refresh(room, cx))).into_any_element();
+fn stuck(why: &Trouble, url: Option<String>, cx: &mut Context<Room>) -> AnyElement {
+    let out = url.map(|url| button("pulls-out", "external-link", t!("Abrir en GitHub"), false, cx).on_click(move |_, _, cx| cx.open_url(&url)));
+    let again = |cx: &mut Context<Room>| div().flex().flex_wrap().justify_center().gap(px(8.0)).child(button("pulls-again", "refresh-cw", t!("Reintentar"), false, cx).on_click(cx.listener(|room, _, _, cx| refresh(room, cx)))).children(out).into_any_element();
     match why {
         Trouble::NoGh => amiss("triangle-alert", why.words(), t!("Instálala y vuelve a intentarlo."), Some(div().flex().flex_wrap().justify_center().gap(px(8.0))
             .child(button("pulls-get-gh", "external-link", t!("Cómo instalarla"), true, cx).on_click(|_, _, cx| cx.open_url("https://cli.github.com"))).child(again(cx)).into_any_element()), cx),
@@ -472,9 +480,10 @@ pub fn page(room: &mut Room, roomy: bool, window: &mut Window, cx: &mut Context<
     let width = if kept.get() > 0.0 { kept.get() } else { 390.0 };
     let reading = room.parts.pulls.chosen.is_some();
     // Nothing chosen, the list is a table with all the width. With one in sight, they share it.
-    let split = reading && !room.parts.pulls.lone && width >= LIST + READ;
+    let split = reading && !scope(room).is_empty() && !room.parts.pulls.lone && width >= LIST + READ;
     let list = if split { (width * 0.42).clamp(LIST, 480.0) } else { width };
-    let body = if scope(room).is_empty() {
+    // One that came in a link is read even with no project.
+    let body = if scope(room).is_empty() && !reading {
         let add = button("pulls-add-project", "folder-plus", t!("Ir al chat"), false, cx).on_click(cx.listener(|room, _, window, cx| stage::open(room, Page::Chat, window, cx))).into_any_element();
         div().size_full().flex().flex_col().child(head(room, roomy, cx)).child(div().flex_1().min_h_0().child(blank("folder", t!("Sin proyecto"), t!("Añade un proyecto desde el chat y aquí verás sus pull requests."), Some(add), cx)))
     } else {

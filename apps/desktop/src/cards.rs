@@ -227,7 +227,7 @@ fn linked(text: &str, folder: Option<&std::path::Path>) -> Vec<String> {
 /// Opens it, or its menu at `asked`.
 pub(crate) fn go(url: &str, asked: Option<Point<Pixels>>, window: &mut Window, cx: &mut App) {
     if url.starts_with("https://") || url.starts_with("http://") {
-        return match asked { Some(at) => crate::outputs::link_menu(url.to_owned(), None, at, window, cx), None => cx.open_url(url) };
+        return match asked { Some(at) => crate::outputs::link_menu(url.to_owned(), None, at, window, cx), None => crate::pulls::links::follow(url, window, cx) };
     }
     let Some((path, target)) = crate::outputs::find::place(url) else { return };
     if let Some(at) = asked { return crate::outputs::link_menu(url.to_owned(), Some(path), at, window, cx); }
@@ -285,6 +285,8 @@ fn close_viewer(id: EntityId, cx: &mut App) {
     if matches!(&shelf(cx).over, Some(Over::Zoom(v)) if v.entity_id() == id) { close(cx); }
 }
 fn close(cx: &mut App) { shelf(cx).over = None; cx.refresh_windows(); }
+/// Before another page takes the window.
+pub(crate) fn put_away(cx: &mut App) { if over_page(cx) { close(cx); } }
 /// Whether something is being looked at large: the views of the system (a web page, a phone) are drawn over all GPUI
 /// paints, so they have to go meanwhile.
 /// Anything of these over the page: a picture seen large or a paper being read.

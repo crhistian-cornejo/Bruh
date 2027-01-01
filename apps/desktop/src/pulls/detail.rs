@@ -15,7 +15,7 @@ pub(super) fn read(room: &mut Room, width: f32, cx: &mut Context<Room>) -> AnyEl
     let trouble = kept.and_then(|k| k.trouble.clone());
     let Some(d) = kept.and_then(|k| k.value.clone()) else {
         return match trouble {
-            Some(why) => stuck(&why, cx),
+            Some(why) => stuck(&why, (at.0.host == "github.com").then(|| field::address(&at.0, at.1)), cx),
             None => div().size_full().flex().items_center().justify_center().child(bruh_ui::components::Spinner::new(l.soft)).into_any_element(),
         };
     };

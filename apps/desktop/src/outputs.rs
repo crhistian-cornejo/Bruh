@@ -77,6 +77,8 @@ struct Beside { room: WeakEntity<Room>, roomy: AtomicBool }
 impl Global for Beside {}
 /// Whether a file opens beside the chat.
 pub fn sees(cx: &App) -> bool { cx.try_global::<Beside>().is_some_and(|b| b.roomy.load(Ordering::Relaxed)) }
+/// The window itself, for a link that leads to one of its pages.
+pub fn room(cx: &App) -> Option<WeakEntity<Room>> { cx.try_global::<Beside>().map(|b| b.room.clone()) }
 /// Opens a file beside the big chat. `false`: it has to open some other way.
 pub fn beside(path: &Path, window: &mut Window, cx: &mut App) -> bool { beside_at(path, find::Target::default(), window, cx) }
 /// The same, on the page or the cell that a citation names.
@@ -92,16 +94,23 @@ pub fn beside_at(path: &Path, target: find::Target, window: &mut Window, cx: &mu
 pub fn link_menu(link: String, file: Option<PathBuf>, at: Point<Pixels>, window: &mut Window, cx: &mut App) {
     let Some(here) = cx.try_global::<Beside>() else { return };
     let room = here.room.clone();
-    window.defer(cx, move |_, cx| { let _ = room.update(cx, |room, cx| room.menu(at, link_entries(link, file), cx)); });
+    window.defer(cx, move |_, cx| { let _ = room.update(cx, |room, cx| { let here = room.body.prefs.on(crate::pulls::links::PREF, true); room.menu(at, link_entries(link, file, here), cx) }); });
 }
 /// Several files of one name: which one, with where each is.
 pub fn choose_file(all: Vec<(String, PathBuf)>, line: Option<usize>, at: Point<Pixels>, window: &mut Window, cx: &mut App) {
     let entries = all.into_iter().map(|(name, path)| Entry::row(name, move |window, cx| crate::names::open(&path, line, window, cx)).icon("file-text")).collect();
     menu::open(entries, Bounds::new(at, size(px(1.0), px(1.0))), true, window, cx);
 }
-fn link_entries(link: String, file: Option<PathBuf>) -> Vec<crate::speech::Entry> {
+fn link_entries(link: String, file: Option<PathBuf>, here: bool) -> Vec<crate::speech::Entry> {
     use crate::speech::Entry;
-    let Some(path) = file else { return vec![Entry::row("link", t!("Copiar enlace"), move |_, _, cx| crate::shortcuts::copy(link.clone(), cx))] };
+    let Some(path) = file else {
+        // A pull request can be seen in two places: the one a press does not go to is here.
+        let other = bruh_core::pulls::refs::of_url(&link).map(|_| {
+            let link = link.clone();
+            if here { Entry::row("external-link", t!("Abrir en GitHub"), move |_, _, cx| cx.open_url(&link)) } else { Entry::row("git-pull-request", t!("Abrir en Bruh"), move |room, window, cx| crate::pulls::links::show(room, &link, window, cx)) }
+        });
+        return other.into_iter().chain([Entry::row("link", t!("Copiar enlace"), move |_, _, cx| crate::shortcuts::copy(link.clone(), cx))]).collect();
+    };
     let (open, show, copy) = (path.clone(), path.clone(), path);
     let mut entries = vec![Entry::row("arrow-up-right", t!("Abrir"), move |_, _, cx| files::open(&open, cx))];
     entries.push(Entry::row("folder-open", if cfg!(windows) { t!("Mostrar en el Explorador") } else { t!("Mostrar en Finder") }, move |_, _, cx| cx.reveal_path(&show)));

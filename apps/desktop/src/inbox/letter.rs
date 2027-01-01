@@ -186,7 +186,7 @@ fn make(room: &mut Room, id: &str, letter: &Arc<Letter>, ink: Hsla, window: &mut
                 if let Some(p) = room.parts.inbox.mails.page.as_mut().filter(|p| p.key == key) { p.ready = true; let _ = p.view.evaluate_script(FIT); }
                 cx.notify();
             }
-            Told::Link(url) => cx.open_url(&url),
+            Told::Link(url) => crate::pulls::links::follow(&url, window, cx),
             Told::Escape => {
                 if let Some(p) = &room.parts.inbox.mails.page { let _ = p.view.focus_parent(); }
                 if let Some(focus) = room.parts.inbox.focus.clone() { focus.focus(window, cx); }

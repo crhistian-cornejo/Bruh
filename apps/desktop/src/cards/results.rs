@@ -136,7 +136,7 @@ fn one(key: usize, c: &Card, accent: Hsla, all: &[Card], slots: Slots, l: Look, 
             .child(div().flex_1())
             .children(host.map(|h| div().pt(px(5.0)).flex().items_center().gap(px(4.0)).text_size(px(10.5)).line_height(px(13.0)).text_color(l.soft).group_hover(group, |s| s.text_color(accent))
                 .child(div().min_w_0().truncate().child(h)).child(glyph("arrow-up-right", 10.0, accent)))))
-        .when_some(url, |d, u| d.on_click(move |_, _, cx| cx.open_url(&u)))
+        .when_some(url, |d, u| d.on_click(move |_, window, cx| crate::pulls::links::follow(&u, window, cx)))
         .into_any_element()
 }
 

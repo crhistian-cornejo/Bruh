@@ -45,7 +45,7 @@ impl BookView {
             let from: AnyElement = match linked(&p.source) {
                 Some((words, url)) => crate::feel::stir("cell-source", div().id("cell-source").min_w_0().truncate().cursor_pointer().underline().child(words).on_click(move |_, window, cx| match super::find::place(&url) {
                     Some((path, target)) => { if !super::super::beside_at(&path, target, window, cx) { crate::cards::files::open(&path, cx); } }
-                    None if url.starts_with("https://") || url.starts_with("http://") => cx.open_url(&url),
+                    None if url.starts_with("https://") || url.starts_with("http://") => crate::pulls::links::follow(&url, window, cx),
                     None => {}
                 })).into_any_element(),
                 None => div().min_w_0().line_clamp(2).child(if p.mine { t!("Lo escribiste tú. Aún no está en el archivo").to_owned() } else if p.source.is_empty() { t!("No dice de dónde sale").to_owned() } else { p.source.clone() }).into_any_element(),

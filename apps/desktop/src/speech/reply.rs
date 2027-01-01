@@ -37,7 +37,7 @@ fn standing(key: &str, i: usize, block: &Block, code: Option<&code::Code>, cx: &
     let id = SharedString::from(format!("{key} {i}"));
     if let Some(code) = code { return code::boxed(&id, code, cx); }
     if !block.table.is_empty() { return crate::cards::grid(&id, &block.table, cx); }
-    TextView::markdown(id, block.source()).selectable(true).on_link_click(|url, _, _, cx| if blocks::web(url) { cx.open_url(url) }).into_any_element()
+    TextView::markdown(id, block.source()).selectable(true).on_link_click(|url, _, window, cx| if blocks::web(url) { crate::pulls::links::follow(url, window, cx) }).into_any_element()
 }
 
 /// A formula on its own line, under what it hangs from. While its end has not come, the place it will take.

@@ -51,7 +51,7 @@ pub const PARTS: [(&str, &str, Page, &str); 4] = [
 ];
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 124] = [
+const SETTINGS: [(&str, Page, &str); 125] = [
     (mark!("Seguir al servidor"), Page::Projects, mark!("git fetch pull origin remoto actualizar commits nuevos worktree")),
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
@@ -68,6 +68,7 @@ const SETTINGS: [(&str, Page, &str); 124] = [
     (mark!("Splash y bienvenida"), Page::General, mark!("splash again ver de nuevo inicio onboarding bienvenida apariencia intro seda")),
     (mark!("Abrir al iniciar sesión"), Page::General, mark!("arranque encender inicio")),
     (mark!("Avisarme cuando termine"), Page::General, mark!("notificaciones aviso")),
+    (mark!("Abrir las pull requests en Bruh"), Page::General, mark!("pr prs github enlace navegador link")),
     (mark!("Hablar desde la terminal"), Page::General, mark!("consola comando orden shell cli agentes grupos")),
     (mark!("Retomar al abrir"), Page::General, mark!("reanudar continuar seguir tareas interrumpidas cierre fallo reinicio")),
     (mark!("Seguir cuando vuelva la cuota"), Page::General, mark!("cuota límite agotada esperar reanudar continuar sola")),

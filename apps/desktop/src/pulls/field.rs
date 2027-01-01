@@ -30,7 +30,7 @@ pub(crate) fn repo_in(room: &Room, folder: &str, cx: &mut App) -> Option<Repo> {
     let read = [false, true].iter().find_map(|closed| lists.get(&(folder.to_owned(), *closed)).and_then(|k| k.value.as_ref()).map(|l| l.repo.clone()));
     read.filter(|r| r.host == "github.com").or_else(|| known::home(folder, cx))
 }
-fn address(repo: &Repo, number: u64) -> String { format!("https://github.com/{}/pull/{number}", repo.slug()) }
+pub(super) fn address(repo: &Repo, number: u64) -> String { format!("https://github.com/{}/pull/{number}", repo.slug()) }
 fn url_of(room: &Room, number: u64, home: Option<&Repo>) -> Option<String> {
     room.parts.pulls.field.linked.get(&(room.chat.clone(), number)).cloned().or_else(|| home.map(|r| address(r, number)))
 }

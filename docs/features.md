@@ -95,6 +95,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 ## Pull requests
 
 - The **Pull requests** page gathers those of all your projects, grouped by what they wait for. It works with your GitHub session.
+- Clicking the link of a pull request, in an answer, a message or a mail, opens it on that page, even if its repository is in no project. Right-click it to open it on GitHub, or turn off **Open pull requests in Bruh** in Settings to always go there.
 - **Review with an agent** and **Fix with an agent** hand the work to your agents. The review agent can comment, merge, request changes or close on GitHub, so read its permissions first.
 - Your own approve, comment, merge and close buttons ask before acting.
 - **Fix automatically** handles failing checks, review requests and conflicts. It stops after three tries and never merges by itself.
