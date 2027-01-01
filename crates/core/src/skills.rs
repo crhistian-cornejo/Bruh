@@ -1,4 +1,4 @@
-//! The skills that «/» offers (`ToolSkill`): the ones Codex reports and the folders of Claude, the agents and Cursor.
+//! The skills that «/» offers (`ToolSkill`): the ones Codex reports and the folders of Claude (and its plugins), the agents and Cursor.
 use crate::process;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -41,10 +41,31 @@ fn scan_dir(root: &Path, depth: u8, all: &mut Vec<Skill>) {
     }
 }
 
+/// Claude's plugins keep each skill in `<plugin>/skills/<name>/SKILL.md`, a layout `scan_dir` does not walk.
+/// Two places hold them: the plugins the account syncs (`plugins/synced/<bucket>/<plugin>`), and the installed
+/// ones that `settings.json` switches on. A plugin that is switched off stays out, as it does for Claude.
+fn claude_plugins(home: &Path, all: &mut Vec<Skill>) {
+    let read = |file: &Path| std::fs::read_to_string(file).ok().and_then(|text| serde_json::from_str::<Value>(&text).ok());
+    let mut roots = Vec::new();
+    for bucket in std::fs::read_dir(home.join(".claude/plugins/synced")).into_iter().flatten().flatten() {
+        roots.extend(std::fs::read_dir(bucket.path()).into_iter().flatten().flatten().map(|plugin| plugin.path().join("skills")));
+    }
+    let switched: Vec<String> = read(&home.join(".claude/settings.json")).map(|settings| settings["enabledPlugins"].as_object().into_iter().flatten()
+        .filter(|(_, on)| on.as_bool() == Some(true)).map(|(name, _)| name.clone()).collect()).unwrap_or_default();
+    let installed = read(&home.join(".claude/plugins/installed_plugins.json")).unwrap_or_default();
+    for name in switched {
+        for entry in installed["plugins"][&name].as_array().into_iter().flatten() {
+            if let Some(path) = entry["installPath"].as_str() { roots.push(Path::new(path).join("skills")); }
+        }
+    }
+    for root in roots { scan_dir(&root, 0, all); }
+}
+
 /// Codex's answer and the folders of the others, by name.
 pub fn available(codex: &str, home: &Path) -> Vec<Skill> {
     let mut all: Vec<Skill> = serde_json::from_str::<Vec<Skill>>(codex).unwrap_or_default().into_iter().filter(|s| s.enabled && s.scope != "repo" && Path::new(&s.path).is_file()).collect();
     for folder in FOLDERS { scan_dir(&home.join(folder), 2, &mut all); }
+    claude_plugins(home, &mut all);
     // Read once here, away from the window: the form of an agent asks for it with every letter.
     for skill in &mut all { skill.about = about(&skill.path); }
     all.sort_by_key(|s| s.short().to_lowercase());
@@ -203,6 +224,27 @@ mod tests {
         let one = |name: &str| Skill { name: name.into(), ..Skill::default() };
         let several = [one("earshot"), one("cinetic"), one("otro:cinetic")];
         assert_eq!(names("usa /earshot y /cinetic, y otra vez /earshot", &several), ["earshot", "cinetic"]);
+        let _ = std::fs::remove_dir_all(home);
+    }
+    #[test]
+    fn claude_plugins_only_while_switched_on() {
+        let home = std::env::temp_dir().join(format!("bruh-plugins-{}", std::process::id()));
+        let plugin = |dir: &std::path::Path, name: &str| {
+            let skill = dir.join("skills").join(name);
+            std::fs::create_dir_all(&skill).unwrap();
+            std::fs::write(skill.join("SKILL.md"), format!("---\ndescription: {name} for tests\n---\n")).unwrap();
+        };
+        let synced = home.join(".claude/plugins/synced/bucket1/canva");
+        plugin(&synced, "canva-autofill");
+        let on = home.join(".claude/plugins/cache/cloudflare/cloudflare/1.0.4");
+        plugin(&on, "wrangler");
+        let off = home.join(".claude/plugins/cache/other/off/1.0.0");
+        plugin(&off, "hidden");
+        std::fs::write(home.join(".claude/settings.json"), r#"{"enabledPlugins":{"cloudflare@cloudflare":true,"off@other":false}}"#).unwrap();
+        std::fs::write(home.join(".claude/plugins/installed_plugins.json"), format!(
+            r#"{{"version":2,"plugins":{{"cloudflare@cloudflare":[{{"installPath":"{}"}}],"off@other":[{{"installPath":"{}"}}]}}}}"#, on.display(), off.display())).unwrap();
+        let all = available("[]", &home);
+        assert_eq!(all.iter().map(|s| s.short()).collect::<Vec<_>>(), ["canva-autofill", "wrangler"]);
         let _ = std::fs::remove_dir_all(home);
     }
     #[cfg(unix)]
