@@ -7,13 +7,24 @@ Notes for coding agents, and for people in a hurry. The full version is in [CONT
 Run them from the root of the repository.
 
 ```sh
+python3 scripts/prepare-rust.py          # once in a new manual Mac worktree, before Cargo
+cargo check -p bruh_core                # quick type check; substitute the crate you changed
 cargo test --workspace                  # all the tests
 cargo test -p bruh_core                 # one crate
 scripts/build.sh debug                  # a Mac app to try
+scripts/hot-reload.sh                   # live UI hot reload in debug (needs dx 0.7.10)
 scripts/check-windows.sh --workspace    # Windows types, from a Mac
 apps/ios/check.sh                       # the phone side, with no phone
 apps/android/build.sh                   # Android app and its tests
 ```
+
+Each agent keeps its own `target/`. Bruh seeds new Mac copies from an idle
+project cache when possible. For a batch of agents, warm the relevant tests
+once in the parent with `cargo test --locked -p bruh_core --no-run` (or the
+crate you need). Run the focused tests in each copy, then the workspace suite
+after integration. Do not clean, randomise the target directory, point it at
+another worktree or use release for routine checks. Keep the same features
+and flags between runs. See [development builds](apps/desktop/README.md#test).
 
 ## Where code goes
 

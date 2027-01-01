@@ -1,9 +1,8 @@
 #!/bin/zsh
-# Builds Bruh Native for this Mac: scripts/build.sh [debug] [--whatsapp]. The output goes outside iCloud, to ~/Library/Caches/bruh-build/native.
+# Builds Bruh Native for this Mac: scripts/build.sh [debug] [--whatsapp].
 # The WhatsApp program is not in the app unless you ask for it (see bridges/whatsapp/README.md).
 set -e
 cd "${0:A:h}/.."
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/Library/Caches/bruh-build/native}"
 kind=release; flag=(--release); small=small; whatsapp=
 for arg; do
     case $arg in
@@ -11,6 +10,12 @@ for arg; do
         --whatsapp) whatsapp=1 ;;
     esac
 done
+# Each worktree shares its debug artifacts with its own tests, never another agent's app.
+if [[ $kind == debug ]]; then
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
+else
+    export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/Library/Caches/bruh-build/native}"
+fi
 # The line to WhatsApp is a program of its own, and optional. Published (extra.sh), a release build knows where to bring it from when
 # somebody links WhatsApp. If not, it goes inside only with --whatsapp. A debug build always needs the flag.
 published="bridges/whatsapp/publicado/mac-$(uname -m | sed s/arm64/aarch64/)"

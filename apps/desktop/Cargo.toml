@@ -13,6 +13,8 @@ path = "src/main.rs"
 [features]
 # To look at the window while it is made: it follows a script and saves what it draws.
 puppet = ["gpui/test-support", "gpui_platform/test-support", "image/png"]
+# Live UI code patching in debug builds via GPUI's Subsecond hook (`scripts/hot-reload.sh`).
+hot-reload = ["gpui/hot-reload", "dep:log"]
 
 [dependencies]
 bruh_diagram = { path = "../../crates/diagram" }
@@ -32,6 +34,7 @@ raw-window-handle = "0.6"
 serde.workspace = true
 serde_json.workspace = true
 gpui = "=0.3.0"
+log = { version = "0.4", optional = true }
 # With "runtime_shaders" the Mac compiles them when it opens, so building does not need the Metal Toolchain of Xcode.
 gpui_platform = { version = "=0.3.0", features = ["font-kit", "runtime_shaders"] }
 gpui-component = "1.1.0"

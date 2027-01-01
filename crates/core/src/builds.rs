@@ -98,22 +98,39 @@ fn found(root: &Path) -> Vec<(PathBuf, Kind)> {
 /// What is not cloned is not copied either, since a true copy would take longer than making it.
 pub(crate) fn stock(project: &Path, copy: &Path) {
     if !cfg!(target_os = "macos") { return; }
-    let mut all: Vec<PathBuf> = found(project).into_iter().filter(|f| f.1 != Kind::Built).map(|f| f.0).collect();
+    let mut all = found(project);
     // Also where git was never told to ignore them.
-    if project.join("node_modules").is_dir() && !all.iter().any(|p| p == Path::new("node_modules")) { all.push("node_modules".into()); }
-    for name in all {
+    if project.join("node_modules").is_dir() && !all.iter().any(|(p, _)| p == Path::new("node_modules")) { all.push(("node_modules".into(), Kind::Packages)); }
+    for (name, what) in all {
+        if what == Kind::Built { continue; }
         let to = copy.join(&name);
         if to.symlink_metadata().is_ok() || !to.parent().is_some_and(Path::is_dir) { continue; }
-        if clone(&project.join(&name), &to).is_err() { let _ = fs::remove_dir_all(&to); }
+        let from = project.join(&name);
+        // A compiler may be replacing an artifact while its old fingerprint is still there.
+        // Keep the shared locks through the clone. Never wait for a busy agent.
+        let _locks;
+        if what == Kind::Cargo {
+            let Some(held) = locks(&from, fs::File::try_lock_shared) else { continue };
+            _locks = held;
+        }
+        // clonefile requires a new destination. A competing creator owns it if we lose.
+        let _ = clone(&from, &to);
     }
 }
 
-/// Whether Cargo is at work there now.
-fn locked(target: &Path) -> bool {
+/// Cargo locks the profile, or the profile under a target triple for cross builds.
+fn locks(target: &Path, take: fn(&fs::File) -> Result<(), fs::TryLockError>) -> Option<Vec<fs::File>> {
     let inside: Vec<PathBuf> = fs::read_dir(target).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
     let deeper = inside.iter().flat_map(|p| fs::read_dir(p).into_iter().flatten().flatten().map(|e| e.path()).filter(|p| p.is_dir())).collect::<Vec<_>>();
-    inside.iter().chain(&deeper).flat_map(|p| [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"].map(|n| p.join(n)))
-        .any(|p| fs::File::open(p).is_ok_and(|f| matches!(f.try_lock(), Err(fs::TryLockError::WouldBlock))))
+    let mut held = vec![];
+    for path in inside.iter().chain(&deeper).flat_map(|p| [".cargo-lock", ".cargo-build-lock", ".cargo-artifact-lock"].map(|n| p.join(n))) {
+        match fs::File::open(path) {
+            Ok(file) => { take(&file).ok()?; held.push(file); }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => return None,
+        }
+    }
+    Some(held)
 }
 /// The note that a copy was left without what it compiled. It is kept with what git knows of the copy, so it goes with it and
 /// everybody who works there reads the same one.
@@ -130,7 +147,8 @@ fn out(copy: &Path) -> Option<PathBuf> { Some(copy.parent()?.join(".fuera")) }
 pub(crate) fn lighten(copy: &Path, handed: &[String]) -> bool {
     let (Some(mark), Some(out)) = (mark(copy), out(copy)) else { return true };
     let mut built: Vec<PathBuf> = found(copy).into_iter().filter(|f| f.1 != Kind::Packages).map(|f| copy.join(f.0)).collect();
-    if built.iter().any(|b| locked(b)) { return false; }
+    // Moving a cache must also wait for agents still taking their snapshots.
+    let Some(_locks) = built.iter().map(|b| locks(b, fs::File::try_lock)).collect::<Option<Vec<_>>>() else { return false };
     built.retain(|b| !handed.iter().any(|h| Path::new(h).starts_with(b)));
     if !built.is_empty() && fs::create_dir_all(&out).is_err() { return true; }
     for one in built { let _ = fs::rename(&one, out.join(crate::model::id())); }
@@ -337,6 +355,45 @@ mod tests {
         let _ = fs::remove_dir_all(root.parent().unwrap());
     }
     #[test]
+    fn snapshots_hold_the_profile_locks_without_blocking_each_other() {
+        let target = place("candados");
+        let path = target.join("x86_64-pc-windows-msvc/debug/.cargo-build-lock");
+        write(path.clone(), "");
+        let first = locks(&target, fs::File::try_lock_shared).unwrap();
+        let second = locks(&target, fs::File::try_lock_shared).unwrap();
+        let writer = fs::File::open(path).unwrap();
+        assert!(matches!(writer.try_lock(), Err(fs::TryLockError::WouldBlock)));
+        drop((first, second));
+        writer.try_lock().unwrap();
+        assert!(locks(&target, fs::File::try_lock_shared).is_none());
+        drop(writer);
+        let _ = fs::remove_dir_all(target);
+    }
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn agents_never_share_a_writable_target_or_clone_a_busy_one() {
+        let (root, copy) = project("agentes");
+        let other = copy.with_file_name("otra");
+        git(&root, &["worktree", "add", "-q", "--detach", &other.to_string_lossy()]);
+        let lock = root.join("target/debug/.cargo-artifact-lock");
+        write(lock.clone(), "");
+        let writer = fs::File::open(lock).unwrap();
+        writer.lock().unwrap();
+        stock(&root, &copy);
+        assert!(!copy.join("target").exists());
+        assert!(copy.join("web/node_modules/uno/index.js").exists());
+        drop(writer);
+        stock(&root, &copy);
+        stock(&root, &other);
+        let app = "target/debug/app";
+        assert_eq!(fs::read_to_string(copy.join(app)).unwrap(), app);
+        write(copy.join(app), "local");
+        stock(&root, &copy);
+        assert_eq!(fs::read_to_string(copy.join(app)).unwrap(), "local");
+        for at in [&root, &other] { assert_eq!(fs::read_to_string(at.join(app)).unwrap(), app); }
+        let _ = fs::remove_dir_all(root.parent().unwrap());
+    }
+    #[test]
     fn what_was_handed_or_is_in_use_stays() {
         let (root, copy) = project("entregada");
         for file in ["target/CACHEDIR.TAG", "target/.rustc_info.json", "target/debug/.cargo-lock", "android/build/app.apk"] { write(copy.join(file), file); }
@@ -344,6 +401,8 @@ mod tests {
         lock.lock().unwrap();
         assert!(!lighten(&copy, &[]) && !light(&copy) && copy.join("target").exists() && copy.join("android/build/app.apk").exists(), "cargo está trabajando");
         lock.unlock().unwrap();
+        lock.lock_shared().unwrap();
+        assert!(!lighten(&copy, &[]) && copy.join("target").exists(), "otra copia aún está leyendo esta");
         drop(lock);
         assert!(lighten(&copy, &[copy.join("android/build/app.apk").to_string_lossy().into()]));
         assert!(!copy.join("target").exists() && copy.join("android/build/app.apk").exists());

@@ -88,6 +88,18 @@ pub(crate) fn set_component_locale() {
 }
 
 fn main() {
+    // Forward GPUI's Subsecond patch logs to stderr in hot-reload sessions; Bruh has no global logger otherwise.
+    #[cfg(all(debug_assertions, feature = "hot-reload"))]
+    {
+        struct HotLog;
+        impl log::Log for HotLog {
+            fn enabled(&self, meta: &log::Metadata) -> bool { meta.target().starts_with("gpui::hot_reload") }
+            fn log(&self, record: &log::Record) { if self.enabled(record.metadata()) { eprintln!("[hot-reload] {}", record.args()); } }
+            fn flush(&self) {}
+        }
+        static HOT_LOG: HotLog = HotLog;
+        let _ = log::set_logger(&HOT_LOG).map(|()| log::set_max_level(log::LevelFilter::Info));
+    }
     // The memory of the Mac read it already from `Info.plist`: it is for Bruh and not for the agents and commands it starts.
     // SAFETY: nothing else runs yet.
     #[cfg(target_os = "macos")]
