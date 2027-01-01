@@ -37,29 +37,62 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable --no-self-update; rustup default stable; cargo --version
-      - uses: actions/cache@v4
+      - id: rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo --version
+          "version=$((rustc -V).Split(' ')[1])" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache/restore@v4
+        id: deps
         with:
           path: |
             ~/.cargo/registry
             target
-          key: tests-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: win-tests-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            win-tests-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-
+      - name: Compile the tests
+        id: compile
+        run: cargo test --locked --workspace --exclude bruh-native --no-run
       - name: Test everything except the window
         run: cargo test --locked --workspace --exclude bruh-native --no-fail-fast
+      # Also when a test fails: what was built of others is as good.
+      - name: Leave only the code of others
+        id: trim
+        shell: bash
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' && steps.deps.outputs.cache-hit != 'true' }}
+        run: scripts/only-deps.sh target
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.trim.outcome == 'success' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.deps.outputs.cache-primary-key }}
 
   app:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable --no-self-update; rustup default stable; cargo --version
-      - uses: actions/cache@v4
+      - id: rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo --version
+          "version=$((rustc -V).Split(' ')[1])" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache/restore@v4
+        id: deps
         with:
           path: |
             ~/.cargo/registry
             target
-          key: app-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          key: win-app-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            win-app-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-
       - name: Build
+        id: build
         run: ./scripts/build.ps1
       - name: Check what it needs from Windows
         run: |
@@ -145,3 +178,15 @@ jobs:
           name: windows-installer
           path: ~\AppData\Local\bruh-build\instaladores
           if-no-files-found: error
+      - name: Leave only the code of others
+        id: trim
+        shell: bash
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.deps.outputs.cache-hit != 'true' }}
+        run: scripts/only-deps.sh target
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() && steps.trim.outcome == 'success' }}
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ steps.deps.outputs.cache-primary-key }}

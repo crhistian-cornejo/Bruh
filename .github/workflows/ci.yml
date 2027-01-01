@@ -31,7 +31,9 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: mac-tests-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+          key: mac-tests-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mac-tests-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-
       - name: Compile the tests
         id: compile
         run: cargo test --locked --workspace --no-run
@@ -54,6 +56,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 60
     env:
+      CARGO_INCREMENTAL: 0
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v4
@@ -65,7 +68,9 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: mac-app-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', 'Cargo.toml') }}
+          key: mac-app-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            mac-app-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.toml') }}-
       - name: Build
         run: scripts/build.sh
       - name: Leave only the code of others

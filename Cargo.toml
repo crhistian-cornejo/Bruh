@@ -21,18 +21,41 @@ gpui_platform_macos = { path = "vendor/gpui_platform_macos" }
 gpui_platform_windows = { path = "vendor/gpui_platform_windows" }
 gpui_renderer_d3d11 = { path = "vendor/gpui_renderer_d3d11" }
 
-# Tests inherit dev. Keep their dependencies in the same fast, unoptimised profile.
+# Tests inherit dev. Keep dependencies unoptimised for fast cold builds, except the small pixel and compression kernels that dominate test runtime and debug rendering.
 [profile.dev]
 debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 0
 debug = false
+[profile.dev.package.resvg]
+opt-level = 2
+[profile.dev.package.usvg]
+opt-level = 2
+[profile.dev.package.tiny-skia]
+opt-level = 2
+[profile.dev.package.tiny-skia-path]
+opt-level = 2
+[profile.dev.package.zlib-rs]
+opt-level = 2
+[profile.dev.package.flate2]
+opt-level = 2
+[profile.dev.package.miniz_oxide]
+opt-level = 2
+[profile.dev.package.fdeflate]
+opt-level = 2
+[profile.dev.package.crc32fast]
+opt-level = 2
+[profile.dev.package.simd-adler32]
+opt-level = 2
+[profile.dev.package.adler2]
+opt-level = 2
 
 [profile.release]
 # Small by default: most of what is inside runs once per click. What draws, listens or reads long texts is told apart below.
+# Crate-local ThinLTO (lto = false) with parallel codegen-units keeps release builds ~5x faster while keeping compressed size close to fat LTO.
 opt-level = "s"
-lto = "fat"
-codegen-units = 1
+lto = false
+codegen-units = 16
 strip = "debuginfo"
 [profile.release.package.gpui]
 opt-level = 3
@@ -68,6 +91,8 @@ opt-level = 3
 opt-level = 3
 [profile.release.package.flate2]
 opt-level = 3
+[profile.release.package.zlib-rs]
+opt-level = 3
 [profile.release.package.memchr]
 opt-level = 3
 [profile.release.package.aho-corasick]
@@ -89,3 +114,5 @@ opt-level = 3
 [profile.small]
 inherits = "release"
 opt-level = "z"
+lto = "fat"
+codegen-units = 1

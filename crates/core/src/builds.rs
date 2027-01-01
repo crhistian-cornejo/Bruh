@@ -156,10 +156,15 @@ pub(crate) fn lighten(copy: &Path, handed: &[String]) -> bool {
     let (Some(mark), Some(out)) = (mark(copy), out(copy)) else { return true };
     let mut built: Vec<PathBuf> = found(copy).into_iter().filter(|f| f.1 != Kind::Packages).map(|f| copy.join(f.0)).collect();
     // Moving a cache must also wait for agents still taking their snapshots.
-    let Some(_locks) = built.iter().map(|b| locks(b, fs::File::try_lock)).collect::<Option<Vec<_>>>() else { return false };
+    let Some(held) = built.iter().map(|b| locks(b, fs::File::try_lock)).collect::<Option<Vec<_>>>() else { return false };
     built.retain(|b| !handed.iter().any(|h| Path::new(h).starts_with(b)));
     if !built.is_empty() && fs::create_dir_all(&out).is_err() { return true; }
+    // On Windows, open file handles inside a folder prevent renaming it, so release them once verified idle.
+    #[cfg(windows)]
+    for file in held.into_iter().flatten() { let _ = file.unlock(); }
     for one in built { let _ = fs::rename(&one, out.join(crate::model::id())); }
+    #[cfg(not(windows))]
+    drop(held);
     let _ = fs::write(mark, "");
     true
 }
@@ -413,6 +418,7 @@ mod tests {
         lock.lock_shared().unwrap();
         assert!(!lighten(&copy, &[]) && copy.join("target").exists(), "otra copia aún está leyendo esta");
         lock.unlock().unwrap();
+        drop(lock);
         assert!(lighten(&copy, &[copy.join("android/build/app.apk").to_string_lossy().into()]));
         assert!(!copy.join("target").exists() && copy.join("android/build/app.apk").exists());
         let _ = fs::remove_dir_all(root.parent().unwrap());
