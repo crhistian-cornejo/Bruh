@@ -71,7 +71,7 @@ impl Room {
     pub(super) fn spaces_menu(&self, cx: &mut Context<Self>) -> AnyElement {
         let me = cx.entity().downgrade();
         opens("rail-space-add", t!("Añadir proyecto"), Edge::Trailing, 30.0, true, glyph("folder-plus", 18.0, Look::of(cx).ink.opacity(0.82)), move |_, _| {
-            let mut all = vec![does(t!("Elegir carpeta…"), &me, |_, _, cx| super::spaces::choose(None, cx)).sf("folder", "folder-open")];
+            let mut all = vec![does(t!("Elegir carpeta…"), &me, |_, _, cx| super::spaces::choose(None, cx)).sf("folder", "folder-open").roomy()];
             all.extend(crate::newproject::entries(&me));
             all
         }, cx)

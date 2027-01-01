@@ -1,6 +1,6 @@
 //! «Proyecto en blanco»: a name and nothing else.
-use super::{enter, place};
-use crate::{life::projects, look::*, room::Room, typing::menu::{Heard, Inside, PAD, Panel}};
+use super::{DETAILS, FIELD, INSET, enter, place};
+use crate::{life::projects, look::*, room::Room, typing::menu::{Heard, Inside, PAD, Panel, ROW_INSET}};
 use bruh_core::create;
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState};
@@ -40,7 +40,7 @@ impl Namer {
 impl Focusable for Namer { fn focus_handle(&self, cx: &App) -> FocusHandle { self.field.focus_handle(cx) } }
 impl Inside for Namer {
     const WIDE: f32 = 260.0;
-    fn tall(&self, _: &App) -> f32 { 35.0 + PAD + 38.0 + PAD }
+    fn tall(&self, _: &App) -> f32 { FIELD + 1.0 + 2.0 * PAD + DETAILS }
     fn held(&self, cx: &App) -> bool { self.busy || !self.name(cx).is_empty() }
     fn key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> Heard {
         match stroke.key.as_str() {
@@ -58,12 +58,12 @@ impl Render for Namer {
         let title: SharedString = if self.busy { t!("Creando…").into() } else if name.is_empty() { t!("Crear proyecto").into() } else { tf!("Crear «{name}»", name = name).into() };
         let note = match &self.error { Some(why) => Some((why.clone(), l.bad)), None => place(&self.room, &name, cx).map(|p| (p, l.soft)) };
         div().size_full().flex().flex_col()
-            .child(TextField::new(&self.field, cx).h(px(34.0)).px(px(12.0)).rounded_none().bg(transparent_black()))
-            .child(div().h(px(1.0)).flex_none().bg(l.ink.opacity(0.09)))
-            .child(div().p(px(PAD)).child(div().id("newproject-create").h(px(38.0)).px(px(7.0)).flex().items_center().gap(px(8.0)).rounded(corner::ROW)
+            .child(TextField::new(&self.field, cx).h(px(FIELD)).px(px(INSET)).rounded_none().bg(transparent_black()))
+            .child(div().h(px(1.0)).mx(px(INSET)).flex_none().bg(l.ink.opacity(0.09)))
+            .child(div().px(px(PAD)).py(px(PAD + ROW_INSET)).child(div().id("newproject-create").h(px(DETAILS - 2.0 * ROW_INSET)).px(px(INSET - PAD)).flex().items_center().gap(px(8.0)).rounded(corner::ROW)
                 // The one that Enter presses is lit as soon as it can be.
                 .when(ready, |d| d.bg(l.ink.opacity(0.10)).cursor_pointer().on_click(cx.listener(|n, _, window, cx| n.go(window, cx))))
-                .child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0))
+                .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.0))
                     .child(div().truncate().text_size(px(13.0)).line_height(px(16.0)).when(!ready && !self.busy, |d| d.opacity(0.5)).child(title))
                     .children(note.map(|(words, ink)| div().truncate().text_size(px(11.0)).line_height(px(14.0)).text_color(ink).child(words))))
                 .when(self.busy, |d| d.child(Spinner::new(l.ink)))))

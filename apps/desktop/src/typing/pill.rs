@@ -188,7 +188,7 @@ fn chooser(now: Option<&str>, said: String, l: &Look, cx: &mut Context<Room>) ->
 }
 pub(super) fn projects(room: &Entity<Room>, now: Option<&str>, cx: &App) -> Vec<Entry> {
     let weak = room.downgrade();
-    let to = |title: String, path: Option<String>| { let weak = weak.clone(); Entry::row(title, move |window, cx| { let _ = weak.update(cx, |room, cx| { crate::typing::additions::set_project(room, path.clone(), window, cx); cx.notify(); }); }) };
+    let to = |title: String, path: Option<String>| { let weak = weak.clone(); Entry::row(title, move |window, cx| { let _ = weak.update(cx, |room, cx| { crate::typing::additions::set_project(room, path.clone(), window, cx); cx.notify(); }); }).roomy() };
     let mut rows = vec![to(t!("Sin proyecto").into(), None).icon("folder-dashed").on(now.is_none()), Entry::line()];
     let all = room.read(cx).desk.read(|s| s.prefs.projects.clone());
     let any = !all.is_empty();

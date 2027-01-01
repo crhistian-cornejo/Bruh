@@ -8,6 +8,9 @@ mod view;
 pub use view::{Scope, close, inside, is_open, layer, open, smoke, trigger, trigger_genie};
 
 pub const PAD: f32 = 5.0;
+/// Space above and below the light in a roomy row. The whole row still takes the click.
+pub const ROW_INSET: f32 = 1.0;
+pub const ROOMY_ROW: f32 = 32.0;
 pub const GAP: f32 = 6.0;
 pub const EDGE: f32 = 6.0;
 /// What a button opens comes out in 0.3 s and leaves in 0.2: leaving is not worth watching.
@@ -76,6 +79,7 @@ pub struct Entry {
     pub on: bool,
     pub off: bool,
     pub danger: bool,
+    pub roomy: bool,
     pub children: Vec<Entry>,
     /// A card of its own, in the place of a list of children.
     pub opens: Option<Opens>,
@@ -107,12 +111,18 @@ impl Entry {
     pub fn on(mut self, on: bool) -> Entry { self.on = on; self }
     pub fn enabled(mut self, on: bool) -> Entry { self.off = !on; self }
     pub fn danger(mut self, on: bool) -> Entry { self.danger = on; self }
+    pub fn roomy(mut self) -> Entry { self.roomy = true; self }
     pub fn letter(mut self, letter: &'static str) -> Entry { self.letter = letter; self }
     pub fn key(mut self, key: &'static str) -> Entry { self.key = key; self }
 }
 
 pub fn tall(entry: &Entry) -> f32 {
-    match entry.kind { Kind::Line => 9.0, /* One that names a group stands clear of the group before. */ Kind::Header if entry.picture.is_some() => 30.0, Kind::Header => 24.0, Kind::Row => if entry.note.is_empty() { 28.0 } else { 42.0 } }
+    match entry.kind {
+        Kind::Line => 9.0,
+        Kind::Header if entry.picture.is_some() => 30.0,
+        Kind::Header => 24.0,
+        Kind::Row => (if entry.roomy { ROOMY_ROW } else { 28.0 }) + if entry.note.is_empty() { 0.0 } else { 14.0 },
+    }
 }
 /// Without accents or capitals, to type a name and find it.
 pub fn plain(text: &str) -> String {
@@ -199,13 +209,20 @@ pub fn place(w: f32, h: f32, button: Rect, screen: Rect, down: bool) -> (Rect, b
 /// Another menu, at the side of the row it comes from. Answers the card and whether it went to the right.
 pub fn beside(w: f32, h: f32, row_top: f32, parent: Rect, screen: Rect) -> (Rect, bool) {
     let right = parent.x + parent.w + w + EDGE <= screen.x + screen.w;
+    at_side(w, h, row_top, parent, screen, right, 2.0)
+}
+fn at_side(w: f32, h: f32, row_top: f32, parent: Rect, screen: Rect, right: bool, gap: f32) -> (Rect, bool) {
     let height = h.min(screen.h - EDGE * 2.0);
     let top = (row_top - PAD).min(screen.y + screen.h - EDGE - height).max(screen.y + EDGE);
-    (Rect { x: if right { parent.x + parent.w + 2.0 } else { (parent.x - w - 2.0).max(screen.x + EDGE) }, y: top, w, h: height }, right)
+    (Rect { x: if right { parent.x + parent.w + gap } else { (parent.x - w - gap).max(screen.x + EDGE) }, y: top, w, h: height }, right)
 }
 
-/// Whether another card fits whole at one side of this one, without lying over it.
-pub fn room_beside(w: f32, parent: Rect, screen: Rect) -> bool { parent.x + parent.w + w + EDGE <= screen.x + screen.w || parent.x - w - 2.0 >= screen.x + EDGE }
+/// A panel leaves the same gap as a menu above its button. Allow for it when choosing the side, too.
+fn panel_on_right(w: f32, parent: Rect, screen: Rect) -> bool { parent.x + parent.w + GAP + w + EDGE <= screen.x + screen.w }
+pub fn room_beside(w: f32, parent: Rect, screen: Rect) -> bool { panel_on_right(w, parent, screen) || parent.x - w - GAP >= screen.x + EDGE }
+fn panel_beside(w: f32, h: f32, row_top: f32, parent: Rect, screen: Rect) -> (Rect, bool) {
+    at_side(w, h, row_top, parent, screen, panel_on_right(w, parent, screen), GAP)
+}
 
 // MARK: How it moves, as a function of the time since it opened or began to leave
 
@@ -296,6 +313,16 @@ mod tests {
         assert!(plan.pictures && plan.wide == 150.0);
     }
     #[test]
+    fn roomy_rows_keep_the_whole_space_between_lights_clickable() {
+        let entries = [Entry::row("Atlas", |_, _| {}).roomy(), Entry::row("Norte", |_, _| {}).roomy(), Entry::line()];
+        let plan = Plan::new(&entries, |_, _| 0.0);
+        assert_eq!(plan.tops, [5.0, 37.0, 69.0]);
+        assert_eq!(plan.row(&entries, 36.5), Some(0));
+        assert_eq!(plan.row(&entries, 37.0), Some(1));
+        assert_eq!(plan.row(&entries, 69.0), None);
+        assert_eq!(plan.show(&entries, 1, 0.0, 42.0), 32.0);
+    }
+    #[test]
     fn only_rows_that_can_be_chosen_take_the_light() {
         let e = entries();
         let plan = Plan::new(&e, |_, _| 0.0);
@@ -356,6 +383,15 @@ mod tests {
         assert!(!right && card.x == 608.0 && card.y == 494.0);
         // In a narrow window there is none at either side, and it takes the place of the menu.
         assert!(room_beside(340.0, parent, screen) && !room_beside(340.0, parent, Rect { w: 600.0, ..screen }));
+    }
+    #[test]
+    fn a_panel_needs_room_for_the_gap_and_the_window_edge() {
+        let parent = Rect { x: 10.0, y: 30.0, w: 200.0, h: 180.0 };
+        let screen = Rect { x: 0.0, y: 0.0, w: 542.0, h: 400.0 };
+        assert!(room_beside(320.0, parent, screen));
+        assert!(!room_beside(320.0, parent, Rect { w: 541.0, ..screen }));
+        let (card, right) = super::panel_beside(320.0, 240.0, 60.0, parent, screen);
+        assert!(right && card.x == parent.x + parent.w + super::GAP && card.x + card.w == screen.w - super::EDGE);
     }
     #[test]
     fn it_grows_out_and_shrinks_back() {

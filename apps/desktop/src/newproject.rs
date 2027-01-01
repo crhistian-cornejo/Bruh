@@ -12,10 +12,15 @@ mod puppet;
 #[cfg(feature = "puppet")]
 pub use puppet::order;
 
+// Both cards align the field, the two lines of text and the controls on the same inset.
+const INSET: f32 = 14.0;
+const FIELD: f32 = 36.0;
+const DETAILS: f32 = menu::ROOMY_ROW + 14.0;
+
 /// The two rows, for whoever has a menu of projects.
 pub fn entries(room: &WeakEntity<Room>) -> [Entry; 2] {
     let me = room.clone();
-    [blank_entry(room, t!("Proyecto en blanco")).icon("plus"), Entry::panel(t!("Clonar de GitHub"), move |window, cx| clone::Cloner::open(&me, window, cx)).icon("git-branch-plus")]
+    [blank_entry(room, t!("Proyecto en blanco")).icon("plus"), Entry::panel(t!("Clonar de GitHub"), move |window, cx| clone::Cloner::open(&me, window, cx)).icon("git-branch-plus")].map(Entry::roomy)
 }
 pub fn blank_entry(room: &WeakEntity<Room>, words: &'static str) -> Entry {
     let me = room.clone();

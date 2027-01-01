@@ -162,7 +162,8 @@ impl Level {
         self.hot = i;
         let Some(i) = i else { if still { self.shine.jump(0.0) } else { self.shine.ease(0.0, 0.13, ease_out) } return };
         self.spot = i;
-        let (top, high) = (self.plan.tops[i], tall(&self.entries[i]));
+        let inset = if self.entries[i].roomy { super::ROW_INSET } else { 0.0 };
+        let (top, high) = (self.plan.tops[i] + inset, tall(&self.entries[i]) - 2.0 * inset);
         if was.is_none() || still { self.top.jump(top); self.high.jump(high); } else { self.top.to(top, glide()); self.high.to(high, glide()); }
         if still { self.shine.jump(1.0) } else { self.shine.ease(1.0, 0.13, ease_out) }
     }
@@ -194,7 +195,8 @@ impl Menu {
             let (card, from, neck) = if let Some(i) = level.row {
                 let parent = &self.levels[depth - 1];
                 let row_top = parent.card.y + parent.plan.tops[i] - parent.scroll;
-                let (card, right) = beside(plan.wide, plan.tall, row_top, parent.card, screen);
+                let seat = if level.panel.is_some() { super::panel_beside } else { beside };
+                let (card, right) = seat(plan.wide, plan.tall, row_top, parent.card, screen);
                 (card, (if right { 0.0 } else { 1.0 }, ((row_top - card.y) / card.h).clamp(0.0, 1.0)), None)
             } else {
                 let (card, up) = place(plan.wide, plan.tall, by, screen, true);
@@ -270,7 +272,7 @@ impl Menu {
                 let (top, middle) = (parent.card.y + parent.plan.tops[i] - parent.scroll, tall(&parent.entries[i]) / 2.0);
                 // Out of a menu that went up it does not go down over what that one left in sight.
                 let from = if parent.from.1 >= 1.0 { parent.card.y + parent.card.h - most + super::PAD } else { top };
-                let (card, right) = beside(wide, most, from, parent.card, self.screen);
+                let (card, right) = super::panel_beside(wide, most, from, parent.card, self.screen);
                 let card = cut(card);
                 (card, (if right { 0.0 } else { 1.0 }, ((top + middle - card.y) / card.h.max(1.0)).clamp(0.0, 1.0)))
             }
