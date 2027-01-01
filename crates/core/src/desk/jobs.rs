@@ -53,7 +53,7 @@ fn pause(gone: Duration) -> Duration { Duration::from_millis(if gone < Duration:
 #[derive(Clone)]
 pub struct Job {
     pub id: String, pub chat: String, pub name: String, pub command: String, pub by: Client, pub state: Work, pub code: Option<i32>, pub started: f64, pub ended: Option<f64>,
-    said: Arc<Said>, process: u32, folder: PathBuf,
+    said: Arc<Said>, process: u32, pub(super) folder: PathBuf,
     stop: Option<std::sync::mpsc::Sender<()>>, pub stopping: bool, pub retried: bool,
     /// The model asked to go on when it ends. `told` once it was, and `read` once it has the end of it.
     wake: bool, told: bool, read: bool,

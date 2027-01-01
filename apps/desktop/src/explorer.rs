@@ -2,12 +2,13 @@
 //! seen in its colour. What is chosen opens in the page of the results, with the tree at its right. Reading the disk and asking git
 //! is of `bruh_core::tree`; here it is only shown.
 pub mod icons;
+mod languages;
 
 use crate::{look::*, outputs, room::{Room, Side}, sides::action, typing::menu::{self, Entry}};
-use bruh_core::{files, tree::{self, Mark, Marks, Row, Tree}};
+use bruh_core::{files, languages::Share, tree::{self, Mark, Marks, Row, Tree}};
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState};
-use std::{ops::Range, path::{Path, PathBuf}, rc::Rc, time::Duration};
+use std::{ops::Range, path::{Path, PathBuf}, rc::Rc, time::{Duration, Instant}};
 
 const ROW: f32 = 26.0;
 /// What each folder goes in, and where the first one starts.
@@ -20,12 +21,16 @@ const BOTH: f32 = 500.0;
 pub const WIDE: f32 = 760.0;
 /// How often the disk and git are looked at again while the tree is in sight.
 const AGAIN: Duration = Duration::from_secs(5);
+/// How often what it is written in is counted again: it looks at every file, and hardly changes.
+const COUNTED: Duration = Duration::from_secs(60);
 /// The most files a search brings.
 const MOST: usize = 300;
 
 #[derive(Default)]
 pub struct State {
     folder: Option<PathBuf>, tree: Tree, marks: Marks, rows: Rc<Vec<Row>>,
+    /// What the project is written in, and when it was counted.
+    shares: Vec<Share>, counted: Option<Instant>,
     /// Someone is looking at the disk now and then.
     watch: Option<Task<()>>,
     /// It is seen beside the file that is open.
@@ -89,6 +94,18 @@ fn watch(room: &mut Room, cx: &mut Context<Room>) {
             if s.folder.as_ref() == Some(&folder) && s.marks != marks { s.marks = marks; cx.notify(); }
         });
         if told.is_err() { return; }
+        let due = this.update(cx, |room, _| room.parts.explorer.counted.is_none_or(|t| t.elapsed() >= COUNTED)).unwrap_or(false);
+        if due {
+            let at = folder.clone();
+            let shares = cx.background_executor().spawn(async move { bruh_core::languages::of(&at) }).await;
+            let told = this.update(cx, |room, cx| {
+                let s = &mut room.parts.explorer;
+                if s.folder.as_ref() != Some(&folder) { return; }
+                s.counted = Some(Instant::now());
+                if s.shares != shares { s.shares = shares; cx.notify(); }
+            });
+            if told.is_err() { return; }
+        }
         cx.background_executor().timer(AGAIN).await;
     }));
 }
@@ -226,7 +243,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         true if known => EmptyState::new("folder", t!("Esta carpeta está vacía")).art(crate::scenery::cloth::Sign::small("folder")).into_any_element(),
         true => div().into_any_element(),
     };
-    div().size_full().flex().flex_col().text_color(l.ink).child(search).child(head).child(div().flex_1().min_h_0().flex().flex_col().child(body)).into_any_element()
+    div().size_full().flex().flex_col().text_color(l.ink).child(search).child(head).child(div().flex_1().min_h_0().flex().flex_col().child(body)).children(languages::bar(&room.parts.explorer.shares, cx)).into_any_element()
 }
 /// The tree at the right of a file, and how wide it is. In a narrow panel the file goes alone, and the tree waits in its tab.
 pub fn column(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Room>) -> Option<(f32, AnyElement)> {

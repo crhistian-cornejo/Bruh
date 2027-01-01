@@ -30,6 +30,7 @@ pub mod goal;
 pub mod hand;
 pub mod inbox;
 pub mod intent;
+pub mod languages;
 mod leash;
 pub mod makeup;
 pub mod model;

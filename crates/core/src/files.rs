@@ -10,7 +10,7 @@ const PASSED: [&str; 7] = ["node_modules", "target", "build", "dist", "out", "Po
 
 /// The paths inside the folder that hold the words, the best ones first and at most `most`.
 pub fn list(folder: &Path, query: &str, most: usize) -> Vec<String> {
-    let all = listed(folder).unwrap_or_else(|| walked(folder));
+    let all = all(folder);
     let wanted = query.trim().to_lowercase();
     let mut found: Vec<(u8, usize, String)> = all.into_iter().filter_map(|path| {
         let low = path.to_lowercase();
@@ -23,6 +23,8 @@ pub fn list(folder: &Path, query: &str, most: usize) -> Vec<String> {
     found.into_iter().take(most).map(|f| f.2).collect()
 }
 
+/// What is the user's own in a folder.
+pub(crate) fn all(folder: &Path) -> Vec<String> { listed(folder).unwrap_or_else(|| walked(folder)) }
 /// What git has and what is new and not ignored, told from the folder itself. Nothing when the folder is not in git.
 fn listed(folder: &Path) -> Option<Vec<String>> {
     let said = git::say(folder, &["ls-files", "-z", "--cached", "--others", "--exclude-standard"]).ok()?;
@@ -53,7 +55,7 @@ fn walked(folder: &Path) -> Vec<String> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Index { by: HashMap<String, Vec<String>> }
 impl Index {
-    pub fn of(folder: &Path) -> Index { Index::new(listed(folder).unwrap_or_else(|| walked(folder))) }
+    pub fn of(folder: &Path) -> Index { Index::new(all(folder)) }
     fn new(all: Vec<String>) -> Index {
         let mut by: HashMap<String, Vec<String>> = HashMap::new();
         let mut folders = std::collections::BTreeSet::new();

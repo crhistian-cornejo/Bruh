@@ -315,9 +315,50 @@ fn holds_work(path: &Path, start: &str, head: &str, there: &str) -> bool {
     args.extend(files);
     raw(path, &args).is_ok_and(|r| r.ok)
 }
+/// The worktrees of a project that are on a branch, without its own folder, the ones that are gone and the ones somebody locked.
+pub(crate) fn others(root: &Path) -> Vec<(PathBuf, String)> {
+    // The first one is the folder of the project.
+    say(root, &["worktree", "list", "--porcelain"]).unwrap_or_default().split("\n\n").skip(1).filter_map(|part| {
+        if part.lines().any(|l| l == "bare" || l.starts_with("locked") || l.starts_with("prunable")) { return None; }
+        let of = |key: &str| part.lines().find_map(|l| l.strip_prefix(key));
+        Some((PathBuf::from(of("worktree ")?), of("branch refs/heads/")?.to_owned()))
+    }).collect()
+}
+#[derive(Debug, PartialEq)]
+pub(crate) enum End { /** It has work of its own, or has not begun. */ Open, /** All of it is in the main branch, but somebody may still be there. */ Recent, Over }
+/// Whether a worktree that no conversation made, from a terminal or from an agent, is over: all it committed is in the main branch,
+/// what is loose in it is there too, and nothing else would be lost with it. Of these nobody says when they are done, so they are
+/// left alone until git has been `still` in them for that many seconds.
+pub(crate) fn ended(root: &Path, path: &Path, branch: &str, still: u64) -> End {
+    let check = || -> Option<End> {
+        let head = say(path, &["rev-parse", "HEAD"]).ok()?;
+        if branch == git::trunk(root) || git::branch(path) != branch { return None; }
+        let trunk = homes(root).into_iter().skip(1).find(|c| raw(root, &["merge-base", "--is-ancestor", &head, c]).is_ok_and(|r| r.ok))?;
+        // Without the story of its branch there is no telling one that is over from one that is beginning.
+        if deeds(path).is_empty() || !worked(path) || git::server::paused(path).is_some() { return None; }
+        if !git::dirty(path).ok()?.is_empty() && !holds_work(path, &head, &tree(path).ok()?, &trunk) { return None; }
+        if !builds::remade(path) { return None; }
+        let own = PathBuf::from(say(path, &["rev-parse", "--absolute-git-dir"]).ok()?);
+        let last = ["index", "HEAD", "logs/HEAD"].iter().filter_map(|f| fs::metadata(own.join(f)).ok()?.modified().ok()).max()?;
+        let quiet = last.elapsed().is_ok_and(|t| t.as_secs() >= still) && !builds::compiling(path);
+        Some(if quiet { End::Over } else { End::Recent })
+    };
+    check().unwrap_or(End::Open)
+}
+/// Takes away one that `ended`, with its branch, which is whole in the main one.
+pub(crate) fn sweep(root: &Path, path: &Path, branch: &str) -> Done<()> {
+    #[cfg(windows)]
+    crate::clients::empty(path);
+    #[cfg(not(windows))]
+    crate::clients::clear(|f| f.starts_with(path));
+    say(root, &["worktree", "remove", "--force", &path.to_string_lossy()])?;
+    say(root, &["branch", "-D", branch]).map(|_| ())
+}
+/// What was done to the branch of a copy, by what git wrote down.
+fn deeds(path: &Path) -> String { say(path, &["reflog", "show", "--format=%gs", &format!("refs/heads/{}", git::branch(path)), "--"]).unwrap_or_default() }
 /// Whether anything was committed in it. A branch that was only put up to date with the main one is all in it, and has not begun yet.
 fn worked(path: &Path) -> bool {
-    let said = say(path, &["reflog", "show", "--format=%gs", &format!("refs/heads/{}", git::branch(path)), "--"]).unwrap_or_default();
+    let said = deeds(path);
     said.is_empty() || said.lines().any(|l| ["commit", "cherry-pick", "revert", "am"].iter().any(|w| l.starts_with(w)))
 }
 /// Whether what a copy committed is already in the project (its folder or its main branch, here or in the server), and nothing was

@@ -1,6 +1,9 @@
 //! Goals, and the way from a change to its pull request.
 use super::*;
-use crate::git::{next::Act, words::Words};
+use crate::{git::{next::Act, words::Words}, process};
+
+/// Seconds without git in a worktree that no conversation made, before it goes. Whoever works there may be compiling or reading.
+const ALONE: u64 = 3600;
 
 impl Desk {
     pub fn aim(self: &Arc<Self>, chat: &str, aim: &str, check: &str, limit: u32) {
@@ -48,7 +51,7 @@ impl Desk {
     pub(super) fn tidy_merged(self: &Arc<Self>) {
         if self.quietly(|s| std::mem::replace(&mut s.tidying, true)) { return; }
         let desk = self.clone();
-        std::thread::spawn(move || { desk.tidy_now(); desk.quietly(|s| s.tidying = false); });
+        std::thread::spawn(move || { desk.tidy_now(); desk.tidy_strays(ALONE); desk.quietly(|s| s.tidying = false); });
     }
     pub(super) fn tidy_now(&self) {
         let all: Vec<(String, Vec<Copy>)> = self.read(|s| {
@@ -75,6 +78,39 @@ impl Desk {
             }
             // One that was in use is looked at again the next time.
             if !waits { self.quietly(|s| { s.trunks.insert(project, now); }); }
+        }
+    }
+    /// The worktrees that were made in a terminal or by an agent go too once they are merged: nobody else would take them away, and
+    /// they would stay forever in the list of places to work in. The ones of the conversations are of `tidy_now`.
+    pub(super) fn tidy_strays(&self, still: u64) {
+        let real = |p: &Path| process::plain(&p.canonicalize().unwrap_or(p.to_path_buf()));
+        // Git is only asked where there are any.
+        let roots: HashSet<PathBuf> = self.read(|s| s.prefs.projects.clone()).iter().filter_map(|p| Path::new(p).ancestors().find(|a| a.join(".git").exists())).filter(|r| r.join(".git/worktrees").is_dir()).map(Path::to_path_buf).collect();
+        for root in roots {
+            let Some(now) = worktree::moved(&root) else { continue };
+            if self.read(|s| s.strays.get(&root) == Some(&now)) { continue; }
+            let known: HashSet<PathBuf> = self.read(|s| s.chats.iter().flat_map(|c| c.copy.iter().chain(&c.left)).filter(|k| !k.borrowed).map(|k| k.root.clone()).collect::<Vec<_>>()).iter().map(|r| real(Path::new(r))).collect();
+            let mut waits = false;
+            for (path, branch) in worktree::others(&root) {
+                if known.contains(&real(&path)) { continue; }
+                // Somebody may be in it by another name, through a link.
+                let (at, in_use) = (real(&path), self.read(|s| {
+                    let talks = s.chats.iter().filter(|c| s.live.contains_key(&c.id)).filter_map(|c| c.copy.as_ref()).map(|k| k.root.clone().into());
+                    talks.chain(s.crew.live.values().map(|r| r.folder().into())).chain(s.jobs.iter().filter(|j| j.working()).map(|j| j.folder.clone())).collect::<Vec<PathBuf>>()
+                }));
+                match worktree::ended(&root, &path, &branch, still) {
+                    worktree::End::Open => {}
+                    worktree::End::Recent => waits = true,
+                    worktree::End::Over if in_use.iter().any(|f| real(f).starts_with(&at)) => waits = true,
+                    worktree::End::Over => {
+                        // Whoever had it chosen goes on in the folder of the project.
+                        let names: HashSet<String> = self.read(|s| s.chats.iter().filter_map(|c| c.copy.as_ref()).map(|k| k.root.clone()).collect());
+                        let names: Vec<String> = names.into_iter().filter(|n| real(Path::new(n)) == at).collect();
+                        if worktree::sweep(&root, &path, &branch).is_ok() { for name in &names { self.gone_copy(name); } }
+                    }
+                }
+            }
+            if !waits { self.quietly(|s| { s.strays.insert(root, now); }); }
         }
     }
     pub(super) fn shipping(&self, chat: &str, what: &str) { self.edit(chat, |c| { c.ship.busy = what.into(); if !what.is_empty() { c.ship.problem.clear(); } }); }
@@ -254,6 +290,39 @@ mod tests {
         git(&b.repo, &["branch", "-f", "main", &d.branch]);
         b.desk.tidy_now();
         assert!(b.there(&three, &d));
+    }
+    #[test]
+    fn a_worktree_made_by_hand_goes_once_it_is_merged_and_still() {
+        let b = Bench::new("a-mano");
+        b.desk.prefer(|p| p.projects.push(b.repo.to_string_lossy().into()));
+        std::fs::write(b.repo.join(".gitignore"), "node_modules/\n.env\n").unwrap(); git(&b.repo, &["add", "."]); git(&b.repo, &["commit", "-qm", "ignora"]);
+        let make = |name: &str, works: bool| {
+            let at = b.base.join(name);
+            git(&b.repo, &["worktree", "add", "-q", "-b", name, &at.to_string_lossy()]);
+            if works { std::fs::write(at.join(format!("{name}.txt")), name).unwrap(); git(&at, &["add", "."]); git(&at, &["commit", "-qm", name]); }
+            at
+        };
+        let all = ["unida", "igual", "suelta", "clave", "cerrada", "aparte"].map(|n| make(n, true));
+        let fresh = make("nueva", false);
+        for name in ["unida", "igual", "suelta", "clave", "cerrada"] { git(&b.repo, &["merge", "-q", "--no-ff", "-m", name, name]); }
+        let [done, same, loose, key, locked, apart] = &all;
+        std::fs::create_dir_all(done.join("node_modules/a")).unwrap(); std::fs::write(done.join("node_modules/a/b.js"), "x").unwrap();
+        // Loose, but the main branch has the very same.
+        std::fs::write(same.join("unida.txt"), "unida").unwrap();
+        std::fs::write(loose.join("mas.txt"), "sin guardar").unwrap();
+        std::fs::write(key.join(".env"), "CLAVE=1").unwrap();
+        git(&b.repo, &["worktree", "lock", &locked.to_string_lossy()]);
+        b.desk.tidy_strays(ALONE);
+        assert!(all.iter().all(|p| p.exists()), "alguien puede seguir ahí");
+        // One somebody works in waits, and is looked at again though the project did not move.
+        b.desk.change(|s| s.crew.live.insert("rita".into(), crate::crew::Run::pretend(Default::default(), "", vec![]).placed(&done.to_string_lossy())));
+        b.desk.tidy_strays(0);
+        assert!(done.exists() && !same.exists());
+        b.desk.change(|s| s.crew.live.clear());
+        b.desk.tidy_strays(0);
+        assert!(!done.exists());
+        for kept in [loose, key, locked, apart, &fresh] { assert!(kept.exists(), "{}", kept.display()); }
+        assert_eq!(git::say(&b.repo, &["branch", "--format=%(refname:short)"]).unwrap().lines().collect::<Vec<_>>(), ["aparte", "cerrada", "clave", "main", "nueva", "suelta"]);
     }
     #[test]
     fn a_joined_copy_waits_for_the_agent_that_works_in_it() {

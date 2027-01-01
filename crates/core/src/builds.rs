@@ -94,6 +94,14 @@ fn found(root: &Path) -> Vec<(PathBuf, Kind)> {
     let Ok(ran) = raw(root, &["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]) else { return vec![] };
     names(&ran.out).iter().filter_map(|n| n.strip_suffix('/')).filter_map(|n| { let path = root.join(n); let real = path.symlink_metadata().is_ok_and(|m| m.is_dir()); kind(&path).filter(|_| real).map(|k| (n.into(), k)) }).collect()
 }
+/// Whether all that git ignores in a folder is made again by its own tools, so nothing is lost with it: no keys, notes nor results.
+pub(crate) fn remade(root: &Path) -> bool {
+    const MADE: [&str; 5] = [".DS_Store", ".astro", "__pycache__", "dist", "node_modules"];
+    let Ok(ran) = raw(root, &["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"]) else { return false };
+    ran.ok && names(&ran.out).iter().filter(|n| !n.is_empty()).all(|n| { let path = root.join(n.trim_end_matches('/')); path.file_name().is_some_and(|f| MADE.iter().any(|m| f == *m)) || kind(&path).is_some() })
+}
+/// Whether Cargo is at work in a folder now.
+pub(crate) fn compiling(root: &Path) -> bool { found(root).iter().filter(|f| f.1 == Kind::Cargo).any(|f| locks(&root.join(&f.0), fs::File::try_lock_shared).is_none()) }
 /// Gives a copy the packages of the project and what Cargo has compiled there: on a Mac that takes no room and hardly any time.
 /// What is not cloned is not copied either, since a true copy would take longer than making it.
 pub(crate) fn stock(project: &Path, copy: &Path) {

@@ -183,6 +183,8 @@ pub struct State {
     following: bool,
     /// Where each project was the last time its copies were looked at, and whether somebody is at it.
     trunks: HashMap<String, String>, tidying: bool,
+    /// The same for the worktrees that no conversation made.
+    strays: HashMap<PathBuf, String>,
     /// The conversations between the end of a turn and what follows it: they are not over yet.
     between: HashSet<String>,
     /// The conversations whose copy is being joined with the main branch. A turn that begins meanwhile waits for it to be over.
