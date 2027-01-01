@@ -3086,5 +3086,33 @@
   "Sigo por mi cuenta cuando vuelva la cuota. Si no quieres esperar, elige otro modelo.": [
     "I’ll carry on by myself when the quota is back. If you’d rather not wait, choose another model.",
     "额度恢复后我会自动继续。如果不想等，请换一个模型。"
+  ],
+  "Crear un worktree": [
+    "Create a worktree",
+    "创建工作树"
+  ],
+  "Seguir en la misma carpeta": [
+    "Stay in the same folder",
+    "继续使用同一文件夹"
+  ],
+  "Trabajo aparte, sin pisarnos. Al fusionarlo se borra solo.": [
+    "I work apart, out of each other’s way. Once merged, it goes away by itself.",
+    "我单独工作，互不干扰。合并后会自动删除。"
+  ],
+  "Trabajo aparte desde {branch}, sin pisarnos. Al fusionarlo se borra solo.": [
+    "I work apart from {branch}, out of each other’s way. Once merged, it goes away by itself.",
+    "我从 {branch} 分出单独工作，互不干扰。合并后会自动删除。"
+  ],
+  "«{title}» está cambiando {name} ahora mismo. ¿Dónde trabajo yo?": [
+    "“{title}” is changing {name} right now. Where do I work?",
+    "“{title}”正在修改 {name}。我在哪里工作？"
+  ],
+  "Los cambios de las dos quedan mezclados.": [
+    "The changes of both end up mixed.",
+    "两边的更改会混在一起。"
+  ],
+  "Hay otra conversación en esta carpeta": [
+    "Another conversation is in this folder",
+    "此文件夹中有另一个对话"
   ]
 }

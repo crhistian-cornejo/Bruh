@@ -147,7 +147,7 @@ impl Desk {
         let phase = if auto { t!("Compactando el contexto automáticamente…") } else { t!("Compactando el contexto…") };
         self.change(|s| {
             if !auto { s.compact_fails.remove(chat); }
-            s.live.insert(chat.into(), Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: phase.into(), hand: hand.clone(), folder: folder.clone(), writes: false, writable: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: true, summed: None, trying: String::new(), flown: Default::default() });
+            s.live.insert(chat.into(), Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: phase.into(), hand: hand.clone(), folder: folder.clone(), writes: false, writable: false, edits: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: true, summed: None, trying: String::new(), flown: Default::default() });
         });
         self.unpeek(chat);
         let (desk, chat) = (self.clone(), chat.to_owned());

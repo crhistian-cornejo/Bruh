@@ -4,6 +4,8 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- When another conversation is changing the same folder, Bruh tells you before it begins and you choose: a worktree of its own, which goes away by itself once it is merged, or the same folder. If the other ends meanwhile, the card goes and it works in your folder. The models no longer make worktrees by themselves without asking.
+- What you dictate for more than a minute stays in sight, with its last three lines. Before, the words went out of the box and only the time was seen.
 - Going to another branch just after an answer no longer fails now and then because git was busy: what Bruh looks at by itself in your project does not get in the way of your git.
 - With the bar hidden, your agents and groups stay at the left edge of the chat, in a small notch. Under the pointer it is a dock: they grow around it and say their name and what they are at. Who is at work goes first, and the groups after a line. In a narrow chat it is a thin strip of marks until the pointer comes.
 - The bar over the message field has a button with the next step in git: commit, commit and push, commit and pull request, push, pull, sync, update from the main branch or open the pull request. Its menu has the rest, each with the reason when it cannot be done. The message of the commit is written from what changed. Environment has the same button with how the branch stands.

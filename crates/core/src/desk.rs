@@ -10,6 +10,7 @@ mod autofix;
 pub(crate) mod automate;
 pub(crate) mod brief;
 mod canvas;
+mod company;
 mod copies;
 pub(crate) mod craft;
 mod files;
@@ -98,6 +99,8 @@ pub struct Live {
     pub hand: Arc<Hand>, pub(crate) folder: PathBuf, writes: bool,
     /// It may change its folder in this turn.
     writable: bool,
+    /// Its message asks to change files, or follows one that did: not only that it could.
+    edits: bool,
     /// Another conversation has worked in its folder since it began, though it may be over by now.
     mixed: bool,
     /// The same of anyone, agents too: not all that is new there came out of this turn.
@@ -129,7 +132,7 @@ impl Live {
     /// The session its client opened, once it says it.
     pub fn flown_session(&self) -> Option<&str> { self.flown.session.as_deref() }
     /// A turn that no client runs, for the screenshots.
-    pub fn pretend(draft: &str, steps: Vec<Step>) -> Live { Live { turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, sketches: vec![], found: vec![], phase: String::new(), hand: Arc::default(), folder: PathBuf::new(), writes: false, writable: false, engine: Engine::default(), repair: false, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() } }
+    pub fn pretend(draft: &str, steps: Vec<Step>) -> Live { Live { turn: "pretend".into(), started: now() - 3.0, draft: draft.into(), steps, sketches: vec![], found: vec![], phase: String::new(), hand: Arc::default(), folder: PathBuf::new(), writes: false, writable: false, edits: false, engine: Engine::default(), repair: false, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() } }
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Status { Working, Waiting, Ready, Failed, Idle }
@@ -167,6 +170,8 @@ pub struct State {
     pub passing: HashMap<String, String>,
     /// What went wrong as a copy was made ready, until its model is told.
     unready: HashMap<String, String>,
+    /// Who the user already said may work beside whom in the same folder.
+    beside: HashSet<(String, String)>,
     /// The threads proposed by the answer being written.
     pub offers: HashMap<String, Vec<Offer>>,
     /// The commands that go on by themselves, and the last ones that ended.

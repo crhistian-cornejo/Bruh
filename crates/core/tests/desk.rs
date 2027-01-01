@@ -32,6 +32,13 @@ impl Place {
         while !self.desk.read(&ok) { assert!(start.elapsed() < Duration::from_secs(25), "no llegó: {what}\n{:#?}", self.desk.read(|s| s.chats.iter().map(|c| c.items.iter().map(|i| (i.mine, i.text.clone())).collect::<Vec<_>>()).collect::<Vec<_>>())); std::thread::sleep(Duration::from_millis(15)); }
     }
     fn run(&self, id: &str, words: &str) -> Item { self.desk.send(id, words); self.until(words, |s| !s.live.contains_key(id)); self.get(id).items.last().unwrap().clone() }
+    /// Answers the card that says somebody else is in the folder.
+    fn room(&self, id: &str, choice: &str) {
+        self.until("el aviso de la otra conversación", |s| s.approvals.iter().any(|a| a.chat == id));
+        let ask = self.desk.read(|s| s.approvals.iter().find(|a| a.chat == id).cloned().unwrap());
+        assert!(ask.questions[0].options.iter().any(|o| o.0 == choice), "{ask:?}");
+        self.desk.decide(&ask.id, Answer::Chosen(vec![(ask.questions[0].id.clone(), vec![choice.into()])]), false).unwrap();
+    }
     fn file(&self, name: &str) -> Option<String> { fs::read_to_string(self.project().join(name)).ok() }
 }
 fn programs() -> HashMap<Client, PathBuf> { HashMap::from([(Client::Claude, PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fingidos/claude"))]) }
@@ -353,9 +360,13 @@ fn what_others_make_in_the_same_folder_is_not_handed_over() {
     p.desk.send(&a, "escribe a.png 1\ntarda 3\nlista");
     p.until("a.png", |_| p.file("a.png").is_some());
     // This one begins and ends while the first goes on.
-    let short = p.run(&b, "escribe b.wav 2");
+    p.desk.send(&b, "escribe b.wav 2");
+    p.room(&b, "Seguir en la misma carpeta");
+    p.until("b.wav", |s| !s.live.contains_key(&b));
+    let short = p.get(&b).items.last().unwrap().clone();
     assert!(p.desk.read(|s| s.live.contains_key(&a)));
     p.desk.send(&c, "escribe c.mp4 3\nescribe c.md 3");
+    p.room(&c, "Seguir en la misma carpeta");
     p.until("todas", |s| s.live.is_empty());
     let [first, last] = [&a, &c].map(|id| p.get(id).items.last().unwrap().clone());
     let given = |i: &Item| { let mut all: Vec<String> = bruh_core::outputs::produced(i).iter().map(|f| f.rsplit('/').next().unwrap().to_owned()).collect(); all.sort(); all };
@@ -366,6 +377,31 @@ fn what_others_make_in_the_same_folder_is_not_handed_over() {
     let alone = p.run(&a, "escribe d.png 4");
     let changes = alone.changes.clone().unwrap();
     assert!(!changes.mixed && changes.made.is_none() && given(&alone) == ["d.png"]);
+}
+#[test]
+fn who_finds_another_at_work_asks_where_to_work() {
+    let p = Place::new("aviso");
+    let [a, b, c, d] = [(); 4].map(|_| p.chat(Access::Auto, false));
+    p.desk.edit(&a, |c| c.title = "La primera".into());
+    p.desk.send(&a, "escribe a.txt 1\ntarda 4\nlista");
+    p.until("a.txt", |_| p.file("a.txt").is_some());
+    // A question changes nothing, so it is not in the way.
+    p.desk.send(&d, "¿qué hace uno.txt?");
+    p.until("la pregunta", |s| !s.live.contains_key(&d));
+    assert!(p.desk.read(|s| s.approvals.is_empty()));
+    // Apart: it begins from what is committed, without what the first has half done.
+    p.desk.send(&b, "escribe b.txt 2");
+    p.until("el aviso", |s| s.approvals.iter().any(|q| q.chat == b && q.questions[0].text.contains("«La primera»")));
+    assert!(p.file("b.txt").is_none() && p.get(&b).copy.is_none(), "nothing is made before the yes");
+    p.room(&b, "Crear un worktree");
+    p.until("b", |s| !s.live.contains_key(&b));
+    let copy = p.get(&b).copy.unwrap();
+    assert!(PathBuf::from(&copy.path).join("b.txt").is_file() && !PathBuf::from(&copy.path).join("a.txt").exists() && p.file("b.txt").is_none());
+    // The first ends while the card waits: the card goes, and this one works in the folder.
+    p.desk.send(&c, "escribe c.txt 3");
+    p.until("el aviso", |s| s.approvals.iter().any(|q| q.chat == c));
+    p.until("todas", |s| s.live.is_empty() && s.approvals.is_empty());
+    assert!(p.get(&c).copy.is_none() && p.file("c.txt").is_some());
 }
 #[test]
 fn two_at_once_in_their_copies() {

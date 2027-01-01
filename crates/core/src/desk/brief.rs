@@ -68,6 +68,8 @@ pub(crate) fn web(asked: &str) -> bool {
     let words: Vec<String> = asked.to_lowercase().split(|c: char| !c.is_alphanumeric()).map(str::to_owned).collect();
     words.iter().any(|w| matches!(w.as_str(), "web" | "webapp" | "website" | "landing" | "frontend" | "localhost" | "astro" | "nextjs" | "vite" | "svelte" | "nuxt" | "react" | "servidor" | "server")) || words.windows(2).any(|w| matches!((w[0].as_str(), w[1].as_str()), ("next", "js") | ("página", "web") | ("pagina", "web")))
 }
+/// In the folder of the project. A model that made a worktree by itself left the user looking for the work.
+const HERE: &str = "Trabajas en la carpeta del proyecto, en la rama en la que está. No crees worktrees, ramas ni copias del proyecto en otro sitio por tu cuenta: si otra conversación está cambiando esta carpeta, Bruh ya se lo preguntó al usuario antes de empezar. Si aun así te hace falta uno, pídele antes permiso con ask_user.";
 /// What is said of them in the others.
 pub(super) const STILL: &str = "Siguen en pie las normas de trabajo de esta conversación: lista de tareas al día, imágenes reales con show_files y un cierre que diga qué se comprobó y qué no.";
 /// The connectors a turn is given: in a project the chosen one, and outside those the conversation has spoken of.
@@ -87,6 +89,7 @@ pub(super) fn told(chat: &Chat, asked: &str, last: Option<&str>, web: bool, writ
     if last.is_none() {
         if !housed { parts.push(crate::charter::WORK.to_owned()); }
         if let Some(copy) = &chat.copy { parts.push(format!("Tu directorio es una copia apartada del proyecto, en la rama {}. No cambies de rama, no hagas commit ni push salvo que te lo pidan, y no toques el proyecto original salvo para unirla si te lo piden. Cuando su trabajo queda unido a la rama principal, Bruh quita solo el worktree y la rama al acabar tu turno: no los borres tú.", copy.branch)); }
+        else if chat.project.is_some() && !chat.access.looks() { parts.push(HERE.into()); }
         if web && !housed { parts.push(crate::charter::desk_words().to_owned()); }
         if web {
             if !housed { parts.extend([files::HINT.into(), PAPERS.into()]); }

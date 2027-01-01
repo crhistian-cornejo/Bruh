@@ -84,6 +84,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - After a reply that edits files, you see what changed. Read it in one column or two, select lines, comment or ask about them.
 - **Undo** reverts one reply without touching the rest. Undo copies live outside your project's Git. Files over 24 MB are not kept, so they cannot be undone.
 - A task can work in its own **worktree**, on its own branch. **Merge into project** brings the work back and removes the copy.
+- If another conversation is changing the same folder, Bruh asks before it begins: a worktree of its own, or the same folder.
 - Once the branch of a worktree is merged, from Bruh, the terminal or GitHub, the worktree and its branch are removed. One with work that is not merged stays.
 - The bar over the message field has the branch, what is not committed and the commits to push (↑) and to pull (↓). Its button is always the next step: commit, push, pull, update from the main branch or open the pull request. The arrow beside it has the rest, and the message is written from what changed.
 - Updating a branch rebases it when only you have it, and merges when it is already on the server. If there are conflicts it stays as it was, and you can ask the agent to resolve them.
