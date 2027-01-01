@@ -27,7 +27,9 @@ Open http://localhost:4321/ on the machine running Astro. Saving a file updates 
 
 Run `npm run build` for static output in `dist/` and `npm run preview` to serve it on port 4174. The preview is not the live development server.
 
-To publish it, give it its address: `BRUH_SITE=https://example.com npm run build`. With it every page says which one is its own, the picture for previews has a whole address and there is a `sitemap.xml` (`astro.config.mjs`). Without it the build works and claims none.
+Every push to `main` that touches the web publishes it at https://crhistian-cornejo.github.io/Bruh/ (`.github/workflows/web.yml`).
+
+To publish it somewhere else, give it its address, which may be a folder: `BRUH_SITE=https://example.com npm run build`. With it every page says which one is its own, the picture for previews has a whole address and there is a `sitemap.xml` (`astro.config.mjs`). Without it the build works and claims none.
 
 A page takes only what it shows. `app.css` and all the icons are for the ones with the app in them (`<SiteLayout app>`); in the rest, the layout keeps the icons it finds written.
 

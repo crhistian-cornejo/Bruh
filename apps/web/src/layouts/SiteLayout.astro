@@ -10,7 +10,7 @@ const shown = new Set(['sun', 'moon', ...later, ...[...inside.matchAll(/#i-([\w-
 const icons = app ? symbols : symbols.replace(/<symbol id="i-([\w-]+)".*?<\/symbol>/gs, (all, name) => (shown.has(name) ? all : ''));
 // The address of the web, when it is known (astro.config.mjs). Search engines and previews take nothing relative.
 const at = (path) => Astro.site && new URL(path, Astro.site).href, here = at(Astro.url.pathname);
-const facts = [{ '@type': 'WebSite', name: 'Bruh', url: at('/') }, ...about].map((one) => ({ '@context': 'https://schema.org', ...one }));
+const facts = [{ '@type': 'WebSite', name: 'Bruh', url: at('./') }, ...about].map((one) => ({ '@context': 'https://schema.org', ...one }));
 ---
 
 <!doctype html>
@@ -29,7 +29,7 @@ const facts = [{ '@type': 'WebSite', name: 'Bruh', url: at('/') }, ...about].map
   {here && !hidden && <link rel="canonical" href={here}>}
   {here && !hidden && <meta property="og:url" content={here}>}
   {hidden && <meta name="robots" content="noindex">}
-  <meta property="og:image" content={at('/og.jpg') ?? '/og.jpg'}>
+  <meta property="og:image" content={at('og.jpg') ?? '/og.jpg'}>
   <meta property="og:image:alt" content="Bruh: a calm place for busy agents">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">

@@ -22,7 +22,7 @@ const at = (path) => Astro.site && new URL(path, Astro.site).href;
 const facts = [
   { '@type': 'SoftwareSourceCode', name, description, programmingLanguage: 'TypeScript', license: doc + 'LICENSE', codeRepository: doc + 'apps/web/src/catalog/core/' + slug + '-core.ts' },
   // It takes whole addresses only
-  ...(Astro.site ? [{ '@type': 'BreadcrumbList', itemListElement: [['Components', '/components/'], [name, '/components/' + slug + '/']]
+  ...(Astro.site ? [{ '@type': 'BreadcrumbList', itemListElement: [['Components', 'components/'], [name, 'components/' + slug + '/']]
     .map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: at(path) })) }] : []),
 ];
 const shown = (key, field) => field.data ? defaults[key].length + ' samples' : String(defaults[key]).startsWith('data:') ? 'A sample picture' : field.long ? defaults[key].split('\n').length + ' lines' : String(defaults[key]);
