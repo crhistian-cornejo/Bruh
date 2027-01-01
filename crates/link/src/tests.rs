@@ -8,10 +8,12 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
-    sync::{Arc, Mutex},
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}},
     time::Duration,
 };
-use tokio::{sync::mpsc, time::timeout};
+use tokio::{net::UdpSocket, sync::mpsc, time::{sleep, timeout}};
 
 #[derive(Default)]
 struct Table {
@@ -50,10 +52,13 @@ impl Desk for Table {
 }
 
 fn host() -> (Arc<Table>, Host) {
-    let port = std::net::UdpSocket::bind("[::]:0").unwrap().local_addr().unwrap().port();
     let table = Arc::new(Table::default());
+    (table.clone(), host_of(table))
+}
+fn host_of(desk: Arc<dyn Desk>) -> Host {
+    let port = std::net::UdpSocket::bind("[::]:0").unwrap().local_addr().unwrap().port();
     let options = Options { name: "Mac de prueba".into(), port, address: Some("127.0.0.1".into()), relay: None };
-    (table.clone(), Host::start(Identity::new().unwrap(), vec![], options, table).unwrap())
+    Host::start(Identity::new().unwrap(), vec![], options, desk).unwrap()
 }
 async fn paired(host: &Host) -> Line {
     let (identity, computer) = phone::pair(&host.invite().unwrap().code, "iPhone").await.unwrap();
@@ -399,6 +404,189 @@ async fn a_message_that_arrives_twice_is_done_once() {
     line.hang_up().await;
     line.ask("same", send("hola")).await.unwrap();
     assert_eq!(table.done.lock().unwrap().len(), 1);
+}
+
+/// The network between both ends, which can be cut each way without either of them being told, as when a phone loses its cover.
+#[derive(Default)]
+struct Road {
+    /// Nothing of the phone reaches the computer.
+    there: AtomicBool,
+    /// Nothing of the computer reaches the phone.
+    back: AtomicBool,
+}
+impl Road {
+    fn cut(&self, there: bool, back: bool) {
+        self.there.store(there, Ordering::SeqCst);
+        self.back.store(back, Ordering::SeqCst);
+    }
+    /// Passes packets to that port of this computer, and says by which one to come in.
+    async fn open(self: &Arc<Self>, port: u16) -> u16 {
+        let door = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
+        let (road, at) = (self.clone(), door.local_addr().unwrap().port());
+        tokio::spawn(async move {
+            // Each connection of the phone comes from a port of its own, and so it reaches the computer from another one.
+            let mut ways: HashMap<SocketAddr, Arc<UdpSocket>> = HashMap::new();
+            let mut packet = vec![0; 65536];
+            while let Ok((size, phone)) = door.recv_from(&mut packet).await {
+                if !ways.contains_key(&phone) {
+                    let way = Arc::new(UdpSocket::bind("127.0.0.1:0").await.unwrap());
+                    way.connect(("127.0.0.1", port)).await.unwrap();
+                    ways.insert(phone, way.clone());
+                    let (road, door) = (road.clone(), door.clone());
+                    tokio::spawn(async move {
+                        let mut packet = vec![0; 65536];
+                        while let Ok(size) = way.recv(&mut packet).await {
+                            if !road.back.load(Ordering::SeqCst) { let _ = door.send_to(&packet[..size], phone).await; }
+                        }
+                    });
+                }
+                if !road.there.load(Ordering::SeqCst) { let _ = ways[&phone].send(&packet[..size]).await; }
+            }
+        });
+        at
+    }
+}
+
+/// A computer where one permission waits, and stops waiting once it is answered, as the real one does.
+struct Waiting {
+    pending: Mutex<Vec<Approval>>,
+    /// Each decision that got as far as the desk.
+    done: Mutex<Vec<Value>>,
+    /// Runs once the decision is applied and before its answer can leave: the gap these tests are about.
+    applied: Box<dyn Fn() + Send + Sync>,
+}
+impl Waiting {
+    fn new(applied: impl Fn() + Send + Sync + 'static) -> Arc<Self> {
+        Arc::new(Self { pending: Mutex::new(vec![approval("push", true)]), done: Mutex::default(), applied: Box::new(applied) })
+    }
+    fn count(&self) -> (usize, usize) {
+        (self.done.lock().unwrap().len(), self.pending.lock().unwrap().len())
+    }
+    async fn until_done(&self) {
+        timeout(Duration::from_secs(5), async { while self.count().0 == 0 { sleep(Duration::from_millis(5)).await } }).await.expect("the decision got there");
+    }
+}
+impl Desk for Waiting {
+    fn answer(&self, ask: Value) -> Result<Value, String> {
+        if ask["op"] == "state" { return Ok(json!(State { approvals: self.pending.lock().unwrap().clone(), ..State::default() })); }
+        assert_eq!((&ask["op"], &ask["approval"], &ask["yes"]), (&json!("answer"), &json!("push"), &json!(true)));
+        self.pending.lock().unwrap().retain(|known| ask["approval"] != known.id);
+        self.done.lock().unwrap().push(ask);
+        (self.applied)();
+        Ok(Value::Null)
+    }
+}
+fn yes() -> Ask {
+    Ask::Answer { approval: "push".into(), yes: true, choices: vec![] }
+}
+/// A phone that may approve.
+async fn trusted(host: &Host) -> Line {
+    let line = paired(host).await;
+    host.limit(&host.devices()[0].id, |phone| phone.access = Access::All).unwrap();
+    line
+}
+/// The same, with that road as its only way to the computer.
+async fn along(host: &Host, road: &Arc<Road>) -> Line {
+    let mut line = trusted(host).await;
+    line.computer.addresses = vec![format!("127.0.0.1:{}", road.open(host.port()).await)];
+    line
+}
+/// What the phone sees waiting.
+async fn seen(line: &Line, id: &str) -> usize {
+    serde_json::from_value::<State>(line.ask(id, Ask::State).await.unwrap()).unwrap().approvals.len()
+}
+
+#[tokio::test]
+async fn a_yes_whose_answer_is_lost_is_done_once_when_the_phone_comes_back() {
+    let road = Arc::new(Road::default());
+    let cut = road.clone();
+    // The network goes with the decision applied and its answer still in the computer.
+    let desk = Waiting::new(move || cut.cut(true, true));
+    let host = host_of(desk.clone());
+    let line = along(&host, &road).await;
+    assert_eq!(seen(&line, "look").await, 1);
+    let losing = async {
+        desk.until_done().await;
+        // The phone notices that its network is gone. The computer does not: the goodbye is lost too.
+        line.hang_up().await;
+    };
+    let (first, ()) = tokio::join!(line.ask("yes", yes()), losing);
+    assert_eq!(first.unwrap_err().kind, Kind::Away, "the phone does not know whether it was done");
+    assert_eq!(desk.count(), (1, 0));
+
+    road.cut(false, false);
+    assert_eq!(line.ask("yes", yes()).await.unwrap(), Value::Null, "it is told what the lost answer said");
+    assert_eq!(line.ask("yes", yes()).await.unwrap(), Value::Null);
+    assert_eq!((desk.count(), seen(&line, "look again").await), ((1, 0), 0));
+    // Pressed again it is another letter, and there is nothing left for it to approve.
+    let other = line.ask("another yes", yes()).await.unwrap_err();
+    assert_eq!((other.kind, other.error.contains("ya no espera")), (Kind::Refused, true), "{}", other.error);
+    assert_eq!(desk.count(), (1, 0));
+}
+
+#[tokio::test]
+async fn a_yes_whose_answer_is_lost_is_done_once_when_the_line_tries_again_by_itself() {
+    let road = Arc::new(Road::default());
+    let cut = road.clone();
+    let desk = Waiting::new(move || cut.cut(false, true));
+    let host = host_of(desk.clone());
+    let line = along(&host, &road).await;
+    // Only a line that was already open tries again without being asked.
+    assert_eq!(seen(&line, "look").await, 1);
+    let losing = async {
+        desk.until_done().await;
+        line.hang_up().await;
+        road.cut(false, false);
+    };
+    let (told, ()) = tokio::join!(line.ask("yes", yes()), losing);
+    assert_eq!(told.unwrap(), Value::Null);
+    assert_eq!((desk.count(), seen(&line, "look again").await), ((1, 0), 0));
+}
+
+#[tokio::test]
+async fn a_yes_sent_again_while_the_first_is_still_being_done_waits_for_it() {
+    let (go, wait) = std::sync::mpsc::channel::<()>();
+    let wait = Mutex::new(wait);
+    let desk = Waiting::new(move || wait.lock().unwrap().recv_timeout(Duration::from_secs(10)).expect("let go"));
+    let host = host_of(desk.clone());
+    let line = trusted(&host).await;
+    let losing = async {
+        desk.until_done().await;
+        line.hang_up().await;
+    };
+    let (first, ()) = tokio::join!(line.ask("yes", yes()), losing);
+    assert_eq!(first.unwrap_err().kind, Kind::Away);
+    let again = line.ask("yes", yes());
+    tokio::pin!(again);
+    // The first one is still held, so the second has no answer to give.
+    assert!(timeout(Duration::from_millis(500), &mut again).await.is_err());
+    assert_eq!(desk.count(), (1, 0));
+    go.send(()).unwrap();
+    assert_eq!(again.await.unwrap(), Value::Null);
+    assert_eq!((desk.count(), seen(&line, "look").await), ((1, 0), 0));
+}
+
+#[tokio::test]
+async fn a_yes_that_never_arrived_still_waits_and_is_done_once_when_the_phone_comes_back() {
+    let road = Arc::new(Road::default());
+    let desk = Waiting::new(|| ());
+    let host = host_of(desk.clone());
+    let line = along(&host, &road).await;
+    assert_eq!(seen(&line, "look").await, 1);
+    road.cut(true, true);
+    let losing = async {
+        // Long enough for it to have arrived, had there been a way.
+        sleep(Duration::from_millis(500)).await;
+        line.hang_up().await;
+    };
+    let (first, ()) = tokio::join!(line.ask("yes", yes()), losing);
+    assert_eq!(first.unwrap_err().kind, Kind::Away);
+    assert_eq!(desk.count(), (0, 1), "nothing was approved");
+
+    road.cut(false, false);
+    assert_eq!(seen(&line, "look again").await, 1);
+    for _ in 0..2 { assert_eq!(line.ask("yes", yes()).await.unwrap(), Value::Null); }
+    assert_eq!((desk.count(), seen(&line, "look at the end").await), ((1, 0), 0));
 }
 
 #[tokio::test]
