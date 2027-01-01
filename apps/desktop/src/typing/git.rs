@@ -49,7 +49,7 @@ pub fn read(folder: &Path) -> Head {
     let index = bruh_core::cloud::Index::of(folder);
     // A folder the user opens may carry its own hooks and watchers: neither is run.
     let run = |args: &[&str]| {
-        let mut all = vec!["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", if cfg!(windows) { "core.hooksPath=NUL" } else { "core.hooksPath=/dev/null" }];
+        let mut all = vec!["--no-optional-locks", "-c", "core.fsmonitor=false", "-c", bruh_core::git::CALM, "-c", if cfg!(windows) { "core.hooksPath=NUL" } else { "core.hooksPath=/dev/null" }];
         all.extend_from_slice(args);
         bruh_core::process::feed("git", &all, folder, 4, None, &index.env()).map(|r| r.text()).unwrap_or_default()
     };
@@ -155,5 +155,21 @@ mod tests {
         let own = read(&two);
         assert_eq!((own.up, own.tracked, own.upstream, own.ahead, own.over), (1, true, false, 1, 0));
         let _ = std::fs::remove_dir_all(home);
+    }
+    #[test]
+    fn reading_leaves_the_index_of_the_project_alone() {
+        let folder = std::env::temp_dir().join(format!("bruh-cabeza-{}", bruh_core::model::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        for name in ["uno.txt", "dos.txt"] { std::fs::write(folder.join(name), "1\n").unwrap(); }
+        for args in [&["init", "-q"][..], &["add", "-A"], &["-c", "user.name=B", "-c", "user.email=b@example.com", "commit", "-qm", "x"]] { assert!(bruh_core::process::run("git", args, &folder, 30).unwrap().ok); }
+        // A new date with the same content is what git would write down, with the lock a switch of branch needs.
+        std::fs::File::options().write(true).open(folder.join("uno.txt")).unwrap().set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(3600)).unwrap();
+        std::fs::write(folder.join("dos.txt"), "1\n2\n").unwrap();
+        let index = || std::fs::read(folder.join(".git/index")).unwrap();
+        let before = index();
+        let head = read(&folder);
+        assert_eq!((head.files, head.added, head.removed), (1, 1, 0));
+        assert!(index() == before);
+        let _ = std::fs::remove_dir_all(folder);
     }
 }

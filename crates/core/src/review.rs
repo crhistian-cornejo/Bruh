@@ -204,7 +204,7 @@ pub fn natural(a: &str, b: &str) -> std::cmp::Ordering {
 const DIFF: [&str; 8] = ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames", "--ignore-submodules=all", "--relative", "--src-prefix=a/"];
 fn git(folder: &Path, args: &[&str]) -> Option<Vec<u8>> { seen(folder, args, &cloud::Index::default()) }
 fn seen(folder: &Path, args: &[&str], index: &cloud::Index) -> Option<Vec<u8>> {
-    let mut all = vec!["--no-optional-locks", "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"];
+    let mut all = vec!["--no-optional-locks", "-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "-c", crate::git::CALM, "-c", "core.hooksPath=/dev/null"];
     all.extend(args);
     let mut env = index.env();
     env.extend([("GIT_LITERAL_PATHSPECS", "1"), ("LC_ALL", "C")]);

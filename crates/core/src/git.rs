@@ -55,8 +55,14 @@ pub fn thread(url: &str) -> Option<&str> {
     (uuid::Uuid::parse_str(id).ok()?.to_string() == id).then_some(id)
 }
 
+/// Bruh looks at a project on its own, after each answer. While git looks it would also write down the dates it found, and for that it
+/// takes the lock of the index: a switch of branch or a commit at that moment, here or in a terminal, failed.
+/// `git diff` of the files takes it all the same, and also needs `CALM`.
+const ALWAYS: [&str; 5] = ["--no-optional-locks", "-c", "core.quotepath=false", "-c", "core.fsmonitor=false"];
+/// After `-c`. What a diff counts or shows is the same. Its lists of names are not: they also have the files with a new date alone.
+pub const CALM: &str = "diff.autoRefreshIndex=false";
 pub(crate) fn raw(folder: &Path, args: &[&str]) -> Done<Ran> {
-    let mut all = vec!["-c", "core.quotepath=false", "-c", "core.fsmonitor=false"];
+    let mut all = ALWAYS.to_vec();
     all.extend(args);
     process::run("git", &all, folder, 120)
 }
@@ -86,7 +92,9 @@ pub fn trunk(folder: &Path) -> String {
 /// Paths that differ from the last commit, also the new ones.
 pub fn dirty(folder: &Path) -> Done<Vec<String>> { changed(folder, &cloud::Index::default()) }
 fn changed(folder: &Path, index: &cloud::Index) -> Done<Vec<String>> {
-    let ran = process::feed("git", &["-c", "core.quotepath=false", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"], folder, 120, None, &index.env())?;
+    let mut all = ALWAYS.to_vec();
+    all.extend(["status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"]);
+    let ran = process::feed("git", &all, folder, 120, None, &index.env())?;
     if !ran.ok { return Err(ran.why()); }
     Ok(String::from_utf8_lossy(&ran.out).split('\0').filter(|row| row.len() > 3).map(|row| row[3..].to_owned()).collect())
 }
@@ -253,8 +261,8 @@ pub fn answer(op: &str, ask: &Value) -> Done<Value> {
         "patch" => {
             let root = root(folder)?;
             let against = if text(ask, "against").is_empty() { "HEAD" } else { text(ask, "against") };
-            let stat = say(&root, &["diff", "--stat=120", "--no-ext-diff", against])?;
-            let patch = say(&root, &["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U2", against])?;
+            let stat = say(&root, &["-c", CALM, "diff", "--stat=120", "--no-ext-diff", against])?;
+            let patch = say(&root, &["-c", CALM, "diff", "--no-color", "--no-ext-diff", "--no-textconv", "-U2", against])?;
             let new = say(&root, &["ls-files", "--others", "--exclude-standard"])?;
             Ok(json!({"stat": stat, "patch": patch.chars().take(ask["most"].as_u64().unwrap_or(24_000) as usize).collect::<String>(), "new": new.lines().take(60).collect::<Vec<_>>()}))
         }
@@ -302,5 +310,40 @@ mod git_preferences {
     fn safe_branch_components() {
         for name in ["bruh", "equipo/qa_1", "pruebas-2"] { assert!(Options::valid_prefix(name)); }
         for name in ["", "-f", "refs//x", "abc.lock", "/a", "a/", "a b", "../a", "a@{b"] { assert!(!Options::valid_prefix(name)); }
+    }
+}
+
+#[cfg(test)]
+mod looking {
+    use super::*;
+    use std::{fs, time::{Duration, SystemTime}};
+
+    /// Git keeps in the index the date of each file. When one is new and the content is not, `git status` and `git diff` write it down,
+    /// and for that they take the lock that a switch of branch needs.
+    #[test]
+    fn leaves_the_index_alone() {
+        let base = std::env::temp_dir().join(format!("bruh-mirar-{}", crate::model::id()));
+        let folder = base.join("a/b/proyecto");
+        fs::create_dir_all(&folder).unwrap();
+        for name in ["uno.txt", "dos.txt"] { fs::write(folder.join(name), "1\n").unwrap(); }
+        for args in [&["init", "-q"][..], &["add", "-A"], &["-c", "user.name=B", "-c", "user.email=b@example.com", "commit", "-qm", "x"]] { say(&folder, args).unwrap(); }
+        let index = || fs::read(folder.join(".git/index")).unwrap();
+        fs::File::options().write(true).open(folder.join("uno.txt")).unwrap().set_modified(SystemTime::now() - Duration::from_secs(3600)).unwrap();
+        fs::write(folder.join("dos.txt"), "1\n2\n").unwrap();
+        let before = index();
+        for op in ["state", "patch", "places"] {
+            answer(op, &json!({"folder": folder})).unwrap();
+            assert!(index() == before, "{op} wrote the index");
+        }
+        assert!(dirty(&folder).unwrap() == ["dos.txt"] && index() == before);
+        // The one with a new date alone is not a change.
+        let all = crate::review::uncommitted(&folder).1.unwrap();
+        assert_eq!(all.iter().map(|f| (f.path.as_str(), f.added, f.removed)).collect::<Vec<_>>(), [("dos.txt", 1, 0)]);
+        assert_eq!(crate::review::uncommitted_texts(&folder, &all, 3).len(), 1);
+        assert!(index() == before, "the panel of changes wrote the index");
+        // By itself git does write it: without this, the rest would prove nothing.
+        process::run("git", &["status"], &folder, 120).unwrap();
+        assert!(index() != before);
+        let _ = fs::remove_dir_all(base);
     }
 }
