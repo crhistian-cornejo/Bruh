@@ -363,7 +363,8 @@ mod tests {
         let second = locks(&target, fs::File::try_lock_shared).unwrap();
         let writer = fs::File::open(path).unwrap();
         assert!(matches!(writer.try_lock(), Err(fs::TryLockError::WouldBlock)));
-        drop((first, second));
+        // Let go by name: a process that another test starts right now has these files open too, and closing ours would not be enough.
+        for held in first.into_iter().chain(second) { held.unlock().unwrap(); }
         writer.try_lock().unwrap();
         assert!(locks(&target, fs::File::try_lock_shared).is_none());
         drop(writer);
@@ -382,7 +383,7 @@ mod tests {
         stock(&root, &copy);
         assert!(!copy.join("target").exists());
         assert!(copy.join("web/node_modules/uno/index.js").exists());
-        drop(writer);
+        writer.unlock().unwrap();
         stock(&root, &copy);
         stock(&root, &other);
         let app = "target/debug/app";
@@ -403,7 +404,7 @@ mod tests {
         lock.unlock().unwrap();
         lock.lock_shared().unwrap();
         assert!(!lighten(&copy, &[]) && copy.join("target").exists(), "otra copia aún está leyendo esta");
-        drop(lock);
+        lock.unlock().unwrap();
         assert!(lighten(&copy, &[copy.join("android/build/app.apk").to_string_lossy().into()]));
         assert!(!copy.join("target").exists() && copy.join("android/build/app.apk").exists());
         let _ = fs::remove_dir_all(root.parent().unwrap());
