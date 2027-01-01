@@ -75,6 +75,9 @@ impl Round {
         let failed = |j: &Job| j.stage == Stage::Failed;
         self.jobs.iter().filter(|j| !matches!(j.place, Place::Helper(..)) && among(j)).max_by(|a, b| failed(a).cmp(&failed(b)).then(a.ended.total_cmp(&b.ended)))
     }
+    /// Whether it is told as failed once over, as the card tells it: a helper that failed has its row, and its conversation may have
+    /// ended well without it.
+    pub fn failed(&self) -> bool { self.last().is_some_and(|j| j.stage == Stage::Failed) }
     /// What the closed island says is being done: who waits for the user first, and else the first that began. A helper only speaks when
     /// nobody else is at work, as it answers to its conversation.
     pub fn act(&self) -> Option<Act> {

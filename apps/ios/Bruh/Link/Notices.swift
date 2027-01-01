@@ -35,12 +35,13 @@ import UserNotifications
         Foreground.shared.destination = nil
         clear()
     }
-    func runs(_ room:Room) -> [AutomationRun] {
+    /// What is new of the automations, always kept as known. It is only told with the app behind: in front it is already seen.
+    func runs(_ room:Room,away:Bool) -> [AutomationRun] {
         let events = history.changes(room.runs)
         if !events.isEmpty || UserDefaults.standard.data(forKey:Self.runsKey) == nil {
             UserDefaults.standard.set(try? JSONEncoder().encode(history),forKey:Self.runsKey)
         }
-        guard level == .all, !(onlyAway && room.level >= 2 && !room.away) else { return events }
+        guard away, level == .all, !(onlyAway && room.level >= 2 && !room.away) else { return events }
         for run in events {
             guard let routine = room.automations.first(where:{ $0.id == run.routine }) else { continue }
             let title = run.failed && !routine.agent.isEmpty ? "\(routine.agent) · \(run.label(routine))" : run.label(routine)

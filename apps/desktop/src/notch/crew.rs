@@ -402,7 +402,7 @@ impl Notch {
         let round = self.work.shown();
         let line = div().flex().items_center().gap(px(5.0)).text_size(px(WORD)).line_height(px(LINE)).font_weight(FontWeight::MEDIUM);
         if round.over > 0.0 {
-            if round.count(Stage::Failed) > 0 { return line.child(icon("triangle-alert").size(px(12.0)).text_color(red())).child(t!("Error")); }
+            if round.failed() { return line.child(icon("triangle-alert").size(px(12.0)).text_color(red())).child(t!("Error")); }
             return line.child(canvas(|_, _, _| (), |b, _, window, _| tick(b, 1.0, green(), window)).size(px(12.0)).flex_none()).child(t!("Listo"));
         }
         let Said { now, old, since } = &self.work.said;

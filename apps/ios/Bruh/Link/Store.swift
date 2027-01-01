@@ -250,7 +250,7 @@ import UIKit
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration:0.3)) { room = new; reach = .here; explaining = nil; if talk(held) == nil { held = newest?.id } }
         answered.formIntersection(new.approvals.map(\.id))
         erased.formIntersection(new.talks.map(\.id))
-        let events = notices.runs(new)
+        let events = notices.runs(new,away:away)
         WidgetFeed.update(new)
         island.show(new,answered:answered,front:UIApplication.shared.applicationState == .active,events:events)
         choosing = choosing.filter { id,engine in (new.talks.first { $0.id == id }?.engine ?? new.agents.first { $0.id == id }?.engine) != engine }
@@ -543,6 +543,8 @@ import UIKit
     }
     /// One look, when the system wakes the app.
     func glance() async {
+        // Opened by the system from nothing there was no `leave` to say it.
+        if UIApplication.shared.applicationState == .background { away = true }
         notices.schedule()
         guard let pairing, let new = try? await Wire.room(pairing) else { return }
         hear(new)

@@ -210,6 +210,18 @@ fn a_helper_is_never_what_is_left_to_look_at() {
     assert_eq!(round.last().unwrap().title, "a");
 }
 #[test]
+fn a_helper_that_failed_does_not_make_a_round_an_error() {
+    use work::{Place, Round, Stage::*};
+    let helper = work::Job { place: Place::Helper("a".into(), "h".into()), ..job("h", Failed, 190.0) };
+    let of = |stage, place| Round { jobs: vec![work::Job { place, ..job("a", stage, 200.0) }, helper.clone()], over: 200.0 };
+    let chat = || Place::Chat("a".into());
+    // The closed island says the same as the card, which is of the conversation. The list still counts the row of the helper.
+    let round = of(Done, chat());
+    assert!(!round.failed() && round.last().unwrap().stage == Done);
+    assert_eq!(super::crew::heading(&round), "1 de 2 listos · 1 con error");
+    assert!(of(Failed, chat()).failed() && of(Failed, Place::Agent("a".into())).failed());
+}
+#[test]
 fn only_the_letters_that_change_move() {
     let of = |a: &str, b: &str| work::alike(&a.chars().collect::<Vec<_>>(), &b.chars().collect::<Vec<_>>());
     assert_eq!(of("1 de 3 listos", "2 de 3 listos"), (0, 12));
