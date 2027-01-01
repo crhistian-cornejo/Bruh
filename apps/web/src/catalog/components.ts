@@ -15,6 +15,8 @@ import { defaults as reader } from './core/pdf-reader-core.ts';
 import { defaults as tasks } from './core/task-list-core.ts';
 import { defaults as compare } from './core/compare-core.ts';
 import { defaults as chart } from './core/dither-chart-core.ts';
+import { defaults as dock } from './core/agent-dock-core.ts';
+import { defaults as languages } from './core/language-bar-core.ts';
 import type { Values } from './choices.ts';
 
 export const categories = ['Backgrounds', 'Text', 'Controls', 'Motion', 'Surfaces'];
@@ -90,8 +92,8 @@ export const components = [
     'Pick one option from a compact popover.',
     'Use the arrow keys to navigate and Escape to close.', 'The menu rests between interactions.', menu, choices, { shows: ['button', '[role=menuitemradio]:nth-of-type(2)', 'button', '[role=menuitemradio]:nth-of-type(1)'] }),
   component('prompt-input', 'Prompt input', 'Controls',
-    'Write to an agent in a field that grows, offers a prompt, listens and sends.',
-    'Tab takes the suggestion, Escape puts it away, Enter sends and Shift Enter adds a line.', 'The wave runs only while it listens.', prompt, {
+    'Type “make deep research” to fill the field with water. Try “happy new year”, “no mistakes” or “movie night”, then send.',
+    'Tab takes the suggestion, Escape puts it away, Enter sends and Shift Enter adds a line.', 'The water settles when idle. With reduced motion, scenes stay still.', prompt, {
       placeholder: { label: 'Placeholder', help: 'Shown while there is nothing written.' },
       suggestion: { label: 'Suggestion', help: 'A prompt offered while the field is empty.' },
       value: { label: 'Text', help: 'Changing it writes it in the field.' },
@@ -99,8 +101,22 @@ export const components = [
       working: { label: 'Working', help: 'With nothing written, the button stops the task.' },
       color: { label: 'Send', help: 'Color of the button once there is something to send.', color: true },
       radius: { ...radius(28), min: 8 }, duration: duration(600), motion,
-    }, { needs: ['motion', 'voice-wave'], shows: ['[data-part=accept]', '[data-part=send]', '[data-part=dictate]', '[data-part=keep]'],
-      desktop: 'The desktop field is part of the app’s window: room/field.rs and typing/ in apps/desktop/src.' }),
+    }, { needs: ['motion', 'voice-wave', 'prompt-scene'], shows: ['[data-part=accept]', '[data-part=send]'],
+      desktop: 'The desktop field is part of the app’s window: room/field.rs and typing/scene.rs in apps/desktop/src.' }),
+  component('agent-dock', 'Agent dock', 'Controls',
+    'Move along the left edge to see who is working, read their status and switch between agents or groups.',
+    'Use Up and Down to move, Enter to select and Escape to close the label.', 'The dock pauses off screen and respects reduced motion.', dock, {
+      agents: { label: 'Agents', help: 'Names, portraits, activity and unread replies.', data: 'Agent[]' },
+      groups: { label: 'Groups', help: 'Name and member IDs for each group.', data: 'Group[]' },
+      selected: { label: 'Selected', help: 'ID of the open agent or group. Selections emit a change event.' },
+      size: { label: 'Tile size', help: 'Size of each tile at rest.', min: 20, max: 36, unit: 'px' },
+      magnify: { label: 'Magnification', help: 'Size under the pointer relative to the resting size.', min: 1, max: 2.5, step: .1, unit: '×' },
+      height: { label: 'Height', help: 'Space available to the dock.', min: 200, max: 720, step: 10, unit: 'px' },
+      narrow: { label: 'Narrow', help: 'Collapse the dock to marks until focused or approached.' },
+      color: { label: 'Unread', help: 'Color of the unread indicator.', color: true }, motion,
+    }, { needs: ['motion'], card: { height: 228, agents: dock.agents.filter(a => a.id !== 'otto' && a.id !== 'wren'), groups: dock.groups.slice(0, 1) },
+      shows: ['[data-id=mira]', '[data-id=juno]', '[data-id=pico]'],
+      desktop: 'The desktop sidebar folds into this dock in apps/desktop/src/crew/dock.rs.' }),
   component('agent-steps', 'Agent steps', 'Motion',
     'Follow an agent as it thinks, searches, edits and runs, then fold it all into one line.',
     'A status message tells each step. Press Enter on the line to open the list.', 'Everything rests once the work is over.', steps, {
@@ -196,6 +212,20 @@ export const components = [
       ratio: { label: 'Ratio', help: 'Width for each unit of height.', min: 0.4, max: 3, step: 0.05 },
       radius: radius(40), duration: duration(900), motion,
     }, { needs: ['motion'], shows: ['[data-part=first]', '[data-part=second]'], desktop: 'The desktop app compares versions in apps/desktop/src/outputs/weigh.rs.' }),
+  component('language-bar', 'Language bar', 'Surfaces',
+    'See how much of a project is written in each language. Point at a segment or tap an icon for its name.',
+    'Use the arrow keys to move between languages and Escape to dismiss the name.', 'The bar rests once the shares settle.', languages, {
+      languages: { label: 'Languages', help: 'Name and size of each language, with an optional icon and color.', data: 'Language[]' },
+      label: { label: 'Label', help: 'Accessible name of the bar.' },
+      others: { label: 'Others', help: 'Label for smaller languages grouped together.' },
+      named: { label: 'Languages shown', help: 'How many to show before grouping the rest.', min: 1, max: 12 },
+      least: { label: 'Minimum share', help: 'Group languages below this share.', min: 0, max: 10, step: .5, unit: '%' },
+      height: { label: 'Height', help: 'Height of the bar.', min: 2, max: 24, unit: 'px' },
+      gap: { label: 'Gap', help: 'Space between segments.', min: 0, max: 8, unit: 'px' },
+      size: { label: 'Type size', help: 'Size of the percentages.', min: 11, max: 20, unit: 'px' },
+      radius: radius(12), duration: duration(1200), motion,
+    }, { needs: ['motion'], shows: ['[data-language="1"]', '[data-language="2"]', '[data-language="3"]'],
+      desktop: 'The file explorer draws the bar in apps/desktop/src/explorer/languages.rs.' }),
   component('dither-chart', 'Dither chart', 'Surfaces',
     'Bars of ordered dots, dense where the figure is and loose towards the base.',
     'The figures are read out as one description.', 'It rests once the bars have grown.', chart, {

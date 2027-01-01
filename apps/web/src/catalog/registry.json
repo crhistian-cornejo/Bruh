@@ -494,7 +494,7 @@
       "name": "prompt-input",
       "type": "registry:file",
       "title": "Prompt input",
-      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "description": "Type “make deep research” to fill the field with water. Try “happy new year”, “no mistakes” or “movie night”, then send.",
       "categories": [
         "Controls"
       ],
@@ -518,6 +518,11 @@
           "path": "core/voice-wave-core.ts",
           "type": "registry:file",
           "target": "~/src/components/bruh/voice-wave-core.ts"
+        },
+        {
+          "path": "core/prompt-scene-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/prompt-scene-core.ts"
         }
       ]
     },
@@ -525,7 +530,7 @@
       "name": "prompt-input-vue",
       "type": "registry:file",
       "title": "Prompt input",
-      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "description": "Type “make deep research” to fill the field with water. Try “happy new year”, “no mistakes” or “movie night”, then send.",
       "categories": [
         "Controls"
       ],
@@ -549,6 +554,11 @@
           "path": "core/voice-wave-core.ts",
           "type": "registry:file",
           "target": "~/src/components/bruh/voice-wave-core.ts"
+        },
+        {
+          "path": "core/prompt-scene-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/prompt-scene-core.ts"
         }
       ]
     },
@@ -556,7 +566,7 @@
       "name": "prompt-input-svelte",
       "type": "registry:file",
       "title": "Prompt input",
-      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "description": "Type “make deep research” to fill the field with water. Try “happy new year”, “no mistakes” or “movie night”, then send.",
       "categories": [
         "Controls"
       ],
@@ -580,6 +590,11 @@
           "path": "core/voice-wave-core.ts",
           "type": "registry:file",
           "target": "~/src/components/bruh/voice-wave-core.ts"
+        },
+        {
+          "path": "core/prompt-scene-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/prompt-scene-core.ts"
         }
       ]
     },
@@ -587,7 +602,7 @@
       "name": "prompt-input-html",
       "type": "registry:file",
       "title": "Prompt input",
-      "description": "Write to an agent in a field that grows, offers a prompt, listens and sends.",
+      "description": "Type “make deep research” to fill the field with water. Try “happy new year”, “no mistakes” or “movie night”, then send.",
       "categories": [
         "Controls"
       ],
@@ -596,6 +611,100 @@
           "path": "adapters/prompt-input.html",
           "type": "registry:file",
           "target": "~/prompt-input.html"
+        }
+      ]
+    },
+    {
+      "name": "agent-dock",
+      "type": "registry:file",
+      "title": "Agent dock",
+      "description": "Move along the left edge to see who is working, read their status and switch between agents or groups.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/AgentDock.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/AgentDock.tsx"
+        },
+        {
+          "path": "core/agent-dock-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/agent-dock-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-dock-vue",
+      "type": "registry:file",
+      "title": "Agent dock",
+      "description": "Move along the left edge to see who is working, read their status and switch between agents or groups.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/AgentDock.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/AgentDock.vue"
+        },
+        {
+          "path": "core/agent-dock-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/agent-dock-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-dock-svelte",
+      "type": "registry:file",
+      "title": "Agent dock",
+      "description": "Move along the left edge to see who is working, read their status and switch between agents or groups.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/AgentDock.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/AgentDock.svelte"
+        },
+        {
+          "path": "core/agent-dock-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/agent-dock-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "agent-dock-html",
+      "type": "registry:file",
+      "title": "Agent dock",
+      "description": "Move along the left edge to see who is working, read their status and switch between agents or groups.",
+      "categories": [
+        "Controls"
+      ],
+      "files": [
+        {
+          "path": "adapters/agent-dock.html",
+          "type": "registry:file",
+          "target": "~/agent-dock.html"
         }
       ]
     },
@@ -1378,6 +1487,100 @@
           "path": "adapters/compare.html",
           "type": "registry:file",
           "target": "~/compare.html"
+        }
+      ]
+    },
+    {
+      "name": "language-bar",
+      "type": "registry:file",
+      "title": "Language bar",
+      "description": "See how much of a project is written in each language. Point at a segment or tap an icon for its name.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/LanguageBar.tsx",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/LanguageBar.tsx"
+        },
+        {
+          "path": "core/language-bar-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/language-bar-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "language-bar-vue",
+      "type": "registry:file",
+      "title": "Language bar",
+      "description": "See how much of a project is written in each language. Point at a segment or tap an icon for its name.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/LanguageBar.vue",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/LanguageBar.vue"
+        },
+        {
+          "path": "core/language-bar-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/language-bar-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "language-bar-svelte",
+      "type": "registry:file",
+      "title": "Language bar",
+      "description": "See how much of a project is written in each language. Point at a segment or tap an icon for its name.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/LanguageBar.svelte",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/LanguageBar.svelte"
+        },
+        {
+          "path": "core/language-bar-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/language-bar-core.ts"
+        },
+        {
+          "path": "core/motion-core.ts",
+          "type": "registry:file",
+          "target": "~/src/components/bruh/motion-core.ts"
+        }
+      ]
+    },
+    {
+      "name": "language-bar-html",
+      "type": "registry:file",
+      "title": "Language bar",
+      "description": "See how much of a project is written in each language. Point at a segment or tap an icon for its name.",
+      "categories": [
+        "Surfaces"
+      ],
+      "files": [
+        {
+          "path": "adapters/language-bar.html",
+          "type": "registry:file",
+          "target": "~/language-bar.html"
         }
       ]
     },

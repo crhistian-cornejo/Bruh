@@ -2,6 +2,7 @@
 // a prompt that Tab takes, its arrow flies off as it is sent and turns into the stop while there is work, and it listens.
 // It tells what happens with events of its host: `send` (with the text), `stop`, `attach` and `dictate` (with whether it listens).
 import { glyph, ink, make, within } from './motion-core';
+import { scenes } from './prompt-scene-core';
 import { mount as voice } from './voice-wave-core';
 
 export type Options = {
@@ -23,7 +24,7 @@ export type Options = {
   motion: boolean;
 };
 export const defaults: Options = {
-  placeholder: 'Ask for anything', suggestion: 'Run the tests and fix what fails', value: '', model: 'Opus 5.6', working: false,
+  placeholder: 'Ask for anything', suggestion: 'Make deep research', value: '', model: 'Opus 5.6', working: false,
   color: '#7c5cf0', radius: 22, duration: 200, motion: true,
 };
 const LINE = 21, MOST = 6, UP = 'cubic-bezier(.22, 1, .36, 1)', SPRING = 'cubic-bezier(.3, 1.5, .5, 1)';
@@ -84,6 +85,8 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
   const hears = make('div', 'display:none;align-items:center;gap:7px;height:66px', drop, wave, keep);
   const root = make('div', '', field, tools, hears);
   host.append(root);
+  const scene = scenes(root, still);
+  tools.style.position = hears.style.position = 'relative';
   let near = false, focused = false;
 
   const offers = () => !area.value && !dismissed && !!options.suggestion && !options.working;
@@ -100,7 +103,7 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
   }
   function look() {
     const full = !!area.value.trim(), stops = options.working && !full, on = full || stops, fast = still() ? '0s' : '.22s';
-    root.style.cssText = `all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:5px;width:min(560px, 100% - 32px);padding:7px;border-radius:${options.radius}px;text-align:start;`
+    root.style.cssText = `all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;gap:5px;width:min(560px, 100% - 32px);padding:7px;border-radius:${options.radius}px;text-align:start;`
       + `color:light-dark(#1b1b1b, #ececec);background:light-dark(#fff, #202122);border:1px solid ${full ? `color-mix(in srgb, ${options.color} 60%, transparent)` : ink(near || focused ? 20 : 10)};box-shadow:0 10px 30px -18px #0006;transition:border-color .3s`;
     area.setAttribute('aria-label', options.placeholder || 'Message');
     const seen = !area.value;
@@ -125,6 +128,7 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
   function write(text: string) {
     area.value = text;
     look();
+    if (!listening) scene.observe(text);
   }
   function accept() {
     if (!offers()) return;
@@ -141,11 +145,13 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
       { transform: 'translateY(18px)', opacity: 0, offset: 0.265, easing: SPRING }, { transform: 'none', opacity: 1 }], 490);
     send.style.overflow = 'hidden';
     dismissed = false;
+    scene.send();
     write('');
     tell('send', text);
   }
   function listen(on: boolean) {
     if (on === !!listening) return;
+    if (on) scene.clear(); else scene.observe(area.value);
     if (on) listening = voice(wave, { motion: options.motion }); else { listening!.destroy(); listening = null; }
     for (const e of [field, tools]) e.style.display = on ? 'none' : e === field ? 'block' : 'flex';
     hears.style.display = on ? 'flex' : 'none';
@@ -155,7 +161,11 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
     tell('dictate', on);
   }
 
-  area.oninput = look;
+  area.oninput = e => {
+    if (!(e instanceof InputEvent && e.isComposing)) scene.observe(area.value, e instanceof InputEvent && e.inputType === 'insertFromPaste');
+    look();
+  };
+  area.addEventListener('compositionend', () => scene.observe(area.value));
   area.onfocus = () => { focused = true; look(); };
   area.onblur = () => { focused = false; look(); };
   area.onkeydown = (e) => {
@@ -172,8 +182,9 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
   drop.onclick = keep.onclick = () => listen(false);
   root.onpointerenter = () => { near = true; look(); };
   root.onpointerleave = () => { near = false; look(); };
-  const sizes = new ResizeObserver(() => { if (field.clientWidth) grow(); });
+  const sizes = new ResizeObserver(() => { if (field.clientWidth) { grow(); scene.resize(options.radius); } });
   sizes.observe(root);
+  scene.resize(options.radius);
   write(options.value);
 
   return {
@@ -182,9 +193,10 @@ export function mount(host: HTMLElement, initial: Partial<Options> = {}) {
       options = merge(options, next);
       if (was.suggestion !== options.suggestion) dismissed = false;
       listening?.update({ motion: options.motion });
+      if (was.radius !== options.radius || was.motion !== options.motion) scene.resize(options.radius);
       // What is being written stays, unless another text is given.
       if (was.value !== options.value) write(options.value); else look();
     },
-    destroy() { listening?.destroy(); sizes.disconnect(); root.remove(); },
+    destroy() { scene.destroy(); listening?.destroy(); sizes.disconnect(); root.remove(); },
   };
 }

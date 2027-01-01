@@ -120,7 +120,7 @@ let view = mount(host, values);
 host.addEventListener('change', e => {
   const next = (e as CustomEvent).detail;
   if (typeof next === 'boolean' && 'checked' in values) values.checked = next;
-  if (typeof next === 'number' && 'selected' in values) values.selected = next;
+  if ('selected' in values && (typeof next === 'number' || typeof next === 'string') && typeof next === typeof values.selected) values.selected = next;
   if (typeof next === 'number' && 'position' in values) values.position = next;
   if (typeof next === 'boolean' && 'expanded' in values) values.expanded = next;
   if (typeof next === 'boolean' && 'open' in values) values.open = next;
