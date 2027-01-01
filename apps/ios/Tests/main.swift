@@ -21,6 +21,23 @@ func wait<T:Sendable>(_ stream:AsyncStream<Wire.News>,_ pick:@escaping @Sendable
 answers()
 welcome()
 
+let started = AutomationRun(id:"1",routine:"daily",talk:"agente:ana",at:1,working:true,failed:false)
+let ready = AutomationRun(id:"1",routine:"daily",talk:"agente:ana",at:2,working:false,failed:false)
+let broken = AutomationRun(id:"2",routine:"daily",talk:"agente:ana",at:3,working:false,failed:true)
+var history = RunHistory()
+check("No anuncia ejecuciones antiguas al emparejar",history.changes([broken]).isEmpty)
+check("Anuncia el inicio una vez",history.changes([started]) == [started] && history.changes([started]).isEmpty)
+history = try JSONDecoder().decode(RunHistory.self,from:JSONEncoder().encode(history))
+check("Al despertar reconoce el resultado y evita repetirlo",history.changes([ready,broken]) == [ready] && history.changes([ready]).isEmpty)
+var missed = RunHistory()
+_ = missed.changes([])
+check("Si el teléfono dormía distingue un fallo del éxito",missed.changes([broken,ready]) == [broken,ready])
+let emptyRoom = try JSONDecoder().decode(Room.self,from:Data("{}".utf8))
+check("Un ordenador anterior no tiene widgets de GitHub ni ejecuciones",emptyRoom.github == nil && emptyRoom.runs.isEmpty)
+let pull = WidgetLink.github("acme/shop",.pulls,number:42)
+check("El widget abre la PR elegida",pull?.absoluteString == "https://github.com/acme/shop/pull/42" && pull.flatMap(WidgetLink.page) == pull)
+check("No acepta rutas externas ni enlaces manipulados",WidgetLink.github("a/..",.issues) == nil && WidgetLink.page(URL(string:"https://example.org/acme/shop/issues/2")!) == nil)
+
 let code = try String(contentsOfFile:CommandLine.arguments[1],encoding:.utf8)
 do { _ = try await Wire.pair(code:"bruh:nada",name:"x"); check("un código falso no vale",false) } catch { check("un código falso no vale",true) }
 let pairing = try await Wire.pair(code:code,name:"iPhone de prueba")
@@ -28,6 +45,8 @@ check("empareja y sabe con quién",pairing.computer.name == "Mac de prueba",pair
 do { _ = try await Wire.pair(code:code,name:"Otro"); check("el código no vale dos veces",false) } catch { check("el código no vale dos veces",true) }
 
 let room = await wait(Wire.watch(pairing)) { if case .room(let room) = $0 { room } else { nil } }
+check("Recibe la PR y el issue del ordenador",room?.github?.pulls.first?.asked == true && room?.github?.issues.first?.number == 51)
+check("La ejecución abre el chat del agente",room?.runs.first?.talk == "agente:ana" && room?.runs.first?.routine == "ventas")
 check("ve las tareas",room?.talks.count == 9 && room?.approvals.count == 4)
 check("trae los colores del ordenador",room?.theme?.light.ground == 0xF1E6D3 && room?.theme?.dark.accent != nil)
 check("y cuáles están hechas",room?.talks.filter(\.done).map(\.id) == ["boletin","factura"])
@@ -36,6 +55,7 @@ let older = try JSONDecoder().decode(Room.self,from:Data(#"{"talks":[{"id":"a"}]
 check("y de un ordenador de antes no echa nada en falta",older.theme == nil && older.talks.first?.done == false && older.talks.first?.auto == false && older.talks.first?.failed == false && older.automations.isEmpty)
 let before = try JSONDecoder().decode(Page.self,from:Data(#"{"id":"a","items":[{"id":"1","mine":true,"text":"hola"}],"todos":[]}"#.utf8))
 check("ni en una conversación",before.draft.isEmpty && (before.quick ?? []).isEmpty && (before.items.first?.quick ?? []).isEmpty)
+check("Los aportes indican las líneas cambiadas",room?.agents.last?.changes == Changes(files:3,added:46,removed:12))
 check("ve los agentes",room?.agents.map(\.name) == ["Ana","Rui"] && room?.agents.first?.colors.count == 7 && room?.agents.first?.status == .needs)
 check("sabe que el ordenador guarda citas y reacciones",(room?.level ?? 0) >= 1)
 check("ve lo que está sin leer y el plan",room?.talks.first { $0.id == "informe" }?.unread == true && room?.usage.first?.plan == "Max")

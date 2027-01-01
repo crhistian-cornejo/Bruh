@@ -4,6 +4,9 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- The notch no longer says that all is ready when something failed: it counts apart what waits for you and what went wrong, and those always keep their row. The card at the end says in a sentence what the answer came to, without paths, keys or addresses, and is first of the one that failed.
+- The iPhone says when an automation begins, has its result or fails, with the name of its agent, in a notice and on the lock screen. Each run is told once, and a touch opens its conversation. The result itself is only read in the app.
+- The iPhone has three widgets, for the home and the lock screen: the open pull requests and the open issues of the project in use, with the ones that wait for you first, and your agents, with how each is and the lines its last answer changed.
 - At the foot of the files of a project there is a bar with how much of each language it has. The code of others and what git ignores do not count.
 - Worktrees made in a terminal or by an agent also go away once their branch is merged, an hour after the last thing done in them. One with changes that are not in the main branch, with files only git ignores such as `.env`, or that you locked with `git worktree lock`, stays.
 - When another conversation is changing the same folder, Bruh tells you before it begins and you choose: a worktree of its own, which goes away by itself once it is merged, or the same folder. If the other ends meanwhile, the card goes and it works in your folder. The models no longer make worktrees by themselves without asking.

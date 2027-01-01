@@ -176,6 +176,9 @@ import UIKit
         Task { await Wire.sleep() }
     }
     private func clear() {
+        WidgetFeed.clear()
+        notices.reset()
+        island.clear()
         Paint.shared.take(nil)
         room = nil; pages = [:]; drafts = [:]; replies = [:]; forms = [:]; main = nil; held = nil; fresh = false
         whereabouts = Whereabouts(); UserDefaults.standard.removeObject(forKey:"wrote")
@@ -247,7 +250,9 @@ import UIKit
         withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration:0.3)) { room = new; reach = .here; explaining = nil; if talk(held) == nil { held = newest?.id } }
         answered.formIntersection(new.approvals.map(\.id))
         erased.formIntersection(new.talks.map(\.id))
-        island.show(new,answered:answered,front:UIApplication.shared.applicationState == .active)
+        let events = notices.runs(new)
+        WidgetFeed.update(new)
+        island.show(new,answered:answered,front:UIApplication.shared.applicationState == .active,events:events)
         choosing = choosing.filter { id,engine in (new.talks.first { $0.id == id }?.engine ?? new.agents.first { $0.id == id }?.engine) != engine }
         let waiting = Set(new.approvals.map(\.id))
         if replies.keys.contains(where:{ !waiting.contains($0) }) { replies = replies.filter { waiting.contains($0.key) } }
@@ -257,7 +262,7 @@ import UIKit
             let was = Dictionary(old.talks.map { ($0.id,$0.status) }) { $1 }
             let done = new.talks.filter { $0.status == .ready && was[$0.id] != .ready }
             if !done.isEmpty { cheers += 1 }
-            if away { notices.tell(new,asks:new.approvals.filter { ask in !old.approvals.contains { $0.id == ask.id } },done:done) }
+            if away { notices.tell(new,asks:new.approvals.filter { ask in !old.approvals.contains { $0.id == ask.id } },done:done.filter { talk in !new.runs.contains { !$0.working && $0.talk == talk.id && abs($0.at-talk.at) < 2 } }) }
         }
         locate()
         guard var pairing, !new.addresses.isEmpty else { return }

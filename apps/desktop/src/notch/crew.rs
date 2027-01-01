@@ -73,7 +73,7 @@ impl Work {
     fn shown(&self) -> &Round { if self.round.is_empty() { &self.worn } else { &self.round } }
     fn carded(&self) -> bool { self.review.is_some() && self.round.over > 0.0 }
     /// What it takes under the camera.
-    pub fn height(&self) -> f32 { if self.carded() { WORK_CARD } else { work_list(self.shown().jobs.len()) } }
+    pub fn height(&self) -> f32 { if let Some(job) = self.review.as_ref().filter(|_| self.carded()) { WORK_CARD + work_gist(lines(&job.gist)) } else { work_list(self.shown().jobs.len()) } }
     /// The colours of who works now, each once.
     fn colours(&self) -> Vec<Hsla> {
         let mut all: Vec<Hsla> = vec![];
@@ -85,21 +85,42 @@ impl Work {
     pub fn lively(&self) -> bool { self.round.over <= 0.0 && self.round.jobs.iter().any(|j| j.stage == Stage::Working) }
 }
 
-/// The rows there is room for, in their order: the ones at work go before those that ended.
-fn rows(round: &Round) -> Vec<&Job> {
-    let spare = round.jobs.len().saturating_sub(WORK_MOST);
-    let ended = spare.min(round.done());
-    let mut skip = ended;
-    round.jobs.iter().filter(|j| { let out = skip > 0 && !j.stage.busy(); if out { skip -= 1 } !out }).take(WORK_MOST).collect()
+/// The rows there is room for, in their order. Who waits for the user and who failed never give up their place to the others; of
+/// those that ended well the last ones stay.
+pub(super) fn rows(round: &Round) -> Vec<&Job> {
+    let rank = |j: &Job| match j.stage { Stage::Waiting => 0, Stage::Failed => 1, Stage::Working => 2, Stage::Done => 3 };
+    let mut all: Vec<(usize, &Job)> = round.jobs.iter().enumerate().collect();
+    all.sort_by_key(|(i, j)| (rank(j), if j.stage == Stage::Done { round.jobs.len() - i } else { *i }));
+    all.truncate(WORK_MOST);
+    all.sort_by_key(|(i, _)| *i);
+    all.into_iter().map(|(_, j)| j).collect()
 }
-fn heading(round: &Round) -> String {
-    let (all, done) = (round.jobs.len(), round.done());
-    match (all, done) {
-        (1, 0) => t!("Trabajando").into(),
-        (1, _) => t!("Listo").into(),
-        (n, 0) => tf!("{n} trabajando", n = n),
-        (all, done) => tf!("{done} de {all} listos", done = done, all = all),
+/// How many wait for the user and how many failed, each when there are some.
+fn alerts(waiting: usize, failed: usize) -> Vec<String> {
+    let waits = match waiting { 0 => None, 1 => Some(t!("1 te espera").to_owned()), n => Some(tf!("{n} te esperan", n = n)) };
+    waits.into_iter().chain((failed > 0).then(|| tf!("{n} con error", n = failed))).collect()
+}
+/// The rows there is no room for, and what of them the user should know.
+pub(super) fn left_out(round: &Round) -> Option<String> {
+    let shown = rows(round);
+    let more = round.jobs.len() - shown.len();
+    let hidden = |stage: Stage| round.count(stage) - shown.iter().filter(|j| j.stage == stage).count();
+    (more > 0).then(|| [vec![tf!("y {more} más", more = more)], alerts(hidden(Stage::Waiting), hidden(Stage::Failed))].concat().join(" · "))
+}
+/// What ended well is counted apart from what failed, and there is only room for two things.
+pub(super) fn heading(round: &Round) -> String {
+    let (all, done, working) = (round.jobs.len(), round.count(Stage::Done), round.count(Stage::Working));
+    if let [job] = &round.jobs[..] { return match job.stage { Stage::Working => t!("Trabajando"), Stage::Waiting => t!("Te espera"), Stage::Done => t!("Listo"), Stage::Failed => t!("No pudo terminar") }.into(); }
+    let mut said = alerts(round.count(Stage::Waiting), round.count(Stage::Failed));
+    if said.len() < 2 {
+        if done > 0 { said.insert(0, tf!("{done} de {all} listos", done = done, all = all)) } else if working > 0 || said.is_empty() { said.insert(0, tf!("{n} trabajando", n = working)) }
     }
+    said.join(" · ")
+}
+/// The lines its sentence takes on the card, two at most. An ideogram is as wide as two letters.
+pub(super) fn lines(gist: &str) -> usize {
+    const LINE: usize = 46;
+    match gist.chars().map(|c| if c >= '\u{2e80}' { 2 } else { 1 }).sum::<usize>() { 0 => 0, n if n <= LINE => 1, _ => 2 }
 }
 /// The colour of a client's own mark, light enough for the black; nothing for the ones drawn in a single ink.
 pub fn tone(client: Client) -> Option<Hsla> { match client { Client::Claude => Some(rgb(0xe08562).into()), Client::Codex => Some(rgb(0x8b90ff).into()), Client::Antigravity => Some(rgb(0x4f9dff).into()), _ => None } }
@@ -168,7 +189,7 @@ fn mark(job: &Job, share: Option<f32>) -> AnyElement {
         if done > 0.0 { tick(b, feel::ease_out(done), green(), window); }
     }).size(px(MARK)).flex_none().into_any_element()
 }
-/// One piece of ring for each row, lit when that one ends.
+/// One piece of ring for each row, lit when that one ends, and in the colour of its sign when it failed or waits.
 fn ring(round: &Round) -> AnyElement {
     let jobs = round.jobs.clone();
     canvas(|_, _, _| (), move |b, _, window, cx| {
@@ -183,7 +204,7 @@ fn ring(round: &Round) -> AnyElement {
         let gap = 0.045 + wide / (TAU * radius);
         for (i, job) in jobs.iter().enumerate() {
             let (from, to) = (i as f32 / count as f32 + gap / 2.0, (i + 1) as f32 / count as f32 - gap / 2.0);
-            arc(b.center(), radius, (from, to), wide, hue(job.client).opacity(lerp(0.45, 1.0, ticked(job, still))), window);
+            arc(b.center(), radius, (from, to), wide, match job.stage { Stage::Failed => red(), Stage::Waiting => amber(), _ => hue(job.client).opacity(lerp(0.45, 1.0, ticked(job, still))) }, window);
         }
     }).size(px(LOGO)).flex_none().into_any_element()
 }
@@ -243,7 +264,8 @@ impl Notch {
         // Under the pointer nothing goes away.
         if round.is_empty() && (self.work.open || self.open) && self.hovered { return; }
         if self.work.round == round && self.work.review == review { return; }
-        let new = review.is_some() && self.work.review.as_ref().map(|j| &j.place) != review.as_ref().map(|j| &j.place);
+        // Seeing the one of the card brings up the next one still to be seen, which does not open it again.
+        let new = review.is_some() && self.work.review.is_none();
         // Before the list is let go of: from closed there is no list to turn into the card.
         let listed = self.work.open;
         self.work.worn = if round.is_empty() { self.work.shown().clone() } else { round.clone() };
@@ -380,7 +402,7 @@ impl Notch {
         let round = self.work.shown();
         let line = div().flex().items_center().gap(px(5.0)).text_size(px(WORD)).line_height(px(LINE)).font_weight(FontWeight::MEDIUM);
         if round.over > 0.0 {
-            if round.last().is_some_and(|j| j.stage == Stage::Failed) { return line.child(icon("triangle-alert").size(px(12.0)).text_color(red())).child(t!("Error")); }
+            if round.count(Stage::Failed) > 0 { return line.child(icon("triangle-alert").size(px(12.0)).text_color(red())).child(t!("Error")); }
             return line.child(canvas(|_, _, _| (), |b, _, window, _| tick(b, 1.0, green(), window)).size(px(12.0)).flex_none()).child(t!("Listo"));
         }
         let Said { now, old, since } = &self.work.said;
@@ -427,7 +449,6 @@ impl Notch {
     }
     fn list(&self, round: &Round, hero: Option<usize>, window: &mut Window, cx: &mut Context<Self>) -> Div {
         let shown: Vec<Job> = rows(round).into_iter().cloned().collect();
-        let more = round.jobs.len() - shown.len();
         let still = cx.reduce_motion();
         let head = div().w_full().h(px(WORK_HEAD)).px(px(PANEL_PAD)).flex().items_center().gap(px(10.0))
             .when(round.jobs.len() > 1, |d| d.child(ring(round)))
@@ -457,7 +478,7 @@ impl Notch {
                     .on_hover(cx.listener(move |n, on: &bool, _, cx| { if *on { n.work.over = Some(over.clone()) } else if n.work.over.as_ref() == Some(&over) { n.work.over = None } else { return } cx.notify(); }))
                     .on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.visit_job(place.clone(), cx) }))
             }).collect::<Vec<_>>())
-            .when(more > 0, |d| d.child(div().h(px(WORK_MORE)).pl(px(PANEL_PAD + LOGO + 10.0)).flex().items_center().text_size(px(11.5)).text_color(ink(0.5)).child(tf!("y {more} más", more = more))))
+            .children(left_out(round).map(|words| div().h(px(WORK_MORE)).pl(px(PANEL_PAD + LOGO + 10.0)).flex().items_center().text_size(px(11.5)).text_color(ink(0.5)).child(words)))
     }
     /// What ended, with its mark come from its row and a button to go and see it.
     fn card(&self, job: &Job, row: Option<usize>, turned: f32, width: f32, cx: &mut Context<Self>) -> Div {
@@ -466,14 +487,15 @@ impl Notch {
         let (side, top) = (lerp(if row.is_some() { LOGO } else { BIG }, BIG, fly), lerp(from, 3.0, fly));
         let words = ramp((turned - 0.4) / 0.6);
         let state = if job.stage == Stage::Failed { t!("No pudo terminar") } else { t!("Listo") };
-        let place = job.place.clone();
+        let (place, lines) = (job.place.clone(), lines(&job.gist));
         let wide = (width - 2.0 * PANEL_PAD) * lerp(0.94, 1.0, words);
-        div().relative().w_full().h(px(WORK_CARD))
+        div().relative().w_full().h(px(WORK_CARD + work_gist(lines)))
             .child(div().absolute().left(px(PANEL_PAD)).top(px(top)).child(logo(job.client, side, 1.0)))
             .child(div().absolute().left(px(PANEL_PAD + BIG + 11.0)).right(px(PANEL_PAD)).top_0().opacity(words).flex().flex_col().gap(px(1.0))
                 .child(div().truncate().text_size(px(15.0)).line_height(px(20.0)).font_weight(FontWeight::SEMIBOLD).text_color(ink(0.97)).child(job.title.clone()))
-                .child(div().truncate().text_size(px(12.5)).line_height(px(17.0)).text_color(ink(0.62)).child(format!("{state} · {}", job.who))))
-            .when(words > 0.0, |d| d.child(div().absolute().left(px((width - wide) / 2.0)).top(px(49.0)).w(px(wide)).h(px(34.0)).opacity(words)
+                .child(div().truncate().text_size(px(12.5)).line_height(px(17.0)).text_color(ink(0.62)).child(format!("{state} · {}", job.who)))
+                .when(lines > 0, |d| d.child(div().mt(px(2.0)).w_full().max_h(px(lines as f32 * WORK_GIST)).overflow_hidden().line_clamp(lines).text_ellipsis().text_size(px(12.5)).line_height(px(WORK_GIST)).text_color(ink(0.86)).child(job.gist.clone()))))
+            .when(words > 0.0, |d| d.child(div().absolute().left(px((width - wide) / 2.0)).top(px(49.0 + work_gist(lines))).w(px(wide)).h(px(34.0)).opacity(words)
                 .child(div().id("notch-review").size_full().rounded_full().bg(ink(0.96)).hover(|s| s.bg(white())).active(|s| s.bg(ink(0.8))).cursor_pointer().flex().items_center().justify_center().text_size(px(13.0)).font_weight(FontWeight::SEMIBOLD).text_color(black()).child(t!("Revisar la respuesta"))
                     .on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.visit_job(place.clone(), cx) })))))
     }

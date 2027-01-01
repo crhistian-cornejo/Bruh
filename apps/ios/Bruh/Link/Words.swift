@@ -110,6 +110,7 @@ nonisolated struct Agent:Codable, Hashable, Identifiable, Sendable {
     /// The sound chosen for it (empty is its colour's) and what its tasks spent; a computer from before says neither.
     var sound:String? = nil
     var spent:Spending? = nil
+    var changes:Changes? = nil
     /// Its conversation, for the screen that shows conversations.
     var talk:Talk { Talk(id:id,title:name,project:"",model:model,status:status,line:line,at:at,changes:nil,engine:engine) }
 }
@@ -292,6 +293,16 @@ nonisolated struct Round:Codable, Hashable, Sendable {
     }
     let jobs:[Job], began:Double, over:Double
 }
+nonisolated struct ReviewItem:Codable, Hashable, Sendable {
+    let number:Int, title:String, asked:Bool
+}
+nonisolated struct Github:Codable, Hashable, Sendable {
+    let repo:String, at:Double, pulls:[ReviewItem], issues:[ReviewItem]
+}
+nonisolated struct AutomationRun:Codable, Hashable, Sendable {
+    let id:String, routine:String, talk:String, at:Double, working:Bool, failed:Bool
+}
+
 nonisolated struct Room:Codable, Hashable, Sendable {
     let name:String, version:String, talks:[Talk], approvals:[Approval], usage:[Usage], projects:[Project], addresses:[String]
     var agents = [Agent]()
@@ -311,6 +322,8 @@ nonisolated struct Room:Codable, Hashable, Sendable {
     /// Nil when nothing was sent since midnight, and from a computer of before.
     var today:Day? = nil
     var automations = [Automation]()
+    var runs = [AutomationRun]()
+    var github:Github?
     init(from decoder:Decoder) throws {
         let box = try decoder.container(keyedBy:CodingKeys.self)
         name = try box.or(.name,""); version = try box.or(.version,""); talks = try box.or(.talks,[]); approvals = try box.or(.approvals,[])
@@ -323,6 +336,8 @@ nonisolated struct Room:Codable, Hashable, Sendable {
         round = try? box.decodeIfPresent(Round.self,forKey:.round)
         today = try box.decodeIfPresent(Day.self,forKey:.today)
         automations = try box.or(.automations,[])
+        runs = try box.or(.runs,[])
+        github = try? box.decodeIfPresent(Github.self,forKey:.github)
     }
 }
 

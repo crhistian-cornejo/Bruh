@@ -12,15 +12,17 @@ final class Island {
     /// The conversations seen at work, and one of them that ended while Bruh was out of sight.
     private var busy = Set<String>()
     private var ended:String?
+    private var result:AutomationRun?
     private var step = 0
     private var beat:Task<Void,Never>?
     private var on:Bool { UserDefaults.standard.object(forKey:Self.key) as? Bool ?? true }
 
-    func show(_ new:Room,answered:Set<String>,front:Bool) {
+    func show(_ new:Room,answered:Set<String>,front:Bool,events:[AutomationRun]) {
         (room,self.answered) = (new,answered)
         let now = Set(new.talks.filter { $0.status == .working || $0.status == .needs }.map(\.id))
-        if front { ended = nil }
-        else if let done = new.talks.first(where:{ busy.contains($0.id) && $0.status == .ready }) { ended = done.id }
+        if front { ended = nil; result = nil }
+        else if let next = events.first(where:{ $0.failed }) ?? events.first(where:{ !$0.working }) { result = next; ended = nil }
+        else if let done = new.talks.first(where:{ busy.contains($0.id) && $0.status == .ready && !$0.auto }) { ended = done.id; result = nil }
         busy = now
         refresh(front:front)
     }
@@ -53,7 +55,8 @@ final class Island {
     }
     /// Bruh stops looking: whatever it showed stays as it is until it grows old.
     func rest() { beat?.cancel(); beat = nil }
-    func back() { rest(); ended = nil }
+    func back() { rest(); ended = nil; result = nil }
+    func clear() { back(); room = nil; busy = []; answered = []; refresh(front:false) }
 
     private func send(_ content:ActivityContent<BruhAttributes.ContentState>) {
         guard let live else { return }
@@ -73,18 +76,19 @@ final class Island {
         typealias Stage = BruhAttributes.Crew.Stage
         func stage(_ job:Round.Job) -> Stage { switch job.status { case .needs: .asking; case .ready,.idle: job.failed ? .failed : .done; case .working: .working } }
         let stages = round.jobs.map(stage), all = stages.count, done = stages.filter { $0 == .done || $0 == .failed }.count
-        // The ones at work go before those that ended, and each keeps its place.
-        var spare = max(0,all-Self.rows)
-        let kept = zip(round.jobs,stages).filter { _,stage in
-            guard spare > 0, stage == .done || stage == .failed else { return true }
-            spare -= 1
-            return false
+        // Keep the rows stable within a priority, even when one of the hidden tasks needs attention.
+        let kept = [Stage.asking,.failed,.working,.done].flatMap { priority in
+            zip(round.jobs,stages).filter { $0.1 == priority }
         }
         let rows = kept.prefix(Self.rows).map { job,stage in
-            BruhAttributes.Crew.Row(id:job.id,talk:job.talk,title:String(job.title.prefix(60)),place:String(job.place.prefix(40)),client:job.client,stage:stage,share:job.share)
+            let run = room.runs.first { run in
+                job.talk == run.talk && run.talk == run.id || job.talk == run.talk+"@auto:"+run.routine
+            }
+            let routine = room.automations.first { $0.id == run?.routine }
+            return BruhAttributes.Crew.Row(id:job.id,talk:run?.talk ?? job.talk,title:String((routine?.name ?? job.title).prefix(60)),place:String((routine?.agent ?? job.place).prefix(40)),client:job.client,stage:stage,share:job.share)
         }
         return .init(rows:rows,stages:stages,from:Date(timeIntervalSince1970:round.began),
-                     heading:all == 1 ? String(localized:"Trabajando") : done == 0 ? String(localized:"\(all) trabajando") : String(localized:"\(done) de \(all) listos"),
+                     heading:stages.contains(.failed) ? String(localized:"Hay errores") : all == 1 ? String(localized:"Trabajando") : done == 0 ? String(localized:"\(all) trabajando") : String(localized:"\(done) de \(all) listos"),
                      more:all > rows.count ? String(localized:"y \(all-rows.count) más") : "",old:String(localized:"Sin noticias"))
     }
     /// The system gives the island 160 points: a heading and three rows.
@@ -105,14 +109,22 @@ final class Island {
             return .init(kind:.asking,heading:String(localized:"Espera tu permiso"),title:first.title,place:named(first.talk),talk:first.talk,more:waiting.count-1,client:client(room,first.talk),button:String(localized:"Responder"))
         }
         if crew(room) != nil { return nil }
+        if let run = room.runs.first(where:{ $0.working }), let routine = room.automations.first(where:{ $0.id == run.routine }) {
+            return .init(kind:.working,heading:run.label(routine),title:String(routine.name.prefix(70)),place:room.name,talk:run.talk,more:room.runs.filter(\.working).count-1,
+                         old:String(localized:"Sin noticias"),ask:String(localized:"Abre Bruh para ponerte al día"))
+        }
         let working = room.talks.filter { $0.status == .working }.sorted { $0.at > $1.at }.map { (id:$0.id,title:$0.title,line:$0.line) } +
             room.agents.filter { $0.status == .working }.map { (id:$0.id,title:$0.name,line:$0.line) }
         if let first = working.first {
             return .init(kind:.working,heading:String(localized:"Trabajando"),title:first.title,place:first.line,talk:first.id,more:working.count-1,
                          old:String(localized:"Sin noticias"),ask:String(localized:"Abre Bruh para ponerte al día"))
         }
+        if let result, let routine = room.automations.first(where:{ $0.id == result.routine }) {
+            return .init(kind:.done,heading:result.label(routine),title:String(routine.name.prefix(70)),place:"",talk:result.talk,more:0,client:client(room,result.talk),button:String(localized:"Revisar"),failed:result.failed)
+        }
         if let ended, room.talks.contains(where:{ $0.id == ended && $0.status == .ready }) {
-            return .init(kind:.done,heading:String(localized:"Listo para revisar"),title:named(ended),place:room.round?.jobs.first { $0.id == ended }?.place ?? "",talk:ended,more:0,client:client(room,ended),button:String(localized:"Revisar"))
+            let failed = room.talks.first { $0.id == ended }?.failed == true
+            return .init(kind:.done,heading:failed ? String(localized:"No se pudo completar") : String(localized:"Listo para revisar"),title:named(ended),place:room.round?.jobs.first { $0.id == ended }?.place ?? "",talk:ended,more:0,client:client(room,ended),button:String(localized:"Revisar"),failed:failed)
         }
         return nil
     }

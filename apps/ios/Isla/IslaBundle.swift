@@ -2,7 +2,12 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-@main struct IslaBundle:WidgetBundle { var body:some Widget { BruhIsland() } }
+@main struct IslaBundle:WidgetBundle { var body:some Widget {
+    BruhIsland()
+    PullsWidget()
+    IssuesWidget()
+    AgentsWidget()
+} }
 
 /// Who is at work, with the marks of each, the time and a row for each one; what waits or has ended, on a card with its button; and
 /// with none of them, he on one side and, on the other, the wave of the song or the sign of a task, as in the notch of the computer.
@@ -183,8 +188,11 @@ private struct Rows:View {
                 let over = row.stage == .done || row.stage == .failed
                 let line = HStack(spacing:10) {
                     Mark(client:row.client,size:17).opacity(over ? 0.5 : 1)
-                    Text(row.title).font(.system(size:14.5,weight:.medium)).opacity(over ? 0.5 : 1).lineLimit(1).layoutPriority(1)
+                    Text(row.title).privacySensitive().font(.system(size:14.5,weight:.medium)).opacity(over ? 0.5 : 1).lineLimit(1).layoutPriority(1)
                     Whereabouts(text:row.place).frame(maxWidth:.infinity,alignment:.trailing)
+                    if row.stage == .working, let share = row.share, !stale {
+                        Text(min(1,max(0,share)),format:.percent.precision(.fractionLength(0))).font(.caption.monospacedDigit()).fixedSize()
+                    }
                     Progress(row:row,step:step,stale:stale)
                 }
                 .foregroundStyle(.white).frame(height:19)
@@ -240,9 +248,10 @@ private struct Ask:View {
     var body:some View {
         VStack(spacing:11) {
             HStack(spacing:11) {
-                if let client = errand.client { Mark(client:client,size:32) }
+                if errand.failed == true { Image(systemName:"exclamationmark.triangle.fill").font(.title2) }
+                else if let client = errand.client { Mark(client:client,size:32) }
                 VStack(alignment:.leading,spacing:1) {
-                    Text(errand.title).font(.system(size:16,weight:.semibold)).lineLimit(1)
+                    Text(errand.title).privacySensitive().font(.system(size:16,weight:.semibold)).lineLimit(1)
                     Text([errand.heading,errand.place].filter { !$0.isEmpty }.joined(separator:" · ")).font(.system(size:13.5)).opacity(0.65).lineLimit(1)
                 }
                 Spacer(minLength:0)
@@ -260,7 +269,7 @@ private struct Sign:View {
     let errand:BruhAttributes.Errand
     let stale:Bool, size:CGFloat
     private var symbol:String {
-        switch errand.kind { case .asking: "hand.raised.fill"; case .working: stale ? "moon.zzz.fill" : "ellipsis"; case .done: "checkmark" }
+        switch errand.kind { case .asking: "hand.raised.fill"; case .working: stale ? "moon.zzz.fill" : "ellipsis"; case .done: errand.failed == true ? "exclamationmark.triangle.fill" : "checkmark" }
     }
     var body:some View {
         HStack(spacing:3) {
@@ -278,7 +287,7 @@ private struct Heading:View {
     var body:some View {
         VStack(alignment:center ? .center : .leading,spacing:1) {
             Text(stale && !errand.old.isEmpty ? errand.old : errand.heading).font(.subheadline.weight(.semibold)).lineLimit(1)
-            Text(errand.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(errand.title).privacySensitive().font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth:.infinity,alignment:center ? .center : .leading)
     }

@@ -263,6 +263,9 @@ pub struct Agent {
     /// The sound chosen for it on the computer; empty is the one of its colour.
     pub sound: String,
     pub spent: Spending,
+    /// The last answer's contribution, with no filenames.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changes: Option<Changes>,
 }
 
 /// A capture or a picture an agent saw with its tools, asked for by its place with `Ask::Sight`. Its size goes with it, so that
@@ -483,6 +486,22 @@ pub struct Project {
     pub name: String,
 }
 
+/// A run is identified separately from its conversation: one agent can answer many routines there.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AutomationRun {
+    pub id: String, pub routine: String, pub talk: String, pub at: f64,
+    pub working: bool, pub failed: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Github { pub repo: String, pub at: u64, pub pulls: Vec<Review>, pub issues: Vec<Review> }
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Review { pub number: u64, pub title: String, pub asked: bool }
+
 /// Everything the phone shows without opening a conversation.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -520,6 +539,10 @@ pub struct State {
     /// What starts by itself on the computer; none from a computer of before.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub automations: Vec<Automation>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub runs: Vec<AutomationRun>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub github: Option<Github>,
     /// Who is at work, as the notch of the computer tells it; none when nobody is, and from a computer of before.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub round: Option<Round>,
