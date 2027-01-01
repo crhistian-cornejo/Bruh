@@ -24,6 +24,7 @@ mod typist;
 pub(crate) mod templates;
 pub mod mention;
 mod panel;
+pub mod pending;
 mod about;
 pub(crate) mod access;
 pub mod rail;
@@ -61,8 +62,8 @@ pub struct Fields {
     tell: Entity<InputState>,
     /// The name of a group.
     band: Entity<InputState>,
-    /// What it remembers.
-    memory: Entity<TextareaState>,
+    /// What it remembers, and what it is for.
+    memory: Entity<TextareaState>, goal: Entity<TextareaState>,
 }
 
 /// Where a page that grows is. Each page has its own: the chat of an agent and its helper are seen side by side, and with one
@@ -121,6 +122,8 @@ pub struct State {
     band: bands::Draft,
     /// The light of the rows of a group in the environment, and of the subagents of each of its agents.
     squad: Option<Entity<crate::feel::RowLight>>, squads: HashMap<String, Entity<crate::feel::RowLight>>,
+    /// The light of what is pending.
+    duties: Option<Entity<crate::feel::RowLight>>,
     problem: String, removing: bool,
     /// Whose full access is being explained before it is given.
     daring: Option<access::Whose>,
@@ -167,6 +170,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         tell: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Decirle algo"))),
         band: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Nombre del grupo"))),
         memory: area((2, 8), "", false, window, cx),
+        goal: area((1, 5), "", false, window, cx),
     };
     let subs = vec![
         cx.subscribe_in(&fields.template_search, window, |_, _, event: &InputEvent, _, cx| if matches!(event, InputEvent::Change) { cx.notify(); }),

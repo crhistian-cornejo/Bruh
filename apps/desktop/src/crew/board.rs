@@ -134,6 +134,7 @@ fn chat(s: &State, c: &Chat, now: f64, spent: &[Client]) -> Option<Row> {
     if c.wake.is_some() || c.goal.as_ref().is_some_and(|g| g.state == goal::State::Waiting) {
         return Some(Row { stand: Stand::Waiting, doing: t!("Sigue cuando vuelva la cuota").into(), ..base });
     }
+    if let Some(d) = s.awaits_user(&c.id) { return Some(Row { stand: Stand::Asks, doing: line(&d.title), ..base }); }
     let half = s.half_way(&c.id);
     let how = rest(half, last, c.news, now, half == Some(Half::Halted) && spent.contains(&base.engine.client))?;
     Some(Row { stand: how.stand, doing: how.doing, can: Can { go_on: how.go_on, ..base.can }, ..base })
@@ -169,6 +170,7 @@ fn agent(s: &State, m: &bruh_core::crew::Member, at_place: &str, who: &str, now:
     if let Some(to) = s.passing.get(who) { return Some(passing(base, to)); }
     if let Some(a) = asks { return Some(Row { stand: Stand::Asks, doing: wants(a), ..base }); }
     if let Some(r) = run { return Some(Row { doing: at(&r.steps, &r.draft), ..base }); }
+    if let Some(d) = s.awaits_user(who) { return Some(Row { stand: Stand::Asks, doing: line(&d.title), ..base }); }
     let half = s.half_way(who);
     let how = rest(half, last?, m.news > 0 && crew::talk_of(at_place).is_none(), now, half == Some(Half::Halted) && spent.contains(&m.profile.client))?;
     let tokens = if how.stand == Stand::Done { m.spent.last().map_or(0, |t| t.total()) } else { 0 };
@@ -232,6 +234,17 @@ mod tests {
         assert_eq!((all[0].head.doing.as_str(), all[1].head.doing.as_str(), all[1].head.can.stop), ("¿Ejecutar cargo test?", "Sin red.", false));
         assert_eq!((all[3].head.place.as_str(), all[2].head.place.as_str(), all[3].head.clock), ("web", "tienda", Clock::Since(NOW - 60.0)));
         assert_eq!((count(&s), running(&all)), ((4, true), 4));
+    }
+    #[test]
+    fn what_was_left_for_the_user_needs_them_until_it_is_settled() {
+        use bruh_core::pace::{Duty, On, Stage};
+        // Said long ago and already read: it still waits.
+        let mut s = with(vec![talk("a", vec![mine("hola", 900_000.0), said("Falta tu sí.", 890_000.0)])]);
+        s.pace.duties = vec![Duty { id: "d".into(), list: "a".into(), title: "Aprobar el texto".into(), state: Stage::Waiting, on: On::User, ..Duty::default() }];
+        let all = gather(&s, NOW, &[]);
+        assert_eq!((all[0].group, all[0].head.doing.as_str()), (Group::Needs, "Aprobar el texto"));
+        s.pace.duties[0].state = Stage::Done;
+        assert!(gather(&s, NOW, &[]).is_empty());
     }
     #[test]
     fn an_automation_is_told_by_its_name_beside_what_its_agent_does() {

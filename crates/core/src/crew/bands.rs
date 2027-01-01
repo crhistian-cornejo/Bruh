@@ -132,17 +132,19 @@ impl State {
         let how = if others > 0 {
             "El mensaje les llega también a otros del grupo y todos contestan a la vez. Responde corto, solo desde lo que sabes hacer, y no repitas lo que diría otro. Si no te toca nada, dilo en una línea."
         } else if self.band_lead(chat).is_some_and(|m| m.profile.id == agent) { LEADS } else { "Te lo piden a ti: contesta solo desde lo tuyo, corto y concreto. Si una parte es de otro del grupo, pídesela con ask_agent." };
-        Some([format!("Estás en el grupo «{}» con:\n{}\n{how}", c.title, rest.join("\n")), remembered(band)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
+        Some([format!("Estás en el grupo «{}» con:\n{}\n{how}", c.title, rest.join("\n")), aimed(band), remembered(band)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
     }
     /// The same for the one that another of the group asks: it works there, and only who asked reads its answer.
     pub(crate) fn band_asked(&self, chat: &str) -> Option<String> {
         let c = self.chat(chat)?;
         let band = c.band.as_ref()?;
-        Some([format!("Trabajáis en el grupo «{}». Haz tu parte entera: edita, ejecuta y comprueba lo que haga falta, y lanza subagentes si se puede repartir. Tu respuesta la lee quien te lo pide, no el usuario: qué hiciste, en qué archivos y qué falta, en pocas líneas.", c.title), if band.memory.is_empty() { String::new() } else { format!("Memoria del grupo:\n{}", band.memory) }].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
+        Some([format!("Trabajáis en el grupo «{}». Haz tu parte entera: edita, ejecuta y comprueba lo que haga falta, y lanza subagentes si se puede repartir. Tu respuesta la lee quien te lo pide, no el usuario: qué hiciste, en qué archivos y qué falta, en pocas líneas.", c.title), aimed(band), self.pace_told(chat), if band.memory.is_empty() { String::new() } else { format!("Memoria del grupo:\n{}", band.memory) }].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
     }
 }
 
-const LEADS: &str = "Llevas el grupo: solo contestas tú, y el usuario no lee a los demás. Si lo que pide es breve o de tu oficio, hazlo tú. Si toca a otros, repártelo con ask_agent: una petición por agente, a la vez las que no dependan entre sí, con el objetivo, los archivos y qué debe devolver; dos no cambian los mismos archivos. Al repartir di en una línea quién hace qué, y no hagas tú su parte. Cierra con una sola respuesta, directa y concreta: qué quedó hecho y quién lo hizo, cómo se comprobó y qué falta.";
+const LEADS: &str = "Llevas el grupo: solo contestas tú, y el usuario no lee a los demás. Si lo que pide es breve o de tu oficio, hazlo tú. Si toca a otros, repártelo con ask_agent: una petición por agente, a la vez las que no dependan entre sí, con el objetivo, los archivos y qué debe devolver; dos no cambian los mismos archivos. Al repartir di en una línea quién hace qué, y no hagas tú su parte. Cierra con una sola respuesta, directa y concreta: qué quedó hecho y quién lo hizo, cómo se comprobó y qué falta. Lo que siga abierto después de este turno queda en pending, con quién lo lleva. Si hace falta un oficio que no tiene nadie aquí, mira con group a quién más tiene el usuario.";
+/// What the group is for.
+fn aimed(band: &Band) -> String { if band.goal.trim().is_empty() { String::new() } else { format!("Objetivo del grupo, para todos:\n{}", band.goal.trim()) } }
 /// The memory of a group, and how it is kept.
 fn remembered(band: &Band) -> String {
     let had = if band.memory.is_empty() { String::new() } else { format!("Memoria del grupo:\n{}\n", band.memory) };
@@ -173,6 +175,7 @@ impl Desk {
         self.read(|s| { let mut seen = std::collections::HashSet::new(); band.members.retain(|id| s.crew.member(id).is_some() && seen.insert(id.clone())); });
         if band.members.len() < LEAST { return Err(t!("Elige al menos dos agentes.").into()); }
         if band.lead.as_ref().is_some_and(|l| !band.members.contains(l)) { band.lead = None; }
+        (band.goal, band.beat) = (band.goal.trim().chars().take(LONGEST).collect(), crate::desk::pace::beat(band.beat));
         let id = match chat.filter(|id| self.read(|s| s.chat(id).is_some())) { Some(id) => id.to_owned(), None => self.start(New { title: name.clone(), ..New::default() }) };
         self.edit(&id, |c| { (c.title, c.named, c.band) = (name, true, Some(band)); if c.items.is_empty() { c.updated = now(); } });
         Ok(id)

@@ -91,6 +91,8 @@ When the model uses one of Bruh's tools (find a file, play a song, point at some
 | `git/words.rs` | What a model is asked to write a commit or a pull request, and what goes without one |
 | `desk/autofix.rs` | Taking a pull request to where it can be merged |
 | `desk/starts.rs` | What starts by itself |
+| `pace.rs`, `desk/pace.rs` | Alarms, what is pending and the rounds of an agent or a group: what is kept and when it is time, and starting the turns |
+| `desk/console.rs`, `door/chat.rs` | Talking with agents and groups from a terminal: the side of the app and the one of the command |
 
 ## Inside the window
 

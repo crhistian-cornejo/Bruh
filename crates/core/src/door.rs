@@ -1,5 +1,6 @@
 //! The browser for the agent. Its client starts `bruh-native mcp <file>`, which talks to the open app through a door on this
 //! same computer. The file has the port and a pass that only lasts for that turn, and nobody else can read it.
+pub mod chat;
 pub mod shell;
 
 use crate::{Done, store, text};
@@ -33,6 +34,7 @@ impl Door {
                 let who = known.lock().unwrap().get(text(&ask, "pass")).cloned();
                 let reply = match who {
                     Some((_, Some(only))) if only == crate::clients::perplexity::here::TOOLS && !only.contains(&text(&ask, "tool")) => Err("Esa herramienta no se usa desde aquí.".into()),
+                    Some((_, Some(only))) if only == crate::desk::console::TOOLS && !only.contains(&text(&ask, "tool")) => Err("Esa herramienta no se usa desde aquí.".into()),
                     Some((_, Some(only))) if !only.contains(&text(&ask, "tool")) => Err("En una automatización no hay nadie delante, así que esa herramienta no se usa.".into()),
                     Some((chat, _)) => page(&chat, text(&ask, "tool"), &ask["input"]),
                     None => Err("Ese permiso ya no sirve.".into()),
@@ -54,6 +56,8 @@ impl Door {
     /// The one of a client that works here from its own cloud: only the tools of the work, and always in the same file, that is
     /// not the one of the others. Its session was told where it is.
     pub fn pass_out(&self, chat: &str) -> Done<Pass> { self.write(chat, Some(crate::clients::perplexity::here::TOOLS), self.folder.join(format!("{OUT}{chat}.json"))) }
+    /// The one of the terminal of the user, in a file it knows. It lasts until it is turned off or Bruh closes.
+    pub(crate) fn pass_at(&self, path: PathBuf) -> Done<Pass> { self.write(crate::desk::CONSOLE, Some(crate::desk::console::TOOLS), path) }
     /// The same, for some tools only: the others are neither listed nor obeyed.
     pub fn pass_for(&self, chat: &str, only: Option<&'static [&'static str]>) -> Done<Pass> {
         self.write(chat, only, self.folder.join(format!("{}.json", crate::model::id())))
@@ -69,7 +73,7 @@ impl Door {
         let pass = format!("{}{}", crate::model::id(), crate::model::id());
         store::write(&path, json!({"port": self.port, "pass": pass, "tools": self.tools.as_array().map(|all| all.iter().filter(|t| only.is_none_or(|o| o.contains(&text(t, "name")))).map(|t| if only.is_some() { t.clone() } else { loaded(t) }).collect::<Vec<_>>())}).to_string().as_bytes())?;
         self.passes.lock().unwrap().insert(pass.clone(), (chat.into(), only));
-        Ok(Pass { path, pass, passes: self.passes.clone() })
+        Ok(Pass { path, pass, passes: self.passes.clone(), left: Default::default() })
     }
 }
 /// The ones nearly every conversation uses. Each tool that is loaded whole is read again with every message, so Claude is only told
@@ -82,8 +86,9 @@ fn loaded(tool: &Value) -> Value {
     tool
 }
 /// It stops working when it is dropped.
-pub struct Pass { pub path: PathBuf, pass: String, passes: Passes }
-impl Drop for Pass { fn drop(&mut self) { self.passes.lock().unwrap().remove(&self.pass); let _ = std::fs::remove_file(&self.path); } }
+pub struct Pass { pub path: PathBuf, pass: String, passes: Passes, /** Another pass is in that file now. */ left: std::cell::Cell<bool> }
+impl Pass { pub(crate) fn leave_file(&self) { self.left.set(true); } }
+impl Drop for Pass { fn drop(&mut self) { self.passes.lock().unwrap().remove(&self.pass); if !self.left.get() { let _ = std::fs::remove_file(&self.path); } } }
 
 /// Only pages of this computer: what runs there is the user's own.
 pub fn local(url: &str) -> bool {

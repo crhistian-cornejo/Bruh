@@ -19,6 +19,8 @@ mod forks;
 mod light;
 pub mod jobs;
 mod organize;
+pub(crate) mod console;
+pub(crate) mod pace;
 pub mod pass;
 mod people;
 mod plan;
@@ -48,6 +50,9 @@ use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::{Arc, Mu
 pub use brief::title;
 use brief::*;
 
+/// Who asks through the door when it is the terminal of the user.
+pub(crate) const CONSOLE: &str = "terminal:";
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
@@ -61,6 +66,8 @@ pub struct Prefs {
     pub revive: bool,
     /// What stopped for lack of quota goes on by itself when it comes back, also with no goal.
     pub await_quota: bool,
+    /// The user speaks with the agents from a terminal too.
+    pub terminal: bool,
     /// What leaves a copy of each project ready, as the user wrote it, and the scripts of repositories he let run, whole: with
     /// another word in them they are asked again.
     pub setup: HashMap<String, String>, pub scripts: HashMap<String, String>,
@@ -76,7 +83,7 @@ pub struct Prefs {
 }
 impl Default for Prefs {
     fn default() -> Prefs {
-        Prefs { git: Default::default(), projects: vec![], engine: Engine::default(), access: Access::Auto, apart: true, project: None, quiet: false, autocompact: crate::compact::DEFAULT_THRESHOLD_PCT, autocompact_set: false, revive: true, await_quota: false, setup: HashMap::new(), scripts: HashMap::new(), crew_cap: 0, people: vec![], take_turns: false, science: Default::default(), heads: HashMap::new(), spaces: vec![], nest: String::new() }
+        Prefs { git: Default::default(), projects: vec![], engine: Engine::default(), access: Access::Auto, apart: true, project: None, quiet: false, autocompact: crate::compact::DEFAULT_THRESHOLD_PCT, autocompact_set: false, revive: true, await_quota: false, terminal: false, setup: HashMap::new(), scripts: HashMap::new(), crew_cap: 0, people: vec![], take_turns: false, science: Default::default(), heads: HashMap::new(), spaces: vec![], nest: String::new() }
     }
 }
 impl Prefs {
@@ -151,6 +158,8 @@ pub struct State {
     pub back: HashMap<String, Vec<Extra>>,
     /// The agents of the user and the helpers at work.
     pub crew: Crew,
+    /// The alarms, what is pending and the rounds (`pace`).
+    pub pace: crate::pace::Pace,
     /// What the automations are doing.
     pub(crate) autos: Autos,
     /// Conversations whose next turn only looks, whatever their access.
@@ -259,7 +268,7 @@ impl State {
             if self.quick.get(&c.id).is_some_and(|q| q.iter().any(|r| r.pending)) { return true; }
             if self.coming.get(&c.id).is_some_and(|l| !l.is_empty()) { return true; }
             if self.cuts.contains_key(&c.id) { return true; }
-            if c.wake.is_some() || !c.awaits.is_empty() { return true; }
+            if c.wake.is_some() || !c.awaits.is_empty() || self.pace.wakes.iter().any(|w| crate::pace::list_of(&w.who) == c.id) || self.pace.left(&c.id).iter().any(|d| d.needs_user()) { return true; }
             if c.goal.as_ref().is_some_and(|g| matches!(g.state, goal::State::Active | goal::State::Waiting)) { return true; }
             if !c.ship.busy.is_empty() || (c.ship.pull["state"] == "OPEN" && (c.ship.fix || c.ship.pull["verdict"] == "running")) { return true; }
             false
@@ -312,7 +321,7 @@ type Tell = Arc<dyn Fn(&str, &str, &str) + Send + Sync>;
 #[derive(Default)]
 struct Accounts { lists: crate::catalog::Lists, signed_out: std::collections::HashSet<Client>, missing: std::collections::HashSet<Client>, /// Without quota, and until when.
     out: HashMap<Client, f64>, /** The same of each account that is not answering. */ out_of: HashMap<(Client, String), f64>, skills: Vec<Skill> }
-pub struct Desk { pub home: PathBuf, state: Mutex<State>, bells: Mutex<Vec<Bell>>, tell: Mutex<Option<Tell>>, door: Mutex<Option<Door>>, programs: HashMap<Client, PathBuf>, accounts: Mutex<Accounts>, closed: AtomicBool, /** What a model asked and is still without an answer, by conversation. */ queries: Mutex<HashMap<String, Arc<question::Query>>>, turned: std::sync::atomic::AtomicU64, kept: Mutex<Option<Arc<dyn Kept>>>, edited: Mutex<std::collections::HashSet<PathBuf>>,
+pub struct Desk { pub home: PathBuf, state: Mutex<State>, bells: Mutex<Vec<Bell>>, tell: Mutex<Option<Tell>>, door: Mutex<Option<Door>>, /** The pass of the terminal of the user. */ console: Mutex<Option<crate::door::Pass>>, programs: HashMap<Client, PathBuf>, accounts: Mutex<Accounts>, closed: AtomicBool, /** What a model asked and is still without an answer, by conversation. */ queries: Mutex<HashMap<String, Arc<question::Query>>>, turned: std::sync::atomic::AtomicU64, kept: Mutex<Option<Arc<dyn Kept>>>, edited: Mutex<std::collections::HashSet<PathBuf>>,
     /// What is written down of the turns at work.
     flights: Mutex<flight::Logbook>,
     /// One save at a time: leaving waits for the one that is half written.
@@ -419,7 +428,7 @@ impl Desk {
     }
     /// `programs` changes where the clients are, for the tests.
     pub fn open(home: PathBuf, programs: HashMap<Client, PathBuf>) -> Arc<Desk> {
-        let mut state = State { chats: store::chats(&home), archived: Arc::new(archive::load_index(&home)), archived_version: 1, prefs: store::load(&home.join("ajustes.json")).unwrap_or_default(), routines: store::load(&home.join("automatizaciones.json")).unwrap_or_default(), crew: Crew::load(&home), ..State::default() };
+        let mut state = State { chats: store::chats(&home), archived: Arc::new(archive::load_index(&home)), archived_version: 1, prefs: store::load(&home.join("ajustes.json")).unwrap_or_default(), routines: store::load(&home.join("automatizaciones.json")).unwrap_or_default(), crew: Crew::load(&home), pace: store::load(&home.join("ritmo.json")).unwrap_or_default(), ..State::default() };
         let flights = flight::mend(&home, &mut state);
         for c in &mut state.chats {
             for one in std::mem::take(&mut c.held) {
@@ -430,7 +439,7 @@ impl Desk {
         }
         crate::leash::sweep(&home);
         let connections = Connections::at(Some(home.join("conectores.json")));
-        let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), links: Mutex::default(), sieve: Default::default() });
+        let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), console: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), links: Mutex::default(), sieve: Default::default() });
         desk.settle_accounts();
         let ringing = Arc::downgrade(&desk);
         desk.connections.listen(move || if let Some(desk) = ringing.upgrade() { desk.change(|_| {}) });
@@ -501,9 +510,11 @@ impl Desk {
         more.push(wait::read_offered());
         more.push(wait::tell_offered());
         more.push(automate::offered());
+        more.extend(pace::offered());
         // Putting others to work is of the engine; the rest, of the window. A helper asks in the name of its conversation.
         let me = Arc::downgrade(self);
         let all: Page = Arc::new(move |who, tool, input| {
+            if who == CONSOLE { return me.upgrade().ok_or("Bruh se está cerrando.")?.console_tool(tool, input).map(|said| vec![Part::Text(said)]); }
             if tool == "tasks" { return me.upgrade().ok_or("Bruh se está cerrando.")?.tasks(who, input); }
             if tool == "show_files" { return me.upgrade().ok_or("Bruh se está cerrando.")?.show_files(who, input); }
             if tool == "use_skill" { return me.upgrade().ok_or("Bruh se está cerrando.")?.use_skill(who.strip_prefix(helpers::PASS).unwrap_or(who), input).map(|said| vec![Part::Text(said)]); }
@@ -516,12 +527,13 @@ impl Desk {
             if tool == "read_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.read_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "tell_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.tell_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "automations" { return me.upgrade().ok_or("Bruh se está cerrando.")?.automations(who, input).map(|said| vec![Part::Text(said)]); }
+            if pace::TOOLS.contains(&tool) { return me.upgrade().ok_or("Bruh se está cerrando.")?.pace_tool(who, tool, input).map(|said| vec![Part::Text(said)]); }
             if tool == "run_agents" { return me.upgrade().ok_or("Bruh se está cerrando.")?.run_agents(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "ask_agent" { return me.upgrade().ok_or("Bruh se está cerrando.")?.ask_agent(who, input).map(|said| vec![Part::Text(said)]); }
             page(who.strip_prefix(helpers::PASS).unwrap_or(who), tool, input)
         });
         *self.door.lock().unwrap() = Some(Door::open(self.home.join("puertas"), &json!(more), all)?);
-        Ok(())
+        self.open_console()
     }
 
     /// Asks the user something that a tool of Bruh needs, and waits for the answer. Without one it is a no.
@@ -574,6 +586,7 @@ impl Desk {
             (chats, settings, std::mem::take(&mut s.gone))
         };
         self.save_crew();
+        self.save_pace();
         let closed = self.closed.load(Ordering::SeqCst);
         for id in gone {
             if store::remove(&self.home.join("chats").join(format!("{id}.json"))).is_err() {
@@ -608,6 +621,7 @@ impl Desk {
     /// Before leaving: ends what is at work and saves.
     pub fn close(&self) {
         self.closed.store(true, Ordering::SeqCst);
+        self.console.lock().unwrap().take();
         // Before anything is ended, while what each one was doing is still whole, with what was only counted.
         self.quietly(|s| { let working: Vec<String> = s.live.keys().cloned().collect(); s.dirty.extend(working); });
         self.save();

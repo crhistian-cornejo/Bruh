@@ -35,6 +35,7 @@ mod leash;
 pub mod makeup;
 pub mod model;
 pub mod outputs;
+pub mod pace;
 pub mod people;
 pub mod phone;
 pub mod pictures;

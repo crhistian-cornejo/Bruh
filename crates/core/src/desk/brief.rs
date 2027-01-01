@@ -98,6 +98,7 @@ pub(super) fn told(chat: &Chat, asked: &str, last: Option<&str>, web: bool, writ
             if let Some(ch) = connectors_hint.filter(|s| !s.is_empty()) { parts.push(ch.to_owned()); }
         }
         if web && !chat.access.looks() { parts.push(jobs::HINT.into()); }
+        if web && !chat.access.looks() && chat.aside.is_none() && chat.automation.is_none() { parts.push(pace::HINT.into()); }
         if web && chat.born.is_none() && chat.aside.is_none() && chat.automation.is_none() { parts.push(threads::HINT.into()); }
         // The blocks Bruh draws inside an answer, and where the places of one come from.
         if !housed { parts.push(crate::ui::HINT.into()); }

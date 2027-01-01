@@ -227,14 +227,19 @@ impl Desk {
         if !caller.hand.foreign() && (!erases || caller.full) { return Ok(()); }
         // Named after its agent, the card goes away with its turn.
         let item = Approval { id: format!("{who}/automatiza-{}", id()), delicate: erases, yes: if erases { t!("Eliminar").into() } else { String::new() }, ..card(who, title, one) };
+        self.consented(&caller.hand, caller.client, item)
+    }
+    /// A card that a tool needs answered before it goes on. Who calls is heard as alive meanwhile.
+    pub(super) fn consented(self: &Arc<Self>, hand: &Arc<Hand>, client: Client, item: Approval) -> Done<()> {
+        if hand.stopped() { return Err("Esa tarea ya terminó.".into()); }
         let (key, (say, hear)) = (item.id.clone(), std::sync::mpsc::channel());
         let desk = self.clone();
         std::thread::spawn(move || { let _ = say.send(desk.ask(item)); });
-        let limit = Instant::now() + Duration::from_secs(patience(caller.client));
+        let limit = Instant::now() + Duration::from_secs(patience(client));
         let answer = loop {
             match hear.recv_timeout(Duration::from_millis(100)) {
                 Ok(answer) => break Some(answer),
-                Err(std::sync::mpsc::RecvTimeoutError::Timeout) if !caller.hand.stopped() && Instant::now() < limit => caller.hand.touch(),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) if !hand.stopped() && Instant::now() < limit => hand.touch(),
                 Err(_) => break None,
             }
         };

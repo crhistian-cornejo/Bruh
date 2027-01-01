@@ -195,7 +195,8 @@ impl Desk {
             let science = (pass.is_some() && tooled).then(|| self.read(|s| s.prefs.science.clone())).filter(|s| s.fits(asked) || s.on && files.iter().any(|f| files::document(f))).map(|s| s.hint());
             let git_hint = if writable && chat.project.is_some() { self.read(|s| s.prefs.git.hint(id)) } else { None };
             let linked = (!links.is_empty() || !chat.awaits.is_empty()).then(|| self.links_told(id, &links, pass.is_some() && tooled));
-            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), renamed.clone(), unready.clone(), science, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
+            let pending = Some(self.read(|s| s.pace_told(id))).filter(|p| !p.is_empty());
+            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), renamed.clone(), unready.clone(), science, pending, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
             // What is known of the user goes in every conversation. A session that goes on only hears what is new.
             let known = if out { None } else { self.known(session.as_ref().map(|s| chat.items.iter().find(|i| i.id == s.last).map_or(0.0, |i| i.created - i.seconds)), pass.is_some() && tooled, asked) };
             let way = Some(way).filter(|w| !w.is_empty()).into_iter().chain(known).reduce(|a, b| a + "\n\n" + &b);
@@ -601,9 +602,11 @@ impl Desk {
         if end.compacted { self.change(|s| { s.compact_fails.remove(id); }); }
         let Some((live, goal)) = kept else { return };
         // Stopping it is stopping all of it, also what it would do by itself later. Given to another model, it goes on.
+        if halt && self.read(|s| !s.passing.contains_key(id)) { self.silence(id); }
         if halt && self.read(|s| !s.passing.contains_key(id) && s.chat(id).is_some_and(|c| !c.awaits.is_empty())) { self.edit(id, |c| c.awaits.clear()); }
         let waits = self.read(|s| s.chat(id).and_then(|c| c.awaits.first()).map(|a| a.title.clone()));
-        let (waits, whom) = (waits.is_some(), waits.unwrap_or_default());
+        // One that set itself an alarm has nothing to do until then.
+        let (waits, whom) = (waits.is_some() || self.read(|s| s.pace.wakes.iter().any(|w| w.who == id)), waits.unwrap_or_default());
         // The goal is checked before the turn is over: its command may take a while, and it can be stopped too.
         let mut next = None;
         // Without quota the goal notes when to come back, also while it waits for another.
@@ -638,6 +641,7 @@ impl Desk {
         self.end_todos(id, !end.ok && !end.stopped);
         self.christen(id);
         if let Some(wanted) = planned.filter(|_| self.read(|s| s.chat(id).is_some_and(|c| c.automation.is_none()))) { self.automate_written(id, wanted); }
+        let wakes = wakes || self.read(|s| s.pace.wakes.iter().any(|w| w.who == id));
         if waiting.is_none() && next.is_none() && !wakes { self.report_back(id, &end); }
         if end.ok && !end.stopped { self.cleanup_merged_threads(id); }
         if auto_compact && self.compact_as(id, super::forks::Sums::Full).is_ok() {
@@ -653,7 +657,7 @@ impl Desk {
             _ if !end.stopped => {
                 let goal = self.read(|s| s.chat(id).and_then(|c| c.goal.clone()));
                 let whom_said = tf!("Espera a «{name}».", name = whom);
-                self.say(id, match goal.map(|g| g.state) { Some(goal::State::Done) => t!("Objetivo cumplido."), Some(goal::State::Waiting) => t!("Sigo cuando vuelva la cuota."), Some(goal::State::Blocked | goal::State::Paused) => t!("El objetivo te necesita."), _ if wakes => t!("Sigo cuando vuelva la cuota."), _ if end.ok && waits => &whom_said, _ if end.ok => t!("Terminé."), _ => t!("No pude terminar.") });
+                self.say(id, match goal.map(|g| g.state) { Some(goal::State::Done) => t!("Objetivo cumplido."), Some(goal::State::Waiting) => t!("Sigo cuando vuelva la cuota."), Some(goal::State::Blocked | goal::State::Paused) => t!("El objetivo te necesita."), _ if wakes => t!("Sigo cuando vuelva la cuota."), _ if end.ok && waits && !whom.is_empty() => &whom_said, _ if end.ok => t!("Terminé."), _ => t!("No pude terminar.") });
                 // If all child branches finished while this parent was busy on its own turn, start the review & merge now.
                 if end.ok { self.maybe_review_threads(id); }
             }

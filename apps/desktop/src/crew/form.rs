@@ -112,6 +112,9 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     }).into_iter().collect();
     how = how.child(hairline(&l)).child(line("agent-cap", t!("Tope diario"), t!("Tokens nuevos por día. Al llegar, no empieza otra tarea"), bits::menu_field("agent-cap-menu", cap_title(p.cap), None, caps, cx)));
 
+    let (picked, now) = (me.clone(), p.beat);
+    how = how.child(hairline(&l)).child(line("agent-beat", t!("Rondas"), t!("Cada cuánto vuelve solo a lo que dejó pendiente. Sin pendientes no gasta"), bits::menu_field("agent-beat-menu", super::pending::beat(p.beat), None, move |_, _| super::pending::beats(now, picked.clone(), |room, m| room.parts.crew.draft.beat = m), cx)));
+
     // Choosing one plays it: a name says little of a sound.
     let (picked, now) = (me.clone(), p.sound.clone());
     let own = Timbre::of("", tone);

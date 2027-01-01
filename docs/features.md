@@ -51,6 +51,8 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - Each agent can have its own skills, apps and daily token limit.
 - An agent can ask another for help. The helper has no more permissions than the one asking.
 - Agents can be in a **group**. One of them answers and shares out the work; the others work in the group and not in their own chat. The group has its own memory, and **Environment** shows what each one does, the files it is changing and its subagents. It also says who needs you, who waits for whom and what each one answered last.
+- A group can have a **goal** that all of them read, and share one isolated computer with its sessions and files. Who leads it can bring in another of your agents, or let one go; unless it has full access, it asks you first.
+- Agents, groups and threads keep what is **pending** from one turn to the next, and set an **alarm** to come back to something. You see both in **Environment**, and what waits for you is marked with a hand. With **Rounds** on, an agent or a group goes back to its list by itself. With nothing open it spends nothing, and after 12 starts in a row with no word from you it waits; what you asked to be repeated goes on.
 - Hide the bar and they stay in a notch at the left edge of the chat, the ones at work first and the groups after a line. Under the pointer it opens as a dock.
 - A model can split big work among subagents that run in parallel. **Settings → General → Subagent limit** caps them.
 
@@ -103,6 +105,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 - **⌘ J** opens a terminal with your own shell, with tabs, in the same window.
 - Command blocks in a reply can be run there with a button.
+- **Settings → General → Talk from the terminal** lets any terminal speak with your agents, groups and threads while Bruh is open: `bruh-native chat` lists them, `bruh-native chat <who> <message>` waits for the answer, and with no message it is a conversation. It is off at first, because any program of your user could then write to them. Permissions are still answered in Bruh.
 
 ## Browser and design mode
 

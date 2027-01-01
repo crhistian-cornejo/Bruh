@@ -340,6 +340,7 @@ fn form_of(room: &mut Room, draft: Draft, name: String, window: &mut Window, cx:
     let Some(f) = &room.parts.crew.fields else { return };
     let new = draft.chat.is_none();
     f.memory.clone().update(cx, |f, cx| f.set_value(draft.band.memory.clone(), window, cx));
+    f.goal.clone().update(cx, |f, cx| f.set_value(draft.band.goal.clone(), window, cx));
     f.band.clone().update(cx, |f, cx| { f.set_value(name, window, cx); if new { f.focus(window, cx); } });
     room.parts.crew.band = draft;
     if room.parts.crew.at == At::Band { room.parts.crew.at = At::List; }
@@ -351,6 +352,7 @@ pub fn save(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if room.parts.crew.at != At::Band { return; }
     let Some(f) = room.parts.crew.fields() else { return };
     let (name, mut draft) = (f.band.read(cx).value().to_string(), room.parts.crew.band.clone());
+    draft.band.goal = f.goal.read(cx).value().trim().to_owned();
     // Left as it was, it may have learnt something meanwhile.
     let written = f.memory.read(cx).value().trim().to_owned();
     draft.band.memory = if written != draft.band.memory.trim() { written } else { draft.chat.as_ref().and_then(|id| room.desk.read(|s| Some(s.chat(id)?.band.as_ref()?.memory.clone()))).unwrap_or(written) };
@@ -363,7 +365,7 @@ pub fn save(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 /// The form: the cover as it will be with its name, who is in it, its emblem and who answers.
 pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    let Some((name, memory)) = room.parts.crew.fields().map(|f| (f.band.clone(), f.memory.clone())) else { return div().into_any_element() };
+    let Some((name, memory, goal)) = room.parts.crew.fields().map(|f| (f.band.clone(), f.memory.clone(), f.goal.clone())) else { return div().into_any_element() };
     let Draft { chat, band } = room.parts.crew.band.clone();
     let everyone: Vec<Profile> = room.desk.read(|s| s.crew.members.iter().map(|m| m.profile.clone()).collect());
     let inside = room.desk.read(|s| members(s, None, &band));
@@ -422,7 +424,19 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         .child(div().w_full().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0)).child(t!("Quién contesta")).child(soft(cost)))
             .child(bits::menu_field("band-lead", lead.map_or_else(|| t!("Todos").to_owned(), |m| m.name.clone()), None, leads, cx)))
         .child(hairline(&l)).child(soft(t!("Si nombras a uno con @, contesta solo ese.").to_owned()));
+    let pace = { let (me, now) = (cx.weak_entity(), band.beat); move |_: &mut Window, _: &mut App| super::pending::beats(now, me.clone(), |room, m| room.parts.crew.band.band.beat = m) };
+    let row = |title: &'static str, note: &'static str, control: AnyElement| div().w_full().flex().items_center().gap(px(8.0)).child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0)).child(title).child(soft(note.to_owned()))).child(control);
+    let mut alone = inset(&l).flex().flex_col().gap(px(9.0)).text_size(px(11.0)).line_height(px(13.0))
+        .child(row(t!("Rondas"), t!("Cada cuánto vuelve solo a lo que dejó pendiente. Sin pendientes no gasta"), bits::menu_field("band-beat", super::pending::beat(band.beat), None, pace, cx).into_any_element()));
+    if crate::computer::possible() {
+        let lever = Switch::new("band-machine", band.machine).on_change(cx.listener(|room, on: &bool, _, cx| { room.parts.crew.band.band.machine = *on; cx.notify(); })).aria_label(t!("Computadora común"));
+        alone = alone.child(hairline(&l)).child(row(t!("Computadora común"), t!("Todos usan la misma, con sus sesiones y archivos"), lever.into_any_element()));
+    }
 
+    let empty = goal.read(cx).value().is_empty();
+    let goal = inset(&l).flex().flex_col().gap(px(5.0)).child(small(t!("Objetivo")))
+        .child(div().relative().mx(px(-4.0)).text_size(px(11.0)).line_height(px(13.0)).when(empty, |d| d.child(div().absolute().top_0().left(px(4.0)).right(px(4.0)).text_color(l.soft).child(t!("Para qué está el grupo. Lo leen todos."))))
+            .child(plain_area(&goal).text_size(px(11.0)).line_height(px(13.0)).py(px(0.0)).aria_label(t!("Objetivo"))));
     let empty = memory.read(cx).value().is_empty();
     let memory = inset(&l).flex().flex_col().gap(px(5.0)).child(small(t!("Memoria del grupo")))
         .child(div().relative().mx(px(-4.0)).text_size(px(11.0)).line_height(px(13.0)).when(empty, |d| d.child(div().absolute().top_0().left(px(4.0)).right(px(4.0)).text_color(l.soft).child(t!("Lo que el grupo acuerda y aprende. Se escribe solo mientras trabaja."))))
@@ -441,7 +455,7 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             .child(bits::button("band-cancel", t!("Cancelar"), l.ink, cx).on_click(cx.listener(move |room, _, window, cx| { go(room, At::List, window, cx); if back.is_some() { room.show(back.clone(), window, cx); } })))
             .child(bits::prominent("band-save", if chat.is_some() { t!("Guardar") } else { t!("Crear grupo") }, window, cx).on_click(cx.listener(|room, _, window, cx| save(room, window, cx))));
     }
-    let panels = div().id("band-form").flex().flex_col().gap(px(10.0)).children([who, team, art, how, memory].map(|d| div().flex_none().child(d)));
+    let panels = div().id("band-form").flex().flex_col().gap(px(10.0)).children([who, team, goal, how, alone, memory, art].map(|d| div().flex_none().child(d)));
     div().flex_1().min_h_0().flex().flex_col().gap(px(10.0))
         .child(bits::faded("band-form-scroll", panels, window, cx))
         .children((!problem.is_empty()).then(|| div().flex_none().w_full().text_center().text_size(px(10.0)).line_height(px(13.0)).text_color(rgb(0xff9f0a)).child(problem)))

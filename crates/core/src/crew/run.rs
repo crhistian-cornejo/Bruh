@@ -143,7 +143,7 @@ fn trade(crafts: &[&Skill], web: bool) -> String {
         rows.join("\n"), if web { "con use_skill y su nombre, o abriendo su archivo" } else { "abriendo su archivo" })
 }
 
-struct Said<'a> { /** Its card goes with the orders of its client, not in each message. */ housed: bool, known: Option<String>, profile: &'a Profile, task: &'a Task, writes: bool, sharing: bool, web: bool, reads: &'a [String], crafts: &'a [&'a Skill], skills_hint: String, connectors_hint: String, /** Where it was called from, and what it did in its other places. */ place: String, /** It works in a group. */ band: bool, /** Whom it can put to work, and when. */ team: Option<String>, owed: Option<&'a str>, gifs: gifs::Mood }
+struct Said<'a> { /** Its card goes with the orders of its client, not in each message. */ housed: bool, known: Option<String>, profile: &'a Profile, task: &'a Task, writes: bool, sharing: bool, web: bool, reads: &'a [String], crafts: &'a [&'a Skill], skills_hint: String, connectors_hint: String, /** Where it was called from, and what it did in its other places. */ place: String, /** What it has pending there. */ pace: String, /** It works in a group. */ band: bool, /** Whom it can put to work, and when. */ team: Option<String>, owed: Option<&'a str>, gifs: gifs::Mood }
 impl Said<'_> {
     /// Who it is and how it works: the same in every message of a session. Each one was some thousands of letters more to read, and
     /// to read again with all that came after.
@@ -166,7 +166,7 @@ impl Said<'_> {
         [crate::charter::WORK.to_owned(), self.card(), if self.task.routine.is_some() { String::new() } else { gifs::Mood::rules() }].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n")
     }
     fn prompt(&self, prior: &[Item], last: Option<&str>, felt: Option<&str>) -> String {
-        let Said { housed, known, profile, task, writes, sharing, web, reads, crafts, skills_hint, connectors_hint, place, team, owed, gifs, .. } = self;
+        let Said { housed, known, profile, task, writes, sharing, web, reads, crafts, skills_hint, connectors_hint, place, pace, team, owed, gifs, .. } = self;
         let parts = [
             if *housed { String::new() } else { self.card() },
             // With none of its own it looks for one; whoever was left with none by the user does not.
@@ -194,13 +194,15 @@ impl Said<'_> {
             if last.is_none() { crate::ui::HINT.into() } else { String::new() },
             if last.is_none() && profile.client != Client::Cursor { crate::webs::HINT.into() } else { String::new() },
             if *web && last.is_none() && cfg!(target_os = "macos") { crate::ui::HINT_PLACES.into() } else { String::new() },
+            if *web && last.is_none() && *writes && task.routine.is_none() { crate::desk::pace::HINT.into() } else { String::new() },
+            pace.clone(),
             known.clone().unwrap_or_default(),
             felt.unwrap_or_default().into(),
             place.clone(),
             context(prior, last),
             owed.unwrap_or_default().into(),
             task.hint.clone(),
-            match &task.from { Some(from) => format!("Mensaje de {}:\n{}", from.name, task.text), None if task.routine.is_some() => format!("Encargo de la automatización:\n{}", task.text), None => format!("Mensaje actual del usuario:\n{}", task.text) },
+            match &task.from { Some(from) => format!("Mensaje de {}:\n{}", from.name, task.text), None if task.routine.is_some() => format!("Encargo de la automatización:\n{}", task.text), None if task.auto => format!("Nadie te ha escrito: empiezas tú.\n{}", task.text), None => format!("Mensaje actual del usuario:\n{}", task.text) },
         ];
         parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n")
     }
@@ -239,7 +241,7 @@ impl Desk {
             let access = task.from.as_ref().map_or(access, |f| super::ask::least(access, f.cap));
             let member = s.crew.member_mut(agent).unwrap();
             let profile = member.profile.clone();
-            if task.routine.is_none() { member.log_mut(agent).push(Item { client: Some(profile.client), files: task.files.clone(), agent: task.from.as_ref().map(|f| f.name.clone()).unwrap_or_default(), ..Item::mine(&task.text) }); }
+            if task.routine.is_none() { member.log_mut(agent).push(Item { client: Some(profile.client), files: task.files.clone(), agent: task.from.as_ref().map(|f| f.name.clone()).unwrap_or_default(), auto: task.auto, ..Item::mine(&task.text) }); }
             let mut task = task.clone();
             task.folder = task.folder.clone().or(profile.folder);
             let writes = !access.looks();
@@ -317,7 +319,7 @@ impl Desk {
         let connectors_hint = if allow_connectors { crate::connectors::hint(&reachable, full) } else { String::new() };
         let skills_hint = crate::desk::craft::hint(&installed);
         let began = now();
-        let mut said = Said { housed: crate::charter::takes(profile.client), known: None, profile: &profile, task: &task, writes, sharing, web: pass.is_some() && clients::tooled(profile.client, !folder.starts_with(&self.home), writes), reads: &reads, crafts: &crafts, skills_hint, connectors_hint, place: String::new(), band, team: [self.team_hint(profile.client), self.mates_hint(Some(owner(agent))).filter(|_| task.of_the_user() && !band)].into_iter().flatten().reduce(|a, b| format!("{a}\n\n{b}")), owed: owed.as_deref(), gifs: self.gif_mood(agent) };
+        let mut said = Said { housed: crate::charter::takes(profile.client), known: None, profile: &profile, task: &task, writes, sharing, web: pass.is_some() && clients::tooled(profile.client, !folder.starts_with(&self.home), writes), reads: &reads, crafts: &crafts, skills_hint, connectors_hint, place: String::new(), pace: if task.auto || task.from.is_some() && band { String::new() } else { self.read(|s| s.pace_told(&who)) }, band, team: [self.team_hint(profile.client), self.mates_hint(Some(owner(agent))).filter(|_| task.of_the_user() && !band)].into_iter().flatten().reduce(|a, b| format!("{a}\n\n{b}")), owed: owed.as_deref(), gifs: self.gif_mood(agent) };
         let at = folder.to_string_lossy().into_owned();
         // A session is only good while the conversation it remembers is still here.
         let mut session = member.session_in(agent).cloned().filter(|s| task.routine.is_none() && reads.is_empty() && s.client == profile.client && s.folder == at && s.account == self.account_now(profile.client) && log.iter().any(|i| i.id == s.last));
@@ -479,7 +481,7 @@ impl Desk {
             s.crew.live.remove(agent);
             let helpers = s.crew.helpers.dismiss(&format!("{ASKS}{agent}"));
             let files = crate::desk::joined(s.handed.remove(&format!("{ASKS}{agent}")).unwrap_or_default(), linked);
-            let unread: Vec<Item> = if end.halted() && run.task.routine.is_none() && !run.task.told_elsewhere() { s.adding.remove(&format!("{ASKS}{agent}")).unwrap_or_default().into_iter().map(crate::desk::steered).collect() } else { vec![] };
+            let unread: Vec<Item> = if end.halted() && run.task.routine.is_none() && !run.task.auto && !run.task.told_elsewhere() { s.adding.remove(&format!("{ASKS}{agent}")).unwrap_or_default().into_iter().map(crate::desk::steered).collect() } else { vec![] };
             let busy = s.crew.live.contains_key(owner(agent));
             let member = s.crew.member_mut(agent)?;
             let mut said = end.text.clone();
@@ -490,7 +492,7 @@ impl Desk {
             }
             let failed = !end.ok || (said.is_empty() && files.is_empty());
             // Only what the user told him himself is owed to the user.
-            let halted = end.halted() && run.task.routine.is_none() && !run.task.told_elsewhere();
+            let halted = end.halted() && run.task.routine.is_none() && !run.task.auto && !run.task.told_elsewhere();
             if halted { said += &format!("\n\n{}", t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.")); member.log_mut(agent).extend(unread); }
             let name = member.profile.name.clone();
             let ran = run.task.routine.as_ref().map(|key| Ran { id: key.clone(), name: run.task.title.clone(), quiet: u32::from(!failed && files.is_empty() && crate::routine::nothing(&said)) });
@@ -504,23 +506,27 @@ impl Desk {
                 model: if end.ok { Some(end.model.clone()).filter(|m| !m.is_empty()).unwrap_or(member.profile.model.clone()) } else { String::new() },
                 text: if failed && said.is_empty() { t!("El cliente no devolvió una respuesta.").into() } else { said }, files, ..Item::default()
             };
-            if item.ran.is_some() { member.tell(item.clone(), busy); } else { member.log_mut(agent).push(item.clone()); }
+            // A round with nothing to tell leaves no trace, unless the user said something in the middle of it.
+            let hush = run.task.auto && !item.failed && item.files.is_empty() && item.changes.is_none() && crate::routine::nothing(&item.text)
+                && !member.log(agent).iter().rev().take_while(|i| !i.auto).any(|i| i.mine);
+            if hush { let log = member.log_mut(agent); if let Some(at) = log.iter().rposition(|i| i.auto) { log.truncate(at); } }
+            else if item.ran.is_some() { member.tell(item.clone(), busy); } else { member.log_mut(agent).push(item.clone()); }
             if talk_of(agent).is_none() { member.release(); }
             // What went to a conversation is told there, and an automation with nothing to tell says nothing.
-            if !run.task.told_elsewhere() && !quiet { member.news += 1; }
+            if !run.task.told_elsewhere() && !quiet && !hush { member.news += 1; }
             let sum = end.spent();
             let spent = if sum == [0; 3] { run.heard() } else { Spent { at: now(), sent: sum[0], cached: sum[1], written: sum[2] } };
             member.paid(spent);
-            if end.ok && run.task.routine.is_none() { let client = member.profile.client; member.keep_session(agent, end.session.clone().map(|session| Session { client, id: session, last: item.id.clone(), folder: folder.into(), fork: false, account: run.flown.account.clone() })); }
-            Some((run.task, item))
+            if end.ok && run.task.routine.is_none() { let client = member.profile.client; member.keep_session(agent, end.session.clone().map(|session| Session { client, id: session, last: if hush { member.log(agent).last().map(|i| i.id.clone()).unwrap_or_default() } else { item.id.clone() }, folder: folder.into(), fork: false, account: run.flown.account.clone() })); }
+            Some((run.task, item, hush))
         });
-        let Some((task, item)) = kept else { return };
+        let Some((task, item, hush)) = kept else { return };
         // Only who answers the user writes what the group keeps: the others would do it all at once.
         if let Some(memory) = memory.filter(|_| end.ok && task.from.is_none()) { self.band_keeps(agent, memory, &task.hint); }
         // What it asked others and did not wait for is done for nobody.
         self.close_asked(turn);
         self.withdraw(&format!("{ASKS}{agent}/"));
-        self.agent_report(&task, &item, &marks, false);
+        if !hush { self.agent_report(&task, &item, &marks, false); }
         // One that nobody watches makes no others.
         if let Some(wanted) = planned.filter(|_| task.of_the_user()) { self.automate_written(&format!("{ASKS}{agent}"), wanted); }
         // What came too late to get in is the next thing it does.
@@ -547,7 +553,7 @@ impl Desk {
         if let Some(from) = &task.from { self.helped(from, Ok(item)); }
         // Who asked it in a group tells it there: the conversation has one voice.
         let Some(talk) = task.talk.as_ref().filter(|_| task.from.is_none()) else { return };
-        self.change(|s| if let Some(c) = s.chat_mut(talk) { let answers = reply::settle(&mut c.items, marks, &item.agent); c.items.push(Item { reply: answers, stopped: false, ..item.clone() }); c.updated = now(); c.news = true; });
+        self.change(|s| if let Some(c) = s.chat_mut(talk) { if task.auto { c.items.push(Item { auto: true, created: item.created - item.seconds, ..Item::mine(&task.text) }); } let answers = reply::settle(&mut c.items, marks, &item.agent); c.items.push(Item { reply: answers, stopped: false, ..item.clone() }); c.updated = now(); c.news = true; });
         if !crate::said_as(&item.text, mark!("Tarea cancelada.")) { self.say(talk, &if item.failed { tf!("@{agent} no pudo terminar.", agent = item.agent) } else { tf!("@{agent} terminó.", agent = item.agent) }); }
     }
 
@@ -581,6 +587,8 @@ impl Desk {
             });
             (queued, item)
         });
+        // Stopping it is stopping also what it would do by itself later.
+        if all { self.silence(&format!("{ASKS}{agent}")); }
         for task in queued {
             if let Some(from) = &task.from { self.helped(from, Err("El usuario lo detuvo antes de que empezara.")); }
             if let Some(routine) = task.routine { self.close_routine(&routine, "Detenida.", false); }
@@ -709,7 +717,7 @@ mod tests {
     fn limits_are_included_in_every_prompt() {
         let profile = Profile { name: "revisor".into(), role: "Revisa PRs".into(), limits: "- No hagas push\n- No borres archivos".into(), ..Profile::default() };
         let task = Task { text: "Revisa el cambio".into(), ..Task::default() };
-        let said = Said { housed: false, known: None, profile: &profile, task: &task, writes: false, sharing: false, web: false, reads: &[], crafts: &[], skills_hint: String::new(), place: String::new(), band: false, team: None, connectors_hint: String::new(), owed: None, gifs: gifs::Mood::default() };
+        let said = Said { housed: false, known: None, profile: &profile, task: &task, writes: false, sharing: false, web: false, reads: &[], crafts: &[], skills_hint: String::new(), place: String::new(), pace: String::new(), band: false, team: None, connectors_hint: String::new(), owed: None, gifs: gifs::Mood::default() };
         let fresh = said.prompt(&[], None, None);
         let resumed = said.prompt(&[], Some("last-id"), None);
         assert!(fresh.contains("Límites estrictos (lo que NO debes hacer):\n- No hagas push\n- No borres archivos"), "{fresh}");

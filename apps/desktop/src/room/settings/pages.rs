@@ -58,6 +58,11 @@ impl Room {
         };
         let revive = kit::switch("revive", self.desk.read(|s| s.prefs.revive), window, cx, |room, on, _, _| room.desk.prefer(|p| p.revive = on));
         let await_quota = kit::switch("await-quota", self.desk.read(|s| s.prefs.await_quota), window, cx, |room, on, _, _| room.desk.prefer(|p| p.await_quota = on));
+        let terminal_on = self.desk.read(|s| s.prefs.terminal);
+        let terminal = kit::switch("terminal-talk", terminal_on, window, cx, |room, on, _, cx| { let done = room.desk.set_terminal(on); room.say(done, cx); });
+        // With spaces in it, as the shell wants it.
+        let order = std::env::current_exe().map(|p| format!("\"{}\" chat", p.display())).unwrap_or_default();
+        let to_copy = terminal_on.then(|| { let copied = order.clone(); kit::row(t!("Orden para la terminal"), order, None, Some(kit::button("terminal-copy", t!("Copiar"), false, cx).on_click(move |_, _, cx| crate::shortcuts::copy(copied.clone(), cx)).into_any_element()), false, cx) });
         let prompt_suggestions = kit::switch("prompt-suggestions", crate::typing::prompts::enabled(self), window, cx, |room, on, _, cx| {
             room.body.prefs.set(crate::typing::prompts::PREF, on);
             if on && let Some(id) = room.chat.clone() && !room.live() { room.desk.suggest_prompts(&id); }
@@ -129,6 +134,7 @@ impl Room {
                 kit::row(t!("Compactar el contexto"), t!("Resume lo anterior al llegar a esa parte de la memoria del modelo."), None, Some(sums), self.lit("Compactar el contexto"), cx),
                 kit::row(t!("Tope de los subagentes"), t!("Lo que gastan entre todos en una tarea. Al llegar, se detienen."), None, Some(cap), self.lit("Tope de los subagentes"), cx),
                 kit::row(t!("Archivar por inactividad"), t!("Las conversaciones de tus carpetas. Las ancladas se quedan."), None, Some(auto_archive), self.lit("Archivar por inactividad"), cx)].into_iter().chain(auto_chats).collect(), "", cx).into_any_element(),
+            kit::group(t!("Terminal"), None, vec![kit::row(t!("Hablar desde la terminal"), t!("Con tus agentes y grupos, con Bruh abierto. Cualquier programa de tu usuario podrá escribirles como si fueras tú."), None, Some(terminal), self.lit("Hablar desde la terminal"), cx)].into_iter().chain(to_copy).collect(), "", cx).into_any_element(),
             kit::group(t!("Barra de menús"), None, vec![
                 kit::row(t!("Porcentaje de uso"), t!("Del modelo que usarás en el próximo mensaje."), None, Some(percent), self.lit("Porcentaje de uso"), cx),
                 kit::row(t!("Icono en color"), "", None, Some(colour), self.lit("Icono en color"), cx),

@@ -47,8 +47,10 @@ pub struct Profile {
     /// The tokens it may spend in a day, what it reads anew and what it writes. Past them it begins nothing else until they are free again.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cap: Option<u64>,
+    /// Every how many minutes it makes a round of what it has pending, with nobody asking (`pace`). 0 is never.
+    pub beat: u32,
 }
-impl Default for Profile { fn default() -> Profile { Profile { id: id(), name: String::new(), client: Client::Claude, model: String::new(), effort: String::new(), folder: None, can_edit: true, access: None, role: String::new(), tone: None, shape: String::new(), skin: None, portrait: 0, soul: String::new(), limits: String::new(), sound: String::new(), apps: None, all_apps: false, cap: None, skills: None } } }
+impl Default for Profile { fn default() -> Profile { Profile { beat: 0, id: id(), name: String::new(), client: Client::Claude, model: String::new(), effort: String::new(), folder: None, can_edit: true, access: None, role: String::new(), tone: None, shape: String::new(), skin: None, portrait: 0, soul: String::new(), limits: String::new(), sound: String::new(), apps: None, all_apps: false, cap: None, skills: None } } }
 /// The same app has one name in Claude and another in ChatGPT.
 pub fn app(named: &str) -> String { connectors::key(&connectors::title(named)) }
 /// Whether a text names it as a word of its own, not as part of an address or of an `@name`.
@@ -222,6 +224,9 @@ pub struct Task {
     /// The agent that asked for it, when it was not the user (`ask`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub from: Option<ask::From>,
+    /// Nobody asked for it now: it is an alarm of its own, or a round of what it has pending.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub auto: bool,
 }
 
 impl Task {

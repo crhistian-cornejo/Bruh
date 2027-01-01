@@ -14,6 +14,8 @@ use std::{sync::Arc, time::{Duration, Instant}};
 const DEEP: usize = 3;
 /// How many times one turn may ask.
 const TURN: usize = 6;
+/// The same for a group, where sharing out is the work: who leads it asks for a part, has it checked and sends it back.
+const SHARED: usize = 18;
 const LONGEST: usize = 24_000;
 
 /// Who asked, kept with the task while it is done.
@@ -52,11 +54,11 @@ impl Task {
     /// What it answers is told somewhere else, and not only in the chat of the agent.
     pub(crate) fn told_elsewhere(&self) -> bool { self.talk.is_some() || self.from.is_some() }
     /// The user is the one who speaks: only from them does an agent learn who it is and what to remember.
-    pub(crate) fn of_the_user(&self) -> bool { self.routine.is_none() && self.from.is_none() }
+    pub(crate) fn of_the_user(&self) -> bool { self.routine.is_none() && self.from.is_none() && !self.auto }
 }
 impl Crew {
     /// The names of the ones that place waits for.
-    pub(super) fn waited(&self, place: &str) -> Vec<String> { self.asked.iter().filter(|a| a.end.is_none() && a.who.strip_prefix(ASKS) == Some(place)).map(|a| a.name.clone()).collect() }
+    pub(crate) fn waited(&self, place: &str) -> Vec<String> { self.asked.iter().filter(|a| a.end.is_none() && a.who.strip_prefix(ASKS) == Some(place)).map(|a| a.name.clone()).collect() }
     /// Whether `one` waits, itself or through others, for `other`.
     fn awaits(&self, one: &str, other: &str) -> bool {
         let (mut next, mut seen) = (vec![one.to_owned()], vec![]);
@@ -122,7 +124,8 @@ impl Desk {
             // The same words again, with the first still being done: it only wants to go on waiting.
             if s.crew.asked.iter().any(|a| a.who == from && a.turn == who.turn && a.to == to.0 && a.end.is_none() && a.text == message) { return Ok(None); }
             if chain.len() >= DEEP { return Err(format!("Esta petición ya pasó por {DEEP} agentes. Termina tú lo que falta.")); }
-            if s.crew.asked.iter().filter(|a| a.turn == who.turn).count() >= TURN { return Err(format!("En esta tarea ya pediste ayuda {TURN} veces. Termina tú lo que falta.")); }
+            let most = if band.is_some() { SHARED } else { TURN };
+            if s.crew.asked.iter().filter(|a| a.turn == who.turn).count() >= most { return Err(format!("En esta tarea ya pediste ayuda {most} veces. Termina tú lo que falta.")); }
             let name = me.and_then(|me| s.crew.member(me)).map_or_else(|| "Bruh".to_owned(), |m| format!("@{}", m.profile.name));
             let one = id();
             let at = band.as_ref().map_or_else(|| to.0.clone(), |b| seat(&to.0, b));

@@ -45,7 +45,9 @@ impl Room {
         let all = self.surrounding_rows(window, cx);
         let head = div().h(px(HEAD)).flex_none().pl(px(18.0)).flex().items_center().window_control_area(WindowControlArea::Drag).text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Entorno"));
         div().size_full().flex().flex_col().child(head)
-            .child(div().id("place").flex_1().min_h_0().overflow_y_scroll().px(px(10.0)).pt(px(4.0)).pb(px(14.0)).flex().flex_col().children(all)).into_any_element()
+            .child(div().id("place").flex_1().min_h_0().overflow_y_scroll().px(px(10.0)).pt(px(4.0)).pb(px(14.0))
+                // In a column of its own, which grows: straight in the one that scrolls, its rows were squeezed when they did not fit.
+                .child(div().w_full().flex().flex_col().children(all))).into_any_element()
     }
     pub(super) fn surrounding_rows(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let l = Look::of(cx);
@@ -108,6 +110,7 @@ impl Room {
         }
         let behind = self.behind(cx);
         if !behind.is_empty() { all.push(rule()); all.extend(behind); }
+        if let Some(left) = crate::crew::pending::place(self, cx) { all.push(rule()); all.push(left); }
         if let Some(squad) = crate::crew::squad::place(self, window, cx) { all.push(rule()); all.push(squad); }
         if let Some(team) = crate::crew::team::place(self, window, cx) { all.push(rule()); all.push(team); }
         all

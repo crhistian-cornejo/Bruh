@@ -273,6 +273,22 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             if more == "form" { let id = room.desk.read(|s| s.bands().get(1).map(|c| c.id.clone())); if let Some(id) = id { super::bands::edit(room, &id, window, cx); } }
             if more == "nuevo" { super::bands::create(room, window, cx); }
         }
+        // What is pending where one is, a group or an agent: after `grupos reparte`, `grupos abre` or `chat`. `largo` has long words.
+        "pendientes" => if let Some(list) = super::pending::list(room) {
+            use bruh_core::pace::{Duty, On, Stage, Wake};
+            let (at, long) = (now(), more == "largo");
+            let one = |id: &str, title: &str, agent: &str, state: Stage, on: On, every: u32, high: bool| Duty { id: id.into(), list: list.clone(), title: title.into(), agent: if agent.is_empty() || list.starts_with(ASKS) { String::new() } else { format!("demo-{agent}") }, state, on, every, high, last: at, created: at, updated: at, ..Duty::default() };
+            let mut duties = vec![
+                one("d1", "Elegir el titular de la nota de prensa", "portadas", Stage::Waiting, On::User, 0, true),
+                one("d2", "Probar el audio en Windows", "revisor", Stage::Open, On::Outside, 0, false),
+                one("d3", "Publicar la portada", "portadas", Stage::Waiting, On::Agent("demo-revisor".into()), 0, false),
+                one("d4", "Mirar si hay errores nuevos en la web", "notas", Stage::Open, On::Outside, 120, false)];
+            if long { duties[1].title = "Probar el audio en Windows con auriculares, con altavoces y con una pantalla por HDMI, y apuntar el retraso de cada uno".into(); }
+            let who = if list.starts_with(ASKS) { list.clone() } else { format!("{ASKS}{}", seat("demo-revisor", &list)) };
+            let wakes = vec![Wake { id: "w1".into(), who, at: at + 2_400.0, note: "Mirar si acabó la revisión de la tienda".into() }];
+            match list.strip_prefix(ASKS) { Some(agent) => { let agent = agent.to_owned(); room.desk.stand(move |s| if let Some(m) = s.crew.members.iter_mut().find(|m| m.profile.id == agent) { m.profile.beat = 120; }) } None => room.desk.edit(&list, |c| if let Some(b) = &mut c.band { (b.beat, b.goal) = (60, "Sacar Cometa el viernes, con la web y la nota de prensa listas.".into()); }) }
+            room.desk.stand(move |s| { s.pace.duties = duties; s.pace.wakes = wakes; });
+        },
         // One of the group in sight asks for leave: after `grupos reparte`.
         "pide" => { let talk = room.chat.clone().unwrap_or_default(); room.desk.stand(move |s| s.approvals.push(Approval { id: "pide".into(), chat: format!("{ASKS}{}", seat("demo-portadas", &talk)), title: "Ejecutar un comando".into(), detail: "swift build".into(), ..Approval::default() })); }
         // The reviewer at work in several conversations, one of them with its pull request, which stays in sight.

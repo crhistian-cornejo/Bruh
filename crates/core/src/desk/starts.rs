@@ -124,6 +124,7 @@ impl Desk {
         self.try_again(time);
         self.wake_jobs();
         self.settle_waits();
+        self.keep_pace(time);
         self.rest(time);
         self.tidy_merged();
         self.sum_idle(time);

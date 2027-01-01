@@ -21,6 +21,8 @@ impl Room {
         let l = Look::of(cx);
         let agent = self.parts.sides.agent.clone();
         let time = now();
+        // An agent has no environment: what it has pending goes before where it works.
+        let left = agent.is_some().then(|| crate::crew::pending::place(self, cx)).flatten().map(|d| div().flex_none().w_full().pb(px(10.0)).child(d));
         let mut groups: [Vec<Line>; 3] = Default::default();
         self.desk.read(|s| for c in all(s, agent.as_deref(), self.chat.as_deref()) {
             let status = s.status_of(c);
@@ -34,9 +36,10 @@ impl Room {
         if groups.iter().all(Vec::is_empty) {
             let name = agent.and_then(|id| self.desk.read(|s| s.crew.member(&id).map(|m| m.profile.name.clone())));
             let note = match name { Some(name) => tf!("Cuando {name} trabaje en una conversación, saldrá aquí.", name = name), None => t!("Los que salgan de esta conversación se verán aquí.").into() };
-            return div().size_full().flex().flex_col().items_center().justify_center().gap(px(8.0)).px(px(24.0)).text_center()
+            let none = div().flex_1().w_full().flex().flex_col().items_center().justify_center().gap(px(8.0)).px(px(24.0)).text_center()
                 .child(glyph("git-fork", 26.0, l.soft)).child(div().text_size(text::BODY).font_weight(FontWeight::SEMIBOLD).child(t!("Sin hilos")))
-                .child(div().max_w(px(280.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).child(note)).into_any_element();
+                .child(div().max_w(px(280.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).child(note));
+            return div().id("panel-threads-none").size_full().overflow_y_scroll().flex().flex_col().children(left.map(|d| d.px(px(kit::PAD)).pt(px(8.0)))).child(none).into_any_element();
         }
         let mut list: Vec<AnyElement> = Vec::new();
         for ((key, words), lines) in [("needs", t!("Te necesita")), ("working", t!("Trabajando")), ("done", t!("Hechos"))].into_iter().zip(groups) {
@@ -64,6 +67,6 @@ impl Room {
                     })).into_any_element());
             }
         }
-        div().id("panel-threads").size_full().overflow_y_scroll().child(div().w_full().flex().flex_col().px(px(kit::PAD)).pt(px(8.0)).pb(px(kit::PAD)).children(list)).into_any_element()
+        div().id("panel-threads").size_full().overflow_y_scroll().child(div().w_full().flex().flex_col().px(px(kit::PAD)).pt(px(8.0)).pb(px(kit::PAD)).children(left).children(list)).into_any_element()
     }
 }

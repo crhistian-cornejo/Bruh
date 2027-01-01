@@ -498,5 +498,153 @@
   "{m} m · récord {best} m": [
     "{m} m · best {best} m",
     "{m} 米 · 最佳 {best} 米"
+  ],
+  "Retomo lo que dejé: {note}": [
+    "Picking up what I left: {note}",
+    "继续之前留下的事：{note}"
+  ],
+  "Ronda del grupo": [
+    "Group round",
+    "群组巡查"
+  ],
+  "Ronda de pendientes": [
+    "Round of pending items",
+    "待办巡查"
+  ],
+  "¿Repito este encargo por mi cuenta?": [
+    "Repeat this task on my own?",
+    "要我自行重复这项任务吗？"
+  ],
+  "¿Sumo a @{name} al grupo?": [
+    "Add @{name} to the group?",
+    "把 @{name} 加入群组吗？"
+  ],
+  "¿Saco a @{name} del grupo?": [
+    "Remove @{name} from the group?",
+    "把 @{name} 移出群组吗？"
+  ],
+  "Di con quién.": [
+    "Say who with.",
+    "请说明要找谁。"
+  ],
+  "Hay varias que se llaman así: {names}": [
+    "Several have that name: {names}",
+    "有多个同名：{names}"
+  ],
+  "No hay nadie que se llame «{name}».": [
+    "There is nobody called “{name}”.",
+    "没有名为“{name}”的对象。"
+  ],
+  "Hablar desde la terminal está apagado en Ajustes.": [
+    "Talking from the terminal is off in Settings.",
+    "设置中已关闭从终端对话。"
+  ],
+  "El mensaje está vacío.": [
+    "The message is empty.",
+    "消息为空。"
+  ],
+  "No hay nada pendiente.": [
+    "Nothing pending.",
+    "没有待办事项。"
+  ],
+  "Abre Bruh y enciende «Hablar desde la terminal» en Ajustes, General.": [
+    "Open Bruh and turn on “Talk from the terminal” in Settings, General.",
+    "请打开 Bruh，并在“设置 › 通用”中开启“从终端对话”。"
+  ],
+  "te necesita": [
+    "needs you",
+    "需要你"
+  ],
+  "1 pendiente": [
+    "1 pending",
+    "1 项待办"
+  ],
+  "{n} pendientes": [
+    "{n} pending",
+    "{n} 项待办"
+  ],
+  "Aún no hay nadie con quien hablar.": [
+    "There is nobody to talk to yet.",
+    "还没有可以对话的对象。"
+  ],
+  "Espera tu permiso en Bruh: {what}": [
+    "Waiting for your permission in Bruh: {what}",
+    "正在 Bruh 中等待你的许可：{what}"
+  ],
+  "No contestó.": [
+    "It did not answer.",
+    "没有回复。"
+  ],
+  "bruh-native chat                     quién hay\nbruh-native chat <quién>             hablar, línea a línea\nbruh-native chat <quién> <mensaje>   un mensaje y su respuesta; con - lo lee de la entrada\nbruh-native chat <quién> --pending   lo que tiene pendiente": [
+    "bruh-native chat                     who there is\nbruh-native chat <who>               talk, line by line\nbruh-native chat <who> <message>     one message and its answer; - reads it from the input\nbruh-native chat <who> --pending     what it has pending",
+    "bruh-native chat                     查看有谁\nbruh-native chat <对象>              逐行对话\nbruh-native chat <对象> <消息>       发送一条消息并等待回复；用 - 从输入读取\nbruh-native chat <对象> --pending    查看待办"
+  ],
+  "Cada {n} horas": [
+    "Every {n} hours",
+    "每 {n} 小时"
+  ],
+  "Cada {n} minutos": [
+    "Every {n} minutes",
+    "每 {n} 分钟"
+  ],
+  "Hacer una ronda ahora": [
+    "Do a round now",
+    "立即巡查"
+  ],
+  "Urgente": [
+    "Urgent",
+    "紧急"
+  ],
+  "Ya lo hice, sigue": [
+    "I did it, go on",
+    "我已完成，继续"
+  ],
+  "Quitar la alarma": [
+    "Remove the alarm",
+    "移除提醒"
+  ],
+  "Rondas en pausa hasta que escribas": [
+    "Rounds paused until you write",
+    "巡查已暂停，等你发消息"
+  ],
+  "Ronda: {when}": [
+    "Round: {when}",
+    "巡查：{when}"
+  ],
+  "Rondas": [
+    "Rounds",
+    "巡查"
+  ],
+  "Cada cuánto vuelve solo a lo que dejó pendiente. Sin pendientes no gasta": [
+    "How often it goes back to what it left pending. With nothing pending it spends nothing",
+    "多久自动回来处理待办。没有待办就不消耗"
+  ],
+  "Computadora común": [
+    "Shared computer",
+    "共用电脑"
+  ],
+  "Todos usan la misma, con sus sesiones y archivos": [
+    "They all use the same one, with its sessions and files",
+    "所有成员共用一台，包括会话和文件"
+  ],
+  "Para qué está el grupo. Lo leen todos.": [
+    "What the group is for. They all read it.",
+    "群组的用途。所有成员都会看到。"
+  ],
+  "Hablar desde la terminal": [
+    "Talk from the terminal",
+    "从终端对话"
+  ],
+  "Con tus agentes y grupos, con Bruh abierto. Cualquier programa de tu usuario podrá escribirles como si fueras tú.": [
+    "With your agents and groups, while Bruh is open. Any program of your user will be able to write to them as if it were you.",
+    "Bruh 打开时可与智能体和群组对话。你账户下的任何程序都能以你的身份给它们发消息。"
+  ],
+  "Orden para la terminal": [
+    "Command for the terminal",
+    "终端命令"
+  ],
+  "consola comando orden shell cli agentes grupos": [
+    "console command shell cli agents groups",
+    "控制台 命令 终端 智能体 群组"
   ]
 }

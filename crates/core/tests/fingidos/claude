@@ -117,6 +117,8 @@ for line in asked.splitlines():
         import re
         said = " ".join(re.findall(r"\((/skills/[^)]*)\)", words + orders())) or "ninguna"; text(said); end(said); sys.exit()
     if line.startswith("demora "): _, long, said = line.split(" ", 2); time.sleep(float(long)); text(said); end(said); sys.exit()
+    # A round of what is pending, with nothing new.
+    if line.startswith("- Mirar en silencio (id "): text("SIN NOVEDADES"); end("SIN NOVEDADES"); sys.exit()
     if line.startswith("di "): text(line[3:]); end(line[3:]); sys.exit()
     if line.startswith("escribe "):
         _, name, value = line.split(" ", 2); open(name, "w").write(value.replace("{modelo}", model) + "\n"); tool("Write", {"file_path": os.path.join(os.getcwd(), name)}, "ok")

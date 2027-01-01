@@ -280,12 +280,13 @@ fn question(room: &mut Room, agent: &str, mut item: Item, window: &mut Window, c
         .when(!hide_caption && !words.is_empty(), |d| d.child(room.said(&key, &words, cx)));
     let felt = replies::pills(&item, Some(crate::look::ground(&Look::of(cx))), cx);
     let held = item.id.clone();
-    // Asked by another agent and not by the user: it says who, and does not wear the blue of the user's own words.
+    // Asked by another agent, or begun by itself, and not by the user: it says so, and does not wear the blue of the user's own words.
     let l = Look::of(cx);
     let from = Some(item.agent.clone()).filter(|a| !a.is_empty());
     let bar = bar(room, agent, Bar { id: item.id.clone(), mine: true, foot: None, text: words, author: from.clone().unwrap_or_else(|| "Tú".into()), model: String::new(), redo: None }, cx);
-    let balloon = if from.is_some() { bits::balloon(l.ink.opacity(0.07), div().text_color(l.ink).child(inner)) } else { bits::balloon(rgb(0x0071ea).into(), div().text_color(white()).child(inner)) };
-    let sender = from.map(|name| div().pr(px(10.0)).text_size(text::SMALL).text_color(l.soft).child(tf!("{name} pide ayuda", name = name)));
+    let alone = item.auto && from.is_none();
+    let balloon = if from.is_some() || alone { bits::balloon(l.ink.opacity(0.07), div().text_color(l.ink).child(inner)) } else { bits::balloon(rgb(0x0071ea).into(), div().text_color(white()).child(inner)) };
+    let sender = from.map(|name| tf!("{name} pide ayuda", name = name)).or(alone.then(|| t!("Automático").to_owned())).map(|words| div().pr(px(10.0)).text_size(text::SMALL).text_color(l.soft).child(words));
     let row = div().w_full().flex().justify_end().pl(px(96.0)).pb(px(5.0))
         .child(div().min_w_0().flex_shrink(1.0).relative().flex().flex_col().items_end().gap(px(4.0)).children(sender).children(sticker).when(!bare, |d| d.child(balloon)).children(bar));
     div().w_full().flex().flex_col().items_end().child(row).children(felt.map(|f| f.mt(px(-8.0)).mr(px(14.0)))).id(SharedString::from(key.clone()))

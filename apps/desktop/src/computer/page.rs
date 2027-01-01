@@ -7,7 +7,7 @@ use gpui::{prelude::*, *};
 /// Whose it is.
 fn owner(room: &Room, name: &str) -> SharedString {
     if name == SHARED { return "Bruh".into(); }
-    room.desk.read(|s| s.crew.member(name).map(|m| m.profile.name.clone())).unwrap_or_else(|| t!("Agente").into()).into()
+    room.desk.read(|s| s.crew.member(name).map(|m| m.profile.name.clone()).or_else(|| s.chat(name).map(|c| c.title.clone()))).unwrap_or_else(|| t!("Agente").into()).into()
 }
 pub fn page(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
@@ -15,6 +15,8 @@ pub fn page(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) -> AnyEleme
     let (mut seen, who) = (all.keeper.one(&name).seen(), owner(room, &name));
     // Its task ended, though nobody has tidied up yet.
     if seen.chat.as_deref().is_some_and(|chat| room.body.may(chat).is_none()) { (seen.chat, seen.needed) = (None, None); }
+    // One of a group says who has it, and not only whose it is.
+    let user: SharedString = seen.chat.as_deref().and_then(|chat| chat.strip_prefix(bruh_core::crew::ASKS)).map_or_else(|| who.clone(), |place| owner(room, bruh_core::crew::owner(place)));
     let rest = |title: SharedString, note: SharedString, actions: Vec<AnyElement>| div().size_full().flex().flex_col().items_center().justify_center().gap(px(8.0)).px(px(24.0)).text_center()
         .child(crate::symbols::icon("monitor").weight(crate::symbols::Weight::Light).size(px(52.0)).text_color(l.soft)).child(div().text_size(px(15.0)).font_weight(FontWeight::BOLD).child(title))
         .child(div().max_w(px(320.0)).text_size(px(12.5)).line_height(px(17.0)).text_color(l.soft).child(note))
@@ -43,9 +45,9 @@ pub fn page(room: &mut Room, _: &mut Window, cx: &mut Context<Room>) -> AnyEleme
     let bar = (seen.phase == Phase::On).then(|| {
         let said: SharedString = match (&seen.needed, seen.held, &seen.chat) {
             (Some(why), _, _) => why.clone().into(),
-            (_, true, Some(_)) => tf!("La tienes tú. {who} espera.", who = who).into(),
+            (_, true, Some(_)) => tf!("La tienes tú. {who} espera.", who = user).into(),
             (_, true, None) => t!("La tienes tú.").into(),
-            (_, _, Some(_)) => tf!("{who} la está usando.", who = who).into(),
+            (_, _, Some(_)) => tf!("{who} la está usando.", who = user).into(),
             _ => t!("Nadie la está usando.").into(),
         };
         let held = seen.held;

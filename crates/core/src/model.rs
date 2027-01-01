@@ -472,6 +472,14 @@ pub struct Band {
     /// What the group remembers from one task to the next. The one who answers for it keeps it.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub memory: String,
+    /// What it is for: each of them is told of it, and nobody works against it.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub goal: String,
+    /// Every how many minutes it makes a round of what it has pending, with nobody asking (`pace`). 0 is never.
+    pub beat: u32,
+    /// All of them use the same computer, with its files and its sessions, instead of each one its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub machine: bool,
 }
 /// The canvas of a conversation, since when it is turned on in it and whether it is.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

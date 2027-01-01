@@ -64,7 +64,7 @@ impl State {
         let some = |all: &HashMap<String, Vec<Extra>>| all.get(id).is_some_and(|q| !q.is_empty());
         let goal = c.goal.as_ref().map(|g| g.state);
         let busy = self.live.contains_key(id) || self.between.contains(id) || self.approvals.iter().any(|a| a.chat == id) || some(&self.queue) && !self.holds_back(id) || some(&self.adding) || self.passing.contains_key(id)
-            || self.jobs.iter().any(|j| j.chat == id && j.will_wake()) || self.cuts.get(id).is_some_and(|c| c.auto) || c.wake.is_some()
+            || self.jobs.iter().any(|j| j.chat == id && j.will_wake()) || self.cuts.get(id).is_some_and(|c| c.auto) || c.wake.is_some() || self.pace.wakes.iter().any(|w| w.who == id)
             // One that stopped half way while it waited will not go on by itself: it is not busy.
             || !c.awaits.is_empty() && !c.items.last().is_some_and(|i| i.cut || i.halted)
             || matches!(goal, Some(goal::State::Active | goal::State::Waiting));
@@ -111,7 +111,7 @@ impl State {
         Linked { title: c.title.clone(), report: last_answer(c).map(|i| cut(&i.text, REPORT)).unwrap_or_default(), files: files.len() as u64, added: files.iter().map(|f| f.added).sum(), removed: files.iter().map(|f| f.removed).sum(), ..one.clone() }
     }
     /// Nothing stands in the way of going on with what the others left.
-    fn may_go_on(&self, c: &Chat) -> bool {
+    pub(super) fn may_go_on(&self, c: &Chat) -> bool {
         !self.live.contains_key(&c.id) && self.queue.get(&c.id).is_none_or(Vec::is_empty) && !self.cuts.contains_key(&c.id) && !self.passing.contains_key(&c.id) && c.wake.is_none()
             && !c.items.last().is_some_and(|i| i.cut || i.halted)
     }

@@ -273,7 +273,7 @@ impl Room {
             div().min_w_0().max_w_full().flex().flex_col().items_start().gap(px(4.0)).px(px(13.0)).py(px(10.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).text_size(px(14.0)).line_height(px(19.0))
                 .children(crate::links::answered(&i, cx))
                 // What Bruh asked himself, said as the Swift says where a message comes from.
-                .when(i.auto, |d| d.child(div().text_size(px(10.0)).line_height(px(13.0)).font_weight(FontWeight::BOLD).opacity(0.85).child(if let Some(from) = crate::waits::from(&i) { tf!("De «{name}»", name = from.title) } else if bruh_core::handed(&i.text) { t!("Automático").into() } else { t!("Objetivo").into() })))
+                .when(i.auto, |d| d.child(div().text_size(px(10.0)).line_height(px(13.0)).font_weight(FontWeight::BOLD).opacity(0.85).child(if let Some(from) = crate::waits::from(&i) { tf!("De «{name}»", name = from.title) } else if bruh_core::handed(&i.text) || bruh_core::pace::by_itself(&i.text) { t!("Automático").into() } else { t!("Objetivo").into() })))
                 .when(!i.files.is_empty(), |d| d.child(div().id(SharedString::from(format!("files {key}"))).max_w_full().overflow_x_scroll().flex().gap(px(6.0)).children((0..i.files.len()).map(|n| attached(&format!("mine·{id}"), &i.files, n, cx)))))
                 .when_some(quote, |d, q| {
                     let (here, text) = (id.clone(), q.text.clone());

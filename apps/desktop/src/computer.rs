@@ -5,7 +5,7 @@ mod page;
 pub use page::{header, page};
 use crate::{body::Body, room::{Room, Side}};
 use bruh_computer::{brake::Stop, keeper::{Keeper, Phase, SHARED}, tools::{self, User}};
-use bruh_core::{crew::ASKS, desk::Desk, model::{Answer, Approval, id}};
+use bruh_core::{desk::Desk, model::{Answer, Approval, id}};
 use bruh_hands::Content;
 use gpui::*;
 use serde_json::Value;
@@ -23,10 +23,11 @@ impl Shared {
     pub fn act(&self, body: &Body, chat: &str, input: &Value) -> Result<Vec<Content>, String> {
         if !body.hands.computer().enabled() { return Err(t!("El control del ordenador está desactivado en Ajustes.").into()); }
         let Some((controls, _, alone)) = body.may(chat) else { return Err("Esa tarea ya terminó.".into()) };
-        // One computer for each agent, wherever it is called from.
-        let name = chat.strip_prefix(ASKS).map_or(SHARED, bruh_core::crew::owner);
+        // One computer for each agent, wherever it is called from, or one for all of a group that shares it.
+        let name = body.desk.read(|s| s.machine_of(chat)).unwrap_or_else(|| SHARED.into());
+        let name = name.as_str();
         let user = Someone { hands: &body.hands, shared: self, desk: &body.desk, chat, name, alone };
-        tools::run(&self.keeper, name, chat, input, controls, |other| body.may(other).is_some(), &user)
+        tools::run(&self.keeper, name, chat, input, controls, |other| body.may(other).is_some() && !body.desk.read(|s| s.awaits_others(other)), &user)
     }
 }
 /// The cards of a computer, to take them away when the user goes to it by the panel.
@@ -127,8 +128,8 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     None
 }
 pub fn show(room: &mut Room, cx: &mut Context<Room>) { room.side = Some(Side::Computer); cx.notify(); }
-/// Another conversation or agent comes to the front: an agent has its own computer, and the conversations share one.
-pub fn turn(room: &mut Room) { room.parts.computer.chosen = room.parts.sides.agent.clone(); }
+/// Another conversation or agent comes to the front: an agent has its own computer, a group may have one for all, and the conversations share one.
+pub fn turn(room: &mut Room) { room.parts.computer.chosen = room.parts.sides.agent.clone().or_else(|| room.chat.clone().filter(|chat| room.desk.read(|s| s.shares_machine(chat)))); }
 fn choose(room: &mut Room, name: &str) { room.parts.computer.chosen = Some(name.into()).filter(|n| n != SHARED); }
 /// What takes a while, away from the window. The keeper rings when something changes.
 fn work(room: &Room, what: impl FnOnce(&Keeper, &str) + Send + 'static) {

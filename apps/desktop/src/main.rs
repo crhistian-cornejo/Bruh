@@ -111,6 +111,12 @@ fn main() {
     if args == ["mcp"] { if let Some(door) = std::env::var_os("BRUH_DOOR") { return bruh_core::door::serve(Path::new(&door)); } }
     if let [mode, file, rest @ ..] = &args[..] && mode == "tool" { std::process::exit(bruh_core::door::shell::run(Path::new(file), rest)); }
     if let [mode, file] = &args[..] { if mode == "mcp" { return bruh_core::door::serve(Path::new(file)); } }
+    // Talking with the agents from a terminal, with the app open.
+    if let [mode, rest @ ..] = &args[..] && mode == "chat" {
+        let home = store::home();
+        bruh_lang::set(bruh_lang::choose(&bruh_system::prefs::Prefs::at(home.join("sistema.json")).text("language")));
+        std::process::exit(bruh_core::door::chat::run(&home, rest));
+    }
     let Some(mut only) = only::take(&store::home()) else { return };
     let (knock, mut knocks) = futures::channel::mpsc::unbounded();
     only.listen(move || { let _ = knock.unbounded_send(()); });
