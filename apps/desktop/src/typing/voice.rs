@@ -120,6 +120,8 @@ fn round(id: &'static str, art: &'static str, size: f32, ground: Hsla, ink: Hsla
     }, cx).says(words, keys).aria_label(words)
 }
 
+/// How many lines of what is being said are in sight.
+const SHOWN: usize = 3;
 /// The streaming words, at least as tall as the field they stand for, arriving word-by-word with directional motion blur.
 fn said(room: &mut Room, words: String, empty: bool, l: &Look, window: &mut Window, cx: &App) -> Div {
     let base = div().w_full().min_h(px(29.0)).max_h(px(64.0)).overflow_hidden().px(px(5.0)).flex().items_center().text_size(px(14.0)).line_height(px(20.0));
@@ -130,7 +132,9 @@ fn said(room: &mut Room, words: String, empty: bool, l: &Look, window: &mut Wind
     let now = Instant::now();
     let (visible, wake) = room.parts.typing.voice_stream.update(&words, cx.reduce_motion(), now);
     if room.parts.typing.voice_stream.busy(now) { window.request_animation_frame(); }
-    base.text_color(l.ink).child(div().w_full().child(stream::StreamWords::new(visible, wake, 3)))
+    // The words go up by themselves to leave the last lines in sight, counted from the top of this box. Without a height of its own the row
+    // would center all of them, and after some ten lines none was left in it.
+    base.text_color(l.ink).child(div().w_full().max_h(px(SHOWN as f32 * 20.0)).overflow_hidden().child(stream::StreamWords::new(visible, wake, SHOWN)))
 }
 
 pub fn dictation(room: &mut Room, words: String, window: &mut Window, cx: &mut Context<Room>) -> Div {

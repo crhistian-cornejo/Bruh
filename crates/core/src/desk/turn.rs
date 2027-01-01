@@ -107,6 +107,7 @@ impl Desk {
         let wish = if links.iter().any(|t| t.role == Role::Back) { chat.items.iter().rev().find(|i| i.mine && !i.auto).map_or(wish.clone(), |i| format!("{}\n\n{wish}", i.text)) } else { wish };
         let app = self.named_apps.lock().unwrap().remove(&(id.to_owned(), asked.clone()));
         let brief = self.briefed(id, &asked);
+        let chat = self.elbow_room(&chat, &asked, &wish);
         let folder = match self.place(&chat) { Ok(f) => f, Err(why) => return self.finish(id, turn, chat.engine.client, End { text: why, ..End::default() }, None, false, String::new()) };
         let Some(chat) = self.read(|s| s.chat(id).cloned()) else { return };
         let look = self.change(|s| s.only_look.remove(id));
@@ -118,7 +119,8 @@ impl Desk {
         // A question beside another only counts as one that writes when it is asked to: if not, what the other changes would no longer be known as its own.
         let writes = !access.looks() && (chat.aside.is_none() || skill_named || intent::edits(&asked, false));
         // It may change its folder when the message asks for it, or follows one that did.
-        let writable = writes && source.is_none() && { let before = chat.aside.is_none() && self.edited.lock().unwrap().contains(&folder); access == Access::Full || asked.starts_with(threads::REVIEW_HEAD) || (skill_named || intent::edits(&wish, before)) };
+        let changes = skill_named || intent::edits(&wish, chat.aside.is_none() && self.edited.lock().unwrap().contains(&folder));
+        let writable = writes && source.is_none() && (access == Access::Full || asked.starts_with(threads::REVIEW_HEAD) || changes);
         if writable { self.edited.lock().unwrap().insert(folder.clone()); }
         let album = writes.then(|| self.album(&folder)).flatten();
         let before = album.as_ref().and_then(|a| a.before(&|| hand.stopped()).ok());
@@ -126,7 +128,7 @@ impl Desk {
         let mixed = self.change(|s| {
             let mixed = writes && s.live.iter().any(|(other, l)| other != id && l.writes && l.folder == folder);
             if mixed { for l in s.live.values_mut().filter(|l| l.folder == folder) { l.phase.clear(); l.mixed = true; } }
-            if let Some(l) = s.live.get_mut(id).filter(|l| l.turn == turn) { (l.folder, l.writes, l.writable) = (folder.clone(), writes, writable); l.phase.clear(); }
+            if let Some(l) = s.live.get_mut(id).filter(|l| l.turn == turn) { (l.folder, l.writes, l.writable, l.edits) = (folder.clone(), writes, writable, writable && changes); l.phase.clear(); }
             if writes { s.meet(id, &folder); }
             mixed
         });

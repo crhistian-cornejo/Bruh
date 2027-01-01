@@ -21,7 +21,7 @@ impl Desk {
             if c.title.is_empty() { c.title = title(words); }
             c.items.push(Item { id: turn.clone(), ..Item::mine(words) });
             (c.updated, c.news) = (now(), false);
-            let live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: t!("Planificando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: false, writable: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() };
+            let live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: t!("Planificando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: false, writable: false, edits: false, engine: c.engine.clone(), repair: false, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() };
             s.live.insert(chat.into(), live);
             s.todos.remove(chat);
             s.handed.remove(chat);

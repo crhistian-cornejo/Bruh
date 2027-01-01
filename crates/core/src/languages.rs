@@ -4,7 +4,7 @@ use crate::files;
 use std::{collections::HashMap, path::Path};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Share { pub name: &'static str, /** The colour each one is known by. */ pub color: u32, /** From 0 to 1, of all the code. */ pub part: f32 }
+pub struct Share { pub name: &'static str, /** The colour each one is known by. */ pub color: u32, /** How its files end, or their name when they have no ending. */ pub end: &'static str, /** From 0 to 1, of all the code. */ pub part: f32 }
 
 /// The code of others, or what a tool wrote, though git keeps it.
 const PASSED: [&str; 7] = ["node_modules", "vendor", "third_party", "Pods", "Carthage", "dist", "__generated__"];
@@ -27,16 +27,18 @@ const KNOWN: [(&str, u32, &[&str]); 52] = [
 /// The ones that are known by their whole name.
 const NAMED: [(&str, u32, &[&str]); 3] = [("Dockerfile", 0x384d54, &["dockerfile"]), ("Makefile", 0x427819, &["makefile", "gnumakefile"]), ("CMake", 0xda3434, &["cmakelists.txt"])];
 
-fn language(path: &str) -> Option<(&'static str, u32)> {
+/// Every language there is, with nothing of any.
+pub fn known() -> impl Iterator<Item = Share> { KNOWN.iter().chain(&NAMED).map(|l| Share { name: l.0, color: l.1, end: l.2[0], part: 0.0 }) }
+fn language(path: &str) -> Option<(&'static str, u32, &'static str)> {
     let low = path.to_lowercase();
     let (over, name) = low.rsplit_once('/').unwrap_or(("", &low));
     if over.split('/').any(|f| PASSED.iter().any(|p| p.eq_ignore_ascii_case(f))) || MADE.iter().any(|end| name.ends_with(end)) { return None; }
-    let found = |all: &'static [(&'static str, u32, &'static [&'static str])], what: &str| all.iter().find(|l| l.2.contains(&what)).map(|l| (l.0, l.1));
+    let found = |all: &'static [(&'static str, u32, &'static [&'static str])], what: &str| all.iter().find(|l| l.2.contains(&what)).map(|l| (l.0, l.1, l.2[0]));
     found(&NAMED, name).or_else(|| found(&KNOWN, name.rsplit_once('.').filter(|(stem, _)| !stem.is_empty())?.1))
 }
 /// The most used first. Nothing when there is no code. It looks at every file of the project, without reading them: for another thread.
 pub fn of(folder: &Path) -> Vec<Share> {
-    let mut sizes: HashMap<(&'static str, u32), u64> = HashMap::new();
+    let mut sizes: HashMap<(&'static str, u32, &'static str), u64> = HashMap::new();
     for path in files::all(folder) {
         let Some(one) = language(&path) else { continue };
         // A link is counted where it leads, if that is in the project.
@@ -44,7 +46,7 @@ pub fn of(folder: &Path) -> Vec<Share> {
         if what.is_file() { *sizes.entry(one).or_default() += what.len(); }
     }
     let all: u64 = sizes.values().sum();
-    let mut shares: Vec<Share> = sizes.into_iter().filter(|s| s.1 > 0).map(|((name, color), size)| Share { name, color, part: (size as f64 / all as f64) as f32 }).collect();
+    let mut shares: Vec<Share> = sizes.into_iter().filter(|s| s.1 > 0).map(|((name, color, end), size)| Share { name, color, end, part: (size as f64 / all as f64) as f32 }).collect();
     shares.sort_by(|a, b| b.part.total_cmp(&a.part).then_with(|| a.name.cmp(b.name)));
     shares
 }
