@@ -146,7 +146,7 @@ fn under(source: Source, tail: &Tail, l: &Look, cx: &mut App) -> AnyElement {
     }
 }
 
-fn day_words(date: f64) -> String {
+pub(crate) fn day_words(date: f64) -> String {
     let (day, today) = (talk::day(date), talk::day(bruh_core::model::now()));
     match (today - day).num_days() {
         0 => t!("Hoy").into(),

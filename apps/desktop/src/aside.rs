@@ -207,9 +207,11 @@ fn said(room: &mut Room, c: &Chat, window: &mut Window, cx: &mut Context<Room>) 
 fn mine(room: &mut Room, i: &Item, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let words = room.said(&format!("u{}", i.id), &i.text, cx);
-    div().w_full().pl(px(28.0)).flex().flex_col().items_end().gap(px(4.0))
+    let group = SharedString::from(format!("aside sent {}", i.id));
+    div().group(group.clone()).relative().w_full().pl(px(28.0)).flex().flex_col().items_end().gap(px(4.0))
         .when(!i.files.is_empty(), |d| d.child(div().max_w_full().flex().flex_wrap().justify_end().gap(px(6.0)).children((0..i.files.len()).map(|n| crate::room::attached(&format!("aside·{}", i.id), &i.files, n, cx)))))
-        .child(div().min_w_0().max_w_full().px(px(13.0)).py(px(9.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).text_size(px(13.5)).line_height(px(19.0)).child(words)).into_any_element()
+        .child(div().min_w_0().max_w_full().px(px(13.0)).py(px(9.0)).rounded(px(18.0)).bg(l.ink.opacity(0.07)).text_size(px(13.5)).line_height(px(19.0)).child(words))
+        .child(crate::speech::hour::mark(i.created, &l).absolute().top_full().right(px(4.0)).text_size(px(10.0)).line_height(px(10.0)).opacity(0.0).group_hover(group, |s| s.opacity(1.0))).into_any_element()
 }
 fn answer(room: &mut Room, chat: &str, i: &Item, last: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     if i.cut { return room.cut_line(chat, i, last, cx); }
@@ -231,7 +233,8 @@ fn answer(room: &mut Room, chat: &str, i: &Item, last: bool, window: &mut Window
         .child(tip(format!("tip {mark}"), if copied { t!("Copiado") } else { t!("Copiar") }).edge(Edge::Leading).child(crate::sides::action(SharedString::from(mark), if copied { "check" } else { "copy" }, SharedString::from(t!("Copiar")), copied, cx)
             .on_click(cx.listener(move |room, _, _, cx| room.copy(&held, &copy, cx)))))
         .child(tip(format!("tip cite {}", i.id), t!("Llevar al chat")).child(crate::sides::action(SharedString::from(format!("aside-cite {}", i.id)), "reply", SharedString::from(t!("Llevar al chat")), false, cx)
-            .on_click(cx.listener(move |room, _, window, cx| { room.parts.aside.over = false; room.cite(cite.clone(), author.clone(), window, cx) }))));
+            .on_click(cx.listener(move |room, _, window, cx| { room.parts.aside.over = false; room.cite(cite.clone(), author.clone(), window, cx) }))))
+        .child(crate::speech::hour::mark(i.created, &l).self_center().pl(px(6.0)));
     div().id(group.clone()).group(group).w_full().flex().flex_col().gap(px(7.0)).px(px(4.0)).child(crate::room::byline(client, name))
         .children(passages)
         .children(words.map(|w| div().w_full().when(i.failed, |d| d.text_color(l.bad)).child(w))).children(changes).child(actions).into_any_element()

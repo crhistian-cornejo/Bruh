@@ -2,6 +2,7 @@
 //! `bruh_core::inbox`; here is what the window keeps of it, where each thing is read and what each button does.
 mod bubble;
 mod chat;
+pub(crate) use chat::day_words;
 mod compose;
 mod detail;
 mod heed;

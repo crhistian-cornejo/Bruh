@@ -3114,5 +3114,29 @@
   "Hay otra conversación en esta carpeta": [
     "Another conversation is in this folder",
     "此文件夹中有另一个对话"
+  ],
+  "Escríbelo en la tarjeta del chat, en este equipo.": [
+    "Write it in the card in the chat, on this computer.",
+    "请在这台电脑的聊天卡片里填写。"
+  ],
+  "Clave de InstaBox": [
+    "InstaBox key",
+    "InstaBox 密钥"
+  ],
+  "Para que tus agentes usen tu computadora en la nube.": [
+    "So your agents can use your cloud computer.",
+    "让你的智能体使用你的云端电脑。"
+  ],
+  "En tu computadora de InstaBox.": [
+    "On your InstaBox computer.",
+    "在你的 InstaBox 电脑上。"
+  ],
+  "Pidió una clave": [
+    "Asked for a key",
+    "请求了密钥"
+  ],
+  "Usó la computadora de InstaBox": [
+    "Used the InstaBox computer",
+    "使用了 InstaBox 电脑"
   ]
 }

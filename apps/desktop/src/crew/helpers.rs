@@ -178,14 +178,15 @@ fn capsules(room: &mut Room, all: Vec<Busy>, go: fn(&mut Room, String, &mut Wind
 }
 
 /// «@revisor · Claude Opus 5.6» with its face, over an answer in a conversation.
-pub fn byline(room: &mut Room, agent: &str, client: bruh_core::model::Client, model: &str, window: &mut Window, cx: &mut Context<Room>) -> Div {
+pub fn byline(room: &mut Room, agent: &str, client: bruh_core::model::Client, model: &str, at: f64, window: &mut Window, cx: &mut Context<Room>) -> Div {
     let tone = room.desk.read(|s| s.crew.named(agent).map(|m| avatar::guise(&m.profile)));
     let mark = match tone { Some(tone) => face(room, tone, Mood::Calm, 30.0, None, window, cx), None => div().size(px(30.0)).flex().items_center().justify_center().child(brand::logo(Some(client), 20.0)).into_any_element() };
-    signed(mark, agent, if model.is_empty() { String::new() } else { super::model_name(client, model) }, cx)
+    signed(mark, agent, if model.is_empty() { String::new() } else { super::model_name(client, model) }, Some(at), cx)
 }
-/// Who speaks: the face, the name alone and, under it, the model.
-pub fn signed(face: AnyElement, name: &str, model: String, cx: &App) -> Div {
+/// Who speaks: the face, the name with the hour it answered and, under it, the model.
+pub fn signed(face: AnyElement, name: &str, model: String, at: Option<f64>, cx: &App) -> Div {
+    let l = Look::of(cx);
     div().h(px(32.0)).flex().items_center().gap(px(9.0)).child(face).child(div().min_w_0().flex().flex_col()
-        .child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).text_size(px(13.0)).line_height(px(16.0)).child(name.to_owned()))
-        .when(!model.is_empty(), |d| d.child(div().min_w_0().truncate().text_size(px(11.0)).line_height(px(14.0)).text_color(Look::of(cx).soft).child(model))))
+        .child(div().min_w_0().flex().items_center().gap(px(7.0)).child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).text_size(px(13.0)).line_height(px(16.0)).child(name.to_owned())).children(at.map(|at| crate::speech::hour::mark(at, &l))))
+        .when(!model.is_empty(), |d| d.child(div().min_w_0().truncate().text_size(px(11.0)).line_height(px(14.0)).text_color(l.soft).child(model))))
 }

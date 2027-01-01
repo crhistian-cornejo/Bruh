@@ -1,7 +1,7 @@
 //! A group in the environment: each of its agents with what it does now, the files it is changing and the subagents it launched. The
 //! conversation has one voice, so this is where the work of the others is seen.
 use super::{avatar, bits, face, helpers::{self, Seen}, open, team};
-use crate::{feel::{RowLight, row}, look::*, room::Room, speech::{shimmer, swap::swap, tip::{Named as _, tip}}};
+use crate::{feel::{RowLight, row}, look::*, room::Room, speech::{shimmer, swap::swap, tip::{Edge, Named as _, tip}}};
 use bruh_core::crew::{ASKS, bands::Work};
 use bruh_figure::Mood;
 use gpui::{prelude::*, *};
@@ -35,6 +35,7 @@ pub fn place(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Op
     for w in &all { rows.push(one(room, w, lead.as_ref() == Some(&w.id), &light, window, cx)); }
     let kept = room.desk.read(|s| s.chat(&chat).and_then(|c| c.band.as_ref()).map(|b| b.memory.clone())).unwrap_or_default();
     let count = kept.lines().filter(|l| !l.trim().is_empty()).count();
+    let cloud = computer(room, &chat, cx);
     let memory = (count > 0).then(|| {
         let first = kept.lines().map(|l| l.trim().trim_start_matches(['-', '*', '•']).trim()).find(|l| !l.is_empty()).unwrap_or_default().to_owned();
         row(&light, "squad-memory").w_full().flex_none().h(px(46.0)).px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(px(10.0)).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
@@ -45,7 +46,31 @@ pub fn place(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Op
             .when(count > 1, |d| d.child(div().flex_none().text_size(px(11.0)).text_color(l.faint).child(count.to_string())))
             .on_click(cx.listener(move |room, _, window, cx| super::bands::edit(room, &chat, window, cx)))
     });
-    Some(div().w_full().flex_none().flex().flex_col().child(head).child(crate::feel::rows(&light, l.ink.opacity(0.06)).w_full().flex().flex_col().children(rows).children(memory)).into_any_element())
+    Some(div().w_full().flex_none().flex().flex_col().child(head).child(crate::feel::rows(&light, l.ink.opacity(0.06)).w_full().flex().flex_col().children(rows).children(cloud).children(memory)).into_any_element())
+}
+
+/// The one computer of the cloud, as it is for this group: who has it, or for whom everybody stands still. With nobody in it, or with a
+/// plan that is not shared, there is nothing to say.
+fn computer(room: &Room, chat: &str, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let l = Look::of(cx);
+    let (words, first) = room.desk.read(|s| {
+        let t = &s.instabox;
+        if !t.on { return None; }
+        if let Some(f) = t.first.as_ref().filter(|f| f.until > bruh_core::model::now()) { return Some((tf!("Solo @{name} hasta las {hour}", name = f.name, hour = bruh_core::routine::at_hour(f.until)), Some(f.why.clone()))); }
+        let waits = t.waiting.iter().any(|w| w.band == chat);
+        let h = t.holder.as_ref()?;
+        if h.band == chat { return Some((match t.line() { 0 => t!("La usa este grupo").into(), 1 => t!("La usa este grupo · 1 grupo espera").into(), n => tf!("La usa este grupo · {n} grupos esperan", n = n) }, None)); }
+        let name = s.chat(&h.band).map(|c| c.title.clone()).unwrap_or_default();
+        Some((if waits { tf!("En espera · la usa «{name}»", name = name) } else { tf!("La usa «{name}»", name = name) }, None))
+    })?;
+    let paused = first.is_some();
+    let body = div().id("squad-cloud").w_full().flex_none().h(px(46.0)).px(px(8.0)).flex().items_center().gap(px(10.0))
+        .child(div().size(px(28.0)).flex_none().flex().items_center().justify_center().child(glyph(if paused { "pause" } else { "cloud" }, 17.0, l.soft)))
+        .child(div().flex_1().min_w_0().flex().flex_col()
+            .child(div().min_w_0().truncate().text_size(px(13.0)).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).child(t!("Computadora en la nube")))
+            .child(div().min_w_0().truncate().text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft).child(words)))
+        .when(paused, |d| d.child(tip("tip squad-resume", t!("Reanudar")).edge(Edge::Trailing).child(crate::sides::action("squad-resume", "play", t!("Reanudar"), false, cx).on_click(cx.listener(|room, _, _, cx| { room.desk.resume_instabox(); cx.notify(); })))));
+    Some(match first { Some(why) => tip("tip squad-cloud", why).child(body).into_any_element(), None => body.into_any_element() })
 }
 
 fn one(room: &mut Room, w: &Work, lead: bool, light: &Entity<RowLight>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {

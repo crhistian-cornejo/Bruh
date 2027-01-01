@@ -68,6 +68,7 @@ impl Body {
         // A script never looks at the account of whoever runs it.
         let scripted = cfg!(feature = "puppet") && std::env::var_os("BRUH_SCRIPT").is_some();
         let keys: Arc<dyn Secrets> = if scripted { Arc::new(bruh_system::secrets::Pretend::default()) } else { vault() };
+        desk.instabox_with(Arc::new(bruh_system::instabox::Account::new(Arc::new(Internet), keys.clone())));
         let rings = Arc::downgrade(&desk);
         let perplexity = Account::new(Arc::new(Internet), keys, prefs.clone(), bruh_core::connectors::open, move || if let Some(desk) = rings.upgrade() { desk.connections.ring() })
             // A script takes photos with made up data: it never looks at the account of who runs it.

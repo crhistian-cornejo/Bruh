@@ -271,7 +271,8 @@ pub(crate) fn reply(how: &Value, answer: &Answer) -> Value {
         "claude" => {
             let body = match answer {
                 Answer::Allow | Answer::Always => json!({"behavior": "allow", "updatedInput": how["input"]}),
-                Answer::Deny => json!({"behavior": "deny", "message": "El usuario no lo permitió. Sigue sin eso o explica qué falta."}),
+                // What is secret never goes to a client by here.
+                Answer::Deny | Answer::Secret(_) => json!({"behavior": "deny", "message": "El usuario no lo permitió. Sigue sin eso o explica qué falta."}),
                 Answer::Chosen(all) => {
                     let mut input = how["input"].clone();
                     input["answers"] = all.iter().map(|(q, a)| (q.clone(), json!(a.join(", ")))).collect::<serde_json::Map<_, _>>().into();

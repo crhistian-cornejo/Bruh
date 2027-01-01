@@ -71,6 +71,7 @@ pub(crate) fn small(id: impl Into<ElementId>, words: impl Into<SharedString>, st
 impl Room {
     pub(crate) fn asks(&mut self, a: &Approval, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
+        if !a.secrets.is_empty() { return super::secret::card(self, a, window, cx); }
         let questions = !a.questions.is_empty();
         let answers: Vec<(String, Vec<String>)> = a.questions.iter().map(|q| {
             let key = (a.id.clone(), q.id.clone());

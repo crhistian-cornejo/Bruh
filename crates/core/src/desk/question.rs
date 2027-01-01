@@ -8,7 +8,7 @@ use std::{sync::mpsc::{RecvTimeoutError, channel}, time::Instant};
 pub(super) const KEY: &str = "ask_user-";
 const MOST: usize = 4;
 
-pub(super) const HINT: &str = "Cuando necesites que el usuario decida o aclare algo para seguir, pregúntaselo con la herramienta ask_user de Bruh: ve las opciones, tú esperas y su respuesta te llega en este mismo turno. No acabes el turno con la pregunta ni la escribas en un bloque ask, que solo sirve al terminar, para ofrecer por dónde seguir o pedir una cifra con range.";
+pub(super) const HINT: &str = "Cuando necesites que el usuario decida o aclare algo para seguir, pregúntaselo con la herramienta ask_user de Bruh: ve las opciones, tú esperas y su respuesta te llega en este mismo turno. No acabes el turno con la pregunta ni la escribas en un bloque ask, que solo sirve al terminar, para ofrecer por dónde seguir o pedir una cifra con range. Una clave, una contraseña o un token se piden siempre con request_secret, nunca por escrito.";
 
 pub(super) fn offered() -> Value {
     json!({"name": "ask_user", "description": "Pregunta algo al usuario y espera su respuesta, que llega como resultado de esta llamada, sin acabar el turno. Úsala solo si de verdad no puedes decidirlo tú. De 1 a 4 preguntas cortas, con 2 a 4 opciones cada una; la que recomiendas, primero. Él siempre puede escribir otra respuesta. Si te dice que aún no ha contestado, llámala otra vez con wait.",
@@ -47,7 +47,7 @@ impl Desk {
     pub fn goes_on(&self, who: &str) -> bool { self.hand_of(who).is_some_and(|(hand, _)| { hand.touch(); !hand.stopped() }) }
     /// How long a call of who calls may wait.
     pub fn patience(&self, who: &str) -> Duration { Duration::from_secs(self.hand_of(who).map_or(45, |(_, client)| patience(client))) }
-    fn hand_of(&self, who: &str) -> Option<(Arc<Hand>, Client)> {
+    pub(super) fn hand_of(&self, who: &str) -> Option<(Arc<Hand>, Client)> {
         self.read(|s| match who.strip_prefix(ASKS) {
             Some(agent) => Some((s.crew.live.get(agent)?.hand.clone(), s.crew.member(agent)?.profile.client)),
             None => s.live.get(who).map(|l| (l.hand.clone(), l.engine.client)),
@@ -122,7 +122,8 @@ impl Desk {
     }
     /// He writes instead of choosing. The model would not read it until its question had an answer, so it stops waiting.
     pub(super) fn answered_in_words(&self, chat: &str) {
-        if self.queries.lock().unwrap().contains_key(chat) { self.change(|s| s.approvals.retain(|a| a.chat != chat || !a.id.starts_with(KEY))); }
+        let secret = self.read(|s| s.approvals.iter().any(|a| a.chat == chat && !a.secrets.is_empty()));
+        if secret || self.queries.lock().unwrap().contains_key(chat) { self.change(|s| s.approvals.retain(|a| a.chat != chat || !a.id.starts_with(KEY) && a.secrets.is_empty())); }
     }
 }
 

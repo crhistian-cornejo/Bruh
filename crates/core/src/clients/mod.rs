@@ -72,6 +72,8 @@ pub struct Ask {
     pub door: Option<PathBuf>,
     /// What it may use of the user's connectors.
     pub apps: Option<crate::connectors::Apps>,
+    /// Servers of the user that are not to be used from here, as its client names them: InstaBox while Bruh shares it out.
+    pub shut: Vec<(Client, String)>,
     /// What the user attached. The pictures go as pictures, the rest as a path.
     pub files: Vec<String>,
     /// Where what the tools of a connector give back is left whole, for who wants it as it came and not as a model tells it:

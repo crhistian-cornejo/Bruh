@@ -70,7 +70,7 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
         let mark = face(room, tone, Mood::Thinking, 30.0, None, window, cx);
         let name = &now.profile.name;
         let model = model_name(now.profile.client, &now.profile.model);
-        let mut row = response().child(super::helpers::signed(mark, name, model, cx));
+        let mut row = response().child(super::helpers::signed(mark, name, model, None, cx));
         let open = room.body.prefs.on("verbose", false);
         let steps = activity(&run.steps, &run.draft);
         // All in one line, a word before the next step is told there.
@@ -289,7 +289,8 @@ fn question(room: &mut Room, agent: &str, mut item: Item, window: &mut Window, c
     let sender = from.map(|name| tf!("{name} pide ayuda", name = name)).or(alone.then(|| t!("Automático").to_owned())).map(|words| div().pr(px(10.0)).text_size(text::SMALL).text_color(l.soft).child(words));
     let row = div().w_full().flex().justify_end().pl(px(96.0)).pb(px(5.0))
         .child(div().min_w_0().flex_shrink(1.0).relative().flex().flex_col().items_end().gap(px(4.0)).children(sender).children(sticker).when(!bare, |d| d.child(balloon)).children(bar));
-    div().w_full().flex().flex_col().items_end().child(row).children(felt.map(|f| f.mt(px(-8.0)).mr(px(14.0)))).id(SharedString::from(key.clone()))
+    let at = crate::speech::hour::mark(item.created, &l).mr(px(10.0));
+    div().w_full().flex().flex_col().items_end().child(row).children(felt.map(|f| f.mt(px(-8.0)).mr(px(14.0)).mb(px(3.0)))).child(at).id(SharedString::from(key.clone()))
         .on_hover(cx.listener(move |room, on: &bool, _, cx| hovered(room, &held, 0, *on, cx)))
         .on_mouse_down(MouseButton::Right, move |e, window, cx| {
             let copy = copy.clone();
@@ -339,7 +340,7 @@ fn answer(room: &mut Room, agent: &str, mut item: Item, tone: usize, last: bool,
     let model = if item.model.is_empty() { String::new() } else { model_name(client, &item.model) };
     let (bar, under) = if foot.is_some() { (None, bar) } else { (bar, None) };
     let header = div().relative().w_full().when(bar.is_some(), |d| d.pr(px(154.0)))
-        .child(super::helpers::signed(mark, &name, model, cx)).children(bar);
+        .child(super::helpers::signed(mark, &name, model, Some(item.created).filter(|_| item.ran.is_none()), cx)).children(bar);
     // The same card as in a conversation: review, and undo that answer's code files.
     let changed = item.changes.as_ref().and_then(crate::room::code_changes).map(|c| room.changes_card(&place, &item.id, c, cx));
     response().id(SharedString::from(format!("agent-a{}", item.id))).on_hover(cx.listener(move |room, on: &bool, _, cx| hovered(room, &held, 0, *on, cx)))

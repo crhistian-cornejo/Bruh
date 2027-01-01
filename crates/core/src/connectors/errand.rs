@@ -65,6 +65,8 @@ impl Desk {
         let (cards, parent) = match call { Some((start, hand)) => (start.to_owned(), hand), None => (String::new(), hand.ok_or("Esa tarea ya terminó.")?) };
         let mut all = self.connections.connectors();
         if all.is_empty() { self.connections.refresh(false); }
+        // Shared out by groups, it is only used through its own tool.
+        if self.shares_instabox() { all.retain(|c| key(&c.name) != "instabox"); }
         // An agent of the user has no say over his Google account, nor spends his credits.
         if agent.is_some() { all.retain(|c| !c.is_own()); }
         if all.is_empty() { return Err("El usuario no tiene conectores ni servidores MCP detectados todavía. Se conectan en claude.ai → Ajustes → Conectores, en Codex o en la configuración MCP de cada cliente.".into()); }

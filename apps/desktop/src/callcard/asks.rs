@@ -42,19 +42,21 @@ impl Card {
     fn row(&mut self, a: &Approval, staged: bool, cx: &mut Context<Self>) -> AnyElement {
         let (yes, no, always) = (a.id.clone(), a.id.clone(), a.id.clone());
         let allow = if a.yes.is_empty() { t!("Permitir").to_owned() } else { a.yes.clone() };
+        // A key is only written in the chat: from here it can be left for later.
+        let secret = !a.secrets.is_empty();
         div().flex().flex_col().gap(px(6.0)).pr(px(4.0))
             .child(div().flex().items_start().gap(px(7.0))
-                .child(div().w(px(14.0)).h(px(15.0)).flex_none().flex().items_center().justify_center().child(icon(sign(&a.title)).bold(true).size(px(14.0)).text_color(white())))
+                .child(div().w(px(14.0)).h(px(15.0)).flex_none().flex().items_center().justify_center().child(icon(if secret { "key" } else { sign(&a.title) }).bold(true).size(px(14.0)).text_color(white())))
                 .child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0))
                     .child(div().font_family(rounded()).text_size(px(12.5)).line_height(px(15.0)).font_weight(FontWeight::SEMIBOLD).text_color(white()).child(a.title.clone()))
                     .when(!a.reason.is_empty(), |d| d.child(div().text_size(px(11.0)).line_height(px(14.0)).text_color(white().opacity(0.6)).child(a.reason.clone())))))
             // What is going to be written or opened is always whole.
-            .when(!a.detail.is_empty(), |d| d.child(detail(a, 11.0, 6.0, 74.0, white().opacity(0.08), 8.0)))
+            .when(!a.detail.is_empty() && !secret, |d| d.child(detail(a, 11.0, 6.0, 74.0, white().opacity(0.08), 8.0)))
             .child(div().flex().items_center().justify_end().gap(px(6.0)).font_family(rounded()).font_weight(FontWeight::SEMIBOLD)
                 .child(word("callcard-deny", t!("Ahora no").into(), white().opacity(0.75), None, 9.0, 99.0).flex_none().on_click(cx.listener(move |card, _, _, cx| card.answer(&no, Answer::Deny, cx))))
                 .when(a.lasting, |d| d.child(word("callcard-always", t!("Siempre").into(), white(), Some(white().opacity(0.16)), 10.0, 99.0).flex_none().on_click(cx.listener(move |card, _, _, cx| card.answer(&always, Answer::Always, cx)))))
                 // In the island, with the three of them, the yes is the one that gives way and wraps, as SwiftUI lays it out.
-                .child(word("callcard-allow", allow, black(), Some(white()), 11.0, 99.0).when(a.lasting && staged, |t| t.flex_none().w(px(70.0))).on_click(cx.listener(move |card, _, _, cx| card.answer(&yes, Answer::Allow, cx)))))
+                .when(!secret, |d| d.child(word("callcard-allow", allow, black(), Some(white()), 11.0, 99.0).when(a.lasting && staged, |t| t.flex_none().w(px(70.0))).on_click(cx.listener(move |card, _, _, cx| card.answer(&yes, Answer::Allow, cx))))))
             .into_any_element()
     }
     fn questions(&mut self, a: &Approval, cx: &mut Context<Self>) -> AnyElement {

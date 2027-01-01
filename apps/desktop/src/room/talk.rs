@@ -220,7 +220,7 @@ impl Room {
             Some(i) if i.compacted => Some(div().child(speech::compacted::line(&i.id, &i.text, i.created, window, cx))),
             // What others left is said by its card, and not by the words that woke it.
             Some(i) if i.mine && crate::waits::back(self, &i, cx).is_some() => { let t = self.entrance(&i.id, window, cx); Some(div().relative().top(px((1.0 - t) * 12.0)).opacity(t).children(crate::waits::back(self, &i, cx))) }
-            Some(i) if i.mine => { let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window)); Some(shine(lit, cx).relative().top(px((1.0 - t) * 26.0)).opacity(t).child(self.mine(i, cx))) }
+            Some(i) if i.mine => { let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window)); Some(shine(lit, cx).relative().top(px((1.0 - t) * 26.0)).opacity(t).child(self.mine(i, self.desk.read(|s| s.is_band(id)), window, cx))) }
             Some(i) => {
                 let (t, lit) = (self.entrance(&i.id, window, cx), self.glint(&i.id, window));
                 let mut words = self.answer(id, i, at + 1 == all, window, cx);
@@ -253,7 +253,7 @@ impl Room {
             .into_any_element()
     }
     /// A message of the user: independent social post card(s) above when attached, and a quiet prompt bubble below (`QuestionRow`).
-    fn mine(&mut self, i: Item, cx: &mut Context<Self>) -> AnyElement {
+    fn mine(&mut self, i: Item, band: bool, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
         let (id, asks) = (i.id.clone(), self.back.as_ref() == Some(&i.id));
         let (quote, words) = match Quote::unwrap(&i.text).or_else(|| crate::canvas::pointed_sent(&i.text)) { Some((q, rest)) => (Some(q), rest), None => (None, i.text.clone()) };
@@ -312,11 +312,16 @@ impl Room {
             rise(SharedString::from(format!("b{id}")), row, cx)
         });
         let felt = replies::pills(&i, Some(crate::look::ground(&l)), cx);
+        // In a group it is always there. With a model it comes with the pointer, in the space there is between two messages.
+        let (over, seen) = offered(&key, band, window, cx);
+        let at = crate::speech::hour::mark(i.created, &l).mr(px(4.0));
         let under = div().relative().max_w_full().flex().flex_col().items_end().when(i.steered, |d| d.pb(px(18.0))).when(felt.is_some(), |d| d.pb(px(16.0))).child(stack)
             .children(felt.map(|f| f.absolute().bottom(px(0.0)).left(px(10.0))))
             .when(i.steered, |d| d.child(div().absolute().bottom_0().right(px(4.0)).flex().items_center().gap(px(4.0)).text_size(px(10.5)).line_height(px(13.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(glyph("corner-down-right", 14.0, l.soft)).child(t!("Añadido a la tarea"))));
-        div().w_full().flex().flex_col().items_end().gap(px(4.0)).pl(px(28.0))
-            .child(under).children(confirm).into_any_element()
+        let at = if band { at } else { at.absolute().top_full().right_0().text_size(px(10.0)).line_height(px(10.0)).opacity(seen) };
+        div().id(SharedString::from(format!("sent {key}"))).relative().w_full().flex().flex_col().items_end().gap(px(4.0)).pl(px(28.0))
+            .on_hover(move |on, _, cx| over.update(cx, |s, cx| { s.0 = *on; cx.notify(); }))
+            .child(under).child(at).children(confirm).into_any_element()
     }
     pub(crate) fn copy(&mut self, mark: &str, text: &str, cx: &mut Context<Self>) {
         cx.write_to_clipboard(ClipboardItem::new_string(text.to_owned()));
@@ -461,6 +466,8 @@ impl Room {
                 }))))
                 .child(tip(tip_more.clone(), t!("Más acciones")).child(action(tip_more.into(), "ellipsis", false, cx).on_click(cx.listener(move |room, e: &ClickEvent, _, cx| room.more(&more, e.position(), cx)))))
                 .children(tokens(&i, &l))
+                // Whoever signs with their face has it beside their name.
+                .when(i.agent.is_empty(), |d| d.child(crate::speech::hour::mark(i.created, &l).pl(px(6.0))))
         });
         let (copy, cite, author, aloud, read, mark) = (i.text.clone(), i.text.clone(), name.clone(), i.text.clone(), i.id.clone(), format!("c{}", i.id));
         let rest_column = words.map(|w| div().w_full().flex().flex_col().gap(px(5.0)).children(source).child(div().w_full().when(i.failed, |d| d.text_color(l.bad)).child(w)));
@@ -475,7 +482,7 @@ impl Room {
                     Entry::row(if reading { "circle-stop" } else { "volume-2" }, if reading { t!("Detener lectura") } else { t!("Escuchar") }, move |room, _, _| room.read_aloud(&read, &aloud)),
                 ], cx);
             }))
-            .child(if i.agent.is_empty() { byline(client, name).into_any_element() } else { crate::crew::helpers::byline(self, &i.agent, client.unwrap_or(bruh_core::model::Client::Claude), &i.model, window, cx).into_any_element() })
+            .child(if i.agent.is_empty() { byline(client, name).into_any_element() } else { crate::crew::helpers::byline(self, &i.agent, client.unwrap_or(bruh_core::model::Client::Claude), &i.model, i.created, window, cx).into_any_element() })
             .when(!i.quick.is_empty(), |d| d.child(self.quick_notes(&i.id, &i.quick, cx)))
             .when(!i.helpers.is_empty(), |d| d.child(crate::crew::helpers::chips(&i.helpers, cx)))
             .children(i.reply.as_ref().map(|r| {

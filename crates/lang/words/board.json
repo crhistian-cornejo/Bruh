@@ -646,5 +646,49 @@
   "consola comando orden shell cli agentes grupos": [
     "console command shell cli agents groups",
     "控制台 命令 终端 智能体 群组"
+  ],
+  "Computadora en la nube": [
+    "Cloud computer",
+    "云端电脑"
+  ],
+  "Solo @{name} hasta las {hour}": [
+    "Only @{name} until {hour}",
+    "仅 @{name} 使用，至 {hour}"
+  ],
+  "La usa este grupo": [
+    "This group is using it",
+    "本群组正在使用"
+  ],
+  "La usa este grupo · 1 grupo espera": [
+    "This group is using it · 1 group waiting",
+    "本群组正在使用 · 1 个群组等待"
+  ],
+  "La usa este grupo · {n} grupos esperan": [
+    "This group is using it · {n} groups waiting",
+    "本群组正在使用 · {n} 个群组等待"
+  ],
+  "La usa «{name}»": [
+    "“{name}” is using it",
+    "“{name}”正在使用"
+  ],
+  "En espera · la usa «{name}»": [
+    "Waiting · “{name}” is using it",
+    "等待中 · “{name}”正在使用"
+  ],
+  "Privado": [
+    "Private",
+    "私密"
+  ],
+  "El modelo no la ve ni queda en la conversación.": [
+    "The model doesn’t see it and it isn’t kept in the conversation.",
+    "模型看不到它，也不会留在对话中。"
+  ],
+  "Abrir {page}": [
+    "Open {page}",
+    "打开 {page}"
+  ],
+  "Reanudar": [
+    "Resume",
+    "继续"
   ]
 }

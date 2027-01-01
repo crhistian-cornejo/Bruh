@@ -164,7 +164,7 @@ impl Step {
     /// Whether it may leave files behind. The ones that only look name files of anyone.
     pub fn makes(&self) -> bool {
         !matches!(self.kind, Kind::Thinking | Kind::Note) && !matches!(self.tool.as_str(), "read" | "view_file" | "read_file" | "ls" | "list_dir" | "list_directory" | "list_files" | "imageview" | "show_files"
-            | "grep" | "glob" | "grep_search" | "find_by_name" | "search_files" | "websearch" | "webfetch" | "doc_search" | "doc_read" | "doc_page" | "sheet_fill" | "ask_user" | "deep_research" | "look_at_screen" | "read_screen" | "read_canvas" | "look_design" | "read_page")
+            | "grep" | "glob" | "grep_search" | "find_by_name" | "search_files" | "websearch" | "webfetch" | "doc_search" | "doc_read" | "doc_page" | "sheet_fill" | "ask_user" | "request_secret" | "deep_research" | "look_at_screen" | "read_screen" | "read_canvas" | "look_design" | "read_page")
     }
     /// What he is doing with it, in the words of Swift's `Activity`.
     pub fn doing(&self) -> &'static str {
@@ -542,6 +542,14 @@ impl Chat {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Question { pub id: String, pub text: String, pub options: Vec<(String, String)>, pub many: bool }
+/// A key or a password that is asked for: the name its file gets, and how the user reads it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Blank { pub name: String, pub label: String }
+/// What the user wrote in one of them. It does not say itself when something is printed.
+#[derive(Clone, PartialEq)]
+pub struct Hidden(pub String);
+impl std::fmt::Debug for Hidden { fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result { f.write_str("•••") } }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Approval {
@@ -553,9 +561,12 @@ pub struct Approval {
     /// The raw name of the MCP tool, as Claude or Codex called it: what is checked without reading the words of the title.
     #[serde(default)]
     pub tool: String,
+    /// It asks for something secret: it is written in the card of this computer, and no yes from anywhere else answers it. `detail` is
+    /// then the page where the user gets it.
+    pub secrets: Vec<Blank>,
 }
 #[derive(Clone, Debug, PartialEq)]
-pub enum Answer { Allow, /** From now on too. */ Always, Deny, Chosen(Vec<(String, Vec<String>)>) }
+pub enum Answer { Allow, /** From now on too. */ Always, Deny, Chosen(Vec<(String, Vec<String>)>), /** What was written in a card of secrets, by the name of each. */ Secret(Vec<(String, Hidden)>) }
 
 /// How much of the plan is spent.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

@@ -16,6 +16,7 @@ pub mod connectors;
 pub mod create;
 pub mod crew;
 pub mod delicate;
+pub mod instabox;
 pub mod desk;
 pub mod door;
 pub mod events;

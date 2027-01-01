@@ -220,7 +220,7 @@ impl Desk {
             let rules = if crate::charter::takes(engine.client) { crate::charter::talk(engine.client, pass.is_some() && tooled) } else { String::new() };
             let mut ask = Ask {
                 engine: engine.clone(), rules: rules.clone(), prompt: if let Some(words) = &follow { words.clone() } else { let text = told(&chat, asked, session.as_ref().map(|s| s.last.as_str()), pass.is_some() && tooled || lent.is_some(), writable, &skills.iter().filter(|s| s.scope == "external" || engine.client != Client::Codex).collect::<Vec<_>>(), way.as_deref(), team, felt.as_deref(), skills_hint.as_deref(), connectors_hint.as_deref(), here || !rules.is_empty()); match &voice { Some(_) if here => format!("{SPOKEN}\n\n{text}"), Some(known) => format!("{SPOKEN}\n\n{known}\n\n{text}"), None => text } }, skills: skills.clone(), folder: folder.clone(), access, writable, apps: Some(apps),
-                kept: self.kept.lock().unwrap().clone(), home: self.home.clone(),
+                kept: self.kept.lock().unwrap().clone(), home: self.home.clone(), shut: self.shut(),
                 resume: session.as_ref().map(|s| s.id.clone()), fork: session.as_ref().is_some_and(|s| s.fork), compact: false, peek: false, fast: false, alone: false, draws: false, door: pass.as_ref().map(|p| p.path.clone()), files: if follow.is_some() { vec![] } else { files.clone() }, raw: None, here, program: self.programs.get(&engine.client).cloned(), keep: source.is_none() && chat.automation.is_none(), sums: self.read(|s| s.prefs.sums()),
                 window: self.holds(&chat, session.is_some(), &engine),
                 tries: Some({
@@ -502,7 +502,7 @@ impl Desk {
         self.quietly(|s| { s.prefs.heads.insert(sized(engine), window); s.settings = true; });
     }
     /// A request with what every run takes from Bruh: its own folder and the keys that were kept.
-    pub(crate) fn blank(&self) -> Ask { Ask { kept: self.kept.lock().unwrap().clone(), home: self.home.clone(), ..Ask::default() } }
+    pub(crate) fn blank(&self) -> Ask { Ask { kept: self.kept.lock().unwrap().clone(), home: self.home.clone(), shut: self.shut(), ..Ask::default() } }
     /// The words without the marks at their start (or at the start of a later paragraph). A reaction is seen as soon as it is written.
     pub(super) fn unmark(&self, id: &str, by: Client, text: &str) -> String {
         let (marks, rest) = reply::strip(&automate::lift(text, true).1, true);
@@ -673,6 +673,8 @@ impl Desk {
     /// The user's answer, given here or from a paired phone: both ends are theirs, so the phone answers all of them.
     pub fn decide(&self, ask: &str, answer: Answer, _phone: bool) -> Done<()> {
         let item = self.read(|s| s.approvals.iter().find(|a| a.id == ask).cloned()).ok_or(t!("Eso ya no espera respuesta."))?;
+        // The notch, a call or a phone only know how to say yes: what is secret is written in its card, or refused.
+        if !item.secrets.is_empty() && !matches!(answer, Answer::Secret(_) | Answer::Deny) { return Err(t!("Escríbelo en la tarjeta del chat, en este equipo.").into()); }
         if let Some(say) = self.own.lock().unwrap().remove(ask) { let _ = say.send(answer); return Ok(()); }
         let for_good = answer == Answer::Always && item.lasting;
         let kept = self.kept.lock().unwrap().clone().filter(|_| for_good);

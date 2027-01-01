@@ -132,13 +132,14 @@ impl State {
         let how = if others > 0 {
             "El mensaje les llega también a otros del grupo y todos contestan a la vez. Responde corto, solo desde lo que sabes hacer, y no repitas lo que diría otro. Si no te toca nada, dilo en una línea."
         } else if self.band_lead(chat).is_some_and(|m| m.profile.id == agent) { LEADS } else { "Te lo piden a ti: contesta solo desde lo tuyo, corto y concreto. Si una parte es de otro del grupo, pídesela con ask_agent." };
-        Some([format!("Estás en el grupo «{}» con:\n{}\n{how}", c.title, rest.join("\n")), aimed(band), remembered(band)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
+        let leads = self.band_lead(chat).is_some_and(|m| m.profile.id == agent);
+        Some([format!("Estás en el grupo «{}» con:\n{}\n{how}", c.title, rest.join("\n")), self.instabox.told(leads), aimed(band), remembered(band)].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
     }
     /// The same for the one that another of the group asks: it works there, and only who asked reads its answer.
     pub(crate) fn band_asked(&self, chat: &str) -> Option<String> {
         let c = self.chat(chat)?;
         let band = c.band.as_ref()?;
-        Some([format!("Trabajáis en el grupo «{}». Haz tu parte entera: edita, ejecuta y comprueba lo que haga falta, y lanza subagentes si se puede repartir. Tu respuesta la lee quien te lo pide, no el usuario: qué hiciste, en qué archivos y qué falta, en pocas líneas.", c.title), aimed(band), self.pace_told(chat), if band.memory.is_empty() { String::new() } else { format!("Memoria del grupo:\n{}", band.memory) }].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
+        Some([format!("Trabajáis en el grupo «{}». Haz tu parte entera: edita, ejecuta y comprueba lo que haga falta, y lanza subagentes si se puede repartir. Tu respuesta la lee quien te lo pide, no el usuario: qué hiciste, en qué archivos y qué falta, en pocas líneas.", c.title), self.instabox.told(false), aimed(band), self.pace_told(chat), if band.memory.is_empty() { String::new() } else { format!("Memoria del grupo:\n{}", band.memory) }].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join("\n\n"))
     }
 }
 

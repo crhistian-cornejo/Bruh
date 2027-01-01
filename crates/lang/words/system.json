@@ -1102,5 +1102,57 @@
   "Revisa tu saldo y tu límite de gasto en {url}, o prueba con otro modelo.": [
     "Check your balance and spending limit at {url}, or try another model.",
     "请在 {url} 查看余额和消费上限，或尝试其他模型。"
+  ],
+  "InstaBox pide añadir una tarjeta antes de crear la primera máquina. No la cobra con el plan gratis: dashboard.instabox.sh/card": [
+    "InstaBox asks you to add a card before creating the first machine. It isn’t charged on the free plan: dashboard.instabox.sh/card",
+    "InstaBox 要求先添加银行卡才能创建第一台机器。免费方案不会扣费：dashboard.instabox.sh/card"
+  ],
+  "La clave de InstaBox no tiene permiso para eso. Crea otra con «Full access».": [
+    "The InstaBox key isn’t allowed to do that. Create another one with “Full access”.",
+    "InstaBox 密钥没有此权限。请新建一个带“Full access”的密钥。"
+  ],
+  "La máquina de InstaBox descansa hasta las {at} UTC: gastó su tiempo seguido.": [
+    "The InstaBox machine is resting until {at} UTC: it used up its continuous time.",
+    "InstaBox 机器休息至 {at} UTC：连续运行时间已用完。"
+  ],
+  "La máquina de InstaBox descansa: gastó su tiempo seguido.": [
+    "The InstaBox machine is resting: it used up its continuous time.",
+    "InstaBox 机器正在休息：连续运行时间已用完。"
+  ],
+  "Tu plan de InstaBox no deja crear otra máquina. Si tienes una que no es de Bruh, ocupa su sitio.": [
+    "Your InstaBox plan doesn’t allow another machine. If you have one that isn’t Bruh’s, it takes its place.",
+    "你的 InstaBox 方案无法再创建机器。如果你有一台不属于 Bruh 的机器，它会占用名额。"
+  ],
+  "Tu plan de InstaBox gastó las horas de este mes.": [
+    "Your InstaBox plan used up this month’s hours.",
+    "你的 InstaBox 方案已用完本月的时长。"
+  ],
+  "InstaBox pide esperar un momento antes de seguir.": [
+    "InstaBox asks to wait a moment before going on.",
+    "InstaBox 要求稍等片刻再继续。"
+  ],
+  "InstaBox no aceptó la clave.": [
+    "InstaBox didn’t accept the key.",
+    "InstaBox 未接受该密钥。"
+  ],
+  "InstaBox contestó {status}: {why}": [
+    "InstaBox answered {status}: {why}",
+    "InstaBox 返回 {status}：{why}"
+  ],
+  "InstaBox no está conectado.": [
+    "InstaBox isn’t connected.",
+    "InstaBox 未连接。"
+  ],
+  "La máquina de InstaBox no arrancó: {why}": [
+    "The InstaBox machine didn’t start: {why}",
+    "InstaBox 机器未能启动：{why}"
+  ],
+  "La máquina de InstaBox tarda demasiado. Prueba otra vez en un momento.": [
+    "The InstaBox machine is taking too long. Try again in a moment.",
+    "InstaBox 机器耗时过长。请稍后再试。"
+  ],
+  "Eso no es una clave de InstaBox: empiezan por ibk_.": [
+    "That isn’t an InstaBox key: they start with ibk_.",
+    "这不是 InstaBox 密钥：它们以 ibk_ 开头。"
   ]
 }

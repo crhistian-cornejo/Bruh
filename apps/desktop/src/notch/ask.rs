@@ -64,12 +64,13 @@ impl Notch {
         let allow = if a.yes.is_empty() { t!("Permitir").to_owned() } else { a.yes.clone() };
         let buttons = div().flex().items_center().justify_end().gap(px(6.0)).font_weight(FontWeight::SEMIBOLD);
         let deny = move |label: &str| word("notch-deny", label.into(), ink(0.75), None, 9.0, 99.0).flex_none();
-        let buttons = if a.questions.is_empty() {
+        // A key is only written in the chat, where its card hides it.
+        let buttons = if a.questions.is_empty() && a.secrets.is_empty() {
             buttons.child(deny(t!("Ahora no")).on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.answer(&no, Answer::Deny, cx) })))
                 .when(a.lasting, |d| d.child(word("notch-always", t!("Siempre").into(), white(), Some(ink(0.16)), 10.0, 99.0).flex_none().on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.answer(&always, Answer::Always, cx) }))))
                 .child(word("notch-allow", allow, black(), Some(white()), 11.0, 99.0).flex_none().on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.answer(&yes, Answer::Allow, cx) })))
         } else {
-            buttons.child(deny(t!("Omitir")).on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.answer(&no, Answer::Deny, cx) })))
+            buttons.child(deny(if a.secrets.is_empty() { t!("Omitir") } else { t!("Ahora no") }).on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.answer(&no, Answer::Deny, cx) })))
                 .child(word("notch-reply", t!("Abrir el chat").into(), if quick(&a).is_some() { white() } else { black() }, Some(if quick(&a).is_some() { ink(0.16) } else { white() }), 11.0, 99.0).flex_none().on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.reply(chat.clone(), cx) })))
         };
         let options: Vec<AnyElement> = quick(&a).into_iter().flat_map(|q| q.options.iter().map(|o| (q.id.clone(), o.clone()))).enumerate().map(|(i, (question, (label, about)))| {
@@ -79,7 +80,7 @@ impl Notch {
                 .when(!about.is_empty(), |d| d.child(div().text_size(px(11.0)).line_height(px(13.0)).text_color(ink(0.5)).child(about)))
                 .on_click(cx.listener(move |n, _, _, cx| { cx.stop_propagation(); n.answer(&ask, Answer::Chosen(vec![(question.clone(), vec![value.clone()])]), cx) })).into_any_element()
         }).collect();
-        let mark = if a.questions.is_empty() { sign(&a.title) } else { "message-circle-question-mark" };
+        let mark = if !a.secrets.is_empty() { "key" } else if a.questions.is_empty() { sign(&a.title) } else { "message-circle-question-mark" };
         let asked = a.questions.iter().map(|q| q.text.clone()).collect::<Vec<_>>().join("\n");
         let words = div().flex().items_start().gap(px(8.0))
             .child(div().h(px(17.0)).flex_none().flex().items_center().child(icon(mark).bold(true).size(px(16.0)).text_color(white())))
@@ -89,7 +90,7 @@ impl Notch {
                 .when(!asked.is_empty(), |d| d.child(div().line_clamp(4).text_size(px(12.0)).line_height(px(16.0)).text_color(ink(0.85)).child(asked))))
             .when(more > 1, |d| d.child(div().flex_none().h(px(17.0)).text_size(px(11.0)).line_height(px(17.0)).text_color(ink(0.45)).child(tf!("1 de {more}", more = more))));
         let content = div().w_full().px(px(PANEL_PAD)).pt(px(4.0)).pb(px(13.0)).flex().flex_col().gap(px(9.0)).child(words)
-            .when(!a.detail.is_empty(), |d| d.child(detail(&a, 11.0, 8.0, 74.0, ink(0.09), 9.0)))
+            .when(!a.detail.is_empty() && a.secrets.is_empty(), |d| d.child(detail(&a, 11.0, 8.0, 74.0, ink(0.09), 9.0)))
             .when(!options.is_empty(), |d| d.child(div().id("notch-options").max_h(px(150.0)).overflow_y_scroll().flex().flex_col().gap(px(5.0)).children(options)))
             .child(buttons);
         let me = cx.entity();

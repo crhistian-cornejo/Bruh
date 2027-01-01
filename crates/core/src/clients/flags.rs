@@ -65,6 +65,7 @@ pub(super) fn args(ask: &Ask) -> Vec<String> {
         Client::Claude => claude(ask, &mut all),
         Client::Codex => {
             all.extend(ask.apps.as_ref().map(Apps::codex_flags).unwrap_or_else(|| ["-c", "features.apps=false"].map(String::from).into()));
+            for (_, one) in ask.shut.iter().filter(|s| s.0 == Client::Codex) { add(&mut all, &["-c", &format!("mcp_servers.{one}.enabled=false")]); }
             if let Some(door) = &ask.door {
                 let (program, args) = bruh(door);
                 // A JSON string is also a TOML string.
@@ -179,6 +180,7 @@ fn claude(ask: &Ask, all: &mut Vec<String>) {
     let denied = if ask.access == Access::Read { denied + ",Edit,Write,MultiEdit,NotebookEdit,Bash,PowerShell" } else { denied };
     // Full reach and nothing to change, as a helper that investigates: it keeps the commands.
     let denied = if ask.access == Access::Full && !ask.writable { denied + ",Edit,Write,MultiEdit,NotebookEdit" } else { denied };
+    let denied = ask.shut.iter().filter(|s| s.0 == Client::Claude).fold(denied, |all, (_, one)| all + "," + &crate::connectors::tools_of(one));
     let denied = if ask.alone { denied + ",Agent,Task" } else { denied };
     add(&["--disallowedTools", &denied]);
     // The sandbox holds the commands to its folder. What has to leave it is asked. Windows has none.

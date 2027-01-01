@@ -291,6 +291,28 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         },
         // One of the group in sight asks for leave: after `grupos reparte`.
         "pide" => { let talk = room.chat.clone().unwrap_or_default(); room.desk.stand(move |s| s.approvals.push(Approval { id: "pide".into(), chat: format!("{ASKS}{}", seat("demo-portadas", &talk)), title: "Ejecutar un comando".into(), detail: "swift build".into(), ..Approval::default() })); }
+        // It needs a key: after `grupos reparte`, and `clave varios` has two fields.
+        "clave" => {
+            let talk = room.chat.clone().unwrap_or_default();
+            let blank = |name: &str, label: &str| bruh_core::model::Blank { name: name.into(), label: label.into() };
+            let (title, secrets) = if more == "varios" { ("Acceso a la base de datos", vec![blank("usuario", "Usuario"), blank("clave", "Contraseña")]) } else { ("Clave de InstaBox", vec![blank("INSTABOX_API_KEY", "Clave de InstaBox")]) };
+            room.desk.stand(move |s| s.approvals.push(Approval { id: "clave".into(), chat: format!("{ASKS}{}", seat("demo-portadas", &talk)), title: title.into(), reason: "Para que tus agentes usen tu computadora en la nube.".into(), detail: "https://dashboard.instabox.sh/api-keys".into(), secrets, ..Approval::default() }));
+        }
+        // What is written in the fields of that card.
+        "escribe" => for (key, field) in room.parts.speech.others.iter().map(|(k, f)| (k.clone(), f.0.clone())).collect::<Vec<_>>() { if key.0 == "clave" { field.update(cx, |f, cx| f.set_value(more.to_owned(), window, cx)); } },
+        // Who has the computer of the cloud: after `grupos reparte`. `pausa` is its lead going first, `otro` another group.
+        "nube" => {
+            let here = room.chat.clone().unwrap_or_default();
+            let other = room.desk.read(|s| s.bands().iter().map(|c| c.id.clone()).find(|id| *id != here)).unwrap_or_default();
+            let (pause, away, at) = (more == "pausa", more == "otro", now());
+            room.desk.stand(move |s| {
+                let mut turns = bruh_core::instabox::Turns::new(true);
+                let (has, waits) = if away { (&other, &here) } else { (&here, &other) };
+                let _ = (turns.enter(has, "uno", at), turns.enter(waits, "otro", at));
+                if pause { let _ = turns.lead(bruh_core::instabox::First { band: here.clone(), who: "uno".into(), name: "revisor".into(), why: "Medir el chasquido sin nada más en marcha".into(), since: at, until: at + 600.0 }); }
+                s.instabox = turns;
+            });
+        }
         // The reviewer at work in several conversations, one of them with its pull request, which stays in sight.
         "hilos" => {
             let dir = folder();

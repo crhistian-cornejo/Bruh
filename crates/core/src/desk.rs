@@ -27,6 +27,8 @@ mod plan;
 mod prepare;
 mod prompts;
 mod question;
+mod secret;
+mod instabox;
 mod researched;
 mod ship;
 pub mod sites;
@@ -160,6 +162,8 @@ pub struct State {
     pub crew: Crew,
     /// The alarms, what is pending and the rounds (`pace`).
     pub pace: crate::pace::Pace,
+    /// Who has the one computer of the cloud, who waits for it and who asked to go first (`instabox`).
+    pub instabox: crate::instabox::Turns,
     /// What the automations are doing.
     pub(crate) autos: Autos,
     /// Conversations whose next turn only looks, whatever their access.
@@ -321,7 +325,7 @@ type Tell = Arc<dyn Fn(&str, &str, &str) + Send + Sync>;
 #[derive(Default)]
 struct Accounts { lists: crate::catalog::Lists, signed_out: std::collections::HashSet<Client>, missing: std::collections::HashSet<Client>, /// Without quota, and until when.
     out: HashMap<Client, f64>, /** The same of each account that is not answering. */ out_of: HashMap<(Client, String), f64>, skills: Vec<Skill> }
-pub struct Desk { pub home: PathBuf, state: Mutex<State>, bells: Mutex<Vec<Bell>>, tell: Mutex<Option<Tell>>, door: Mutex<Option<Door>>, /** The pass of the terminal of the user. */ console: Mutex<Option<crate::door::Pass>>, programs: HashMap<Client, PathBuf>, accounts: Mutex<Accounts>, closed: AtomicBool, /** What a model asked and is still without an answer, by conversation. */ queries: Mutex<HashMap<String, Arc<question::Query>>>, turned: std::sync::atomic::AtomicU64, kept: Mutex<Option<Arc<dyn Kept>>>, edited: Mutex<std::collections::HashSet<PathBuf>>,
+pub struct Desk { pub home: PathBuf, state: Mutex<State>, bells: Mutex<Vec<Bell>>, tell: Mutex<Option<Tell>>, door: Mutex<Option<Door>>, /** The pass of the terminal of the user. */ console: Mutex<Option<crate::door::Pass>>, programs: HashMap<Client, PathBuf>, accounts: Mutex<Accounts>, closed: AtomicBool, /** What a model asked and is still without an answer, by conversation. */ queries: Mutex<HashMap<String, Arc<question::Query>>>, /** What is secret that one asked for, until its turn ends. */ wanted: Mutex<HashMap<String, Arc<secret::Wanted>>>, /** Who talks to InstaBox, and what is known of its plan. */ instabox: instabox::Known, turned: std::sync::atomic::AtomicU64, kept: Mutex<Option<Arc<dyn Kept>>>, edited: Mutex<std::collections::HashSet<PathBuf>>,
     /// What is written down of the turns at work.
     flights: Mutex<flight::Logbook>,
     /// One save at a time: leaving waits for the one that is half written.
@@ -429,6 +433,7 @@ impl Desk {
     /// `programs` changes where the clients are, for the tests.
     pub fn open(home: PathBuf, programs: HashMap<Client, PathBuf>) -> Arc<Desk> {
         let mut state = State { chats: store::chats(&home), archived: Arc::new(archive::load_index(&home)), archived_version: 1, prefs: store::load(&home.join("ajustes.json")).unwrap_or_default(), routines: store::load(&home.join("automatizaciones.json")).unwrap_or_default(), crew: Crew::load(&home), pace: store::load(&home.join("ritmo.json")).unwrap_or_default(), ..State::default() };
+        secret::sweep(&home);
         let flights = flight::mend(&home, &mut state);
         for c in &mut state.chats {
             for one in std::mem::take(&mut c.held) {
@@ -439,7 +444,7 @@ impl Desk {
         }
         crate::leash::sweep(&home);
         let connections = Connections::at(Some(home.join("conectores.json")));
-        let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), console: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), links: Mutex::default(), sieve: Default::default() });
+        let desk = Arc::new(Desk { home, next: Mutex::default(), state: Mutex::new(state), bells: Mutex::default(), tell: Mutex::default(), door: Mutex::default(), console: Mutex::default(), programs, closed: AtomicBool::new(false), queries: Mutex::default(), wanted: Mutex::default(), instabox: Default::default(), turned: Default::default(), saving: Mutex::default(), flights: Mutex::new(flights), own: Mutex::default(), peeks: Mutex::default(), kept: Mutex::default(), edited: Mutex::default(), accounts: Mutex::default(), bills: Mutex::default(), connections, named_apps: Mutex::default(), briefs: Mutex::default(), links: Mutex::default(), sieve: Default::default() });
         desk.settle_accounts();
         let ringing = Arc::downgrade(&desk);
         desk.connections.listen(move || if let Some(desk) = ringing.upgrade() { desk.change(|_| {}) });
@@ -504,6 +509,8 @@ impl Desk {
         more.push(craft::propose_offered());
         more.push(jobs::offered());
         more.push(question::offered());
+        more.push(secret::offered());
+        more.push(instabox::offered());
         more.push(crate::crew::deep::tool());
         more.push(threads::offered());
         more.push(threads::merge_offered());
@@ -522,6 +529,8 @@ impl Desk {
             if tool == "background" { return me.upgrade().ok_or("Bruh se está cerrando.")?.background(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == crate::crew::deep::TOOL { return me.upgrade().ok_or("Bruh se está cerrando.")?.deep_research(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "ask_user" { return me.upgrade().ok_or("Bruh se está cerrando.")?.ask_user(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == "request_secret" { return me.upgrade().ok_or("Bruh se está cerrando.")?.request_secret(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == instabox::TOOL { return me.upgrade().ok_or("Bruh se está cerrando.")?.use_instabox(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "suggest_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.suggest_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "merge_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.merge_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "read_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.read_thread(who, input).map(|said| vec![Part::Text(said)]); }
@@ -629,6 +638,7 @@ impl Desk {
         self.peek(|s| for chat in s.crew.helpers.working.keys().cloned().collect::<Vec<_>>() { s.crew.helpers.dismiss(&chat); });
         clients::clear(|_| true);
         self.end_jobs();
+        secret::sweep(&self.home);
         crate::builds::close();
         self.save();
     }

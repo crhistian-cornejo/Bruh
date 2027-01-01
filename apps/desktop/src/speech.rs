@@ -24,6 +24,8 @@ pub(crate) mod replies;
 pub(crate) mod reveal;
 pub(crate) mod rows;
 pub(crate) mod said;
+pub(crate) mod hour;
+mod secret;
 pub(crate) mod sights;
 mod steady;
 pub(crate) use steady::HAND;
@@ -87,7 +89,7 @@ pub struct State {
     pub opened: HashSet<String>, pub folded: HashMap<String, Instant>, pub full: HashSet<String>,
     /// Which question of each permission is in sight.
     turns: HashMap<String, crate::quiz::Turn>,
-    others: HashMap<(String, String), (Entity<InputState>, Subscription)>,
+    pub(crate) others: HashMap<(String, String), (Entity<InputState>, Subscription)>,
     asked: Vec<Approval>, pub leaving: Vec<(Approval, Instant)>,
     pub copied: HashMap<String, Instant>,
     /// The open menu, the light of the rows of the start and the changes it asks to undo.

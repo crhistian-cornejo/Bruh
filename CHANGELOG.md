@@ -4,6 +4,9 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- When a model needs a key or a password it asks for it in a private card. What you write is not in the conversation: the model gets the path of a file that only you can read, which goes away when the turn ends.
+- Groups of agents can use a computer in the cloud with your InstaBox account. With the free plan, which has one machine, they take turns, and who leads a group can pause the others for an analysis. With a paid plan nobody waits.
+- Messages say when they were sent and answered: always in groups and with agents, and under the pointer in the other conversations.
 - The dock of agents at the left edge can be hidden, from its own menu or in **Settings → General**. Your agents stay in the sidebar.
 - The notch no longer says that all is ready when something failed: it counts apart what waits for you and what went wrong, and those always keep their row. The card at the end says in a sentence what the answer came to, without paths, keys or addresses, and is first of the one that failed.
 - The iPhone says when an automation begins, has its result or fails, with the name of its agent, in a notice and on the lock screen. Each run is told once, and a touch opens its conversation. The result itself is only read in the app.

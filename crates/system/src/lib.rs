@@ -18,6 +18,7 @@
 //! | [`harness`] | the newest version of each client and putting it in place | [`harness::look`] |
 //! | [`usage`] | what is left of each subscription and what was spent | [`usage::Usage`] |
 //! | [`perplexity`] | the user's own Perplexity: its sign-in, its credits and its errands | [`perplexity::Account`] |
+//! | [`instabox`] | the computer in the cloud of the user: its key, its plan and its commands | [`instabox::Account`] |
 //! | [`owner`] | the name and the picture of the account of the user | [`owner::Owner::read`] |
 //! | `stir` | when a file is written, said at once, on a Mac | `stir::Eye` |
 //! | [`waline`] | Bruh's own line to WhatsApp, without its app | [`waline::open`] |
@@ -59,6 +60,7 @@ pub mod daily;
 pub mod film;
 pub mod harness;
 pub mod images;
+pub mod instabox;
 pub mod login;
 pub mod logins;
 pub mod music;

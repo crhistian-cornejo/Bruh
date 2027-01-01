@@ -389,7 +389,8 @@ impl Remote {
                     changes: last.and_then(|i| i.changes.as_ref()).map(sum), news: c.news, auto: c.automation.is_some(),
                 }
             }).collect(),
-            approvals: s.approvals.iter().map(|a| {
+            // A key is written in this computer and never goes by the net.
+            approvals: s.approvals.iter().filter(|a| a.secrets.is_empty()).map(|a| {
                 let who = match a.chat.strip_prefix(ASKS) { Some(agent) => s.crew.member(agent).map(|m| format!("@{}", m.profile.name)), None => s.chat(&a.chat).map(|c| c.engine.name()) };
                 card(a, who.unwrap_or_default(), &connectors)
             }).collect(),
