@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <color name="paper">#F3F3F3</color>
     <color name="icon_back">#000000</color>
     <style name="Bruh" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>
+        <!-- What Android shows while Bruh opens; ui/Splash.kt goes on from it. -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/paper</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_icon</item>
     </style>
 </resources>

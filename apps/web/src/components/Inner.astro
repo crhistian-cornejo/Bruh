@@ -5,9 +5,10 @@ import Header from './Header.astro';
 import Footer from './Footer.astro';
 import Silk from './Silk.astro';
 import '../styles/pages.css';
-const { title, lead } = Astro.props;
+// `name` is what a search shows, when the title says too little on its own
+const { title, lead, name = title, says = lead, ...more } = Astro.props;
 ---
-<SiteLayout title={`${title} | Bruh`} says={lead}>
+<SiteLayout title={`${name} | Bruh`} says={says} {...more}>
   <Header />
   <main class="inner">
     <div class="opening"><Silk cut="news" /><h1>{title}</h1><p>{lead}</p></div>

@@ -5,21 +5,15 @@
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px);
 }
 .moment {
-  --rim: 255 158 120;
+  --rim: 255 255 255;
   grid-column: span 6; position: relative; isolation: isolate; container-type: inline-size;
-  /* Cut all at once: with `overflow` each layer is cut by itself, and the dark of the light shows along the corners */
-  clip-path: inset(0 round clamp(23px, 2.3vw, 30px)); border-radius: clamp(23px, 2.3vw, 30px); color: #fff; min-width: 0;
+  /* Cut all at once: with `overflow` each layer is cut by itself, and what is under shows along the corners */
+  clip-path: inset(0 round clamp(23px, 2.3vw, 30px)); border-radius: clamp(23px, 2.3vw, 30px); color: var(--text); min-width: 0;
 }
 .together { grid-row: span 2; aspect-ratio: 3 / 4; max-width: 100%; }
-.moment.voice, .moment.figures { min-height: 310px; } .moment.voice { min-height: 330px; }
+.moment.voice, .moment.routine { min-height: 330px; }
 .moment.review { grid-column: span 7; min-height: 456px; }
 .moment.mentions { grid-column: span 5; min-height: 456px; }
-.moment.voice { --rim: 255 150 186; }
-.moment.figures { --rim: 255 196 113; }
-.moment.review { --rim: 212 163 255; }
-.moment.voice .silk { filter: hue-rotate(-14deg); }
-.moment.figures .silk { filter: hue-rotate(28deg); }
-.moment.review .silk { filter: hue-rotate(-38deg); }
 .moment .pane {
   position: absolute; inset: 0 6.4% 37% 0; display: flex; align-items: end; isolation: isolate; overflow: hidden;
   border-radius: 0 0 clamp(18px, 4.2cqw, 28px) 0;
@@ -35,14 +29,15 @@
 /* Every other window comes in from the right, with its light on that side too */
 .flip .pane { inset: 0 0 37% 6.4%; border-radius: 0 0 0 clamp(18px, 4.2cqw, 28px); }
 .flip .pane::after { inset: -2px -2px 0 0; background: radial-gradient(85% 85% at 0 100%, rgb(var(--rim)), rgb(var(--rim) / .7) 28%, rgb(var(--rim) / .14) 68%, transparent); }
-.flip .silk { scale: -1 1; }
+[data-theme='dark'] .moment { --rim: 118 118 134; }
+.flip .field { scale: -1 1; }
 .moment .lining { opacity: .84; }
 [data-place='natural'][data-theme='dark'] .moment .lining { display: none; }
 [data-theme='light'] .moment .pane { background: linear-gradient(to top, #ffffff91, #fff 74%); }
 .moment .caption { position: absolute; inset: auto 7% 0; height: 37%; display: flex; flex-direction: column; justify-content: center; }
 .moment h2 { font-size: clamp(23px, 5.6cqw, 32px); font-weight: 500; letter-spacing: -.025em; line-height: 1.15; text-wrap: pretty; }
 .moment h2 a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .16em; }
-.moment .caption p { margin-top: clamp(7px, 1.8cqw, 12px); font-size: clamp(14px, 3.15cqw, 17.5px); line-height: 1.42; color: #fffffff5; text-wrap: pretty; max-width: 31em; }
+.moment .caption p { margin-top: clamp(7px, 1.8cqw, 12px); font-size: clamp(14px, 3.15cqw, 17.5px); line-height: 1.42; color: color-mix(in srgb, var(--text) 84%, transparent); text-wrap: pretty; max-width: 31em; }
 .moment .bruh.piece { width: 100%; min-width: 0; padding: clamp(12px, 3.7cqw, 23px); }
 .moment .bruh .gi { width: 17px; height: 17px; }
 .moment .bruh :is(button, summary) { cursor: pointer; }
@@ -74,10 +69,10 @@
 .moment.voice .tech[data-kind='file'] { font: 500 14.5px Inter; letter-spacing: -.01em; }
 .moment.voice .tech i { font-style: normal; font-size: 11px; color: var(--soft); } .moment.voice .tech[data-kind='symbol'] i { font-size: 14px; }
 .moment.voice .bruh .hearing strong { font-weight: 500; }
-.moment.figures .pane { align-items: center; }
-.moment.figures .bruh.piece { padding-block: 0; }
-.moment.figures .figure { padding: 10px 14px; border-radius: 17px; background: var(--panel); }
-.moment.figures .graph { cursor: crosshair; }
+.moment.routine .pane { align-items: center; }
+.moment.routine .box { margin: 0; background: var(--panel); }
+.moment.routine .box .line { min-height: 54px; }
+.moment.routine .box .line > span:nth-of-type(2) { min-width: 0; }
 .review .pane, .mentions .pane { bottom: 34%; align-items: center; }
 .review .caption, .mentions .caption { height: 34%; }
 .review .bruh .bar { padding: 0 3px 12px; height: auto; gap: 8px; }
@@ -121,10 +116,12 @@
   .moments { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
   .moments .moment { grid-column: 1; grid-row: auto; }
   .together { min-height: 408px; }
+  .moment.voice { min-height: 392px; } .moment.routine { min-height: 364px; }
   .moment.review { min-height: 494px; }
   .moment.mentions { min-height: 422px; }
 }
 @container (max-width: 420px) {
+  .moment.routine .box .line small > span, .moment.routine .box .line small:not(.busy) { display: none; }
   .review .bruh .bar small { display: none; }
   .review .bruh .diff table { font-size: 11px; line-height: 16px; }
   .review .bruh .diff .cn { width: 28px; }

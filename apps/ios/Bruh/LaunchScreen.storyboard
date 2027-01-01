@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23504" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" colorMatched="YES" initialViewController="spl-vc-001">
+    <device id="retina6_12" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23506"/>
+        <capability name="System colors in document resources" minToolsVersion="11.0"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <!--What iOS shows while Bruh opens. `Views/Splash.swift` draws the same, in the same places, and lets go of it.-->
+    <scenes>
+        <scene sceneID="spl-sc-001">
+            <objects>
+                <viewController id="spl-vc-001" sceneMemberID="viewController">
+                    <view key="view" contentMode="scaleToFill" id="spl-vw-001">
+                        <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" image="SplashSilk" translatesAutoresizingMaskIntoConstraints="NO" id="spl-im-001">
+                                <rect key="frame" x="0.0" y="0.0" width="393" height="852"/>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SplashFace" translatesAutoresizingMaskIntoConstraints="NO" id="spl-im-002">
+                                <rect key="frame" x="96.666666666666671" y="326" width="200" height="200"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="200" id="spl-ct-001"/>
+                                    <constraint firstAttribute="height" constant="200" id="spl-ct-002"/>
+                                </constraints>
+                            </imageView>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleAspectFit" image="SplashName" translatesAutoresizingMaskIntoConstraints="NO" id="spl-im-003">
+                                <rect key="frame" x="120.66666666666667" y="511" width="152" height="64"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="152" id="spl-ct-003"/>
+                                    <constraint firstAttribute="height" constant="64" id="spl-ct-004"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
+                        <constraints>
+                            <constraint firstItem="spl-im-001" firstAttribute="top" secondItem="spl-vw-001" secondAttribute="top" id="spl-ct-005"/>
+                            <constraint firstItem="spl-im-001" firstAttribute="leading" secondItem="spl-vw-001" secondAttribute="leading" id="spl-ct-006"/>
+                            <constraint firstAttribute="trailing" secondItem="spl-im-001" secondAttribute="trailing" id="spl-ct-007"/>
+                            <constraint firstAttribute="bottom" secondItem="spl-im-001" secondAttribute="bottom" id="spl-ct-008"/>
+                            <constraint firstItem="spl-im-002" firstAttribute="centerX" secondItem="spl-vw-001" secondAttribute="centerX" id="spl-ct-009"/>
+                            <constraint firstItem="spl-im-002" firstAttribute="centerY" secondItem="spl-vw-001" secondAttribute="centerY" id="spl-ct-010"/>
+                            <constraint firstItem="spl-im-003" firstAttribute="centerX" secondItem="spl-vw-001" secondAttribute="centerX" id="spl-ct-011"/>
+                            <constraint firstItem="spl-im-003" firstAttribute="centerY" secondItem="spl-vw-001" secondAttribute="centerY" constant="117" id="spl-ct-012"/>
+                        </constraints>
+                    </view>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="spl-fr-001" userLabel="First Responder" sceneMemberID="firstResponder"/>
+            </objects>
+            <point key="canvasLocation" x="0.0" y="0.0"/>
+        </scene>
+    </scenes>
+    <resources>
+        <image name="SplashFace" width="200" height="200"/>
+        <image name="SplashName" width="152" height="64"/>
+        <image name="SplashSilk" width="563" height="1224"/>
+        <systemColor name="systemBackgroundColor">
+            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+        </systemColor>
+    </resources>
+</document>

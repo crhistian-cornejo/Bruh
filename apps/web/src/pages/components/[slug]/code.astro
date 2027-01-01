@@ -1,0 +1,8 @@
+---
+// The code of a component in every language. It weighs far more than its page, so it comes when somebody goes for it (workshop.ts).
+import ComponentCode from '../../../components/ComponentCode.astro';
+import { components } from '../../../catalog/components';
+export const partial = true;
+export const getStaticPaths = () => components.map(component => ({ params: { slug: component.slug }, props: { component } }));
+---
+<ComponentCode component={Astro.props.component} />

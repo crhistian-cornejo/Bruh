@@ -8,9 +8,9 @@ const dock = ['gmail', 'slack', 'notion', 'github'];
 <section class="scene part install" id="get" data-live="install">
   <Silk cut="install" phase={12} />
   <div class="bring">
-    <h2>Get Bruh.</h2>
-    <p class="lead-text">Build Bruh from source on your device. Version 0.0.1 is open source. Signed installers aren’t available yet.</p>
-    <div class="switcher" role="group" aria-label="Your device">{Object.entries(WAYS).map(([id, way]) => <button type="button" data-os={id} aria-pressed={id === 'mac' ? 'true' : 'false'}>{way.name}</button>)}</div>
+    <h2>Build Bruh from source</h2>
+    <p class="lead-text">Version 0.0.1 is open source and has no signed installer yet. These commands build it on your device.</p>
+    <div class="switcher" role="group" aria-label="Your device">{Object.entries(WAYS).map(([id, way]) => <button type="button" data-os={id} aria-pressed={id === 'mac' ? 'true' : 'false'}><Icon name={way.logo} />{way.name}</button>)}</div>
     <h3>You need</h3>
     <ul class="needs" set:html={needs(WAYS.mac)} />
     <div class="acts"><button type="button" class="go" id="copy"><Icon name="copy" /><span aria-live="polite">Copy the commands</span></button><a class="go soft" href="https://github.com/crhistian-cornejo/Bruh"><Icon name="github-logo" />View on GitHub</a></div>

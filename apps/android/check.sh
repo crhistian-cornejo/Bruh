@@ -5,7 +5,7 @@
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out="${BRUH_ANDROID_OUT:-$HOME/Library/Caches/bruh-build/android}"
-"$here/build.sh" > /dev/null
+"$here/build.sh" debug > /dev/null
 mkdir -p "$out/check"
 (cd "$here/../.." && CARGO_TARGET_DIR="$out/cargo-mac" PATH="$HOME/.cargo/bin:/opt/homebrew/opt/rustup/bin:$PATH" cargo build -p bruh_link --example mac)
 rm -f "$out/check/code"

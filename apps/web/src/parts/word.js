@@ -2,7 +2,7 @@
 // each one there is an agent: it looks out when the pointer comes near, the light around takes its colour, and a press makes it speak.
 import { agent } from '../figure/figure.js';
 import { calm } from '../app/motion.js';
-import { agents, TONES } from '../app/data.js';
+import { agents, TONES } from '../app/agents.js';
 const WHO = ['coder', 'designer', 'reviewer', 'tester'], SAYS = { coder: 'It builds. Ship it?', designer: 'Two more pixels.', reviewer: 'I read all of it.', tester: 'Do that again. Slower.' };
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 
@@ -11,7 +11,7 @@ export default async function (el, seen) {
   const light = el.querySelector('.silk'), team = WHO.map((id) => agents.find((a) => a.id === id));
   light.insertAdjacentHTML('beforebegin', team.map((a) => `<div class="peek"><canvas width="372" height="372"></canvas><span>${SAYS[a.id]}</span></div>`).join(''));
   const peeks = [...el.querySelectorAll('.peek')], lives = peeks.map((p, n) => agent(p.firstChild, { tone: team[n].tone, state: 'rest' })), hues = team.map((a) => rgb(TONES[a.tone]));
-  let letters = [], w = 0, h = 0, out = -1, warm = false, greeted = false;
+  let letters = [], masks = [], cuts = 0, w = 0, h = 0, out = -1, warm = false, greeted = false;
 
   /** Each letter is a mask over the same light: to go up only its place changes, and nothing is cut again. */
   function lay() {
@@ -19,7 +19,11 @@ export default async function (el, seen) {
     p.font = '600 100px Geist'; const size = Math.min(w / p.measureText('Bruh').width * 100, h * 1.36); p.font = `600 ${size}px Geist`; p.letterSpacing = `${-size * 0.03}px`;
     const long = p.measureText('Bruh').width, x0 = (w - long) / 2, base = h * 1.02, tall = [.73, .54, .54, .73];
     letters = [...'Bruh'].map((_, n) => ({ from: x0 + p.measureText('Bruh'.slice(0, n)).width, to: x0 + p.measureText('Bruh'.slice(0, n + 1)).width, top: base - size * tall[n] }));
-    const cut = letters.map((l, n) => { p.clearRect(0, 0, w, h); p.fillText('Bruh'[n], l.from, base); return `url(${sheet.toDataURL()})`; }).join(','); light.style.webkitMaskImage = cut; light.style.maskImage = cut; el.classList.add('in'); raise();
+    // The browser makes the pictures apart: here they would hold the page while it is being scrolled
+    const mine = ++cuts;
+    Promise.all(letters.map((l, n) => { p.clearRect(0, 0, w, h); p.fillText('Bruh'[n], l.from, base); return new Promise((done) => sheet.toBlob(done)); })).then((made) => {
+      if (mine !== cuts) return; const old = masks; masks = made.map((m) => URL.createObjectURL(m)); const cut = masks.map((m) => `url(${m})`).join(','); light.style.webkitMaskImage = cut; light.style.maskImage = cut; old.forEach((m) => URL.revokeObjectURL(m)); el.classList.add('in'); raise();
+    });
     peeks.forEach((d, n) => { const l = letters[n], side = Math.min(230, (l.to - l.from) * (n === 1 ? 1.05 : 0.86)); Object.assign(d.style, { width: `${side}px`, height: `${side}px`, left: `${(l.from + l.to) / 2 - side / 2}px`, top: `${l.top - side * 0.66}px` }); d.style.setProperty('--down', `${side * 0.72}px`); });
   }
 

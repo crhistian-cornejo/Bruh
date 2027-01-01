@@ -4,7 +4,11 @@ import UserNotifications
 @main struct BruhApp:App {
     @State private var store = Store()
     @Environment(\.scenePhase) private var phase
-    init() { UNUserNotificationCenter.current().delegate = Foreground.shared }
+    init() {
+        UNUserNotificationCenter.current().delegate = Foreground.shared
+        // Apart, and before there is a screen: the first face to be drawn finds it done, or nearly.
+        _ = Renderer.shared
+    }
     var body:some Scene {
         WindowGroup {
             Root().environment(store)
@@ -51,7 +55,8 @@ struct Root:View {
         .onChange(of:store.pairing == nil) { nav.path = []; nav.place = .chats; nav.detail = .new(project:""); nav.settings = false }
         .sheet(isPresented:$nav.settings) { SettingsView() }
         .onChange(of:nav.settings) { _,open in Sounds.shared.play(open ? .open : .close) }
-        .task { Sounds.shared.warm() }
+        // Once the first screen is there: making them ready is work, and one that is needed before makes itself ready.
+        .task { try? await Task.sleep(for:.seconds(2)); if !Task.isCancelled { Sounds.shared.warm() } }
         // A link with a code, from the camera or from the computer: it pairs only when the user says so.
         // A touch on the island opens its conversation.
         .onOpenURL { url in
@@ -72,6 +77,7 @@ struct Root:View {
         }
         .onChange(of:width,initial:true) { nav.wide = width == .regular }
         .overlay(alignment:.top) { NoticeView() }
+        .modifier(Splash())
         .sensoryFeedback(.error,trigger:store.notice) { $1 != nil }
         .sensoryFeedback(.warning,trigger:store.approvals.count) { $1 > $0 }
         #if DEBUG

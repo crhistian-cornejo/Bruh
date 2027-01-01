@@ -1,4 +1,4 @@
-/* The rest of the day: four pages of the app over one paper, that follow the theme and the background as the app does. */
+/* The rest of the day: three pages of the app over one paper, that follow the theme and the background as the app does. */
 .rest .frames.print { border-radius: 18px; box-shadow: 0 0 0 1px var(--rule), 0 30px 70px -40px #0b1a2e66; } .rest .frames .window { border-radius: inherit; box-shadow: none; background: none; }
 .day .window:not(.meter) { position: relative; height: 100%; min-height: 560px; overflow: hidden; } html .day .window:not(.meter) > .bruh.piece { position: absolute; inset: 0; display: flex; flex-direction: column; min-width: 0; }
 .day .bruh .bar { padding: 8px 14px 4px 18px; height: 52px; } .day .bruh .bar h3 { position: static; translate: none; font-size: 14px; } .day .bruh .bar.mid h3 { position: absolute; left: 50%; translate: -50%; } .day .bruh > .scroll { flex: 1; min-height: 0; }

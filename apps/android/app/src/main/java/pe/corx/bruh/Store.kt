@@ -11,6 +11,8 @@ import android.util.LruCache
 import pe.corx.bruh.device.Network
 import pe.corx.bruh.device.Sounds
 import androidx.compose.runtime.*
+import java.util.concurrent.CompletableFuture
+import kotlin.concurrent.thread
 import kotlinx.coroutines.*
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -25,7 +27,13 @@ import pe.corx.bruh.ui.ThemeMode
 
 class App : Application() {
     lateinit var store: Store
-    override fun onCreate() { super.onCreate(); Native.language(getString(R.string.lang)); store = Store(this) }
+    override fun onCreate() {
+        super.onCreate()
+        // The library of the link takes a while to load and the first screen does not need it: whoever calls it before waits for it.
+        val lang = getString(R.string.lang)
+        thread(name = "bruh-link") { Native.language(lang) }
+        store = Store(this)
+    }
     // The language of the app may change while it lives.
     override fun onConfigurationChanged(config: Configuration) { super.onConfigurationChanged(config); Native.language(getString(R.string.lang)) }
 }
@@ -41,6 +49,8 @@ sealed interface Reach {
 
 class Store(private val context: Context) {
     private val vault = Vault(context)
+    /** The keystore answers slowly: it is asked at once and apart, while Android prepares the screen. */
+    private val found = CompletableFuture.supplyAsync { vault.read() }
     private val kept = context.getSharedPreferences("bruh", Context.MODE_PRIVATE)
     private val scope = MainScope()
     val notices = Notices(context)
@@ -49,7 +59,8 @@ class Store(private val context: Context) {
     fun play(kind: Sounds.Kind, always: Boolean = false) = sounds.play(kind, enabled = soundOn, always = always)
     fun playAgent(sound: String?, tone: Int, always: Boolean = false) = sounds.playAgent(sound, tone, enabled = soundOn, always = always)
 
-    var pairing by mutableStateOf(vault.read()); private set
+    private val paired by lazy { mutableStateOf(found.join()) }
+    var pairing: Pairing? get() = paired.value; private set(new) { paired.value = new }
     var reach by mutableStateOf<Reach>(Reach.Finding); private set
     var link by mutableStateOf<Health?>(null); private set
     var room by mutableStateOf<Room?>(null); private set
