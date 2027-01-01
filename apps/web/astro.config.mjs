@@ -37,6 +37,8 @@ export default defineConfig({
   output: 'static',
   site,
   base,
+  // The registry reads adapters as text. Their framework imports belong to the downloaded project.
+  vite: { optimizeDeps: { entries: ['!src/catalog/adapters/**'] } },
   // A page is on its way as soon as somebody aims at its link
   prefetch: { prefetchAll: true },
   integrations: [folder, map],
