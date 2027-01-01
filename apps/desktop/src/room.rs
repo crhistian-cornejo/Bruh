@@ -2,7 +2,7 @@
 //! of its own that matters: it draws what the desk has, and asks the desk for what the user wants.
 mod bond;
 mod divide;
-mod field;
+pub(crate) mod field;
 pub(crate) use field::rim;
 pub(crate) mod guide;
 mod found;
@@ -788,6 +788,7 @@ impl Room {
             pane::Kind::Talk => { let talk = crate::card::talk(self, chat.as_deref(), true, window, cx); div().size_full().flex().flex_col().child(talk).into_any_element() }
             pane::Kind::Field => self.composer(chat.as_deref(), window, cx).into_any_element(),
             pane::Kind::Place => self.surroundings(window, cx),
+            pane::Kind::Dock => crate::crew::dock::body(self, window, cx),
             pane::Kind::Panel => match self.parts.sides.drawn { Some(side) => { let wide = if self.panel_under(window) { self.half_width() } else { self.parts.sides.width.value() }; self.panel(side, chat.as_deref(), wide, window, cx) } None => Empty.into_any_element() },
         }
     }
@@ -847,9 +848,10 @@ impl Render for Room {
             let hosted = crate::canvas::hosts(self);
             self.parts.panes.hosted = hosted;
             let what = if hosted { div().size_full().into_any_element() } else { self.workspace(pane::of(self, pane::Kind::Column, cx), window, cx) };
+            let dock = crate::crew::dock::slot(self, window, cx);
             let place = self.place_slot(cx);
             let panel = self.panel_slot(window, cx);
-            div().size_full().flex().child(rail).child(div().flex_1().min_w_0().h_full().overflow_hidden().relative().children(land).child(what)).children(place).child(panel)
+            div().size_full().flex().child(rail).child(div().flex_1().min_w_0().h_full().overflow_hidden().relative().children(land).child(what).children(dock)).children(place).child(panel)
         });
         // While the window goes over it, it is as big as it will be, in the middle and against the top, so nothing in it moves.
         let view = window.viewport_size();

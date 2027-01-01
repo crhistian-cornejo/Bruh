@@ -3,8 +3,9 @@ import SiteLayout from '../../layouts/SiteLayout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
 import Icon from '../../components/Icon.astro';
-import ComponentCode from '../../components/ComponentCode.astro';
-import { components, categories, managers, languages } from '../../catalog/components';
+import { existsSync } from 'node:fs';
+import { components, categories } from '../../catalog/components';
+import { managers, languages } from '../../catalog/choices';
 import { doc } from '../../data/repo';
 import '../../styles/catalog.css';
 import '../../styles/workshop.css';
@@ -16,20 +17,28 @@ const { index } = Astro.props;
 const c = components[index];
 const { slug, name, description, defaults, fields } = c;
 const options = Object.entries(fields);
+const about = { slug, name, description, defaults, fields, desktop: c.desktop, rust: existsSync('src/catalog/gpui/' + slug + '.rs') };
+const at = (path) => Astro.site && new URL(path, Astro.site).href;
+const facts = [
+  { '@type': 'SoftwareSourceCode', name, description, programmingLanguage: 'TypeScript', license: doc + 'LICENSE', codeRepository: doc + 'apps/web/src/catalog/core/' + slug + '-core.ts' },
+  // It takes whole addresses only
+  ...(Astro.site ? [{ '@type': 'BreadcrumbList', itemListElement: [['Components', '/components/'], [name, '/components/' + slug + '/']]
+    .map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: at(path) })) }] : []),
+];
 const shown = (key, field) => field.data ? defaults[key].length + ' samples' : String(defaults[key]).startsWith('data:') ? 'A sample picture' : field.long ? defaults[key].split('\n').length + ' lines' : String(defaults[key]);
 ---
-<SiteLayout title={name + ' · Components | Bruh'} says={description}>
+<SiteLayout title={name + ' component for React, Vue and Svelte | Bruh'} says={description + ' Adjust it live and copy the code for React, Vue, Svelte, HTML or TypeScript.'} about={facts} later={['copy', 'caret-down']}>
   <Header />
   <main class="workshop wrap">
     <aside>
       <button class="browse" aria-controls="directory" aria-expanded="false"><Icon name="sidebar-simple" />Browse components</button>
       <nav id="directory" aria-label="Component directory">
-        <a href="/components"><Icon name="shapes" />All components</a>
+        <a href="/components/"><Icon name="shapes" />All components</a>
         {categories.map(type => {
           const group = components.filter(item => item.type === type);
           return group.length > 0 && <div>
             <h2>{type}</h2>
-            {group.map(item => <a aria-current={item.slug === slug ? 'page' : undefined} href={'/components/' + item.slug}>{item.name}</a>)}
+            {group.map(item => <a aria-current={item.slug === slug ? 'page' : undefined} href={'/components/' + item.slug + '/'}>{item.name}</a>)}
           </div>;
         })}
       </nav>
@@ -51,7 +60,8 @@ const shown = (key, field) => field.data ? defaults[key].length + ' samples' : S
             <button aria-label={label} title={label} data-tool={i}><Icon name={['arrow-clockwise','palette','moon','arrows-out-simple'][i]} /></button>)}
         </div>
       </div>
-      <ComponentCode component={c} />
+      <div class="source-panel" hidden></div>
+      <script is:inline type="application/json" id="about" set:html={JSON.stringify(about).replaceAll('<', '\\u003c')} />
       <section class="settings">
         <div class="lineup"><h2>Customize</h2><button id="reset"><Icon name="arrow-counter-clockwise" />Reset</button></div>
         <div class="controls">
@@ -102,7 +112,7 @@ const shown = (key, field) => field.data ? defaults[key].length + ' samples' : S
       </section>
       <nav class="pager" aria-label="More components">
         {[components[index - 1], components[index + 1]].map((item, i) =>
-          item ? <a href={'/components/' + item.slug}><small>{i ? 'Next' : 'Previous'}</small>{item.name}</a> : <span />)}
+          item ? <a href={'/components/' + item.slug + '/'}><small>{i ? 'Next' : 'Previous'}</small>{item.name}</a> : <span />)}
       </nav>
     </article>
     <div class="notice" role="status" hidden></div>

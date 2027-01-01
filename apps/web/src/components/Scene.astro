@@ -1,12 +1,13 @@
 ---
-// A close-up of the app over the light: what is inside of a card of the front page, and the picture of an entry of the changelog.
+// A close-up of the app over one of its backgrounds: what is inside of a card of the front page, and the picture of an entry of the changelog.
 import Icon from './Icon.astro';
-import Silk from './Silk.astro';
+import Field from './Field.astro';
 import '../styles/moments.css';
+import '../styles/day.css';
 const { name } = Astro.props;
-const phase = { voice: 13, figures: 23, review: 4, mentions: 18 }[name as string] ?? 0;
+const place = { together: 'meadow', voice: 'lagoon', routine: 'dawn', automations: 'dawn', review: 'cobalt', mentions: 'papaya', browser: 'cobalt', group: 'sunset', canvas: 'nacre', budget: 'jade', app: 'meadow' }[name as string];
 ---
-<Silk phase={phase} />
+<Field place={place} />
 {name === 'together' && (
   <div class="pane">
     <div class="lining" data-paper data-live-paper></div>
@@ -39,10 +40,10 @@ const phase = { voice: 13, figures: 23, review: 4, mentions: 18 }[name as string
     </div>
   </div>
 )}
-{name === 'figures' && (
-  <div class="pane">
+{name === 'routine' && (
+  <div class="pane day">
     <div class="lining" data-paper data-live-paper></div>
-    <div class="bruh piece"><div class="plot"></div></div>
+    <div class="bruh piece"></div>
   </div>
 )}
 {name === 'review' && (

@@ -1,25 +1,28 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
+import '../styles/app.css';
+import { doc, repo } from '../data/repo';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import Providers from '../components/Providers.astro';
 import Moments from '../components/Moments.astro';
-import Team from '../components/Team.astro';
 import Work from '../components/Work.astro';
 import Cast from '../components/Cast.astro';
-import Pulls from '../components/Pulls.astro';
 import Notch from '../components/Notch.astro';
 import Phone from '../components/Phone.astro';
 import Rest from '../components/Rest.astro';
 import FAQ from '../components/FAQ.astro';
 import Install from '../components/Install.astro';
 import Footer from '../components/Footer.astro';
+const about = [{ '@type': 'SoftwareApplication', name: 'Bruh', applicationCategory: 'DeveloperApplication', operatingSystem: 'macOS, Windows',
+  description: 'A native app for Claude Code, Codex and other agents, for code, automations and everyday work.',
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' }, license: `${doc}LICENSE`, sameAs: repo }];
 ---
 
-<SiteLayout>
+<SiteLayout app about={about}>
   <Header />
   <main>
-    <Hero /><Providers /><Moments /><Team /><Work /><Cast /><Pulls /><Notch /><Phone /><Rest /><FAQ /><Install />
+    <Hero /><Providers /><Moments /><Work /><Cast /><Notch /><Phone /><Rest /><FAQ /><Install />
   </main>
   <Footer />
 </SiteLayout>

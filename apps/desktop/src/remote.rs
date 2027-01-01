@@ -554,11 +554,11 @@ impl Remote {
         if size > FILE { return Err(t!("El archivo pesa demasiado para el teléfono: míralo en el ordenador.").into()); }
         Ok(STANDARD.encode(std::fs::read(real).map_err(|_| gone)?))
     }
-    /// The user wrote this from a phone, there and to the agents it names.
-    fn heard(&self, talk: &str, words: &str) {
+    /// The user wrote this from a phone, there and to those agents.
+    fn heard(&self, talk: &str, words: &str, team: &[String]) {
         let mut said = self.said.lock().unwrap();
         said.insert(talk.into(), words.into());
-        for m in self.desk.read(|s| s.addressed_afar(talk, words)) { said.insert(format!("{ASKS}{}", if talk.starts_with(ASKS) { m } else { crew::seat(&m, talk) }), words.into()); }
+        for m in team { said.insert(format!("{ASKS}{}", if talk.starts_with(ASKS) { m.clone() } else { crew::seat(m, talk) }), words.into()); }
     }
     /// Whether the last thing the user said in a conversation came from a phone: what is written here afterwards is of who is here.
     fn afar(&self, talk: &str) -> bool {
@@ -583,15 +583,14 @@ impl Remote {
             Err(_) => Err(t!("El móvil no dijo dónde está: puede tener Bruh cerrado o ser de una versión anterior. Pregúntale al usuario desde dónde sale.").into()),
         }
     }
-    /// A message of a conversation, as the window sends it: the agents it names or that asked get it, and a connector it names goes along.
-    fn say(&self, chat: &str, words: &str) {
-        let team: Vec<String> = self.desk.read(|s| s.addressed_afar(chat, words));
+    /// A message of a conversation, as the window sends it: those agents get it, and a connector it names goes along.
+    fn say(&self, chat: &str, words: &str, team: &[String]) {
         if team.is_empty() {
             let source = crate::crew::mention::named(words, &self.desk.connections.connectors());
             return self.desk.send_to(chat, words, vec![], source);
         }
         let workspace = self.desk.read(|s| s.chat(chat).and_then(|c| c.copy.as_ref().map(|copy| copy.root.clone()).or_else(|| c.project.clone())));
-        self.desk.assign(chat, words, &team, vec![], workspace);
+        self.desk.assign(chat, words, team, vec![], workspace);
     }
     /// What a new conversation and an agent can be set with, by what is known of the clients. Nothing is run to know it.
     fn setup(&self) -> words::Setup {

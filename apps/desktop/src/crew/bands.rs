@@ -34,7 +34,8 @@ pub struct Draft { chat: Option<String>, band: Band }
 
 /// One in a cover.
 #[derive(Clone)]
-struct Member { id: String, name: String, tone: usize, busy: bool, asks: bool }
+pub(super) struct Member { id: String, name: String, pub(super) tone: usize, pub(super) busy: bool, asks: bool }
+impl Member { fn mood(&self) -> Mood { if self.busy { Mood::Thinking } else { Mood::Calm } } }
 fn members(s: &Desk, chat: Option<&str>, band: &Band) -> Vec<Member> {
     band.members.iter().filter_map(|id| s.crew.member(id)).map(|m| Member {
         id: m.profile.id.clone(), name: m.profile.name.clone(), tone: avatar::guise(&m.profile),
@@ -116,22 +117,30 @@ fn round(faces: Vec<avatar::Drawn>, busy: bool, seen: Rc<Cell<Option<(f32, Insta
 /// The cover of a group: the faces of its first three, that go round in a circle, or, with an emblem, the emblem and they at its foot.
 /// Under them is a round of silk, with the folds that go with the `name` the group is kept by. They move now and then, as everywhere,
 /// and who is at work in the group is seen working.
-fn cover(room: &mut Room, name: &str, all: &[Member], emblem: &str, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
+fn cover(room: &mut Room, name: &str, all: &[Member], emblem: &str, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div { cover_at(room, name, all, emblem, side, side, side, window, cx) }
+/// Asks for the faces of a cover drawn for `made` points, and says whether all of them are there.
+pub(super) fn ready(room: &mut Room, all: &[Member], emblem: &str, made: f32, window: &Window) -> bool {
+    let places = places(all.len(), EMBLEMS.iter().any(|e| e.0 == emblem));
+    all.iter().zip(places).fold(true, |there, (m, [_, _, k])| avatar::ready(room, m.tone, m.mood(), made * k, window) && there)
+}
+/// The same with its faces drawn for `made` points and its silk for `cloth`, seen at `side`, for one that grows under the pointer.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn cover_at(room: &mut Room, name: &str, all: &[Member], emblem: &str, made: f32, cloth: f32, side: f32, window: &mut Window, cx: &mut Context<Room>) -> Div {
     let ground = side * 0.94;
-    let silk = Cloth::round(ground).fold(fold(name)).faces();
+    let silk = Cloth::round(cloth * 0.94).seen(side / cloth).fold(fold(name)).faces();
     let mut out = div().relative().size(px(side)).flex_none().child(div().absolute().left(px((side - ground) / 2.0)).top_0().child(silk));
-    let art = drawing(emblem, side * 0.54, window);
+    let art = drawing(emblem, made * 0.54, window);
     if let Some(art) = &art {
         out = out.child(div().absolute().left(px(side * 0.23)).top(px(side * 0.09)).child(img(art.clone()).size(px(side * 0.54))));
     }
     if art.is_none() && all.len() > 1 {
         let some = &all[..all.len().min(3)];
-        let faces = some.iter().zip(ring(some.len(), 0.0)).map(|(m, [_, _, k])| avatar::drawn(room, m.tone, if m.busy { Mood::Thinking } else { Mood::Calm }, side * k, true, window, cx)).collect();
-        let key = format!("{} {side}", some.iter().map(|m| m.id.as_str()).collect::<Vec<_>>().join(" "));
+        let faces = some.iter().zip(ring(some.len(), 0.0)).map(|(m, [_, _, k])| avatar::drawn(room, m.tone, m.mood(), made * k, true, window, cx)).collect();
+        let key = format!("{} {made}", some.iter().map(|m| m.id.as_str()).collect::<Vec<_>>().join(" "));
         return out.child(round(faces, all.iter().any(|m| m.busy), room.parts.crew.faces.turns.entry(key).or_default().clone()));
     }
     for (m, [x, y, k]) in all.iter().zip(places(all.len(), art.is_some())) {
-        let face = avatar::lively(room, m.tone, if m.busy { Mood::Thinking } else { Mood::Calm }, side * k, None, window, cx);
+        let face = avatar::sized(room, m.tone, m.mood(), made * k, side * k, window, cx);
         out = out.child(div().absolute().left(px(side * x)).top(px(side * y)).child(face));
     }
     out
@@ -177,7 +186,7 @@ pub(super) fn listed(names: &[String]) -> String {
     match names { [] => String::new(), [one] => one.clone(), [first @ .., last] => tf!("{names} y {last}", names = first.join(", "), last = last) }
 }
 
-struct Row { id: String, name: String, band: Band, all: Vec<Member>, at: f64, last: Option<(String, String)>, asks: bool, news: bool }
+pub(super) struct Row { pub(super) id: String, pub(super) name: String, pub(super) band: Band, pub(super) all: Vec<Member>, at: f64, last: Option<(String, String)>, pub(super) asks: bool, pub(super) news: bool }
 impl Row {
     fn new(s: &Desk, c: &Chat) -> Option<Row> {
         let band = c.band.clone()?;
@@ -189,7 +198,7 @@ impl Row {
         })
     }
     /// What goes under the name: what is happening, what was said last or, with nothing said yet, who is in it.
-    fn says(&self, l: &Look) -> AnyElement {
+    pub(super) fn says(&self, l: &Look) -> AnyElement {
         match doing(&self.all) {
             Some((words, true)) => return div().text_color(l.ink).child(words).into_any_element(),
             _ if self.asks => return div().text_color(l.ink).child(t!("Te necesita")).into_any_element(),
@@ -210,7 +219,7 @@ impl Row {
     }
 }
 /// All of them: the pinned ones, then those that need the user and then by when they moved.
-fn all(room: &Room) -> Vec<Row> {
+pub(super) fn all(room: &Room) -> Vec<Row> {
     let mut all: Vec<Row> = room.desk.read(|s| s.bands().into_iter().filter_map(|c| Row::new(s, c)).collect());
     let pins = &room.parts.sides.marks.pins;
     all.sort_by_key(|r| (!pins.contains(&r.id), !r.asks));
@@ -260,7 +269,7 @@ fn hover(all: &[Member], cx: &mut Context<Room>) -> impl Fn(&bool, &mut Window, 
     let tones: Vec<usize> = all.iter().take(3).map(|m| m.tone).collect();
     cx.listener(move |room, on: &bool, _, cx| if *on { for tone in &tones { avatar::poke(room, *tone); } cx.notify(); })
 }
-fn options(r: &Row, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+pub(super) fn options(r: &Row, cx: &mut Context<Room>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
     let (me, id, busy, begun) = (cx.weak_entity(), r.id.clone(), r.all.iter().any(|m| m.busy), r.last.is_some());
     move |e, window, cx| {
         let pinned = me.read_with(cx, |room, _| room.parts.sides.marks.pins.contains(&id)).unwrap_or(false);

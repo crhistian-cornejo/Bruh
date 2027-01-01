@@ -3,8 +3,7 @@
 import Icon from './Icon.astro';
 import Scene from './Scene.astro';
 import Shot from './Shot.astro';
-import '../styles/day.css';
-const { id, date, version, title, scene, hue = 0, says, also = [] } = Astro.props;
+const { id, date, version, title, scene, says, also = [] } = Astro.props;
 const day = new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 const close = ['together', 'voice', 'mentions'].includes(scene), page = ['canvas', 'automations'].includes(scene);
 ---
@@ -12,7 +11,7 @@ const close = ['together', 'voice', 'mentions'].includes(scene), page = ['canvas
   <header><time datetime={date}>{day}</time><span class="by"><img src="/assets/icon.webp" width="26" height="26" alt="">{version}</span></header>
   <div class="told">
     <h2><a href={`#${id}`}>{title}<Icon name="link" /></a></h2>
-    <div class:list={['moment', 'solo', scene, { flip: scene === 'voice', day: page }]} style={`--hue: ${hue}deg`} data-live={close ? scene : undefined}>
+    <div class:list={['moment', 'solo', scene, { flip: scene === 'voice', day: page }]} data-live={close ? scene : undefined}>
       <Scene name={scene}>
         {page && <div class="pane"><div class="lining" data-paper></div><div class:list={['window', 'on', scene]} role="group" aria-label="With sample data"><div class="bruh piece" data-live={scene}></div></div></div>}
         {(scene === 'group' || scene === 'budget') && <div class="pane"><div class="lining" data-paper></div><div class="bruh piece" data-live={scene}></div></div>}

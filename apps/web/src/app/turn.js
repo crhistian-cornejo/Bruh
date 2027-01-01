@@ -18,7 +18,7 @@ const names = (all) => (all.length > 2 ? `${all.length} files` : all.join(' and 
 /** What was done, in one sentence. */
 export function summary(all) {
   const of = (k) => all.filter((s) => s[0] === k), edits = [...new Set(of('edit').map((s) => base(s[1])))], runs = of('run').length, reads = of('read').length, looks = of('look').length, webs = of('web').length;
-  const bits = [edits.length && `edited ${names(edits)}`, !edits.length && reads && `read ${reads === 1 ? base(of('read')[0][1]) : `${reads} files`}`, of('search').length && 'searched the project', webs && `read ${webs} page${webs > 1 ? 's' : ''}`, looks && `looked at ${looks > 1 ? `${looks} screens` : of('look')[0][1]}`, of('sheet').length && `filled ${of('sheet')[0][1]}`, of('team').length && 'worked with 3 subagents', runs && `ran ${runs > 1 ? `${runs} commands` : 'a command'}`].filter(Boolean).slice(0, 3);
+  const bits = [edits.length && `edited ${names(edits)}`, !edits.length && reads && `read ${reads === 1 ? base(of('read')[0][1]) : `${reads} files`}`, of('search').length && 'searched the project', webs && `read ${webs} page${webs > 1 ? 's' : ''}`, looks && `looked at ${looks > 1 ? `${looks} screens` : of('look')[0][1]}`, of('sheet').length && `filled ${of('sheet')[0][1]}`, of('team').length && `worked with ${of('team')[0][1]}`, runs && `ran ${runs > 1 ? `${runs} commands` : 'a command'}`].filter(Boolean).slice(0, 3);
   const text = bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits.at(-1)}` : bits[0] ?? 'thought about it';
   return text[0].toUpperCase() + text.slice(1);
 }
@@ -36,7 +36,7 @@ const drift = (el) => el.animate?.([{ opacity: 0, transform: 'translateY(5px)', 
 
 /** Plays `script` in `host`. `head` says who works when it is not a model, `plain` leaves the code out (the conversations of the
  *  agents tell their steps and nothing else), `pace` hurries it, and nothing goes on while `seen` says that nobody looks. */
-export function play(host, script, { model, head, plain = false, pace = 1, seen = () => true, onTeam, onEnd, onStep, scroll }) {
+export function play(host, script, { model, head, plain = false, pace = 1, seen = () => true, onTeam, onEnd, onStep, scroll, onAsk }) {
   let on = true, steps = 0, began = performance.now(); const done = [], items = { model, steps: [], files: null };
   const live = () => on, ready = () => !on || seen();
   const nap = async (ms) => {
@@ -91,7 +91,7 @@ export function play(host, script, { model, head, plain = false, pace = 1, seen 
     r.querySelector('small').innerHTML = kind === 'run' ? `<b class="ok">${esc(out)}</b>` : esc(out ?? ''); done.push([kind, name, , , pic]); items.steps.push([kind, name, pic]); await nap(kind === 'run' ? 520 : 260);
   };
   const deed = {
-    async say({ text }) { if (work) { await nap(work.shut()); if (!on) return; } items.note ??= text; await say(text); await nap(240); },
+    async say({ text, past }) { if (past) { items.note ??= text; flow.insertAdjacentHTML('beforeend', `<div class="said">${words(text)}</div>`); return; } if (work) { await nap(work.shut()); if (!on) return; } items.note ??= text; await say(text); await nap(240); },
     async read(one) {
       const { file: path, text } = one; if (plain || !text) return told('read', 'file-text')(one);
       const w = open('read'); w.is('read'); const r = w.add(`${icon('file-text')}<span>${base(path)}</span><small>reading</small>`); w.code(true); onStep?.('read', path); await nap(160); if (!on) return;
@@ -106,25 +106,35 @@ export function play(host, script, { model, head, plain = false, pace = 1, seen 
       small.innerHTML = count(add, del); done.push(['edit', path, add, del]); items.steps.push(['edit', base(path)]); await nap(160);
     },
     run: told('run', 'terminal-window'), search: told('search', 'magnifying-glass'), look: told('look', 'eye'), web: told('web', 'globe'), sheet: told('sheet', 'rows'),
-    async team({ all }) {
+    async team({ all, since = 0 }) {
+      began -= since * 1000;
       const w = open('help'); w.is('help'); w.code(false); w.add(`${icon('users')}<span>${all.map((a) => a.name).join(', ')}</span><small>working</small>`);
-      items.team = all; onTeam?.(all, live); done.push(['team', `${all.length} subagents`]); await nap(900);
+      items.team = all; onTeam?.(all, live, { since, asks }); done.push(['team', `${all.length} subagents`]); await nap(900);
     },
-    async answer({ text, files, opens }) {
-      await team.over; if (!on) return;
+    async answer({ text, refused, files, opens }) {
+      await team.over; if (!on) return; if (team.refused && refused) text = refused;
       if (work) { await nap(work.shut()); if (!on) return; }
       items.text = text; await say(text); if (!on) return;
       if (files && !plain) { items.files = files; await nap(160); if (!on) return; flow.insertAdjacentHTML('beforeend', `<div class="rise">${changes(files)}</div>`); scroll?.(); await nap(300); }
       if (!plain) flow.insertAdjacentHTML('beforeend', `<div class="rise">${deeds()}</div>`); scroll?.(); items.opens = opens;
     },
   };
-  const team = { over: Promise.resolve() }, mood = (state) => lifeOf(turn.querySelector('.who [data-face]'))?.set({ state });
+  /** The card of a permission (speech/ask.rs): the work of whoever asks waits here until somebody answers. */
+  function asks({ title, reason, detail }) {
+    flow.insertAdjacentHTML('beforeend', `<div class="permit" role="group" aria-label="${esc(title)}"><header>${icon('hand-palm')}<strong>${esc(title)}</strong></header><p>${esc(reason)}</p><code>${esc(detail)}</code><div><button type="button">Don’t allow</button><button type="button" class="yes">Allow</button></div></div>`);
+    const card = flow.lastElementChild; onAsk?.(true); scroll?.();
+    return new Promise((answered) => card.querySelectorAll('button').forEach((b) => { b.onclick = () => {
+      const yes = b.classList.contains('yes'); team.refused = !yes; onAsk?.(false); answered(yes); card.inert = true;
+      card.animate([{ opacity: 1, height: `${card.offsetHeight}px` }, { opacity: 0, height: 0, paddingBlock: 0, marginTop: '-9px' }], { duration: calm.matches ? 0 : 300, easing: 'cubic-bezier(.22,1,.36,1)' }).finished.then(() => card.remove());
+    }; }));
+  }
+  const team = { over: Promise.resolve(), refused: false }, mood = (state) => lifeOf(turn.querySelector('.who [data-face]'))?.set({ state });
   // Stop must release the composer even while an offscreen frame is suspended.
   let cancel;
   const stopped = new Promise((resolve) => { cancel = resolve; });
   async function run() {
     await until(ready); if (!on) return;
-    began = performance.now(); open('think'); mood('work'); await nap(script[0].do === 'say' ? 900 : 700);
+    began = performance.now(); mood('work'); if (!script[0].past) { open('think'); await nap(script[0].do === 'say' ? 900 : 700); }
     for (const one of script) {
       await until(ready); if (!on) return;
       await deed[one.do](one);
@@ -140,20 +150,26 @@ export function play(host, script, { model, head, plain = false, pace = 1, seen 
   };
 }
 
-/** The card over the composer: Bruh at his keyboard, the bar of all of them and a line for each (crew/team.rs). */
-export function crew(host, all, live, onDone, inside, still = calm.matches) {
+/** The card over the composer: Bruh at his keyboard, the bar of all of them and a line for each (crew/team.rs). `since` is how long they
+ *  had been at it, and `asks` shows what one of them needs an answer for. */
+export function crew(host, all, live, onDone, inside, still = calm.matches, { since = 0, asks } = {}) {
   host.innerHTML = `<div class="crew"><canvas class="grain" aria-hidden="true"></canvas><header><span class="typist"><img alt="Bruh at his keyboard" width="66" height="70"></span><div><strong>Bruh</strong><span class="shine">Leading ${all.length} subagents</span></div><button type="button" class="tally" aria-expanded="true"><span>0 of ${all.length} done</span>${icon('caret-down')}</button></header><canvas class="loom"></canvas><div class="mates">${all.map((a, n) => `<button type="button" class="mate" data-mate="${n}">${face(a.tone, 21, { model: a.model, state: 'work' })}<strong>${a.name}</strong><span>${a.model}${a.effort ? ` · ${a.effort}` : ''}</span><span class="shine"></span><span class="grow"></span><time>0:00</time><span class="state"><canvas data-matrix="think"></canvas></span></button>`).join('')}</div></div>`;
   const root = host.firstElementChild, bar = loom(root.querySelector('.loom')), tally = root.querySelector('.tally'), img = root.querySelector('.typist img');
   const dress = (glad) => { corner(root.querySelector('.grain')); img.src = `/assets/typist-${glad || calm.matches ? 'glad-' : ''}${document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}.webp`; };
   dress(); const watch = new MutationObserver(() => dress(over === all.length)); watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  enliven(root); let over = 0; const from = performance.now(); bar.set(0, 1);
+  enliven(root); let over = 0; const from = performance.now() - since / 6 * 1000; bar.set(0, 1);
   tally.onclick = () => { const open = tally.getAttribute('aria-expanded') !== 'true'; tally.setAttribute('aria-expanded', open); root.classList.toggle('folded', !open); };
   root.querySelectorAll('.mate').forEach((m) => { m.onclick = () => inside?.(all[m.dataset.mate]); });
-  const rows = [...root.querySelectorAll('.mate')], ends = all.map((a) => a.work.reduce((n, w) => n + w[2], 0));
+  const rows = [...root.querySelectorAll('.mate')], ends = all.map((a) => a.work.reduce((n, w) => n + (Number(w[2]) || 0), since / 6));
   const timer = setInterval(() => rows.forEach((r, i) => { if (!r.classList.contains('over')) r.querySelector('time').textContent = clock((performance.now() - from) / 1000 * 6); }), 170);
   return Promise.all(all.map(async (a, i) => {
     const row = rows[i], shine = row.querySelector('.shine'), dots = row.querySelector('[data-matrix]');
-    for (const [text, kind, s] of a.work) { if (still || !live()) break; shine.textContent = text; lifeOf(dots)?.set(kind); await new Promise((go) => setTimeout(go, s * 1000)); }
+    const does = async ([text, kind, s]) => {
+      if (!live() || (still && typeof s === 'number')) return; shine.textContent = text; lifeOf(dots)?.set(kind);
+      if (typeof s === 'number') { await new Promise((go) => setTimeout(go, s * 1000)); return; }
+      const next = (await asks(s)) ? s.yes : s.no; ends[i] = (performance.now() - from) / 1000 + next[2]; await does(next);
+    };
+    for (const one of a.work) await does(one);
     if (!live() || root.parentElement !== host) return;
     row.classList.add('over'); row.querySelector('time').textContent = clock(ends[i] * 6); shine.textContent = ''; row.querySelector('.state').innerHTML = `<b class="tick">${icon('check')}</b>`; lifeOf(row.querySelector('[data-face]'))?.set({ state: 'done' });
     over++; bar.set(over / all.length, 1 - over / all.length); tally.firstElementChild.textContent = `${over} of ${all.length} done`; enliven(root);

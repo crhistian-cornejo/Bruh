@@ -1,5 +1,6 @@
 // The numbers behind the figures of the demo. Made up, and the same ones wherever they are told.
 export const PLOTS = {
+  friday: { kind: 'table', title: 'Before Friday', cols: [['What'], ['Who'], ['Ready by']], rows: [['Stop checkout from charging twice', 'Coder', 'Wednesday'], ['Cover for the announcement', 'Designer', 'Thursday'], ['Numbers for the announcement', 'Analyst', 'Thursday'], ['Reminder for the guests', 'Scout', 'Today']] },
   week: { kind: 'stats', title: 'This week', items: [['Revenue', '$48,290', '+12.4%', true, 'against last week'], ['Orders', '1,204', '+8.1%', true], ['Refunds', '1.6%', '-0.4%', true]] },
   'week-days': { kind: 'area', title: 'Revenue by day', unit: '$', labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], series: [{ name: 'This week', values: [5900, 7220, 6510, 10170, 8950, 4980, 4560] }, { name: 'Last week', values: [5100, 6300, 6900, 7400, 8100, 4700, 4460] }] },
   quarter: { kind: 'stats', title: 'Fourth quarter', items: [['Revenue', '$612,400', '+18.2%', true, 'against Q3'], ['Orders', '8,214', '+9.4%', true], ['Refunds', '1.8%', '-0.6%', true]] },

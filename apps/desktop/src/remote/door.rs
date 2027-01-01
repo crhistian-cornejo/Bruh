@@ -21,10 +21,14 @@ impl Door for Behind {
             "send" => {
                 let talk = of("talk");
                 me.items(&talk).ok_or(t!("Esa conversación ya no está."))?;
-                let words = if of("reply").is_empty() { of("text") } else { me.answering(&talk, &of("reply"), &of("text"))? };
-                me.heard(&talk, &of("text"));
+                let (text, reply) = (of("text"), of("reply"));
+                let words = if reply.is_empty() { text.clone() } else { me.answering(&talk, &reply, &text)? };
+                // Found once, so that who gets it and who is known to be written to from a phone are the same. The chat of an agent is
+                // its own: whom a quote there names is not written to.
+                let team = me.desk.read(|s| s.addressed_afar(&talk, &text, &reply, if talk.starts_with(ASKS) { &text } else { &words }));
+                me.heard(&talk, &text, &team);
                 // An agent goes on in its own folder: the phone does not lend it the one that is open here.
-                match talk.strip_prefix(ASKS) { Some(agent) => me.desk.agent_say(agent, &words, vec![], None), None => me.say(&talk, &words) }
+                match talk.strip_prefix(ASKS) { Some(agent) => me.desk.agent_say(agent, &words, vec![], None), None => me.say(&talk, &words, &team) }
                 Ok(Value::Null)
             }
             "stop" => {
@@ -70,8 +74,9 @@ impl Door for Behind {
                 };
                 // From afar it always works in a copy, so what the user has open here is not touched.
                 let chat = me.desk.start(New { project, engine, access: prefs.access, apart: true, ..New::default() });
-                me.heard(&chat, &of("text"));
-                me.say(&chat, &of("text"));
+                let team = me.desk.read(|s| s.addressed(Some(&chat), &of("text")));
+                me.heard(&chat, &of("text"), &team);
+                me.say(&chat, &of("text"), &team);
                 Ok(json!({"talk": chat}))
             }
             "answer" => {

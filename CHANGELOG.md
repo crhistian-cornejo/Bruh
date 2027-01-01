@@ -4,6 +4,7 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- With the bar hidden, your agents and groups stay at the left edge of the chat, in a small notch. Under the pointer it is a dock: they grow around it and say their name and what they are at. Who is at work goes first, and the groups after a line. In a narrow chat it is a thin strip of marks until the pointer comes.
 - The bar over the message field has a button with the next step in git: commit, commit and push, commit and pull request, push, pull, sync, update from the main branch or open the pull request. Its menu has the rest, each with the reason when it cannot be done. The message of the commit is written from what changed. Environment has the same button with how the branch stands.
 - Bruh asks the server for new commits every minute while you are looking, and new worktrees start from the latest of it. Turn it off with **Follow the server** in the settings.
 - A branch can be brought up to date. One that only you have is rebased, and one that is already on the server gets a merge, so what others have is never rewritten. When there are conflicts the branch stays as it was, and Bruh offers to have the agent resolve them.
@@ -25,12 +26,14 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 - The environment of a group shows each agent: what it does, the files it is changing with their lines, and the subagents it launched. The stop button stops all of them.
 - Environment is on or off for each conversation, agent and group, as the side panel already was.
 - The chat of a subagent also has its steps in one line with **Group the steps**.
-- In a group, what you touch in the questions of an agent goes to that agent alone. Before, the model of the conversation took it and went to work by itself.
+- In a group, what you touch in the questions of an agent goes to that agent alone. Before, the model of the conversation took it and went to work by itself. From the phone, answering a card by quoting it goes to that agent too.
 - The web of your project starts with a button. Bruh finds it (Astro, Next.js, Nuxt, Vite, React, Angular and others, or a plain page), and Environment and the start of the browser offer to launch it: it installs what is missing, starts its server and opens the page.
 - The pages of your computer are always at `localhost`, with the usual port of each tool, and no longer at a number such as 127.0.0.1.
 - What you point at in a page goes to the message field, with your comment or alone, so you can go on writing before you send it. Its button in the browser is now called Point.
 - The pages of the settings are under four titles.
 - The silk of the opening is also in what is still empty and in the groups. A view with nothing in it (inbox, archive, pull requests, files, documents, changes, tasks, results, settings) shows its drawing on a card of silk that unfolds once and then rests, and the cover of each group lies on a round of silk with its own folds, always the same ones. With Reduce motion or in Low Power Mode it is simply there.
+- The phones open on the silk of Bruh, with its face and its name, on iPhone and on Android. It goes as soon as there is something under it.
+- The website says what Bruh is, a calm app for busy agents, with work under way from the start. Its cards carry the still backdrops of the app, the moments of the notch go on under the mouse, and each page brings only what it shows. The privacy page tells all that the website keeps in your browser.
 - The website has a Components catalog with seventeen pieces of Bruh, from the steps of an agent and the live code to the message field and the PDF reader. Each one shows itself at work. Adjust its motion and shape, share the settings in a link and copy or install the code.
 - The opening of Bruh is painted anew: a cloth with folds lit from below, in ember and violet by night and in milk, lilac and apricot by day, with a fine grain. It comes in from the logo in greys and then takes its colour, and the welcome card goes on with the same cloth.
 - Automations work behind the chat of their agent. What they were asked is no longer written there each time: only what they found, under the name of the automation, and one line for all the times in a row with nothing new. While one runs you see it over the message field, where it can be stopped, and you can go on talking with the agent. What earlier versions left in your chats is tidied up too.

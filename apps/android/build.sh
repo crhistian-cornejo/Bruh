@@ -1,5 +1,6 @@
 #!/bin/sh
-# Builds the Rust link and the app, runs the JVM tests and says where the APK is. `./build.sh release` makes the unsigned one.
+# Builds the Rust link and the app, runs the JVM tests and says where the APK is. It is the fast one, to install and use;
+# `./build.sh debug` makes the one to look inside, which opens much more slowly, and `./build.sh unsigned` the one to sign apart.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 out="${BRUH_ANDROID_OUT:-$HOME/Library/Caches/bruh-build/android}"
@@ -14,7 +15,8 @@ export ANDROID_NDK_HOME="$sdk/ndk/30.0.16248370" PATH="$HOME/.cargo/bin:/opt/hom
 BRUH_WORKSPACE="$here/../.." BRUH_LINK="$out" "$here/../ios/marks.sh" "$out/assets/marks"
 mkdir -p "$out/assets/sounds"
 cp -f "$here/../../crates/system/sounds/"*.wav "$out/assets/sounds/" 2>/dev/null || true
-kind=Debug; [ "${1:-}" = release ] && kind=Release
-"$here/gradlew" -p "$here" --project-cache-dir "$out/project-cache" -PbruhOut="$out" -Pkotlin.project.persistent.dir="$out/kotlin" \
+kind=Release; [ "${1:-}" = debug ] && kind=Debug
+unsigned=; [ "${1:-}" = unsigned ] && unsigned=-PbruhUnsigned
+"$here/gradlew" -p "$here" --project-cache-dir "$out/project-cache" -PbruhOut="$out" -Pkotlin.project.persistent.dir="$out/kotlin" $unsigned \
     ":app:assemble$kind" :app:testDebugUnitTest --console=plain
 echo "$out/build/app/outputs/apk/$(echo $kind | tr DR dr)/"

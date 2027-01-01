@@ -27,6 +27,8 @@ android {
     lint { fatal += "MissingTranslation" }
     buildTypes {
         release {
+            // Signed with the key of the computer that builds it, so that it can be installed as it is. `build.sh unsigned` leaves it without.
+            if (!providers.gradleProperty("bruhUnsigned").isPresent) signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

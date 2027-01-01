@@ -51,6 +51,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - Each agent can have its own skills, apps and daily token limit.
 - An agent can ask another for help. The helper has no more permissions than the one asking.
 - Agents can be in a **group**. One of them answers and shares out the work; the others work in the group and not in their own chat. The group has its own memory, and **Environment** shows what each one does, the files it is changing and its subagents. It also says who needs you, who waits for whom and what each one answered last.
+- Hide the bar and they stay in a notch at the left edge of the chat, the ones at work first and the groups after a line. Under the pointer it opens as a dock.
 - A model can split big work among subagents that run in parallel. **Settings → General → Subagent limit** caps them.
 
 ## Permissions

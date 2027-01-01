@@ -9,6 +9,7 @@ pub(crate) mod bits;
 mod chat;
 #[cfg(feature = "puppet")]
 mod demo;
+pub(crate) mod dock;
 mod form;
 pub mod forms;
 mod gifs;
@@ -45,6 +46,8 @@ use std::collections::{HashMap, HashSet};
 const AWAY: f32 = 38.0;
 /// The widest the column of these pages gets in the big window.
 const WIDE: f32 = 560.0;
+/// The templates go in a grid, which takes more.
+const GRID: f32 = 780.0;
 
 #[derive(Clone, Default, PartialEq, Debug)]
 pub enum At { #[default] List, Chat(String), Helper(String), Form, /// The form of a group.
@@ -131,7 +134,7 @@ pub struct State {
     cited: HashMap<String, crate::speech::Quote>, barred: Option<String>,
     /// The message whose bar is out, and what takes it away a moment after the pointer leaves both.
     over: Option<String>, near: [bool; 2], leaving: Option<Task<()>>,
-    rail: rail::State, board: board_view::State,
+    rail: rail::State, dock: dock::State, board: board_view::State,
     /// The helper whose chat is in the place of its conversation.
     pub inside: Option<String>,
     /// It has the keyboard while it is there: the field that had it is not drawn, and Escape would reach nobody.
@@ -389,7 +392,7 @@ fn sheet(room: &mut Room, at: &At, roomy: bool, window: &mut Window, cx: &mut Co
     let head = header(room, at, roomy, cx);
     let content = match at { At::List => list::page(room, window, cx), At::Band => bands::form(room, window, cx), _ => form::page(room, window, cx) };
     div().size_full().flex().flex_col().p(px(14.0)).pt(px(if roomy { crate::sides::geometry::ROUND } else { 14.0 })).child(head)
-        .child(div().flex_1().min_h_0().pt(px(10.0)).flex().flex_col().items_center().child(div().w_full().max_w(px(if roomy && *at == At::List && room.parts.crew.templates { 780.0 } else if roomy { WIDE } else { 4000.0 })).flex_1().min_h_0().flex().flex_col().child(content)))
+        .child(div().flex_1().min_h_0().pt(px(10.0)).flex().flex_col().items_center().child(div().w_full().max_w(px(if roomy && *at == At::List && room.parts.crew.templates { GRID } else if roomy { WIDE } else { 4000.0 })).flex_1().min_h_0().flex().flex_col().child(content)))
         .into_any_element()
 }
 

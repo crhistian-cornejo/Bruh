@@ -18,7 +18,7 @@ apps/ios/build.sh device    # checks that it also builds for an iPhone, unsigned
 apps/ios/check.sh           # tests the phone side on the Mac, against a made-up computer (crates/link/examples/mac.rs)
 ```
 
-To install it on an iPhone, open `apps/ios/Bruh.xcodeproj`, choose your team and press Run.
+To install it on an iPhone, open `apps/ios/Bruh.xcodeproj`, choose your team and press Run. Run builds the optimised app, which is the one to use. To debug, change Run to Debug in Product › Scheme › Edit Scheme.
 
 ## Pairing and reach
 

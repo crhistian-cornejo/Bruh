@@ -24,7 +24,6 @@
 
 /* The picture of an entry: the card of the front page with nothing written on it, so the piece takes the room of the words */
 .told .moment.solo { margin: 26px 0 28px; min-height: 0; aspect-ratio: 16 / 10; }
-.told .moment.solo .silk { filter: hue-rotate(var(--hue)); }
 .told .moment.solo .pane { inset: 0 7% 13% 0; } .told .moment.solo.flip .pane { inset: 0 0 13% 7%; }
 .told .moment.solo.together { aspect-ratio: 16 / 11.4; } .told .moment.solo.together .pane { height: auto; border-top-right-radius: 0; } .told .moment.solo.together .bruh .turn.in { height: 60px; }
 .told .moment.solo.mentions { aspect-ratio: 16 / 10.6; } .told .moment.solo:is(.mentions, .voice) .bruh.piece { max-width: 520px; margin-inline: auto; }

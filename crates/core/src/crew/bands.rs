@@ -103,9 +103,12 @@ impl State {
         asked.and_then(|i| self.asker(chat, i)).map_or_else(|| self.addressed(Some(chat), words), |id| vec![id])
     }
     /// Which agents a message from a phone is for. The phone sends what was touched in a card as plain words, so in a group they are
-    /// looked for in the cards still waiting there. With the same question asked by several, who was answered is not known.
-    pub fn addressed_afar(&self, chat: &str, words: &str) -> Vec<String> {
-        let mut askers: Vec<String> = self.chat(chat).filter(|c| c.band.is_some()).map_or_else(Vec::new, |c| ui::answered(&c.items, words).filter_map(|i| self.asker(chat, i)).collect());
+    /// looked for in the cards still waiting there. With the same question asked by several, who was answered is not known. `written` is
+    /// what was put in the field, `reply` the message it quotes, if any, whose card is then the only one looked at, and `words` all of it.
+    pub fn addressed_afar(&self, chat: &str, written: &str, reply: &str, words: &str) -> Vec<String> {
+        let mut askers: Vec<String> = self.chat(chat).filter(|c| c.band.is_some()).map_or_else(Vec::new, |c| {
+            ui::answered(&c.items, written).filter(|i| reply.is_empty() || i.id == reply).filter_map(|i| self.asker(chat, i)).collect()
+        });
         askers.sort();
         askers.dedup();
         if askers.len() == 1 { askers } else { self.addressed(Some(chat), words) }

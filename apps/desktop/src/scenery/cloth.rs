@@ -93,11 +93,13 @@ impl Seat {
 
 /// A piece of silk with something in its middle.
 #[derive(IntoElement)]
-pub(crate) struct Cloth { width: f32, height: f32, radius: f32, fold: usize, faces: bool, comes: Option<ElementId>, over: Option<AnyElement> }
+pub(crate) struct Cloth { width: f32, height: f32, radius: f32, by: f32, fold: usize, faces: bool, comes: Option<ElementId>, over: Option<AnyElement> }
 impl Cloth {
-    pub fn card(width: f32, height: f32, radius: f32) -> Cloth { Cloth { width, height, radius: crate::dressing::eased(radius), fold: 0, faces: false, comes: None, over: None } }
-    pub fn round(side: f32) -> Cloth { Cloth { width: side, height: side, radius: side / 2.0, fold: 0, faces: false, comes: None, over: None } }
+    pub fn card(width: f32, height: f32, radius: f32) -> Cloth { Cloth { width, height, radius: crate::dressing::eased(radius), by: 1.0, fold: 0, faces: false, comes: None, over: None } }
+    pub fn round(side: f32) -> Cloth { Cloth { width: side, height: side, radius: side / 2.0, by: 1.0, fold: 0, faces: false, comes: None, over: None } }
     pub fn fold(mut self, fold: usize) -> Cloth { self.fold = fold; self }
+    /// Seen so many times as big as it is printed: what grows under the pointer is not printed again at each step.
+    pub fn seen(mut self, by: f32) -> Cloth { self.by = by; self }
     /// There will be faces at its foot: by day its light there is paler, or the orange and the pink ones would be lost in it.
     pub fn faces(mut self) -> Cloth { self.faces = true; self }
     /// It unfolds the first time it is seen.
@@ -115,8 +117,8 @@ impl RenderOnce for Cloth {
             let coming = seat.read(cx).0.read(cx);
             if !coming.over { image = coming.image.clone(); }
         }
-        let radius = px(self.radius);
-        div().relative().flex_none().w(px(self.width)).h(px(self.height)).rounded(radius).bg(l.ink.opacity(0.05))
+        let radius = px(self.radius * self.by);
+        div().relative().flex_none().w(px(self.width * self.by)).h(px(self.height * self.by)).rounded(radius).bg(l.ink.opacity(0.05))
             .children(image.map(|i| img(ImageSource::Render(i)).absolute().inset_0().size_full().rounded(radius)))
             .when(self.faces && !key.2, |d| d.child(div().absolute().inset_0().rounded(radius).bg(linear_gradient(180.0, linear_color_stop(white().opacity(0.0), 0.35), linear_color_stop(white().opacity(0.55), 0.85)))))
             // By day the cloth is almost the white of the page, and without an edge the card would not end anywhere.
