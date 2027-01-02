@@ -2,7 +2,7 @@
 //! the one who sends, and only to the address the user saved.
 use super::{Routine, Way, cloud};
 use crate::{Done, crew::Task, desk::Desk, model::*, store};
-use serde_json::json;
+use serde_json::{Value, json};
 use std::{collections::{HashMap, HashSet}, sync::{Arc, mpsc}, time::Duration};
 
 /// How a message leaves for the phone. The app gives it.
@@ -15,6 +15,8 @@ pub struct Autos {
     syncing: HashSet<String>,
     /// Those that failed once and are tried again, with their time.
     again: HashMap<String, f64>,
+    /// What set off the last run of each one that starts by something that happens: a second try is about the same.
+    about: HashMap<String, Value>,
     /// Those on their second try.
     second: HashSet<String>,
     /// Incremented whenever a routine is created, edited, toggled, or deleted so stale async polls never apply or launch.
@@ -22,6 +24,8 @@ pub struct Autos {
     deliver: Option<Deliver>,
 }
 impl Autos {
+    #[cfg(test)]
+    pub(crate) fn reason(&self, key: &str) -> Option<Value> { self.about.get(key).cloned() }
     pub(crate) fn revision(&self, key: &str) -> u64 { self.revisions.get(key).copied().unwrap_or(0) }
     pub(crate) fn bump(&mut self, key: &str) -> u64 {
         let rev = self.revisions.entry(key.to_owned()).or_insert(0);
@@ -61,16 +65,22 @@ impl Desk {
     pub(crate) fn try_again(self: &Arc<Self>, time: f64) {
         if !self.read(|s| s.autos.again.values().any(|at| *at <= time)) { return; }
         let due: Vec<String> = self.change(|s| { let due: Vec<String> = s.autos.again.iter().filter(|a| *a.1 <= time).map(|a| a.0.clone()).collect(); for key in &due { s.autos.again.remove(key); } due });
-        for one in due.iter().filter_map(|key| self.found_routine(key)) { self.launch(&one, None, time, true); }
+        for one in due.iter().filter_map(|key| self.found_routine(key)) {
+            let about = self.read(|s| s.autos.about.get(&one.id).cloned());
+            self.launch(&one, about.as_ref(), time, true);
+        }
     }
-    pub(crate) fn start_agent(self: &Arc<Self>, one: &Routine, words: String, time: f64, second: bool) {
+    pub(crate) fn start_agent(self: &Arc<Self>, one: &Routine, words: String, event: Option<&Value>, time: f64, second: bool) {
         // Written down before it starts: a computer that shuts down in the middle does not run it twice.
         self.note_routine(&one.id, |r| { r.last = time; r.problem.clear(); });
         // Its hour came while it was still at work: that run serves for both.
         if self.running(&one.id) { return; }
         if self.read(|s| s.crew.member(&one.agent).is_none()) { return self.close_routine(&one.id, t!("Su agente ya no existe. Elige otro."), true); }
-        self.change(|s| if second { s.autos.second.insert(one.id.clone()); } else { s.autos.second.remove(&one.id); });
-        let hint = if one.timed() { one.hint() } else { String::new() };
+        self.change(|s| {
+            if second { s.autos.second.insert(one.id.clone()); } else { s.autos.second.remove(&one.id); }
+            match event { Some(event) => { s.autos.about.insert(one.id.clone(), event.clone()); } None => { s.autos.about.remove(&one.id); } }
+        });
+        let hint = one.hint();
         self.agent_send(&one.agent, Task { text: words, folder: Some(one.project.clone()).filter(|p| !p.is_empty()), routine: Some(one.id.clone()), title: one.title(), hint, ..Task::default() });
     }
     /// Stops the one at work, and not what its agent does for the user.

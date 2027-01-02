@@ -6,16 +6,16 @@ use gpui::*;
 use std::{collections::HashMap, sync::{RwLock, atomic::{AtomicBool, AtomicU32, Ordering}}};
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum Act { Capture, Chat, Music, Call, Toggle, Play, Previous, Next, New, Done, Rail, Panel, Canvas, Changes, Terminal, Settings, Inbox, Stop, Recent, Search }
+pub enum Act { Capture, Chat, Music, Call, Toggle, Play, Previous, Next, New, Done, Rail, Panel, Canvas, Changes, Terminal, Settings, Inbox, Stop, Recent, Search, Back, Ahead, Lane }
 pub const EVERYWHERE: [Act; 8] = [Act::Chat, Act::Music, Act::Call, Act::Toggle, Act::Play, Act::Previous, Act::Next, Act::Capture];
-pub const INSIDE: [Act; 12] = [Act::New, Act::Search, Act::Recent, Act::Stop, Act::Done, Act::Rail, Act::Panel, Act::Canvas, Act::Inbox, Act::Changes, Act::Terminal, Act::Settings];
+pub const INSIDE: [Act; 15] = [Act::New, Act::Search, Act::Recent, Act::Back, Act::Ahead, Act::Stop, Act::Done, Act::Rail, Act::Lane, Act::Panel, Act::Canvas, Act::Inbox, Act::Changes, Act::Terminal, Act::Settings];
 impl Act {
     pub fn everywhere(self) -> bool { EVERYWHERE.contains(&self) }
     pub fn name(self) -> &'static str {
         match self {
             Act::Capture => t!("Adjuntar la ventana activa"), Act::Chat => t!("Abrir o cerrar el chat"), Act::Music => t!("Abrir o cerrar Música"), Act::Call => t!("Hablar"), Act::Toggle => t!("Traer o esconder a Bruh"), Act::Play => t!("Reproducir o pausar"),
             Act::Previous => t!("Canción anterior"), Act::Next => t!("Canción siguiente"), Act::New => t!("Conversación nueva"), Act::Done => t!("Archivar conversación"), Act::Rail => t!("Barra lateral"),
-            Act::Panel => t!("Panel derecho"), Act::Canvas => t!("Lienzo"), Act::Changes => t!("Cambios"), Act::Terminal => t!("Terminal"), Act::Settings => t!("Ajustes"), Act::Inbox => t!("Bandeja"), Act::Stop => t!("Detener la respuesta"), Act::Recent => t!("Conversación anterior"), Act::Search => t!("Buscar en todo"),
+            Act::Panel => t!("Panel derecho"), Act::Canvas => t!("Lienzo"), Act::Changes => t!("Cambios"), Act::Terminal => t!("Terminal"), Act::Settings => t!("Ajustes"), Act::Inbox => t!("Bandeja"), Act::Stop => t!("Detener la respuesta"), Act::Recent => t!("Conversación anterior"), Act::Search => t!("Buscar en todo"), Act::Back => t!("Atrás"), Act::Ahead => t!("Adelante"), Act::Lane => t!("Agentes o hilos en la barra"),
         }
     }
     /// Its name in the file of settings.
@@ -30,13 +30,14 @@ impl Act {
             Act::Inbox => if mac { "cmd-i" } else { "ctrl-i" },
             // On Windows, Ctrl and Escape open the menu of the system.
             Act::Stop => if mac { "cmd-escape" } else { "ctrl-." }, Act::Recent => "ctrl-tab", Act::Search => if mac { "cmd-k" } else { "ctrl-k" },
+            Act::Back => if mac { "cmd-[" } else { "ctrl-[" }, Act::Ahead => if mac { "cmd-]" } else { "ctrl-]" }, Act::Lane => "alt-s",
         }).expect("the original keys are well written")
     }
     /// What it does inside Bruh. The ones from anywhere are for `float::hub`.
     pub fn action(self) -> Option<Box<dyn Action>> {
         Some(match self {
             Act::New => Box::new(NewChat), Act::Done => Box::new(shortcuts::ToggleDone), Act::Rail => Box::new(sides::ToggleRail), Act::Panel => Box::new(TogglePanel), Act::Canvas => Box::new(shortcuts::Canvas),
-            Act::Changes => Box::new(sides::ShowChanges), Act::Terminal => Box::new(terminal::Toggle), Act::Settings => Box::new(sides::OpenSettings), Act::Inbox => Box::new(shortcuts::Inbox), Act::Stop => Box::new(StopTask), Act::Recent => Box::new(recent::Next), Act::Search => Box::new(crate::palette::Open), _ => return None,
+            Act::Changes => Box::new(sides::ShowChanges), Act::Terminal => Box::new(terminal::Toggle), Act::Settings => Box::new(sides::OpenSettings), Act::Inbox => Box::new(shortcuts::Inbox), Act::Stop => Box::new(StopTask), Act::Recent => Box::new(recent::Next), Act::Search => Box::new(crate::palette::Open), Act::Back => Box::new(sides::trail::Back), Act::Ahead => Box::new(sides::trail::Ahead), Act::Lane => Box::new(sides::SwapLane), _ => return None,
         })
     }
 }
@@ -70,10 +71,11 @@ impl Keys {
         let function = self.key.len() > 1 && self.key.starts_with('f') && self.key[1..].parse::<u8>().is_ok();
         if !function && !(self.cmd || self.ctrl || self.alt) { return Some(if cfg!(target_os = "macos") { t!("Añade ⌘, ⌥ o ⌃.") } else { t!("Añade Ctrl o Alt.") }.into()); }
         // ⌥ and a letter writes signs in many keyboards: inside the chat it would take them from the field.
-        if !act.everywhere() && !function && self.alt && !self.cmd && !self.ctrl { return Some(t!("Esas escriben signos. Añade otra tecla.").into()); }
+        // The one of the bar comes so, and only takes it while the bar is divided.
+        if !act.everywhere() && act != Act::Lane && !function && self.alt && !self.cmd && !self.ctrl { return Some(t!("Esas escriben signos. Añade otra tecla.").into()); }
         if act.everywhere() && crate::float::keys::code(&self.key).is_none() { return Some(t!("Esa tecla no sirve desde otras apps.").into()); }
         let plain = command && !self.alt && !(self.ctrl && self.cmd);
-        let own = ["q", "w", "c", "v", "x", "a", "z", "h", "m", "f", "[", "]", "space", "enter", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
+        let own = ["q", "w", "c", "v", "x", "a", "z", "h", "m", "f", "space", "enter", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
         // The system goes between apps with it on the Mac. On Windows that is Alt.
         if plain && self.key == "tab" && cfg!(target_os = "macos") { return Some(t!("Esas ya tienen un uso fijo.").into()); }
         if plain && (!self.shift && own.contains(&self.key.as_str()) || self.shift && ["z", "3", "4", "5"].contains(&self.key.as_str())) { return Some(t!("Esas ya tienen un uso fijo.").into()); }

@@ -250,7 +250,7 @@ fn sheet(f: Face, mine: bool, cited: Option<(String, Cited)>, kept: &Entity<Pile
         let (gone, coming) = (f.path.clone(), f.coming.clone());
         // Over its folded corner, away from its mark. And no higher than the sheet, where its name is said.
         div().absolute().top(px(-2.0)).right(px(-6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(tap(("sheet-off", n), move |p, _, _| div().size(px(18.0 * p.scale)).rounded_full().bg(black().opacity(0.72 + 0.18 * p.light)).flex().items_center().justify_center().child(controls::sym("x", 11.0, white()))).size(px(18.0))
+            .child(tap(("sheet-off", n), move |p, _, _| div().size(px(18.0 * p.scale)).rounded(crate::look::corner::SMALL).bg(black().opacity(0.72 + 0.18 * p.light)).flex().items_center().justify_center().child(controls::sym("x", 11.0, white()))).size(px(18.0))
                 .says(t!("Quitar"), "").aria_label(SharedString::from(tf!("Quitar {name}", name = name)))
                 .on_click(cx.listener(move |room, _, _, cx| {
                     cx.stop_propagation();

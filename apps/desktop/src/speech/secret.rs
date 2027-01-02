@@ -1,6 +1,7 @@
 //! The card where a key or a password is written (`request_secret`). What is written is only in its fields, hidden, until it is saved:
 //! it is never a message of the conversation, and the notch, the call and the phone only say that it is asked for.
-use super::{ask::{asking, small}, tip::tip};
+use bruh_ui::components::{Cut, Key, Question, key};
+use super::tip::tip;
 use crate::{feel::tap, look::*, room::Room};
 use bruh_core::model::{Answer, Approval, Hidden};
 use bruh_ui::components::plain_input;
@@ -53,10 +54,6 @@ pub(super) fn card(room: &mut Room, a: &Approval, window: &mut Window, cx: &mut 
     let all = fields(room, a, window, cx);
     let ready = all.len() == a.secrets.len() && all.iter().all(|f| !f.read(cx).value().trim().is_empty());
     let several = a.secrets.len() > 1;
-    let head = div().flex().items_start().gap(px(7.0))
-        .child(div().h(px(18.0)).flex_none().flex().items_center().child(glyph("key", 18.0, l.ink)))
-        .child(div().flex_1().min_w_0().text_size(px(13.0)).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).child(a.title.clone()))
-        .child(tip(format!("private {}", a.id), t!("El modelo no la ve ni queda en la conversación.")).child(div().h(px(18.0)).flex_none().flex().items_center().gap(px(4.0)).text_size(px(11.0)).text_color(l.soft).child(glyph("shield-check", 14.0, l.soft)).child(t!("Privado"))));
     let link = host(&a.detail).map(|host| {
         let url = a.detail.clone();
         div().flex().child(tap(SharedString::from(format!("page {}", a.id)), { let host = host.to_owned(); move |p, _, _| div().flex().items_center().gap(px(4.0)).text_size(px(12.0)).line_height(px(17.0)).text_color(l.ink.opacity(0.75 + 0.25 * p.light)).child(div().underline().child(host.clone())).child(glyph("external-link", 12.0, l.soft)) })
@@ -67,20 +64,20 @@ pub(super) fn card(room: &mut Room, a: &Approval, window: &mut Window, cx: &mut 
         let seen = window.use_keyed_state(SharedString::from(format!("seen {} {n}", a.id)), cx, |_, _| false);
         let hidden = !*seen.read(cx);
         let eye = field.clone().map(|f| tip(format!("tip eye {} {n}", a.id), if hidden { t!("Mostrar") } else { t!("Ocultar") }).edge(super::tip::Edge::Trailing).child(
-            tap(SharedString::from(format!("eye {} {n}", a.id)), move |p, _, _| div().size(px(24.0 * p.scale)).flex().items_center().justify_center().rounded(px(7.0)).bg(l.ink.opacity(0.08 * p.light)).child(glyph(if hidden { "eye" } else { "eye-off" }, 15.0 * p.scale, l.soft))).size(px(24.0))
+            tap(SharedString::from(format!("eye {} {n}", a.id)), move |p, _, _| div().size(px(24.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.08 * p.light)).child(glyph(if hidden { "eye" } else { "eye-off" }, 15.0 * p.scale, l.soft))).size(px(24.0))
                 .on_click(cx.listener(move |_, _, window, cx| { seen.update(cx, |s, _| *s = hidden); f.update(cx, |f, cx| f.set_masked(!hidden, window, cx)); cx.notify(); }))));
         div().w_full().flex().flex_col().gap(px(4.0))
             .when(several, |d| d.child(div().text_size(px(11.5)).line_height(px(15.0)).text_color(l.soft).child(blank.label.clone())))
-            .child(div().w_full().h(px(32.0)).pl(px(6.0)).pr(px(4.0)).flex().items_center().gap(px(4.0)).rounded(px(9.0)).bg(l.ink.opacity(0.06)).border_1().border_color(l.ink.opacity(0.12))
+            .child(div().w_full().h(px(32.0)).pl(px(6.0)).pr(px(4.0)).flex().items_center().gap(px(4.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.06)).border_1().border_color(l.ink.opacity(0.12))
                 .child(div().flex_1().min_w_0().children(field.map(|f| plain_input(&f).text_size(px(13.0)).aria_label(blank.label.clone())))).children(eye))
     }).collect::<Vec<_>>();
     let (no, yes) = (a.clone(), a.clone());
-    let buttons = div().flex().items_center().gap(px(7.0)).justify_end()
-        .child(small(SharedString::from(format!("no {}", a.id)), t!("Ahora no"), false, true, cx).on_click(cx.listener(move |room, _, window, cx| { room.decide(&no.id, Answer::Deny, cx); clear(room, &no, window, cx); })))
-        .child(small(SharedString::from(format!("yes {}", a.id)), t!("Guardar"), true, ready, cx).on_click(cx.listener(move |room, _, window, cx| save(room, &yes, window, cx))));
-    asking(&l, true).child(head)
-        .when(!a.reason.is_empty(), |d| d.child(div().text_size(px(12.0)).line_height(px(17.0)).text_color(l.soft).child(a.reason.clone())))
-        .children(link).children(rows).child(buttons).into_any_element()
+    let named = |what: &str| SharedString::from(format!("{what} {}", a.id));
+    let private = tip(format!("private {}", a.id), t!("El modelo no la ve ni queda en la conversación.")).child(div().flex().items_center().gap(px(4.0)).text_size(px(11.0)).text_color(l.soft).child(glyph("shield-check", 13.0, l.soft)).child(t!("Privado")));
+    let card = Question::new("key", a.title.clone()).says(a.reason.clone()).aside(private);
+    rows.into_iter().fold(card.when_some(link, Question::with), Question::with)
+        .key(key(named("no"), t!("Ahora no"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(move |room, _, window, cx| { room.decide(&no.id, Answer::Deny, cx); clear(room, &no, window, cx); })))
+        .key(key(named("yes"), t!("Guardar"), Key::Yes, Cut::FULL, cx).when(!ready, |d| d.opacity(0.45)).on_click(cx.listener(move |room, _, window, cx| save(room, &yes, window, cx)))).into_any_element()
 }
 
 #[cfg(test)]

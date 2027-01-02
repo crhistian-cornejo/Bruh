@@ -50,7 +50,7 @@ fn clip(room: &Room, shot: &Shot, path: &PathBuf, still: bool, span: &Span, each
         .when(by.is_some(), |d| d.opacity(0.85)).child(film);
     if span.fade > 0.0 { all = all.child(wedge((span.fade * each) as f32)); }
     if wide > 64.0 {
-        let mut label = div().max_w_full().flex().items_center().gap(px(4.0)).px(px(6.0)).py(px(2.0)).rounded_full().bg(black().opacity(0.5)).text_color(white()).text_size(px(10.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap();
+        let mut label = div().max_w_full().flex().items_center().gap(px(4.0)).px(px(6.0)).py(px(2.0)).rounded(crate::look::corner::SMALL).bg(black().opacity(0.5)).text_color(white()).text_size(px(10.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap();
         if shot.mute { label = label.child(glyph("volume-x", 12.0, white()).flex_none()); }
         label = label.child(div().min_w_0().truncate().child(name)).child(div().flex_none().opacity(0.8).child(math::brief(span.length)));
         all = all.child(div().absolute().left(px(5.0 + (span.fade * each) as f32)).right(px(5.0)).bottom(px(5.0)).flex().overflow_hidden().child(label));

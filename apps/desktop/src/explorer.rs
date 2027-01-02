@@ -77,7 +77,9 @@ pub fn open(room: &mut Room, cx: &mut Context<Room>) { room.side = Some(Side::Fi
 fn watch(room: &mut Room, cx: &mut Context<Room>) {
     room.parts.explorer.watch = Some(cx.spawn(async move |this, cx| loop {
         let asked = this.update(cx, |room, _| {
-            let seen = room.parts.sides.shows(Side::Files) || beside(room) && room.parts.sides.shows(Side::File) || room.side == Some(Side::Files);
+            let who = room.whose();
+            let in_split = room.side.is_some() && room.parts.sides.deck.is_side_visible(&who, Side::Files);
+            let seen = room.parts.sides.shows(Side::Files) || beside(room) && room.parts.sides.shows(Side::File) || room.side == Some(Side::Files) || in_split;
             let s = &mut room.parts.explorer;
             if !seen { s.watch = None; return None; }
             s.folder.clone().map(|f| (f, s.tree.wanted()))
@@ -233,7 +235,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let name = s.folder.as_ref().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let words = if !flat { name } else if rows.is_empty() { String::new() } else if rows.len() == 1 { t!("1 resultado").into() } else if rows.len() == MOST { tf!("Los {} primeros resultados", MOST) } else { tf!("{} resultados", rows.len()) };
     let (known, any) = (s.tree.known(), s.tree.any_open());
-    let search = div().flex_none().px(px(12.0)).pt(px(2.0)).child(SearchField::new(&field, cx).h(px(34.0)).rounded(px(10.0)).bg(l.ink.opacity(0.055)).clearable("explorer-unsearch").escapes());
+    let search = div().flex_none().px(px(12.0)).pt(px(8.0)).child(SearchField::new(&field, cx).h(px(34.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).clearable("explorer-unsearch").escapes());
     let head = div().flex_none().h(px(30.0)).pl(px(16.0)).pr(px(12.0)).flex().items_center().text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft)
         .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(words))
         .when(any && !flat, |d| d.child(action("explorer-shut", "fold-vertical", t!("Cerrar las carpetas"), false, cx).size(px(26.0)).on_click(cx.listener(|room, _, _, cx| { room.parts.explorer.tree.shut_all(); read(room, vec![], cx) }))));

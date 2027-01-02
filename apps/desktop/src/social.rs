@@ -370,7 +370,7 @@ pub fn composer_tray(room: &Room, cx: &mut Context<Room>) -> Option<Div> {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded_full()
+                    .rounded(crate::look::corner::SMALL)
                     .bg(l.ink.opacity(0.09 * p.light))
                     .child(glyph("x", 13.0 * p.scale, l.soft))
             })

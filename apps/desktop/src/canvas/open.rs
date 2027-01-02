@@ -409,7 +409,7 @@ fn bar(room: &mut Room, piece: &Piece, code_tab: bool, cx: &mut Context<Room>) -
         // Everything it can be taken away as. In the code, the button is for the code in sight.
         let (id, accent) = (piece.id.clone(), p.accent);
         row = row.child(super::view::menu_button("open-export-menu", t!("Guardar el archivo donde quieras"), Edge::Trailing, true, cx, move |_, _| super::menus::exports(&me, &id),
-            div().h(px(28.0)).pl(px(12.0)).pr(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(accent).text_color(white()).text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
+            div().h(px(28.0)).pl(px(12.0)).pr(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(accent).text_color(white()).text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
                 .child(t!("Exportar")).child(glyph("chevron.down", 10.0, white()).bold(true))));
     }
     if page && code_tab {
@@ -418,7 +418,7 @@ fn bar(room: &mut Room, piece: &Piece, code_tab: bool, cx: &mut Context<Room>) -
         let words = tf!("Exportar {what}…", what = what.title());
         let accent = p.accent;
         row = row.child(hover("open-export", t!("Guardar el archivo donde quieras"), "", Edge::Trailing, cx, move |s| {
-            div().h(px(28.0 * s)).px(px(12.0 * s)).flex().items_center().rounded_full().bg(accent).text_color(white()).text_size(px(12.0 * s)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(words.clone())
+            div().h(px(28.0 * s)).px(px(12.0 * s)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(accent).text_color(white()).text_size(px(12.0 * s)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(words.clone())
         }).below().click(cx.listener(move |room, _, _, cx| match what {
             Code::Html => export_html(room, &id, cx),
             Code::Tsx => export_typescript(room, &id, cx),
@@ -479,7 +479,7 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
                     match turning {
                         Some((status, false)) if lang == Code::Swift => {
                             let id = piece.id.clone();
-                            wait = wait.child(crate::speech::shimmer(status)).child(div().id("swift-stop").px(px(10.0)).py(px(4.0)).rounded_full().bg(l.ink.opacity(0.08)).text_size(px(11.5)).cursor_pointer().child(t!("Detener"))
+                            wait = wait.child(crate::speech::shimmer(status)).child(div().id("swift-stop").px(px(10.0)).py(px(4.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08)).text_size(px(11.5)).cursor_pointer().child(t!("Detener"))
                                 .on_click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.stop(&id); } room.parts.canvas.ui.open.lang = Code::Html; cx.notify(); })));
                         }
                         Some((why, true)) if lang == Code::Swift => wait = wait.child(format!("// {why}")),

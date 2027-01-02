@@ -1731,22 +1731,6 @@
     "New automation",
     "新建自动化"
   ],
-  "Nueva conversación  ⌘N": [
-    "New chat  ⌘N",
-    "新对话  ⌘N"
-  ],
-  "Nueva conversación  Ctrl+N": [
-    "New chat  Ctrl+N",
-    "新对话  Ctrl+N"
-  ],
-  "Ocultar la barra  ⌘B": [
-    "Hide sidebar  ⌘B",
-    "隐藏边栏  ⌘B"
-  ],
-  "Ocultar la barra  Ctrl+B": [
-    "Hide sidebar  Ctrl+B",
-    "隐藏边栏  Ctrl+B"
-  ],
   "Y {cut} más. Escribe algo más para afinar.": [
     "And {cut} more. Type a bit more to narrow it down.",
     "还有 {cut} 项。多输入几个字以缩小范围。"
@@ -1770,10 +1754,6 @@
   "Ancladas": [
     "Pinned",
     "已置顶"
-  ],
-  "Activas": [
-    "Active",
-    "进行中"
   ],
   "Aún no hay conversaciones": [
     "No conversations yet",
@@ -2195,10 +2175,6 @@
     "Change width",
     "调整宽度"
   ],
-  "Inicio del panel": [
-    "Panel home",
-    "面板主页"
-  ],
   "Resultados": [
     "Results",
     "成果"
@@ -2326,14 +2302,6 @@
   "Cambios": [
     "Changes",
     "更改"
-  ],
-  "Asociar a {name}": [
-    "Link to {name}",
-    "关联到 {name}"
-  ],
-  "Desvincular de {name}": [
-    "Unlink from {name}",
-    "取消与 {name} 的关联"
   ],
   "Ajustes…": [
     "Settings…",
@@ -2675,10 +2643,6 @@
     "Don’t wrap lines",
     "不自动换行"
   ],
-  "Busca conversaciones, archivos o acciones": [
-    "Search conversations, files or actions",
-    "搜索对话、文件或操作"
-  ],
   "Conversación nueva en el proyecto": [
     "New conversation in the project",
     "在项目中新建对话"
@@ -2690,10 +2654,6 @@
   "Contexto": [
     "Context",
     "上下文"
-  ],
-  "Copia aparte": [
-    "Separate copy",
-    "独立副本"
   ],
   "Entorno": [
     "Environment",
@@ -3191,10 +3151,6 @@
     "Optimized storage",
     "空间已优化"
   ],
-  "Espera respuesta": [
-    "Waiting for reply",
-    "等待回复"
-  ],
   "Está trabajando. Detén la tarea para archivarla": [
     "It’s working. Stop the task to archive it",
     "正在运行中，请先停止任务再归档"
@@ -3234,14 +3190,6 @@
   "{n} conversaciones": [
     "{n} conversations",
     "{n} 个对话"
-  ],
-  "{place} · en curso": [
-    "{place} · running",
-    "{place} · 进行中"
-  ],
-  "{place} · espera": [
-    "{place} · waiting",
-    "{place} · 等待中"
   ],
   "¿Borrar esta conversación para siempre?": [
     "Delete this conversation permanently?",
@@ -4219,10 +4167,6 @@
     "Enter a valid time, from 0:00 to 23:59.",
     "请输入有效时间，0:00 到 23:59。"
   ],
-  "Chat nuevo, sin carpeta": [
-    "New chat, no folder",
-    "新聊天（无文件夹）"
-  ],
   "Aún no hay proyectos": [
     "No projects yet",
     "还没有项目"
@@ -4231,21 +4175,9 @@
     "Use as project",
     "用作项目"
   ],
-  "Organizar": [
-    "Organize",
-    "整理"
-  ],
   "Ordenar": [
     "Sort",
     "排序"
-  ],
-  "En secciones": [
-    "In sections",
-    "分区显示"
-  ],
-  "Todo en una lista": [
-    "Everything in one list",
-    "全部放在一个列表"
   ],
   "Añadir proyecto": [
     "Add project",
@@ -4258,10 +4190,6 @@
   "Crear uno con sus archivos": [
     "Create one with its files",
     "用它的文件新建一个"
-  ],
-  "Convertir en proyecto": [
-    "Turn into project",
-    "转为项目"
   ],
   "Ver sus archivos": [
     "Show its files",
@@ -5082,5 +5010,629 @@
   "cuota límite agotada esperar reanudar continuar sola": [
     "quota limit exhausted wait resume continue by itself",
     "额度 限制 用完 等待 恢复 继续 自动"
+  ],
+  "Liberar": [
+    "Release",
+    "释放"
+  ],
+  "Reclamado": [
+    "Claimed",
+    "已认领"
+  ],
+  "Reclamado por {who}": [
+    "Claimed by {who}",
+    "由 {who} 认领"
+  ],
+  "Enjambre": [
+    "Swarm",
+    "蜂群"
+  ],
+  "Cola {done}/{total}": [
+    "Queue {done}/{total}",
+    "队列 {done}/{total}"
+  ],
+  "Concurrencia": [
+    "Concurrency",
+    "并发数"
+  ],
+  "Detener el enjambre": [
+    "Stop the swarm",
+    "停止蜂群"
+  ],
+  "Modelos": [
+    "Models",
+    "模型"
+  ],
+  "Máx: {n}": [
+    "Max: {n}",
+    "上限：{n}"
+  ],
+  "Presupuesto": [
+    "Budget",
+    "预算"
+  ],
+  "Revisión normal": [
+    "Standard review",
+    "常规复核"
+  ],
+  "Tope: {cap}": [
+    "Cap: {cap}",
+    "上限：{cap}"
+  ],
+  "Verificación ciega": [
+    "Blind verification",
+    "盲验"
+  ],
+  "{active}/{max} activos": [
+    "{active}/{max} active",
+    "{active}/{max} 运行中"
+  ],
+  "{n} a la vez": [
+    "{n} at once",
+    "同时 {n} 个"
+  ],
+  "{n} en cola": [
+    "{n} queued",
+    "{n} 排队中"
+  ],
+  "{n} lotes": [
+    "{n} batches",
+    "{n} 批次"
+  ],
+  "1 abierta": [
+    "1 open",
+    "1 个未关闭"
+  ],
+  "Archivos del proyecto": [
+    "Project files",
+    "项目文件"
+  ],
+  "Buscar hilos, tareas, PRs y pestañas": [
+    "Search threads, tasks, PRs and tabs",
+    "搜索线程、任务、PR 和标签页"
+  ],
+  "Buscar subagentes, PRs y pestañas": [
+    "Search subagents, PRs and tabs",
+    "搜索子智能体、PR 和标签页"
+  ],
+  "Cerrar a la derecha": [
+    "Close tabs to the right",
+    "关闭右侧标签页"
+  ],
+  "Cerrar a la izquierda": [
+    "Close tabs to the left",
+    "关闭左侧标签页"
+  ],
+  "Cerrar pestaña": [
+    "Close tab",
+    "关闭标签页"
+  ],
+  "Expandir panel": [
+    "Expand pane",
+    "展开面板"
+  ],
+  "Mostrar menos": [
+    "Show less",
+    "收起"
+  ],
+  "Nueva pestaña": [
+    "New tab",
+    "新标签页"
+  ],
+  "Pull requests con «{q}»": [
+    "Pull requests matching “{q}”",
+    "包含“{q}”的 Pull requests"
+  ],
+  "Reabrir pestaña cerrada": [
+    "Reopen closed tab",
+    "重新打开已关闭的标签页"
+  ],
+  "Restaurar paneles": [
+    "Restore panes",
+    "还原面板"
+  ],
+  "Te espera · {who}": [
+    "Waiting on you · {who}",
+    "等待你 · {who}"
+  ],
+  "Todo lo demás": [
+    "Everything else",
+    "其他全部"
+  ],
+  "{f} con fallo · {n} abiertas": [
+    "{f} failing · {n} open",
+    "{f} 个失败 · {n} 个未关闭"
+  ],
+  "{n} abiertas": [
+    "{n} open",
+    "{n} 个未关闭"
+  ],
+  "{n} más": [
+    "{n} more",
+    "还有 {n} 项"
+  ],
+  "Automatizar este hilo": [
+    "Automate this thread",
+    "自动化此对话"
+  ],
+  "Buscar hilos": [
+    "Search threads",
+    "搜索对话"
+  ],
+  "Carpetas": [
+    "Folders",
+    "文件夹"
+  ],
+  "Compacta": [
+    "Compact",
+    "紧凑"
+  ],
+  "Con fallo": [
+    "Failed",
+    "失败"
+  ],
+  "Densidad": [
+    "Density",
+    "密度"
+  ],
+  "Detallada": [
+    "Detailed",
+    "详细"
+  ],
+  "Eliminar carpeta": [
+    "Delete folder",
+    "删除文件夹"
+  ],
+  "Estado de PR": [
+    "PR status",
+    "PR 状态"
+  ],
+  "Filtro": [
+    "Filter",
+    "筛选"
+  ],
+  "Filtros": [
+    "Filters",
+    "筛选器"
+  ],
+  "Limpiar filtros": [
+    "Clear filters",
+    "清除筛选"
+  ],
+  "Marcar como leída": [
+    "Mark as read",
+    "标为已读"
+  ],
+  "Marcar todo como leído": [
+    "Mark all as read",
+    "全部标为已读"
+  ],
+  "Mis hilos": [
+    "My threads",
+    "我的对话"
+  ],
+  "Nueva carpeta": [
+    "New folder",
+    "新建文件夹"
+  ],
+  "Ocultas": [
+    "Hidden",
+    "已隐藏"
+  ],
+  "Quitar de carpeta": [
+    "Remove from folder",
+    "移出文件夹"
+  ],
+  "Reabrir hilo": [
+    "Reopen thread",
+    "重新打开对话"
+  ],
+  "Resolver": [
+    "Settle",
+    "归结"
+  ],
+  "Sin PR": [
+    "No PR",
+    "无 PR"
+  ],
+  "Sin carpeta": [
+    "No folder",
+    "无文件夹"
+  ],
+  "Sin hilos resueltos": [
+    "No settled threads",
+    "暂无已归结对话"
+  ],
+  "Solo resueltos": [
+    "Only settled",
+    "仅已归结"
+  ],
+  "Todos los hilos": [
+    "All threads",
+    "所有对话"
+  ],
+  "Todos los proyectos": [
+    "All projects",
+    "所有项目"
+  ],
+  "Ver todos los hilos": [
+    "View all threads",
+    "查看所有对话"
+  ],
+  "Vista": [
+    "View",
+    "视图"
+  ],
+  "«{title}» marcado como resuelto": [
+    "“{title}” settled",
+    "已将“{title}”标为已归结"
+  ],
+  "«{title}» reabierto": [
+    "“{title}” reopened",
+    "已重新打开“{title}”"
+  ],
+  "Modo": [
+    "Mode",
+    "模式"
+  ],
+  "Más fondos…": [
+    "More backgrounds…",
+    "更多背景…"
+  ],
+  "Ocultar la barra": [
+    "Hide sidebar",
+    "隐藏侧边栏"
+  ],
+  "Mostrar la barra": [
+    "Show sidebar",
+    "显示侧边栏"
+  ],
+  "Base de datos": [
+    "Database",
+    "数据库"
+  ],
+  "Generados": [
+    "Generated",
+    "自动生成"
+  ],
+  "Pruebas": [
+    "Tests",
+    "测试"
+  ],
+  "Colores de los cambios": [
+    "Diff colors",
+    "差异颜色"
+  ],
+  "Disposición de la barra": [
+    "Sidebar layout",
+    "侧栏布局"
+  ],
+  "Plegar en las pull requests": [
+    "Folded in pull requests",
+    "在拉取请求中折叠"
+  ],
+  "Páginas arriba": [
+    "Pages at top",
+    "页面置顶"
+  ],
+  "Páginas de la barra": [
+    "Sidebar pages",
+    "侧栏页面"
+  ],
+  "Tamaño del código": [
+    "Code size",
+    "代码字号"
+  ],
+  "Vista de los cambios": [
+    "Diff view",
+    "差异视图"
+  ],
+  "barra lateral dividida dividir agentes hilos juntos mezclada sidebar split": [
+    "sidebar split hybrid agents threads together layout",
+    "侧栏 分开 混合 智能体 会话 布局"
+  ],
+  "barra lateral lista iconos pie sidebar": [
+    "sidebar list icons footer pages",
+    "侧栏 列表 图标 底部 页面"
+  ],
+  "barra lateral ocultar quitar iconos bandeja música automatizaciones sidebar": [
+    "sidebar hide remove icons inbox music automations",
+    "侧栏 隐藏 图标 收件箱 音乐 自动化"
+  ],
+  "diff daltonismo verde rojo azul naranja accesibilidad código": [
+    "diff color blind green red blue orange accessibility code",
+    "差异 色盲 绿 红 蓝 橙 无障碍 代码"
+  ],
+  "diff una dos columnas unificada dividida código": [
+    "diff one two columns unified split code",
+    "差异 单栏 双栏 统一 分栏 代码"
+  ],
+  "enter tecla enviar interrumpir cola salto de línea añadir": [
+    "enter return key send interrupt queue newline steer",
+    "回车 按键 发送 打断 排队 换行 追加"
+  ],
+  "letra fuente grande pequeño diff font size": [
+    "font size large small diff",
+    "字体 大小 差异"
+  ],
+  "pr ocultar pruebas base de datos generados archivos diff código": [
+    "pr hide tests database generated files diff code",
+    "拉取请求 隐藏 测试 数据库 生成 文件 差异 代码"
+  ],
+  "Agentes e hilos juntos": [
+    "Agents and threads together",
+    "智能体和会话一起"
+  ],
+  "Uno cada vez": [
+    "One at a time",
+    "一次一个"
+  ],
+  "Al escribir": [
+    "When writing",
+    "输入时"
+  ],
+  "Arriba cambias entre agentes e hilos, o con {keys}.": [
+    "Switch between agents and threads at the top, or with {keys}.",
+    "在顶部切换智能体和会话，或按 {keys}。"
+  ],
+  "Azul y naranja se distinguen mejor con daltonismo.": [
+    "Blue and orange are easier to tell apart with color blindness.",
+    "蓝色和橙色更便于色盲用户区分。"
+  ],
+  "Azul y naranja": [
+    "Blue and orange",
+    "蓝和橙"
+  ],
+  "Verde y rojo": [
+    "Green and red",
+    "绿和红"
+  ],
+  "Dos columnas": [
+    "Two columns",
+    "双栏"
+  ],
+  "Una columna": [
+    "One column",
+    "单栏"
+  ],
+  "En el chat, los archivos y los cambios.": [
+    "In the chat, files and changes.",
+    "用于聊天、文件和更改。"
+  ],
+  "En una lista con su nombre. Apagado, son iconos al pie.": [
+    "In a list with their names. Off, they are icons at the bottom.",
+    "以带名称的列表显示；关闭时为底部图标。"
+  ],
+  "Llegan cerrados y se abren con un clic.": [
+    "They come closed and open with a click.",
+    "默认折叠，点击展开。"
+  ],
+  "{n} de {all}": [
+    "{n} of {all}",
+    "{n}/{all}"
+  ],
+  "{n} puntos": [
+    "{n} points",
+    "{n} 磅"
+  ],
+  "imágenes": [
+    "images",
+    "图片"
+  ],
+  "¿Aprobar la pull request?": [
+    "Approve the pull request?",
+    "批准这个拉取请求？"
+  ],
+  "¿Cerrar sin fusionar?": [
+    "Close without merging?",
+    "不合并就关闭？"
+  ],
+  "¿Fusionar la pull request?": [
+    "Merge the pull request?",
+    "合并这个拉取请求？"
+  ],
+  "¿Marcar como lista?": [
+    "Mark as ready?",
+    "标记为就绪？"
+  ],
+  "¿Pedir cambios?": [
+    "Request changes?",
+    "请求修改？"
+  ],
+  "¿Publicar el comentario?": [
+    "Publish the comment?",
+    "发布评论？"
+  ],
+  "Diseño de la app": [
+    "App design",
+    "应用设计"
+  ],
+  "interfaz nueva clásica anterior ui ux vieja volver aspecto": [
+    "new classic previous interface ui ux old back look",
+    "新 经典 之前 界面 ui ux 旧 返回 外观"
+  ],
+  "Aún no hay automatizaciones": [
+    "No automations yet",
+    "还没有自动化"
+  ],
+  "Con horario": [
+    "Scheduled",
+    "定时"
+  ],
+  "Las hace un agente a la hora que elijas.": [
+    "An agent runs them at the time you choose.",
+    "由代理在你选的时间执行。"
+  ],
+  "Ninguna de este tipo": [
+    "None of this kind",
+    "没有这一类"
+  ],
+  "Por evento": [
+    "By event",
+    "按事件"
+  ],
+  "De la incidencia al arreglo": [
+    "From issue to fix",
+    "从问题到修复"
+  ],
+  "Dependencias al día": [
+    "Dependencies up to date",
+    "保持依赖最新"
+  ],
+  "El correo de la mañana": [
+    "Morning email",
+    "早晨邮件"
+  ],
+  "Lee la incidencia que acaba de llegar, busca la causa en el código y propón cómo arreglarla.": [
+    "Read the issue that just arrived, find the cause in the code and suggest how to fix it.",
+    "阅读刚收到的问题，在代码中找出原因，并提出修复办法。"
+  ],
+  "Lee la pull request que acaba de llegar y dime qué cambia, qué puede romper y qué probarías antes de unirla.": [
+    "Read the pull request that just arrived and tell me what changes, what it could break and what you would test before merging it.",
+    "阅读刚收到的拉取请求，告诉我改了什么、可能弄坏什么，以及合并前你会测试什么。"
+  ],
+  "Mira los correos sin leer y dime cuáles piden respuesta hoy y qué contestarías a cada uno.": [
+    "Look at the unread emails and tell me which need an answer today and what you would reply to each.",
+    "查看未读邮件，告诉我哪些今天需要回复，以及你会怎么回复。"
+  ],
+  "Mira qué dependencias del proyecto tienen versión nueva y prepara las actualizaciones pequeñas y seguras.": [
+    "Check which of the project's dependencies have a new version and prepare the small, safe updates.",
+    "检查项目中哪些依赖有新版本，并准备小而安全的更新。"
+  ],
+  "Revisar cada pull request": [
+    "Review every pull request",
+    "审查每个拉取请求"
+  ],
+  "Buscar automatizaciones": [
+    "Search automations",
+    "搜索自动化"
+  ],
+  "El nuevo lleva marco, pestañas y barra dividida. Nada se pierde al cambiar.": [
+    "The new one has a frame, tabs and a split sidebar. Nothing is lost when you switch.",
+    "新设计带有边框、标签页和分栏侧边栏。切换不会丢失任何内容。"
+  ],
+  "1 archivo sin guardar": [
+    "1 uncommitted file",
+    "1 个文件未提交"
+  ],
+  "A lo que hoy no las tiene": [
+    "For what has none today",
+    "给还没有测试的部分"
+  ],
+  "Automatizar algo": [
+    "Automate something",
+    "自动化某件事"
+  ],
+  "Añadir pruebas": [
+    "Add tests",
+    "添加测试"
+  ],
+  "Buscar fallos": [
+    "Find bugs",
+    "查找错误"
+  ],
+  "Entender el proyecto": [
+    "Understand the project",
+    "了解项目"
+  ],
+  "Explícame cómo está organizado este proyecto, qué hace cada parte y por dónde empezarías a leerlo.": [
+    "Explain how this project is organised, what each part does and where you would start reading it.",
+    "说明这个项目是如何组织的、每个部分做什么，以及你会从哪里开始阅读。"
+  ],
+  "Mira qué partes importantes del proyecto no tienen pruebas y escríbelas.": [
+    "Find the important parts of the project that have no tests and write them.",
+    "找出项目中没有测试的重要部分，并编写测试。"
+  ],
+  "Revisa el proyecto, encuentra los fallos más graves y propón cómo arreglar cada uno.": [
+    "Review the project, find the most serious bugs and suggest how to fix each one.",
+    "检查项目，找出最严重的错误，并提出每个错误的修复办法。"
+  ],
+  "Revisar los cambios": [
+    "Review the changes",
+    "查看更改"
+  ],
+  "Se hace solo, a su hora": [
+    "Runs by itself, on time",
+    "按时自动完成"
+  ],
+  "{n} archivos sin guardar": [
+    "{n} uncommitted files",
+    "{n} 个文件未提交"
+  ],
+  "Mencionar la imagen {number}": [
+    "Mention image {number}",
+    "提及图片 {number}"
+  ],
+  "Qué hace cada parte": [
+    "What each part does",
+    "每个部分的作用"
+  ],
+  "Y cómo arreglarlos": [
+    "And how to fix them",
+    "以及修复办法"
+  ],
+  "Crear un archivo": [
+    "Create a file",
+    "创建文件"
+  ],
+  "Con muchas fuentes": [
+    "With many sources",
+    "参考多方来源"
+  ],
+  "Con cara y memoria": [
+    "With a face and memory",
+    "有头像和记忆"
+  ],
+  "Pantallas y carteles": [
+    "Screens and posters",
+    "界面和海报"
+  ],
+  "Word, PDF o Excel": [
+    "Word, PDF or Excel",
+    "Word、PDF 或 Excel"
+  ],
+  "Seguir el último": [
+    "Resume the last one",
+    "继续上一个"
+  ],
+  "Crea un documento sobre": [
+    "Create a document about",
+    "创建一份文档，内容关于"
+  ],
+  "Ancho del chat": [
+    "Chat width",
+    "聊天宽度"
+  ],
+  "Amplio": [
+    "Wide",
+    "宽"
+  ],
+  "Completo": [
+    "Full",
+    "全宽"
+  ],
+  "columna ancho estrecho completo lectura conversación apariencia": [
+    "column wide narrow full reading conversation appearance",
+    "列 宽 窄 全宽 阅读 对话 外观"
+  ],
+  "En revisión por {who}": [
+    "In review by {who}",
+    "由 {who} 审核中"
+  ],
+  "Más páginas": [
+    "More pages",
+    "更多页面"
+  ],
+  "Buscar agentes y grupos": [
+    "Search agents and groups",
+    "搜索智能体和群组"
+  ],
+  "Pull request: {state}": [
+    "Pull request: {state}",
+    "Pull request：{state}"
+  ],
+  "Archivada": [
+    "Archived",
+    "已归档"
   ]
 }

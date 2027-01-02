@@ -19,7 +19,20 @@ pub(super) fn words(ask: &Ask) -> String {
 /// The words, with the path of what does not go as a picture. `sees` when the client gets its pictures apart.
 pub fn attached(words: &str, files: &[String], sees: bool) -> String {
     let other: Vec<&str> = files.iter().filter(|f| !sees || picture(f).is_none()).map(String::as_str).collect();
-    if other.is_empty() { words.to_owned() } else { format!("{words}\n\nArchivos adjuntos por el usuario, léelos si hacen falta:\n{}", other.join("\n")) }
+    let mut all = words.to_owned();
+    if let Some(names) = numbered(words, files) { all += &format!("\n\nImágenes adjuntas, con el número por el que el usuario las nombra: {names}."); }
+    if !other.is_empty() { all += &format!("\n\nArchivos adjuntos por el usuario, léelos si hacen falta:\n{}", other.join("\n")); }
+    all
+}
+/// «@Imagen 2» in the words is the second image that goes with them: which one that is, only when one is named.
+fn numbered(words: &str, files: &[String]) -> Option<String> {
+    const NAMES: [&str; 3] = ["@imagen ", "@image ", "@图片 "];
+    const KINDS: [&str; 8] = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "tif", "tiff"];
+    let said = words.to_lowercase();
+    if !NAMES.iter().any(|n| said.match_indices(n).any(|(at, _)| said[at + n.len()..].starts_with(|c: char| c.is_ascii_digit()))) { return None; }
+    let images = files.iter().filter(|f| Path::new(f).extension().and_then(|e| e.to_str()).is_some_and(|e| KINDS.contains(&e.to_lowercase().as_str())));
+    let all: Vec<String> = images.enumerate().map(|(n, f)| format!("{} es «{}»", n + 1, Path::new(f).file_name().unwrap_or_default().to_string_lossy())).collect();
+    (!all.is_empty()).then(|| all.join(", "))
 }
 pub fn pictures(files: &[String]) -> impl Iterator<Item = &String> { files.iter().filter(|f| picture(f).is_some()) }
 /// ACP (`Antigravity`, `Devin`, `Grok`) prompt blocks: text first, followed by any base64-encoded images.
@@ -52,6 +65,9 @@ fn folders(ask: &Ask) -> impl Iterator<Item = String> + '_ { ask.files.iter().fi
 /// Bruh's own tools, as each client takes a server.
 pub(super) fn bruh(door: &Path) -> (std::path::PathBuf, Value) { (std::env::current_exe().unwrap_or_default(), json!(["mcp", door])) }
 
+/// Whether the configuration of Codex already says which files it reads when there is no `AGENTS.md`.
+fn names_its_notes() -> bool { std::fs::read_to_string(crate::catalog::codex_home().join("config.toml")).is_ok_and(|t| t.lines().any(|l| l.trim_start().starts_with("project_doc_fallback_filenames"))) }
+
 pub(super) fn args(ask: &Ask) -> Vec<String> {
     let engine = &ask.engine;
     let mut all: Vec<String> = vec![];
@@ -65,6 +81,8 @@ pub(super) fn args(ask: &Ask) -> Vec<String> {
         Client::Claude => claude(ask, &mut all),
         Client::Codex => {
             all.extend(ask.apps.as_ref().map(Apps::codex_flags).unwrap_or_else(|| ["-c", "features.apps=false"].map(String::from).into()));
+            // A project with only the notes of Claude has them read too, unless the user has names of their own for it.
+            if !names_its_notes() { add(&mut all, &["-c", "project_doc_fallback_filenames=[\"CLAUDE.md\"]"]); }
             for (_, one) in ask.shut.iter().filter(|s| s.0 == Client::Codex) { add(&mut all, &["-c", &format!("mcp_servers.{one}.enabled=false")]); }
             if let Some(door) = &ask.door {
                 let (program, args) = bruh(door);
@@ -317,6 +335,15 @@ mod tests {
     use super::*;
     fn ask(client: Client, model: &str, effort: &str, access: Access, writable: bool) -> Ask { Ask { engine: Engine::new(client, model, effort), prompt: "hola".into(), access, writable, ..Ask::default() } }
     fn line(a: &Ask) -> String { args(a).join(" ") }
+    #[test]
+    fn the_model_is_told_which_image_each_number_is() {
+        let files: Vec<String> = ["/tmp/barra.PNG", "/tmp/notas.pdf", "/tmp/cielo.jpg"].map(String::from).to_vec();
+        // Only the images count, in the order they were given.
+        assert_eq!(numbered("Cambia @Imagen 2 por esta", &files).as_deref(), Some("1 es «barra.PNG», 2 es «cielo.jpg»"));
+        assert!(numbered("Look at @image 1", &files).is_some() && numbered("看 @图片 1", &files).is_some());
+        // With none named, or none to name, nothing is added.
+        assert!(numbered("Mira la imagen 2", &files).is_none() && numbered("@Imagen rota", &files).is_none() && numbered("@Imagen 1", &files[1..2]).is_none());
+    }
     #[test]
     fn grok_has_its_tools_only_in_a_folder_of_bruh() {
         let mut a = Ask { home: "/casa".into(), folder: "/casa/trabajo/uno".into(), door: Some("/casa/puerta.json".into()), files: vec!["/tmp/a.pdf".into()], ..ask(Client::Grok, "", "", Access::Auto, false) };

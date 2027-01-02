@@ -66,7 +66,7 @@ impl Room {
         let mut out = vec![kit::group(t!("Contraseñas"), None, first, "", cx).into_any_element()];
 
         if total > 0 {
-            out.push(SearchField::new(&field, cx).sign(16.0).px(px(12.0)).gap(px(8.0)).rounded(px(8.0)).into_any_element());
+            out.push(SearchField::new(&field, cx).sign(16.0).px(px(12.0)).gap(px(8.0)).rounded(crate::look::corner::ROW).into_any_element());
         }
         let left = found.len().saturating_sub(SHOWN);
         let now = bruh_core::model::now();

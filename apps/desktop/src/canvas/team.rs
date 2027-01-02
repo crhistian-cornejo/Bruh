@@ -218,7 +218,7 @@ fn pointer(craft: Craft, x: f32, y: f32, light: f32) -> AnyElement {
         if let Some(path) = shape(PathBuilder::fill()) { window.paint_path(path, ink.opacity(light)); }
     }).absolute().left_0().top_0().size(px(18.0));
     div().absolute().left(px(x)).top(px(y)).opacity(light).child(arrow)
-        .child(div().absolute().left(px(12.0)).top(px(14.0)).h(px(21.0)).px(px(8.0)).flex().items_center().rounded_full().bg(ink).text_color(white()).text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
+        .child(div().absolute().left(px(12.0)).top(px(14.0)).h(px(21.0)).px(px(8.0)).flex().items_center().rounded(crate::look::corner::SMALL).bg(ink).text_color(white()).text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
             .shadow(vec![BoxShadow { color: black().opacity(0.16), offset: point(px(0.0), px(2.0)), blur_radius: px(6.0), spread_radius: px(0.0), inset: false }]).child(craft.name()))
         .into_any_element()
 }

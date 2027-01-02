@@ -282,7 +282,8 @@ impl Method {
 pub struct Detail {
     pub pull: Pull, pub body: String, pub created: f64, /// The last commit seen: only that is merged.
     pub head: String,
-    pub reviews: Vec<Said>, pub comments: Vec<Said>, pub threads: Vec<Thread>, pub checks: Vec<Check>,
+    pub reviews: Vec<Said>, pub comments: Vec<Said>, pub threads: Vec<Thread>, /// The ones somebody settled: what they say was already fixed or turned down.
+    pub settled: Vec<Thread>, pub checks: Vec<Check>,
     pub files: Vec<Changed>, pub changed: u64,
     /// The ways of merging the repository allows, the usual one of the user first. None without permission to write.
     pub methods: Vec<Method>,
@@ -314,10 +315,10 @@ pub fn parse_detail(answer: &Value) -> Result<Detail, Trouble> {
         // A comment with no words only holds the ones on the lines.
         (!one.verdict.is_empty() || !one.body.trim().is_empty()).then_some(one)
     }).collect();
-    let threads = nodes(&v["reviewThreads"]).filter(|t| t["isResolved"] != true).map(|t| Thread {
+    let threads = |settled: bool| nodes(&v["reviewThreads"]).filter(move |t| (t["isResolved"] == true) == settled).map(|t| Thread {
         path: text(&t["path"]), line: t["line"].as_u64().or_else(|| t["originalLine"].as_u64()), outdated: t["isOutdated"] == true,
         said: nodes(&t["comments"]).map(|n| said(n, "createdAt")).collect(),
-    }).collect();
+    }).collect::<Vec<_>>();
     let rollup = &v["commits"]["nodes"][0]["commit"]["statusCheckRollup"];
     let checks: Vec<Check> = nodes(&rollup["contexts"]).map(|c| {
         let one = pull::check(c);
@@ -330,7 +331,7 @@ pub fn parse_detail(answer: &Value) -> Result<Detail, Trouble> {
     methods.sort_by_key(|m| m.1 != usual);
     Ok(Detail {
         pull: row(v), body: text(&v["body"]), created: when(&v["createdAt"]), head: text(&v["headRefOid"]), reviews,
-        comments: nodes(&v["comments"]).map(|n| said(n, "createdAt")).collect(), threads, checks,
+        comments: nodes(&v["comments"]).map(|n| said(n, "createdAt")).collect(), threads: threads(false), settled: threads(true), checks,
         files: nodes(&v["files"]).map(|f| Changed { path: text(&f["path"]), added: number(&f["additions"]), removed: number(&f["deletions"]),
             kind: match f["changeType"].as_str() { Some("ADDED") => "A", Some("DELETED") => "D", _ => "M" }.into() }).collect(),
         changed: number(&v["changedFiles"]), methods: methods.into_iter().map(|m| m.0).collect(), viewer: text(&data["viewer"]["login"]),
@@ -635,5 +636,13 @@ mod tests {
         // It ends in GitHub, and what it finds goes to who repairs it, if there is somebody.
         for words in [&look, &fix] { for act in ["merge", "close", "review"] { assert!(words.contains(&format!("gh pr {act} 128 -R acme/tienda")), "{act}"); } }
         assert!(fix.contains("@Code-reviewer con `ask_agent`") && !look.contains("ask_agent"));
+    }
+    #[test]
+    fn what_was_settled_is_not_said_again() {
+        let mut d = full();
+        assert!(!brief::review(&repo(), &d, None).contains("<ya_resuelto>"));
+        d.settled = vec![Thread { path: "pagos/cobro.ts".into(), line: Some(9), outdated: false, said: vec![Said { author: "bruh".into(), body: "Falta validar\nel importe".into(), ..full().threads[0].said[0].clone() }, Said { author: "ana".into(), body: "Lo valida el servidor".into(), ..full().threads[0].said[0].clone() }] }];
+        let told = brief::review(&repo(), &d, None);
+        assert!(told.contains("> pagos/cobro.ts:9 · bruh: Falta validar el importe → ana: Lo valida el servidor"), "{told}");
     }
 }

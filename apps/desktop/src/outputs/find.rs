@@ -129,12 +129,12 @@ pub fn bar<V: Finder>(f: &Find, most: usize, cx: &mut Context<V>) -> SearchField
             .child(action("find-back", "chevron-up", t!("Anterior  ⇧↩"), false, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| step(v, -1, cx))))
             .child(action("find-next", "chevron-down", t!("Siguiente  ↩"), false, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| step(v, 1, cx))))
             .child(action("find-list", "list", if f.open { t!("Ocultar los resultados") } else { t!("Ver los resultados") }, f.open, cx).size(px(26.0)).on_click(cx.listener(|v: &mut V, _, _, cx| { let f = v.find(); f.open = !f.open; cx.notify(); }))));
-    SearchField::new(&f.input, cx).words(10.5).escapes().h(px(34.0)).flex_none().gap(px(6.0)).pl(px(11.0)).pr(px(4.0)).rounded(px(10.0)).bg(l.ink.opacity(0.055)).child(after)
+    SearchField::new(&f.input, cx).words(10.5).escapes().h(px(34.0)).flex_none().gap(px(6.0)).pl(px(11.0)).pr(px(4.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).child(after)
 }
 /// A result: where it is and the words around it, with the ones that were looked for in bold.
 pub fn result<V: Finder>(n: usize, place: String, around: String, hit: std::ops::Range<usize>, now: bool, wide: f32, cx: &mut Context<V>) -> AnyElement {
     let l = Look::of(cx);
-    div().id(("hit", n)).w_full().h(px(30.0)).flex().items_center().gap(px(8.0)).px(px(9.0)).rounded(px(8.0)).cursor_pointer().when(now, |d| d.bg(l.ink.opacity(0.08))).hover(|s| s.bg(l.ink.opacity(0.1)))
+    div().id(("hit", n)).w_full().h(px(30.0)).flex().items_center().gap(px(8.0)).px(px(9.0)).rounded(crate::look::corner::ROW).cursor_pointer().when(now, |d| d.bg(l.ink.opacity(0.08))).hover(|s| s.bg(l.ink.opacity(0.1)))
         .child(div().flex_none().w(px(wide)).truncate().text_size(px(11.0)).text_color(l.soft).child(place))
         .child(div().flex_1().min_w_0().truncate().text_size(px(12.0)).child(StyledText::new(around).with_highlights([(hit, HighlightStyle { font_weight: Some(FontWeight::BOLD), background_color: Some(marker(false)), ..Default::default() })])))
         .on_click(cx.listener(move |v: &mut V, _, _, cx| { v.find().at = n; v.go(n, cx); cx.notify(); })).into_any_element()

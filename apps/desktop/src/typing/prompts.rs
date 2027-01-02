@@ -3,7 +3,7 @@
 //! (with native atomic undo), and `⌘Z` (`Ctrl+Z` on Windows) removes or undoes it cleanly.
 use crate::{
     feel::{Moving, ease_out, tap, tint},
-    look::{Look, text},
+    look::{Look, corner, text},
     room::{BackIn as _, Room},
     speech::tip::Named as _,
     typing::{menu, picker},
@@ -52,7 +52,7 @@ pub fn restore_placeholder(room: &mut Room, window: &mut Window, cx: &mut Contex
 /// Keeps `fields.text`'s native placeholder hidden while the inline ghost prompt is visible,
 /// and restores «Escribe a Bruh» as soon as it disappears.
 fn sync_placeholder(room: &mut Room, hide: bool, window: &mut Window, cx: &mut Context<Room>) {
-    let next = if hide { "" } else { crate::canvas::asking(room).unwrap_or_else(|| if crate::crew::bands::speaking(room) { t!("Escribe al grupo") } else { t!("Escribe a Bruh") }) };
+    let next = if hide { "" } else { crate::canvas::asking(room).unwrap_or_else(|| if crate::crew::bands::speaking(room) { t!("Escribe al grupo") } else if f32::from(room.parts.typing.composer_at.get().size.width) > 540.0 { t!("Pregunta lo que quieras, @ para mencionar, / para comandos") } else { t!("Escribe a Bruh") }) };
     let state = &mut room.parts.typing.prompts;
     if state.hiding_placeholder == hide && state.said == next {
         return;
@@ -69,6 +69,7 @@ fn ready_in_composer(room: &Room, cx: &App) -> bool {
         return false;
     }
     if room.goal
+        || room.parts.swarm.active
         || room.dictated.is_some()
         || room.body.calling()
         || room.line.phase.is_some()
@@ -280,26 +281,18 @@ pub fn key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Co
     }
 }
 
-/// Wraps the composer textarea with the inline ghost suggestion directly inside the input field.
-/// When no suggestion is active, returns the untouched single-line container with zero extra elements or frames.
-pub fn wrap_field(
-    room: &mut Room,
-    textarea: Div,
-    wide: f32,
-    written: bool,
-    window: &mut Window,
-    cx: &mut Context<Room>,
-) -> Div {
+/// What the key that takes the suggestion is wide, among the buttons of the field, with the air between them.
+pub const KEY: f32 = 48.0;
+/// The suggestion there is to show in the empty field.
+pub fn shown(room: &Room, written: bool, cx: &App) -> Option<String> { (!written).then(|| current(room, cx)).flatten().map(|(_, _, words)| words) }
+/// The field with the suggestion over it, and the key that takes it, for whoever places the buttons: the suggestion has the whole
+/// width up to them, as what is written has. With none, the field as it is.
+pub fn wrap_field(room: &mut Room, textarea: Div, written: bool, window: &mut Window, cx: &mut Context<Room>) -> (Div, Option<AnyElement>) {
     let active = (!written).then(|| current(room, cx)).flatten();
     sync_placeholder(room, active.is_some(), window, cx);
 
     let Some((chat, rev, prompt)) = active else {
-        return div()
-            .min_h(px(MIN_HEIGHT))
-            .flex()
-            .flex_col()
-            .justify_center()
-            .child(textarea);
+        return (div().min_h(px(MIN_HEIGHT)).flex().flex_col().justify_center().child(textarea), None);
     };
 
     let still = cx.reduce_motion();
@@ -335,7 +328,6 @@ pub fn wrap_field(
     }
 
     let l = Look::of(cx);
-    let tight = wide > 0.0 && wide < 360.0;
     let accept_chat = chat.clone();
     let accept_prompt = prompt.clone();
     let hint = if cfg!(target_os = "macos") {
@@ -344,12 +336,13 @@ pub fn wrap_field(
         t!("Aceptar sugerencia · Ctrl+Z quitar")
     };
 
-    // Compact inline keycap on the trailing edge: signals Tab acceptance at a glance and also works with click.
+    // Compact keycap beside the buttons: signals Tab acceptance at a glance and also works with click.
     let badge = tap(SharedString::from(format!("prompt-tab-{chat}")), move |p, _, _| {
         div()
             .h(px(20.0 * p.scale))
-            .px(px(if tight { 5.0 } else { 6.0 }))
-            .rounded(px(6.0))
+            .w(px((KEY - 3.0) * p.scale))
+            .justify_center()
+            .rounded(corner::SMALL)
             .bg(l.ink.opacity(0.065 + 0.055 * p.light))
             .border_1()
             .border_color(l.ink.opacity(0.09 + 0.08 * p.light))
@@ -360,7 +353,7 @@ pub fn wrap_field(
             .line_height(px(12.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(tint(l.soft, l.ink, p.light))
-            .child(if tight { "⇥" } else { "⇥ Tab" })
+            .child("⇥ Tab")
     })
     .h(px(20.0))
     .flex_none()
@@ -391,41 +384,11 @@ pub fn wrap_field(
                 });
             }
         })
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .items_start()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .relative()
-                        .left(px((1.0 - fade) * 3.0))
-                        .text_size(text::LEAD)
-                        .line_height(px(20.0))
-                        .text_color(l.soft.opacity(0.78))
-                        .line_clamp(3)
-                        .child(prompt),
-                )
-                .child(div().flex_none().pt(px(0.5)).child(badge)),
-        );
+        .child(div().w_full().relative().left(px((1.0 - fade) * 3.0)).text_size(text::LEAD).line_height(px(20.0)).text_color(l.soft.opacity(0.78)).child(prompt));
+    let badge = div().h(px(28.0)).flex_none().flex().items_center().opacity(fade).child(badge).into_any_element();
 
-    div()
-        .relative()
-        .min_h(px(rows))
-        .flex()
-        .flex_col()
-        .justify_start()
-        .child(
-            div()
-                .w_full()
-                .min_h(px(MIN_HEIGHT))
-                .flex()
-                .flex_col()
-                .justify_center()
-                .child(textarea),
-        )
-        .child(ghost)
+    let field = div().relative().min_h(px(rows)).flex().flex_col().justify_start()
+        .child(div().w_full().min_h(px(MIN_HEIGHT)).flex().flex_col().justify_center().child(textarea))
+        .child(ghost);
+    (field, Some(badge))
 }

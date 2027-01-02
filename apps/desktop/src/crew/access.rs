@@ -1,7 +1,8 @@
 //! How much an agent does without asking: its own level, or that of the conversation that calls it. It is chosen in its card and
 //! beside the field of its chat, and full access is explained the first time, as for the rest of Bruh.
+use bruh_ui::components::{Cut, Key, Question, key};
 use super::At;
-use crate::{feel::tap, look::*, room::Room, speech::ask::{asking, small}, typing::{additions::symbol_of, menu::{self, Entry}}};
+use crate::{feel::tap, look::*, room::Room, typing::{additions::symbol_of, menu::{self, Entry}}};
 use bruh_core::{crew::Profile, model::Access};
 use gpui::{prelude::*, *};
 
@@ -46,18 +47,14 @@ pub fn warning(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let here = match (&whose, &room.parts.crew.at) { (Whose::Draft, At::Form) => true, (Whose::Agent(id), At::Chat(who)) => bruh_core::crew::owner(who) == id, _ => false };
     if !here { return None; }
     let l = Look::of(cx);
-    let buttons = div().flex().items_center().gap(px(7.0)).justify_end()
-        .child(small("agent-no-full", t!("No permitir"), false, true, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.daring = None; cx.notify(); })))
-        .child(small("agent-yes-full", t!("Activar"), true, true, cx).on_click(cx.listener(move |room, _, _, cx| {
+    let card = Question::new(symbol_of(Access::Full), t!("¿Activar el acceso total?")).ink(l.bad).says(t!("Este agente hará todo sin preguntarte: ejecutar comandos, borrar, enviar mensajes o subir código. Solo preguntará antes de pagar. Puedes cambiarlo aquí cuando quieras."))
+        .key(key("agent-no-full", t!("No permitir"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.daring = None; cx.notify(); })))
+        .key(key("agent-yes-full", t!("Activar"), Key::Loses, Cut::FULL, cx).on_click(cx.listener(move |room, _, _, cx| {
             room.body.prefs.set("fullKnown", true);
             room.parts.crew.daring = None;
             settle(room, &whose, Some(Access::Full), cx);
         })));
-    let card = asking(&l, false).bg(crate::feel::tint(l.paper, l.ink, 0.06)).border_color(l.bad.opacity(0.45))
-        .child(div().flex().items_start().gap(px(7.0)).child(div().h(px(18.0)).flex().items_center().child(glyph(symbol_of(Access::Full), 18.0, l.bad)))
-            .child(div().flex_1().min_w_0().text_size(px(13.0)).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).text_color(l.bad).child(t!("¿Activar el acceso total?"))))
-        .child(div().text_size(px(12.0)).line_height(px(17.0)).text_color(l.soft).child(t!("Este agente hará todo sin preguntarte: ejecutar comandos, borrar, enviar mensajes o subir código. Solo preguntará antes de pagar. Puedes cambiarlo aquí cuando quieras.")))
-        .child(buttons);
+    let card = div().w_full().child(card);
     Some(rise("agent-full-warning", card, cx))
 }
 
@@ -70,7 +67,7 @@ pub fn button(room: &Room, who: &str, p: &Profile, cx: &mut Context<Room>) -> An
     let full = real == Access::Full;
     let (ink, ground) = if full { (l.bad, l.bad.opacity(if l.paper.l < 0.5 { 0.18 } else { 0.12 })) } else { (l.ink, l.ink.opacity(0.08)) };
     let icon = symbol_of(real);
-    let face = tap("agent-access-face", move |t, _, _| div().size(px(29.0 * t.scale)).flex().items_center().justify_center().rounded_full().bg(ground).child(glyph(icon, 18.0 * t.scale, ink))).size(px(29.0));
+    let face = tap("agent-access-face", move |t, _, _| div().size(px(29.0 * t.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(ground).child(glyph(icon, 18.0 * t.scale, ink))).size(px(29.0));
     let name = tf!("Permisos: {name}", name = if now.is_none() { format!("{} · {}", title(now), real.name()) } else { title(now).to_owned() });
     let open = menu::is_open(cx);
     let trigger = menu::trigger("agent-access", false, move |_, _| {

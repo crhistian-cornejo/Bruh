@@ -12,7 +12,7 @@ pub(crate) mod reading;
 mod shelf;
 mod view;
 mod weigh;
-pub use view::{header, page};
+pub use view::{header_tools, page};
 pub(crate) use live::play;
 pub(crate) use piece::{asking, chip, over_pill, sent};
 pub(crate) use view::{maybe_prune_cache, thumbnail};
@@ -57,15 +57,11 @@ pub struct State {
     /// Whether a page is seen going, by its code or both ways: as it was left for the last one.
     way: live::Way,
     scroll: UniformListScrollHandle,
-    strip: ScrollHandle,
     /// The files that are open, as they were opened; the one that came by itself, which gives its place to the next; and the ones
     /// of the other conversations (tabs, loose tab, and active file).
     tabs: Vec<PathBuf>, loose: Option<PathBuf>, kept: HashMap<String, (Vec<PathBuf>, Option<PathBuf>, Option<PathBuf>)>,
     /// File remembered for the active conversation, waiting to be loaded if its `Side::File` panel is restored.
     pending_file: Option<PathBuf>,
-    at: Option<usize>,
-    /// The tab to bring out from under the faded sides of the row.
-    wants: std::rc::Rc<std::cell::Cell<Option<usize>>>,
     /// The file was opened by the user: what comes after waits in the list instead of taking its place.
     held: bool,
     /// The turn that is followed on the open document, its last step seen, how much was written when it last read and how many places it cites.
@@ -263,6 +259,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "photo" => live::photo(room, more.to_owned()),
         "way" => { room.parts.outputs.way = match more { "code" => live::Way::Code, "both" => live::Way::Both, _ => live::Way::Page }; cx.notify() }
         "file" => { let (path, target) = find::place(more).unwrap_or((more.into(), Default::default())); open_at(room, path, target, cx) }
+        "wrap" => crate::cards::code::turn_wrap(room, cx),
         // Cells for a book, as a model proposes them: `outputs fill /x.xlsx|{"cells":[…]}`; then `outputs apply`, `outputs undo` or `outputs drop`.
         "fill" => if let Some((path, asked)) = more.split_once('|') {
             let home = PathBuf::from(&room.desk.home);
@@ -336,16 +333,27 @@ pub fn first(room: &mut Room, cx: &mut Context<Room>) -> bool {
     show(room, first, cx);
     true
 }
-/// The button of the panel: it shuts it, or opens it on the results.
+/// The button of the panel: toggles the Capy-style right sidebar open (restoring its workspace or opening `+ New tab`) or closed.
 pub fn toggle(room: &mut Room, cx: &mut Context<Room>) {
     use bruh_system::chime::Chime;
-    // With no folder there are no tools to show, only results.
-    if room.side.is_none() && room.parts.outputs.all.is_empty() && crate::sides::loose(room) { return; }
     room.body.chimes.play(if room.side.is_some() { Chime::Fold } else { Chime::Unfold });
-    if room.side.is_some() { room.side = None; return cx.notify(); }
-    // What was made is of the conversation behind: of an agent, what it has under way.
-    if room.parts.sides.agent.is_some() { room.side = Some(room.panel_of_agent()); return cx.notify(); }
-    if !first(room, cx) { room.turn_to(Side::Home, cx) }
+    let who = room.whose();
+    if room.side.is_some() {
+        if let Some(ws) = room.parts.sides.deck.workspaces.get_mut(&who) {
+            ws.expanded = None;
+        }
+        room.side = None;
+        return cx.notify();
+    }
+    if room.parts.sides.agent.is_some() {
+        room.side = Some(room.panel_of_agent());
+        return cx.notify();
+    }
+    if let Some(tab) = room.parts.sides.deck.of(&who).and_then(|w| w.active_tab()).cloned() {
+        room.side = Some(tab.side());
+        return cx.notify();
+    }
+    room.turn_to(Side::Home, cx);
 }
 /// Puts a file beside the chat and reads it away from the window.
 #[cfg(feature = "puppet")]
@@ -361,6 +369,8 @@ pub fn open_at(room: &mut Room, path: PathBuf, target: find::Target, cx: &mut Co
 }
 fn bring(room: &mut Room, path: PathBuf, target: find::Target, cx: &mut Context<Room>) {
     room.side = Some(Side::File);
+    let who = room.whose();
+    room.parts.sides.deck.of_mut(&who).sync_side(Side::File, Some(path.clone()), None, None, None);
     cx.notify();
     let s = &mut room.parts.outputs;
     let held = s.held;
@@ -422,53 +432,18 @@ fn read_in(room: &mut Room, path: PathBuf, target: find::Target, cx: &mut Contex
     }).detach();
 }
 
-/// The documents that are open, each one a tab as in an editor, after the list they came from. With only the list, or a result
-/// that has its own line, there is nothing to choose.
-pub fn strip(room: &mut Room, wide: f32, cx: &mut Context<Room>) -> Option<AnyElement> {
-    if room.side != Some(Side::File) { return None; }
-    if let Some(line) = piece::line(room, cx) { return Some(line); }
-    let s = &room.parts.outputs;
-    let tabs = s.tabs.clone();
-    if tabs.is_empty() { return None; }
-    let made = !s.pieces.is_empty();
-    let l = Look::of(cx);
-    let now = s.file.clone();
-    let at = now.as_ref().and_then(|p| tabs.iter().position(|t| t == p));
-    if room.parts.outputs.at != at { room.parts.outputs.at = at; if at.is_some() { room.parts.outputs.wants.set(at); } }
-    let ground = move |d: Stateful<Div>, on: bool| d.h(px(28.0)).flex_none().flex().items_center().gap(px(6.0)).rounded(px(8.0)).cursor_pointer().text_size(px(12.0)).whitespace_nowrap()
-        .map(|d| if on { d.bg(l.ink.opacity(0.09)).font_weight(FontWeight::MEDIUM) } else { d.text_color(l.soft).hover(move |s| s.bg(l.ink.opacity(0.05))) });
-    // In a narrow panel the name goes and the drawing stays: what is read is which document it is.
-    let tight = wide < 440.0;
-    let results = made.then(|| {
-        let on = now.is_none();
-        crate::feel::stir("results-tab", ground(div().id("results-tab"), on).px(px(9.0)).child(glyph("layout-grid", 14.0, if on { l.ink } else { l.soft })).map(|d| if tight { d.says(t!("Todos"), "").aria_label(t!("Todos")) } else { d.child(t!("Todos")) })
-            .on_click(cx.listener(|room, _, _, cx| list(room, cx))))
-    });
-    let gap = made.then(|| div().w(px(1.0)).h(px(16.0)).flex_none().bg(l.ink.opacity(0.1)));
-    let files = tabs.into_iter().enumerate().map(|(n, path)| {
-        let on = Some(n) == at;
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let group = SharedString::from(format!("tab {n}"));
-        let (go, shut, middle, asked) = (path.clone(), path.clone(), path.clone(), path.clone());
-        let cross = crate::feel::stir(("tab-x", n), div().id(("tab-x", n)).size(px(16.0)).flex_none().flex().items_center().justify_center().rounded(px(5.0)).hover(move |s| s.bg(l.ink.opacity(0.12)))
-            .when(!on, |d| d.opacity(0.0).group_hover(group.clone(), |s| s.opacity(1.0))).child(glyph("x", 12.0, l.soft))
-            .on_click(cx.listener(move |room, _, _, cx| { cx.stop_propagation(); shut_tab(room, &shut, cx) })));
-        crate::feel::stir(("tab", n), ground(div().id(("tab", n)), on).group(group).max_w(px(190.0)).pl(px(8.0)).pr(px(5.0))
-            .child(files::mark(&path, 16.0, cx)).child(div().min_w_0().truncate().child(name)).child(cross)
-            .says(path.to_string_lossy().into_owned(), "")
-            .on_click(cx.listener(move |room, _, _, cx| open_at(room, go.clone(), Default::default(), cx)))
-            .on_mouse_down(MouseButton::Middle, cx.listener(move |room, _, _, cx| shut_tab(room, &middle, cx)))
-            .on_mouse_down(MouseButton::Right, cx.listener(move |_, e: &MouseDownEvent, window, cx| {
-                let (a, b, keep, me, all) = (asked.clone(), asked.clone(), asked.clone(), cx.weak_entity(), cx.weak_entity());
-                let entries = vec![Entry::row(t!("Abrir en su app"), move |_, cx| files::open(&a, cx)).icon("external-link"), Entry::row(files::folder_tip(), move |_, cx| cx.reveal_path(&b)).icon("folder-open"), Entry::line(),
-                    Entry::row(t!("Cerrar las demás"), move |_, cx| { let _ = me.update(cx, |room, cx| { room.parts.outputs.tabs.retain(|t| *t == keep); open_at(room, keep.clone(), Default::default(), cx) }); }).icon("x"),
-                    Entry::row(t!("Cerrar todas"), move |_, cx| { let _ = all.update(cx, |room, cx| { room.parts.outputs.tabs.clear(); leave(room, cx) }); }).icon("x")];
-                menu::open(entries, Bounds::new(e.position, size(px(1.0), px(1.0))), true, window, cx);
-            }))).into_any_element()
-    }).collect::<Vec<_>>();
-    Some(div().h(px(32.0)).flex_none().flex().items_center().gap(px(5.0)).px(px(12.0)).children(results).children(gap)
-        .child(crate::frost::fade_sides(div().id("strip").size_full().flex().items_center().gap(px(3.0)).overflow_x_scroll().track_scroll(&room.parts.outputs.strip).children(files), room.parts.outputs.strip.clone()).flex_1().min_w_0().h_full().child(crate::frost::reveal(room.parts.outputs.strip.clone(), room.parts.outputs.wants.clone())))
-        .into_any_element())
+/// Removes a closed file path from `outputs.tabs` when its tab is closed in the Capy right-sidebar tab strip.
+pub fn forget_tab(room: &mut Room, path: &Path) {
+    let s = &mut room.parts.outputs;
+    s.tabs.retain(|t| t != path);
+    if s.loose.as_deref() == Some(path) { s.loose = None; }
+    if s.file.as_deref() == Some(path) {
+        (s.file, s.old, s.viewer, s.held) = (None, None, Viewer::Loading, false);
+    }
+}
+/// Over its page: the way back to the list and version badge when inspecting a versioned media piece.
+pub fn piece_line(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement> {
+    piece::line(room, cx)
 }
 /// The changes that were being looked at, or the newest ones, or the project as it is.
 pub fn back_to_changes(room: &mut Room, cx: &mut Context<Room>) {
@@ -479,18 +454,6 @@ pub fn back_to_changes(room: &mut Room, cx: &mut Context<Room>) {
         Some(id) => crate::review::open(room, Some(id), None, cx),
         None => crate::review::open_project(room, cx),
     }
-}
-fn shut_tab(room: &mut Room, path: &Path, cx: &mut Context<Room>) {
-    let s = &mut room.parts.outputs;
-    let Some(at) = s.tabs.iter().position(|t| t == path) else { return };
-    s.tabs.remove(at);
-    if room.side == Some(Side::File) && s.file.as_deref() == Some(path) { return leave_to(room, at, cx); }
-    cx.notify();
-}
-/// The one that was in front is gone: its neighbour comes, or what is left beside the chat.
-fn leave_to(room: &mut Room, at: usize, cx: &mut Context<Room>) {
-    let s = &room.parts.outputs;
-    match s.tabs.get(at).or(s.tabs.last()).cloned() { Some(next) => open_at(room, next, Default::default(), cx), None => leave(room, cx) }
 }
 fn leave(room: &mut Room, cx: &mut Context<Room>) {
     let tree = crate::explorer::beside(room);

@@ -1,8 +1,8 @@
 //! How much is done without asking (`Trust.Access`, «Planificar antes») and the explanation full access gets the first time.
-use crate::look::{Look, glyph, rise};
+use crate::look::{Look, rise};
 use crate::room::Room;
-use crate::speech::ask::{asking, small};
 use bruh_core::model::Access;
+use bruh_ui::components::{Cut, Key, Question, key};
 use gpui::{prelude::*, *};
 
 const WARNING: &str = mark!("Bruh y sus agentes harán todo sin preguntarte: ejecutar comandos fuera del proyecto, borrar, enviar mensajes o subir código. Solo preguntará antes de pagar. Puedes cambiarlo aquí cuando quieras.");
@@ -46,14 +46,10 @@ impl Room {
     pub(crate) fn full_warning(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         if !self.parts.clients.warning { return None; }
         let l = Look::of(cx);
-        let buttons = div().flex().items_center().gap(px(7.0)).justify_end()
-            .child(small("no-full", t!("No permitir"), false, true, cx).on_click(cx.listener(|room, _, window, cx| room.warned(false, window, cx))))
-            .child(small("yes-full", t!("Activar"), true, true, cx).on_click(cx.listener(|room, _, window, cx| room.warned(true, window, cx))));
-        // Over the project tab it stands on a ground of its own, as with `Plate`.
-        let card = asking(&l, false).bg(crate::feel::tint(l.paper, l.ink, 0.06)).border_color(l.bad.opacity(0.45))
-            .child(div().flex().items_start().gap(px(7.0)).child(div().h(px(18.0)).flex().items_center().child(glyph(crate::typing::additions::symbol_of(Access::Full), 18.0, l.bad))).child(div().flex_1().min_w_0().text_size(px(13.0)).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).text_color(l.bad).child(t!("¿Activar el acceso total?"))))
-            .child(div().text_size(px(12.0)).line_height(px(17.0)).text_color(l.soft).child(bruh_lang::tr(WARNING)))
-            .child(buttons);
+        let card = Question::new(crate::typing::additions::symbol_of(Access::Full), t!("¿Activar el acceso total?")).ink(l.bad).says(bruh_lang::tr(WARNING))
+            .key(key("no-full", t!("No permitir"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(|room, _, window, cx| room.warned(false, window, cx))))
+            .key(key("yes-full", t!("Activar"), Key::Loses, Cut::FULL, cx).on_click(cx.listener(|room, _, window, cx| room.warned(true, window, cx))));
+        let card = div().w_full().child(card);
         Some(rise("full-warning", card, cx))
     }
 }

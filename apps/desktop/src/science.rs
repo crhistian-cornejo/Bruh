@@ -92,7 +92,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let label = |words: &'static str| div().px(px(2.0)).text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(words);
     let styles = Style::ALL.into_iter().enumerate().map(|(n, one)| {
         let lit = one == style;
-        tap(("science-style", n), move |p, _, _| div().h(px(28.0)).px(px(11.0)).flex().items_center().rounded_full().text_size(text::NOTE).font_weight(FontWeight::MEDIUM)
+        tap(("science-style", n), move |p, _, _| div().h(px(28.0)).px(px(11.0)).flex().items_center().rounded(crate::look::corner::BUTTON).text_size(text::NOTE).font_weight(FontWeight::MEDIUM)
             .bg(if lit { l.ink } else { l.ink.opacity(0.06 + 0.05 * p.light) }).text_color(if lit { l.paper } else { l.ink }).child(one.name()))
             .h(px(28.0)).aria_label(one.name())
             .on_click(cx.listener(move |room, _, _, cx| { if let Some(d) = &mut room.parts.science.open { d.style = one; } cx.notify(); }))

@@ -18,12 +18,12 @@ pub fn line(l: &Look) -> Div {
 }
 /// A capsule of glass that holds round buttons, as the head of the side panel.
 pub fn capsule(l: &Look) -> Div {
-    div().relative().flex().flex_none().items_center().gap(px(1.0)).p(px(2.0)).rounded_full().bg(l.ink.opacity(0.055)).border_1().border_color(l.ink.opacity(0.05))
+    div().relative().flex().flex_none().items_center().gap(px(1.0)).p(px(2.0)).rounded(crate::look::corner::TILE).bg(l.ink.opacity(0.055)).border_1().border_color(l.ink.opacity(0.05))
 }
 /// The white of what is chosen inside a capsule.
 pub fn disc(l: &Look) -> Div {
     let dark = l.paper.l < 0.5;
-    div().rounded_full().bg(if dark { l.ink.opacity(0.14) } else { white() }).shadow(vec![shadow(if dark { 0.3 } else { 0.1 }, 3.0, 1.0)])
+    div().rounded(crate::look::corner::BUTTON).bg(if dark { l.ink.opacity(0.14) } else { white() }).shadow(vec![shadow(if dark { 0.3 } else { 0.1 }, 3.0, 1.0)])
 }
 /// The sign of a button: an icon, or Bruh himself where he is who acts.
 pub const BRUH: &str = "bruh";
@@ -32,7 +32,7 @@ fn sign(icon: &str, size: f32, ink: Hsla) -> AnyElement {
 }
 /// A round button of one icon, its name in a tip.
 pub fn act(id: SharedString, icon: &str, words: &'static str, l: &Look, run: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static) -> AnyElement {
-    let button = crate::feel::stir(id.clone(), div().id(id.clone()).size(px(26.0)).flex_none().rounded_full().flex().items_center().justify_center().cursor_pointer()
+    let button = crate::feel::stir(id.clone(), div().id(id.clone()).size(px(26.0)).flex_none().rounded(crate::look::corner::BUTTON).flex().items_center().justify_center().cursor_pointer()
         .hover(|d| d.bg(l.ink.opacity(0.08))).active(|d| d.opacity(0.6)).child(sign(icon, 13.0, l.ink)).on_click(run));
     tip(SharedString::from(format!("tip {id}")), words).below().child(button).into_any_element()
 }
@@ -106,7 +106,7 @@ pub fn toast(room: &mut Room, over: Option<f32>, l: &Look, cx: &mut Context<Room
     let t = toast.shown.value(&s.clock).clamp(0.0, 1.0);
     let dark = l.paper.l < 0.5;
     let keys = if cfg!(target_os = "macos") { "⌘Z" } else { "Ctrl Z" };
-    let undo = toast.undo.is_some().then(|| div().id("bandeja-undo").flex().flex_none().items_center().gap(px(6.0)).px(px(10.0)).h(px(26.0)).rounded_full().cursor_pointer().font_weight(FontWeight::MEDIUM)
+    let undo = toast.undo.is_some().then(|| div().id("bandeja-undo").flex().flex_none().items_center().gap(px(6.0)).px(px(10.0)).h(px(26.0)).rounded(crate::look::corner::BUTTON).cursor_pointer().font_weight(FontWeight::MEDIUM)
         .bg(l.ink.opacity(0.08)).hover(|d| d.bg(l.ink.opacity(0.14)))
         .child(t!("Deshacer")).child(div().text_color(l.faint).font_weight(FontWeight::NORMAL).child(keys))
         .on_click(cx.listener(|room, _, _, cx| super::undo(room, cx))));

@@ -1,6 +1,6 @@
 //! A question beside the conversation: it is asked and answered in the panel, or over the small chat, while the task of the
 //! conversation goes on. What it is and what it knows is of `bruh_core::desk::aside`; here is how it looks.
-use crate::{feel::tap, look::*, room::{Room, Side}, sides::bare, speech::{Passage, tip::{Edge, tip}}};
+use crate::{feel::tap, look::*, room::{Room, Side}, speech::{Passage, tip::{Edge, tip}}};
 use bruh_core::model::{Chat, Item};
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
@@ -52,6 +52,11 @@ pub fn shown(room: &Room) -> Option<String> { seen(room).then(|| now(room)).flat
 /// It has the keyboard, so what stops an answer stops the one of here.
 pub fn focused(room: &Room, window: &Window, cx: &App) -> bool { seen(room) && room.parts.aside.field.as_ref().is_some_and(|f| f.focus_handle(cx).is_focused(window)) }
 
+/// Opens the side-question panel primed for a brand-new question.
+pub fn open_fresh(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    room.parts.aside.fresh = true;
+    open(room, window, cx);
+}
 /// Brings it to sight, with the keyboard in it.
 pub fn open(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if !can(room) { room.notice = Some(t!("Primero empieza la conversación.").into()); return cx.notify(); }
@@ -131,17 +136,31 @@ pub fn tools(room: &mut Room, cx: &mut Context<Room>) -> Vec<AnyElement> {
     let mut all = vec![];
     if let Some(id) = on {
         if still {
-            all.push(tip("tip aside-out", t!("Abrir como conversación")).edge(Edge::Trailing).below().child(bare("aside-out", "maximize-2", t!("Abrir como conversación"), false, cx).on_click(cx.listener(move |room, _, window, cx| {
-                match room.desk.promote(&id) {
-                    Ok(()) => { room.parts.aside.over = false; if room.side == Some(Side::Aside) { room.side = None; } room.body.chimes.play(Chime::Page); room.show(Some(id.clone()), window, cx); }
-                    Err(why) => { room.notice = Some(why); cx.notify(); }
-                }
-            }))).into_any_element());
+            all.push(crate::room::panel::header_icon(
+                "aside-out",
+                "arrow-up-right",
+                t!("Abrir como conversación"),
+                false,
+                cx.listener(move |room, _, window, cx| {
+                    match room.desk.promote(&id) {
+                        Ok(()) => { room.parts.aside.over = false; if room.side == Some(Side::Aside) { room.side = None; } room.body.chimes.play(Chime::Page); room.show(Some(id.clone()), window, cx); }
+                        Err(why) => { room.notice = Some(why); cx.notify(); }
+                    }
+                }),
+                cx,
+            ));
         }
-        all.push(tip("tip aside-new", t!("Otra pregunta")).edge(Edge::Trailing).below().child(bare("aside-new", "plus", t!("Otra pregunta"), false, cx).on_click(cx.listener(|room, _, window, cx| {
-            room.parts.aside.fresh = true;
-            open(room, window, cx);
-        }))).into_any_element());
+        all.push(crate::room::panel::header_icon(
+            "aside-new",
+            "circle-plus",
+            t!("Otra pregunta"),
+            false,
+            cx.listener(|room, _, window, cx| {
+                room.parts.aside.fresh = true;
+                open(room, window, cx);
+            }),
+            cx,
+        ));
     }
     all
 }
@@ -152,7 +171,7 @@ pub fn panel(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> An
 /// The same over the small chat, with the way back.
 pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let back = tip("tip aside-back", t!("Volver al chat")).edge(Edge::Leading).below().child(crate::sides::back("aside-back", t!("Volver al chat"), cx).on_click(cx.listener(|room, _, window, cx| { leave(room, window, cx); })));
-    let head = div().h(px(34.0)).flex_none().w_full().flex().items_center().gap(px(8.0)).px(px(14.0)).child(back).child(title().text_size(px(13.0))).child(div().flex_1()).child(div().flex().children(tools(room, cx)));
+    let head = div().h(px(34.0)).flex_none().w_full().flex().items_center().gap(px(8.0)).px(px(14.0)).when(!crate::sides::trail::alone(room), |d| d.child(back)).child(title().text_size(px(13.0))).child(div().flex_1()).child(div().flex().children(tools(room, cx)));
     let body = view(room, window, cx);
     div().size_full().relative().flex().flex_col().gap(px(8.0)).pt(px(14.0)).child(crate::scenery::beam(crate::scenery::Spot::Aside, cx)).child(head).child(div().flex_1().min_h_0().child(body)).into_any_element()
 }
@@ -184,7 +203,7 @@ fn tabs(room: &Room, on: Option<&str>, cx: &mut Context<Room>) -> Option<Statefu
     (all.len() > usize::from(on.is_some())).then(|| div().id("aside-tabs").h(px(28.0)).flex_none().flex().gap(px(5.0)).px(px(14.0)).overflow_x_scroll().children(all.into_iter().map(|(id, name, shape)| {
         let current = on == Some(&id);
         let state = shape.map(|shape| crate::sides::state_mark_shape(&format!("aside {id}"), &bruh_core::desk::Status::Working, shape, cx));
-        tap(SharedString::from(format!("aside-tab-{id}")), move |p, _, _| div().h(px(26.0)).max_w(px(170.0)).px(px(10.0)).flex().items_center().gap(px(6.0)).rounded_full().bg(l.ink.opacity(if current { 0.1 } else { 0.06 * p.light }))
+        tap(SharedString::from(format!("aside-tab-{id}")), move |p, _, _| div().h(px(26.0)).max_w(px(170.0)).px(px(10.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if current { 0.1 } else { 0.06 * p.light }))
             .text_size(px(12.0)).line_height(px(15.0)).text_color(if current { l.ink } else { l.soft }).font_weight(FontWeight::MEDIUM).child(div().min_w_0().truncate().child(name.clone()))).h(px(26.0)).flex_none()
             .children(state)
             .on_click(cx.listener(move |room, _, _, cx| { let s = &mut room.parts.aside; (s.chosen, s.fresh, s.stuck) = (Some(id.clone()), false, Default::default()); cx.notify(); }))
@@ -261,7 +280,7 @@ fn field(room: &mut Room, on: Option<&str>, window: &mut Window, cx: &mut Contex
     let live = on.filter(|id| room.desk.read(|s| s.live.contains_key(*id))).map(str::to_owned);
     let stop = live.is_some() && !ready;
     let (says, keys) = if stop { (t!("Detener"), crate::hotkeys::label(crate::hotkeys::Act::Stop)) } else if live.is_some() { (sending(room, live.as_deref(), &field.read(cx).value(), None), String::new()) } else { (t!("Enviar"), String::new()) };
-    let button = tap("aside-send", move |p, _, _| div().size(px(28.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(if ready || stop { l.ink } else { l.ink.opacity(0.12) })
+    let button = tap("aside-send", move |p, _, _| div().size(px(28.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(if ready || stop { l.ink } else { l.ink.opacity(0.12) })
         .child(glyph(if stop { "stop" } else { "arrow-up" }, 16.0 * p.scale, if ready || stop { l.paper } else { l.soft }))).size(px(28.0)).flex_none().aria_label(says)
         .on_click(cx.listener(move |room, _, window, cx| if stop { if let Some(id) = &live { room.desk.stop(id); } cx.notify() } else { send(room, window, cx) }));
     Some(div().w_full().max_w(px(WIDE)).mx_auto().flex().items_end().gap(px(6.0)).p(px(6.0)).rounded(px(20.0)).bg(crate::scenery::field(0.06, cx)).border_1().border_color(l.ink.opacity(0.1))

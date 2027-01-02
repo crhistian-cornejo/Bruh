@@ -6,7 +6,7 @@ use gpui::prelude::*;
 /// A round button of one icon.
 fn button(id: &'static str, symbol: &'static str, tip: &'static str, keys: &'static str, on: bool, p: Paint, cx: &mut Context<Room>, run: impl Fn(&mut Room, &mut Context<Room>) + 'static) -> crate::feel::Stir {
     let ink = p.primary;
-    crate::feel::stir(id, div().id(id).size(px(30.0)).flex_none().flex().items_center().justify_center().rounded_full().cursor_pointer().when(on, |d| d.bg(ink.opacity(0.10)))
+    crate::feel::stir(id, div().id(id).size(px(30.0)).flex_none().flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).cursor_pointer().when(on, |d| d.bg(ink.opacity(0.10)))
         .hover(move |s| s.bg(ink.opacity(0.12))).active(move |s| s.bg(ink.opacity(0.20))).child(glyph(symbol, 16.0, ink))
         .says(tip, keys).on_click(cx.listener(move |room, _, _, cx| run(room, cx))))
 }
@@ -64,7 +64,7 @@ fn controls(room: &Room, shots: &[(Shot, PathBuf, bool)], spans: &[Span], wide: 
             .child(div().id("film-cancel").cursor_pointer().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).text_color(p.accent).child(t!("Cancelar")).on_click(cx.listener(|room, _, _, cx| cancel(room, cx)))));
     }
     let ready = state.cut.is_some();
-    row.child(div().id("film-export").ml(px(8.0)).flex_none().h(px(28.0)).px(px(12.0)).flex().items_center().rounded_full().bg(p.accent).text_color(white()).text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
+    row.child(div().id("film-export").ml(px(8.0)).flex_none().h(px(28.0)).px(px(12.0)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(p.accent).text_color(white()).text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
         .map(|d| if ready { d.cursor_pointer().active(|s| s.opacity(0.8)) } else { d.opacity(0.4) })
         .child(if wide < 440.0 { t!("Exportar") } else { t!("Exportar vídeo…") })
         .says(t!("Guardarlo como MP4"), "").on_click(cx.listener(|room, _, _, cx| save(room, cx))))
@@ -85,10 +85,10 @@ fn foot(film: &Piece, waiting: usize, cx: &mut Context<Room>) -> Div {
                 .child(div().absolute().left(px(82.0 * loud)).top(px(6.0)).size(px(8.0)).rounded_full().bg(ink))
                 .says(t!("Volumen de la música"), "")
                 .on_mouse_down(MouseButton::Left, cx.listener(|room, e: &MouseDownEvent, _, cx| { room.parts.canvas.ui.film.drag = Some(Drag::Loud); dragged(room, e.position, 1.0, cx); cx.notify(); })))
-            .child(crate::feel::stir("film-nosong", div().id("film-nosong").flex_none().size(px(20.0)).flex().items_center().justify_center().rounded_full().cursor_pointer().hover(move |s| s.bg(ink.opacity(0.12))).child(glyph("x", 12.0, soft).bold(true))
+            .child(crate::feel::stir("film-nosong", div().id("film-nosong").flex_none().size(px(20.0)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).cursor_pointer().hover(move |s| s.bg(ink.opacity(0.12))).child(glyph("x", 12.0, soft).bold(true))
                 .says(t!("Quitar la música"), "").on_click(cx.listener(|room, _, _, cx| drop_song(room, cx)))));
     } else {
-        row = row.child(crate::feel::stir("film-song", div().id("film-song").flex_none().h(px(26.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().cursor_pointer().hover(move |s| s.bg(ink.opacity(0.12)))
+        row = row.child(crate::feel::stir("film-song", div().id("film-song").flex_none().h(px(26.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).cursor_pointer().hover(move |s| s.bg(ink.opacity(0.12)))
             .child(glyph("music", 14.0, soft)).child(t!("Añadir música"))
             .says(if cfg!(target_os = "macos") { t!("Una canción de tu Mac, debajo de todo") } else { t!("Una canción de tu PC, debajo de todo") }, "")
             .on_click(cx.listener(|room, _, _, cx| choose_song(room, cx)))));

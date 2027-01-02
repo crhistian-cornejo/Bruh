@@ -15,7 +15,7 @@ use gpui::*;
 /// Something of Bruh goes over the window. Non-composited system views that sit above GPUI (like `WKWebView` pages)
 /// hide while these are open; the iOS Simulator composites beneath GPUI via `NativeView` so overlays draw directly over it.
 pub fn covered(room: &Room, cx: &App) -> bool {
-    typing::menu::is_open(cx) || cards::zoomed(cx) || room.parts.palette.shown() || room.parts.recent.shown() || room.parts.science.shown() || outputs::asking_to_erase(room) || room.parts.sides.plus.open || room.parts.scenery.onboarding.is_some()
+    typing::menu::is_open(cx) || cards::zoomed(cx) || room.parts.palette.shown() || room.parts.recent.shown() || room.parts.science.shown() || outputs::asking_to_erase(room) || room.parts.scenery.onboarding.is_some()
 }
 
 #[derive(Default)]
@@ -51,7 +51,9 @@ pub struct Parts {
     pub pulls: crate::pulls::State,
     pub archive: archive::State,
     pub aside: aside::State,
+    pub swarm: crate::swarm::State,
     pub recent: recent::State,
+    pub question: crate::question::State,
     pub palette: palette::State,
     pub science: science::State,
     pub spaces: crate::spaces::State,
@@ -135,6 +137,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Vec
         recent::over(room, window, cx),
         science::over(room, window, cx),
         palette::over(room, window, cx),
+        crate::question::over(room, cx),
     ].into_iter().flatten().collect()
 }
 #[cfg(feature = "puppet")]
@@ -168,6 +171,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         || inbox::order(room, what, rest, window, cx)
         || crate::pulls::order(room, what, rest, window, cx)
         || archive::order(room, what, rest, window, cx)
+        || crate::question::order(room, what, rest, window, cx)
         || aside::order(room, what, rest, window, cx)
         || crate::threads::order(room, what, rest, window, cx)
         || crate::waits::order(room, what, rest, cx)

@@ -1,5 +1,6 @@
 //! Archived conversations: the sidebar row, the dedicated «Archivadas» page (with search, compression savings summary,
 //! read-only preview, one-click unarchive and permanent delete) and a brief undo toast right after archiving.
+use bruh_ui::components::{Cut, Key, Question, key};
 use crate::{cards::files::weight, feel::{RowLight, row, rows as lit_rows}, look::*, room::{BackIn as _, Carried, Room, Side, settings}, sides::{self, geometry::{CORNER, EDGE, ICON, ROW}, list::{ago, fold, place}, marks::Marks}, speech::tip::{Edge, tip}, stage::{self, Page}};
 use bruh_core::{archive::{Archived, Summary}, desk::{Desk, State as DeskState, Status}, model::{Chat, now}};
 use bruh_system::chime::Chime;
@@ -206,6 +207,8 @@ fn due_for_auto_archive(state: &DeskState, marks: &Marks, typing_in: Option<&str
         if marks.pins.iter().any(|p| p == &c.id) { return false; }
         if typing_in == Some(c.id.as_str()) { return false; }
         if !state.can_auto_archive(&c.id) { return false; }
+        // Not with an answer nobody read, nor with a pull request still open.
+        if c.news || c.ship.pull["state"] == "OPEN" { return false; }
         let last = [&marks.used, &marks.kept].iter().filter_map(|m| m.get(&c.id)).fold(c.updated, |a, b| a.max(*b));
         now_secs - last >= cutoff_secs
     }).map(|c| c.id.clone()).collect()
@@ -574,10 +577,14 @@ fn head(room: &mut Room, roomy: bool, wide: bool, reading: bool, count: usize, c
     });
     let line = div().id("archive-head").h(px(30.0)).flex_none().w_full().relative().flex().items_center().gap(px(8.0)).pl(px(PAD + left)).pr(px(PAD + right.min(CORNER)));
     let line = if roomy { line.window_control_area(WindowControlArea::Drag).on_mouse_down(MouseButton::Left, |e, window, _| if e.click_count == 2 { window.titlebar_double_click() } else { window.start_window_move() }) } else { line };
+    // With no way back at its left, the name goes where that of every page is.
+    if sides::trail::alone(room) {
+        return line.child(div().flex_none().text_size(text::LEAD).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Archivadas"))).children(subtitle).child(div().flex_1()).children(auto_chip).into_any_element();
+    }
     line.child(div().absolute().top_0().bottom_0().left_0().right_0().flex().flex_col().items_center().justify_center()
             .child(div().text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Archivadas")))
             .children(subtitle))
-        .child(back_btn)
+        .when(!sides::trail::alone(room), |d| d.child(back_btn))
         .child(div().flex_1())
         .children(auto_chip)
         .into_any_element()
@@ -594,7 +601,7 @@ fn list_column(room: &mut Room, all: Arc<Vec<Archived>>, filtered: Arc<Vec<usize
     let summary_card = storage_card(summary, &l);
     let search_bar = SearchField::new(field, cx).flex_none().sign(15.0).clearable("archive-unsearch").escapes();
 
-    let light = room.parts.archive.light.get_or_insert_with(|| cx.new(|_| RowLight::new(11.0))).clone();
+    let light = room.parts.archive.light.get_or_insert_with(|| cx.new(|_| RowLight::new(f32::from(crate::look::corner::TILE)))).clone();
     let list_state = room.parts.archive.list.clone();
     let list_body = if filtered.is_empty() {
         div().flex_1().flex().items_center().justify_center().py(px(36.0)).text_size(text::NOTE).text_color(l.soft).child(t!("Sin coincidencias")).into_any_element()
@@ -634,7 +641,7 @@ fn storage_card(summary: Summary, l: &Look) -> AnyElement {
         t!("Optimizadas y comprimidas").into()
     };
     let badge = (saved > 0 && pct > 0).then(|| {
-        div().flex_none().px(px(8.0)).py(px(3.0)).rounded_full().bg(l.good.opacity(0.14)).text_size(text::SMALL).font_weight(FontWeight::SEMIBOLD).text_color(l.good)
+        div().flex_none().px(px(8.0)).py(px(3.0)).rounded(crate::look::corner::SMALL).bg(l.good.opacity(0.14)).text_size(text::SMALL).font_weight(FontWeight::SEMIBOLD).text_color(l.good)
             .child(tf!("-{pct}% · {saved}", pct = pct, saved = weight(saved)))
     });
     div().flex_none().w_full().px(px(11.0)).py(px(9.0)).rounded(corner::TILE).bg(l.ink.opacity(0.038)).border_1().border_color(l.ink.opacity(0.08))
@@ -654,21 +661,14 @@ fn archived_row(room: &mut Room, a: &Archived, at: usize, time: f64, compact: bo
     let confirming = room.parts.archive.confirming.as_deref() == Some(id.as_str());
 
     if confirming {
-        let red = crate::sides::red(cx);
         let (del_id, cancel_id) = (id.clone(), id.clone());
-        return div().w_full().min_h(px(52.0)).px(px(10.0)).py(px(8.0)).rounded(corner::TILE).bg(red.opacity(0.08)).border_1().border_color(red.opacity(0.22))
-            .flex().items_center().gap(px(8.0))
-            .child(div().flex_1().min_w_0().truncate().text_size(text::NOTE).font_weight(FontWeight::MEDIUM).child(t!("¿Borrar esta conversación para siempre?")))
-            .child(div().id(SharedString::from(format!("arch-cancel-{cancel_id}"))).h(px(24.0)).px(px(9.0)).rounded_full().bg(l.ink.opacity(0.09)).hover(|s| s.bg(l.ink.opacity(0.14))).cursor_pointer()
-                .flex().items_center().text_size(text::NOTE).font_weight(FontWeight::MEDIUM).child(t!("Cancelar"))
-                .on_click(cx.listener(move |room, _, _, cx| {
-                    room.parts.archive.confirming = None;
-                    room.parts.archive.list.remeasure_items(at..at + 1);
-                    cx.notify();
-                })))
-            .child(div().id(SharedString::from(format!("arch-del-{del_id}"))).h(px(24.0)).px(px(10.0)).rounded_full().bg(red).hover(|s| s.bg(red.opacity(0.86))).cursor_pointer()
-                .flex().items_center().text_size(text::NOTE).font_weight(FontWeight::SEMIBOLD).text_color(white()).child(t!("Borrar"))
-                .on_click(cx.listener(move |room, _, _, cx| delete_archived(room, &del_id, cx))))
+        return div().w_full().py(px(3.0)).child(Question::new("trash", t!("¿Borrar esta conversación para siempre?")).small().ink(l.bad)
+            .key(key(SharedString::from(format!("arch-cancel-{cancel_id}")), t!("Cancelar"), Key::Keep, Cut::SMALL, cx).on_click(cx.listener(move |room, _, _, cx| {
+                room.parts.archive.confirming = None;
+                room.parts.archive.list.remeasure_items(at..at + 1);
+                cx.notify();
+            })))
+            .key(key(SharedString::from(format!("arch-del-{del_id}")), t!("Borrar"), Key::Loses, Cut::SMALL, cx).on_click(cx.listener(move |room, _, _, cx| delete_archived(room, &del_id, cx)))))
             .into_any_element();
     }
 
@@ -689,13 +689,13 @@ fn archived_row(room: &mut Room, a: &Archived, at: usize, time: f64, compact: bo
     let restore = tip(SharedString::from(format!("tip restore-{id}")), t!("Desarchivar y abrir"))
         .child(div().id(SharedString::from(format!("arch-restore-{id}"))).h(px(26.0))
             .map(|d| if compact { d.w(px(26.0)).justify_center() } else { d.px(px(9.0)).gap(px(5.0)) })
-            .rounded_full().bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).active(|s| s.opacity(0.75)).cursor_pointer()
+            .rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).active(|s| s.opacity(0.75)).cursor_pointer()
             .flex().items_center().text_size(text::SMALL).font_weight(FontWeight::MEDIUM).text_color(l.ink)
             .child(glyph("undo-2", 13.0, l.ink))
             .when(!compact, |d| d.child(t!("Desarchivar")))
             .on_click(cx.listener(move |room, _, window, cx| { cx.stop_propagation(); unarchive_chat(room, &restore_id, true, window, cx); })));
     let bin = tip(SharedString::from(format!("tip arch-bin-{id}")), t!("Borrar para siempre"))
-        .child(div().id(SharedString::from(format!("arch-bin-{id}"))).size(px(26.0)).rounded_full().hover(|s| s.bg(l.ink.opacity(0.10))).active(|s| s.opacity(0.75)).cursor_pointer()
+        .child(div().id(SharedString::from(format!("arch-bin-{id}"))).size(px(26.0)).rounded(crate::look::corner::BUTTON).hover(|s| s.bg(l.ink.opacity(0.10))).active(|s| s.opacity(0.75)).cursor_pointer()
             .flex().items_center().justify_center()
             .child(glyph("trash", 14.0, l.soft))
             .on_click(cx.listener(move |room, _, _, cx| {
@@ -806,7 +806,7 @@ fn detail_message(room: &mut Room, meta_id: &str, item: &bruh_core::model::Item,
         div().id(("arch-msg", idx)).w_full().flex().flex_col().gap(px(7.0)).px(px(4.0))
             .child(div().flex().items_center().gap(px(8.0))
                 .child(crate::room::byline(client, name))
-                .children(steps_note.map(|s| div().px(px(6.0)).py(px(1.0)).rounded_full().bg(l.ink.opacity(0.06)).text_size(text::TINY).text_color(l.faint).child(s))))
+                .children(steps_note.map(|s| div().px(px(6.0)).py(px(1.0)).rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.06)).text_size(text::TINY).text_color(l.faint).child(s))))
             .children(item.reply.as_ref().map(|r| {
                 div().w_full().flex().child(crate::speech::replies::piece(SharedString::from(format!("arch-reply-{base_id}")), r.author.clone(), &r.text, l.ink, false))
             }))
@@ -920,12 +920,12 @@ fn face_notice(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let extra = count.saturating_sub(shown);
     let rows: Vec<AnyElement> = items.iter().take(shown).map(|item| {
         let restore_id = item.id.clone();
-        div().id(SharedString::from(format!("auto-row-{}", item.id))).h(px(28.0)).px(px(8.0)).rounded(px(7.0))
+        div().id(SharedString::from(format!("auto-row-{}", item.id))).h(px(28.0)).px(px(8.0)).rounded(crate::look::corner::ROW)
             .bg(l.ink.opacity(0.035)).hover(|s| s.bg(l.ink.opacity(0.07)))
             .flex().items_center().gap(px(6.0))
             .child(div().flex_1().min_w_0().truncate().text_size(text::NOTE).text_color(l.ink).child(item.title.clone()))
             .child(tip(SharedString::from(format!("tip auto-undo-{}", item.id)), t!("Desarchivar y abrir"))
-                .child(div().id(SharedString::from(format!("auto-undo-{}", item.id))).size(px(22.0)).rounded_full()
+                .child(div().id(SharedString::from(format!("auto-undo-{}", item.id))).size(px(22.0)).rounded(crate::look::corner::BUTTON)
                     .hover(|s| s.bg(l.ink.opacity(0.12))).active(|s| s.opacity(0.75)).cursor_pointer()
                     .flex().items_center().justify_center()
                     .child(glyph("undo-2", 12.0, l.soft))
@@ -937,7 +937,7 @@ fn face_notice(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
         .w(px(228.0)).p(px(10.0)).flex().flex_col().gap(px(7.0)).text_color(l.ink)
         .child(div().flex().items_center().gap(px(6.0))
             .child(div().flex_1().min_w_0().truncate().pl(px(2.0)).text_size(text::NOTE).font_weight(FontWeight::SEMIBOLD).child(headline))
-            .child(div().id("auto-notice-close").size(px(20.0)).rounded_full().hover(|s| s.bg(l.ink.opacity(0.10))).cursor_pointer()
+            .child(div().id("auto-notice-close").size(px(20.0)).rounded(crate::look::corner::SMALL).hover(|s| s.bg(l.ink.opacity(0.10))).cursor_pointer()
                 .flex().items_center().justify_center().child(glyph("x", 11.0, l.soft))
                 .on_click(cx.listener(|room, _, _, cx| dismiss_auto_notice(room, false, cx)))))
         .child(div().flex().flex_col().gap(px(3.0)).children(rows)
@@ -977,13 +977,13 @@ pub fn over(room: &mut Room, _window: &mut Window, cx: &mut Context<Room>) -> Op
             .h(px(34.0)).pl(px(12.0)).pr(px(6.0)).flex().items_center().gap(px(8.0)).text_size(text::NOTE)
             .child(glyph("archive", 14.0, l.good))
             .child(div().font_weight(FontWeight::MEDIUM).child(text))
-            .when(see, |d| d.child(div().id("arch-toast-see").h(px(24.0)).px(px(8.0)).rounded_full().bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).cursor_pointer()
+            .when(see, |d| d.child(div().id("arch-toast-see").h(px(24.0)).px(px(8.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).cursor_pointer()
                 .flex().items_center().text_size(text::SMALL).font_weight(FontWeight::MEDIUM).child(t!("Ver"))
                 .on_click(cx.listener(|room, _, window, cx| { room.parts.archive.toast = None; stage::open(room, Page::Archived, window, cx); }))))
-            .when_some(undo, |d, id| d.child(div().id("arch-toast-undo").h(px(24.0)).px(px(8.0)).rounded_full().bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).cursor_pointer()
+            .when_some(undo, |d, id| d.child(div().id("arch-toast-undo").h(px(24.0)).px(px(8.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).cursor_pointer()
                 .flex().items_center().text_size(text::SMALL).font_weight(FontWeight::MEDIUM).child(t!("Deshacer"))
                 .on_click(cx.listener(move |room, _, window, cx| unarchive_chat(room, &id, true, window, cx)))))
-            .child(div().id("arch-toast-close").size(px(22.0)).rounded_full().hover(|s| s.bg(l.ink.opacity(0.10))).cursor_pointer()
+            .child(div().id("arch-toast-close").size(px(22.0)).rounded(crate::look::corner::BUTTON).hover(|s| s.bg(l.ink.opacity(0.10))).cursor_pointer()
                 .flex().items_center().justify_center().child(glyph("x", 12.0, l.soft))
                 .on_click(cx.listener(|room, _, _, cx| { room.parts.archive.toast = None; cx.notify(); })));
         deferred(div().absolute().left_0().right_0().bottom(px(16.0)).flex().justify_center().child(rise("archive-toast", pill, cx))).with_priority(3).into_any_element()
@@ -1035,6 +1035,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             sweep_inactive(room, window, cx);
         }
         "dismiss" => dismiss_auto_notice(room, false, cx),
+        "confirm" => { stage::open(room, Page::Archived, window, cx); room.parts.archive.confirming = room.desk.read(|s| s.archived.get(arg.parse().unwrap_or(0)).map(|a| a.id.clone())); cx.notify(); }
         _ => return false,
     }
     true

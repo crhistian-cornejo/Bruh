@@ -2,7 +2,7 @@
 //! models beside it and the effort below; comparing, several can be chosen, as in the canvas. From `ModelMenu.swift` and
 //! `ModelPicker.swift`.
 use crate::speech::tip::Named as _;
-use super::{catalog, controls, effort, menu, pareto, since};
+use super::{catalog, controls, effort, favourites, menu, pareto, since};
 use crate::feel::{Moving, glide, tap};
 use crate::look::{Look, icon};
 use crate::room::Room;
@@ -37,6 +37,8 @@ pub struct Picker {
     pub opened: Instant,
     leaving: Option<(Instant, f32, f32)>,
     shown: Client,
+    /// The ones kept at hand are shown, and not a family.
+    kept: bool,
     pub hot: Option<String>,
     /// The mark beside the family shown, which travels from one to the next.
     marker: Moving,
@@ -54,9 +56,11 @@ pub struct Picker {
 
 /// Goes to a family, and brings it into sight in the rail.
 fn show(room: &mut Room, client: Client) {
-    let at = rail(room).iter().position(|c| *c == client);
-    if let Some(p) = room.parts.typing.picker.as_mut() { p.shown = client; p.reach.set(at); }
+    let at = seat(room, Some(client));
+    if let Some(p) = room.parts.typing.picker.as_mut() { (p.shown, p.kept) = (client, false); p.reach.set(Some(at)); }
 }
+/// The group of those kept at hand, at the head of the rail. It is there once there is one.
+fn show_kept(room: &mut Room) { if let Some(p) = room.parts.typing.picker.as_mut() { p.kept = true; p.reach.set(Some(0)); } }
 /// Whoever answers, or all those that are compared.
 pub fn selected(room: &Room) -> Vec<Engine> {
     if room.comparing && room.chat.is_none() { return room.compare.clone(); }
@@ -83,10 +87,13 @@ fn open(room: &mut Room, board: bool, window: &mut Window, cx: &mut Context<Room
     menu::close(cx);
     room.body.perplexity.refresh(300.0);
     let shown = if board { drawing(room) } else { selected(room) }.first().map(|e| room.desk.expected(e).client).filter(|c| Client::PICKER.contains(c)).unwrap_or_default();
+    // Who answers is one of those kept at hand: the picker opens there.
+    let kept = { let now = if board { drawing(room) } else { selected(room) }; now.first().is_some_and(|e| favourites::has(room, e)) };
+    let at = seat(room, (!kept).then_some(shown));
     let weak = cx.weak_entity();
     let keys = cx.intercept_keystrokes(move |event, window, cx| { let _ = weak.update(cx, |room, cx| if key(room, &event.keystroke, window, cx) { cx.stop_propagation(); }); });
     if let Some(q) = &room.parts.typing.query { q.clone().update(cx, |q, cx| q.set_value("", window, cx)); }
-    room.parts.typing.picker = Some(Picker { opened: Instant::now(), leaving: None, shown, hot: None, marker: Moving::new(rail(room).iter().position(|c| *c == shown).unwrap_or(0) as f32), tall: Rc::default(), rail: ScrollHandle::new(), reach: Rc::new(Cell::new(rail(room).iter().position(|c| *c == shown))), before: room.chat.clone().filter(|_| !board).zip(room.of(|c| c.engine.clone())), board, _keys: keys });
+    room.parts.typing.picker = Some(Picker { opened: Instant::now(), leaving: None, shown, kept, hot: None, marker: Moving::new(at as f32), tall: Rc::default(), rail: ScrollHandle::new(), reach: Rc::new(Cell::new(Some(at))), before: room.chat.clone().filter(|_| !board).zip(room.of(|c| c.engine.clone())), board, _keys: keys });
     super::refresh_scores(room, shown, cx);
     cx.notify();
 }
@@ -107,34 +114,52 @@ pub fn close(room: &mut Room, cx: &mut Context<Room>) {
     cx.notify();
 }
 
-fn rail(room: &Room) -> Vec<Client> { catalog::rail(&room.parts.clients.lists, &room.parts.clients.missing) }
+/// The groups at the left: the ones kept at hand, if any, and each family.
+fn rail(room: &Room) -> Vec<Option<Client>> {
+    let kept = (!favourites::rows(room).is_empty()).then_some(None);
+    kept.into_iter().chain(catalog::rail(&room.parts.clients.lists, &room.parts.clients.missing).into_iter().map(Some)).collect()
+}
+fn seat(room: &Room, of: Option<Client>) -> usize { rail(room).iter().position(|c| *c == of).unwrap_or(0) }
+/// The group in sight. With the last one kept taken out, its family is back.
+fn group(room: &Room) -> Option<Client> {
+    let p = room.parts.typing.picker.as_ref();
+    if p.is_some_and(|p| p.kept) && !favourites::rows(room).is_empty() { None } else { Some(p.map(|p| p.shown).unwrap_or_default()) }
+}
 /// The name of an engine's model, as the button and the rows say it.
 fn named(room: &Room, e: &Engine) -> String { catalog::short(&e.model, e.client, &room.parts.clients.lists) }
-/// The rows in sight: those of the family shown, or what the search finds in all.
-fn rows(room: &Room, cx: &App) -> Vec<(Client, ModelOption)> {
+/// A model to choose. One kept at hand brings its effort.
+type Row = (Client, ModelOption, Option<String>);
+/// What a row is called while the pointer is on it.
+fn key_of((client, model, effort): &Row) -> String { format!("{}{}{}", client.program(), model.id, effort.as_ref().map(|e| format!("@{e}")).unwrap_or_default()) }
+fn engine_of((client, model, effort): &Row, now: &Engine) -> Engine { match effort { Some(e) => Engine::new(*client, &model.id, e), None => catalog::choose(*client, model, now) } }
+/// Whether that row is what this one says.
+fn is_of((client, model, effort): &Row, e: &Engine, lists: &catalog::Lists) -> bool { catalog::chosen(e, *client, model, lists) && effort.as_ref().is_none_or(|x| *x == catalog::effort(e)) }
+/// The rows in sight: those of the group shown, or what the search finds in all.
+fn rows(room: &Room, cx: &App) -> Vec<Row> {
     let query = room.parts.typing.query.as_ref().map(|q| q.read(cx).value().to_string()).unwrap_or_default();
-    let shown = room.parts.typing.picker.as_ref().map(|p| p.shown).unwrap_or_default();
-    let lists = &room.parts.clients.lists;
-    catalog::offered(lists, &room.parts.clients.missing).into_iter().filter(|(client, model)| if query.trim().is_empty() { *client == shown } else { catalog::found(&query, *client, &catalog::short(&model.id, *client, lists)) }).collect()
+    let (shown, lists) = (group(room), &room.parts.clients.lists);
+    if shown.is_none() && query.trim().is_empty() { return favourites::rows(room); }
+    catalog::offered(lists, &room.parts.clients.missing).into_iter().filter(|(client, model)| if query.trim().is_empty() { Some(*client) == shown } else { catalog::found(&query, *client, &catalog::short(&model.id, *client, lists)) }).map(|(c, m)| (c, m, None)).collect()
 }
 /// One alone: it answers from now on.
-fn pick(room: &mut Room, client: Client, model: &ModelOption, window: &mut Window, cx: &mut Context<Room>) {
+fn pick(room: &mut Room, row: &Row, window: &mut Window, cx: &mut Context<Room>) {
+    let (client, kept) = (row.0, row.2.is_some());
     let chosen = marked(room).first().cloned().unwrap_or_default();
-    let engine = catalog::choose(client, model, &chosen);
+    let engine = engine_of(row, &chosen);
     if !on_board(room) && room.live() && (engine.client, engine.model.as_str()) != (chosen.client, chosen.model.as_str()) { room.parts.typing.after = room.chat.clone(); }
     if several(room) { *engines(room) = vec![engine]; cx.notify(); } else { room.set(cx, |e, _, _| *e = engine.clone()); }
-    show(room, client);
+    if kept { show_kept(room) } else { show(room, client) }
     if let Some(q) = &room.parts.typing.query { q.clone().update(cx, |q, cx| q.set_value("", window, cx)); }
     super::refresh_scores(room, client, cx);
     room.body.chimes.play(Chime::Pick);
 }
 /// Into the comparison or out of it: never fewer than one. The canvas has room for as many designs as are asked for.
-fn flip(room: &mut Room, client: Client, model: &ModelOption, cx: &mut Context<Room>) {
+fn flip(room: &mut Room, row: &Row, cx: &mut Context<Room>) {
     let now = marked(room);
-    if let Some(at) = now.iter().position(|e| catalog::chosen(e, client, model, &room.parts.clients.lists)) { if now.len() < 2 { return; } engines(room).remove(at); }
+    if let Some(at) = now.iter().position(|e| is_of(row, e, &room.parts.clients.lists)) { if now.len() < 2 { return; } engines(room).remove(at); }
     else if on_board(room) || now.len() < 4 {
         let effort = now.first().cloned().unwrap_or_default();
-        engines(room).push(catalog::choose(client, model, &effort));
+        engines(room).push(engine_of(row, &effort));
     }
     room.body.chimes.play(Chime::Pick);
     cx.notify();
@@ -143,13 +168,13 @@ fn key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Contex
     if !is_open(room) || menu::is_open(cx) { return false; }
     let command = if cfg!(target_os = "macos") { stroke.modifiers.platform } else { stroke.modifiers.control };
     if stroke.key == "escape" { close(room, cx); return true; }
-    if command { if let Some(n) = stroke.key.parse::<usize>().ok().filter(|n| *n > 0) { if let Some((client, model)) = rows(room, cx).into_iter().nth(n - 1) { pick(room, client, &model, window, cx); return true; } } }
+    if command { if let Some(n) = stroke.key.parse::<usize>().ok().filter(|n| *n > 0) { if let Some(row) = rows(room, cx).into_iter().nth(n - 1) { pick(room, &row, window, cx); return true; } } }
     false
 }
 /// Return in the search takes the first it found.
 pub fn submit(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if room.parts.typing.query.as_ref().is_none_or(|q| q.read(cx).value().trim().is_empty()) { return; }
-    if let Some((client, model)) = rows(room, cx).into_iter().next() { pick(room, client, &model, window, cx); }
+    if let Some(row) = rows(room, cx).into_iter().next() { pick(room, &row, window, cx); }
 }
 fn set_effort(room: &mut Room, level: String, cx: &mut Context<Room>) {
     if several(room) { let lists = room.parts.clients.lists.clone(); for e in engines(room) { if catalog::levels(e, &lists).contains(&level) { e.effort = level.clone(); } } cx.notify(); }
@@ -163,7 +188,7 @@ fn marks(engines: &[Engine], badge: f32, size: f32, l: &Look) -> Div {
 
 /// What the rest of the row of the composer takes: its edges, the five round buttons and the air between them; and what the
 /// button of the model has besides its words.
-const ROW: f32 = 16.0 + 5.0 * 28.0 + 7.0 * 5.0;
+pub const ROW: f32 = 16.0 + 5.0 * 28.0 + 7.0 * 5.0;
 const CHROME: f32 = 52.0;
 /// The least a family takes of the rail: its logo with air above and below.
 const TAB: f32 = 32.0;
@@ -209,16 +234,18 @@ pub fn button_for(room: &mut Room, board: bool, field: f32, taken: f32, window: 
         .when(most >= 34.0, |d| d.child(div().max_w(px(most)).truncate().child(name.clone())))
         .when(whole, |d| d.child(div().flex_none().text_color(l.soft).child(level.clone())))
         .with_animation(faded, Animation::new(std::time::Duration::from_millis(200)), |d, t| d.opacity(t));
-    let face = tap("model-face", move |p, _, _| div().relative().h(px(28.0 * p.scale)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(l.ink)
+    let face = tap("model-face", move |p, _, _| div().relative().h(px(28.0 * p.scale)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(l.ink)
         .when(open, |d| d.bg(l.ink.opacity(0.11))).child(words)
         .when(after, |d| d.child(div().flex_none().text_size(px(10.0)).text_color(l.soft).child(t!("al terminar"))))
         .child(controls::sym("chevron-down", 12.0 * p.scale, l.soft).rotate(radians(turn * PI)))
         .child(controls::glow(p, l.ink))).h(px(28.0));
     let several = if board && chosen.len() > 1 { chosen.iter().map(|e| named(room, e)).collect::<Vec<_>>().join(", ") } else { String::new() };
-    let tip: Option<SharedString> = if open { None } else if !several.is_empty() { Some(tf!("Comparando: {models}", models = several).into()) } else if board && !chosen.is_empty() { Some(tf!("{model} · Cambia o compara modelos", model = name).into()) } else { Some(if after { t!("La tarea en curso sigue con su modelo; este contesta lo siguiente") } else { t!("Elegir modelo y esfuerzo") }.into()) };
+    // Its face already says what it is: a label over it would only hide the last line of what is being written.
+    let tip: Option<SharedString> = if open { None } else if !several.is_empty() { Some(tf!("Comparando: {models}", models = several).into()) } else if board && !chosen.is_empty() { Some(tf!("{model} · Cambia o compara modelos", model = name).into()) } else { after.then(|| t!("La tarea en curso sigue con su modelo; este contesta lo siguiente").into()) };
     let weak = cx.weak_entity();
     let auto = chosen.first().is_none_or(Engine::automatic);
-    let at: Rc<Cell<Bounds<Pixels>>> = Rc::default();
+    // The card stands over the button of the one in front: the other half of a divided chat is only drawn.
+    let at: Rc<Cell<Bounds<Pixels>>> = if board || room.parts.typing.drawn_aside { Rc::default() } else { room.parts.typing.model_at.clone() };
     let seen = at.clone();
     div().id("model").relative().flex().flex_none().child(face).child(canvas(move |b, _, _| seen.set(b), |_, _, _, _| {}).absolute().inset_0())
         .when_some(tip, |d, words| d.says(words, "")).aria_label(SharedString::from(tf!("Modelo: {name}", name = name)))
@@ -245,6 +272,9 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     // Right over its button: it covers the project and the field, and never the row of buttons.
     // The composer is measured inside its border; the menu lines up with the outside.
     let (right, bottom) = (f32::from(view.width - at.right()) - 1.0, f32::from(view.height - at.bottom()) - 1.0 + FOOT);
+    // Under the field of a conversation the button is at the left: the card begins where it does.
+    let button = room.parts.typing.model_at.get();
+    let (right, bottom) = if !board && button.top() > at.bottom() { ((f32::from(view.width - button.left()) - WIDE).max(6.0), f32::from(view.height - button.top()) + 4.0) } else { (right, bottom) };
     let room_for = (f32::from(view.height) - bottom - 46.0).min(WIDE);
     // The box of a piece can be near the top, where the card does not fit over it: there it keeps its size and comes down over the box.
     let card = card(room, s, if board { room_for.max(250.0) } else { room_for }, cx);
@@ -276,10 +306,10 @@ fn chart(room: &Room, right: f32, bottom: f32, tall: f32, view: Size<Pixels>, cx
     let p = typing.picker.as_ref()?;
     let chosen = marked(room);
     let lists = &room.parts.clients.lists;
-    let offered = catalog::offered(lists, &room.parts.clients.missing);
-    let pointed = p.hot.as_ref().and_then(|hot| offered.iter().find(|(c, m)| *hot == format!("{}{}", c.program(), m.id) || *hot == format!("cmp.{}{}", c.program(), m.id)));
+    let offered: Vec<Row> = favourites::rows(room).into_iter().chain(catalog::offered(lists, &room.parts.clients.missing).into_iter().map(|(c, m)| (c, m, None))).collect();
+    let pointed = p.hot.as_ref().and_then(|hot| { let hot = hot.strip_prefix("cmp.").unwrap_or(hot); offered.iter().find(|row| key_of(row) == hot) });
     let (client, model, name, level) = match pointed {
-        Some((client, model)) => (*client, model.id.clone(), bruh_core::catalog::display(&model.id, *client, lists), chosen.iter().find(|e| catalog::chosen(e, *client, model, lists)).map(|e| e.effort.clone()).unwrap_or_else(|| catalog::choose(*client, model, chosen.first().unwrap_or(&Engine::default())).effort)),
+        Some(row) => (row.0, row.1.id.clone(), bruh_core::catalog::display(&row.1.id, row.0, lists), chosen.iter().find(|e| is_of(row, e, lists)).map(|e| e.effort.clone()).unwrap_or_else(|| engine_of(row, chosen.first().unwrap_or(&Engine::default())).effort)),
         // With nobody chosen, as a new conversation may begin, the one that will answer.
         None => { let e = room.desk.expected(chosen.first()?); (e.client, e.model.clone(), bruh_core::catalog::display(&e.model, e.client, lists), e.effort.clone()) }
     };
@@ -311,10 +341,10 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
     let (chosen, many) = (marked(room), several(room));
     let shown_rows = rows(room, cx);
     let hot = room.parts.typing.picker.as_ref().and_then(|p| p.hot.clone());
-    let shown = room.parts.typing.picker.as_ref().map(|p| p.shown).unwrap_or_default();
+    let shown = group(room);
     let still = cx.reduce_motion();
     let families = rail(room);
-    let marker = room.parts.typing.picker.as_mut().map(|p| { let at = families.iter().position(|c| *c == p.shown).unwrap_or(0) as f32; if still { p.marker.jump(at) } else { p.marker.to(at, glide()) } p.marker.value() }).unwrap_or(0.0);
+    let marker = room.parts.typing.picker.as_mut().map(|p| { let at = families.iter().position(|c| *c == shown).unwrap_or(0) as f32; if still { p.marker.jump(at) } else { p.marker.to(at, glide()) } p.marker.value() }).unwrap_or(0.0);
     let line = || div().h(px(1.0)).flex_none().bg(l.ink.opacity(0.09));
 
     let columns_high = top_high + list_high + 2.0;
@@ -322,18 +352,19 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
     let tab_high = (columns_high / families.len() as f32).max(if compact { 26.0 } else { TAB });
     let (logo_size, mark_high) = (18.0, 15.0);
     let (track, reach) = room.parts.typing.picker.as_ref().map(|p| (p.rail.clone(), p.reach.clone())).unwrap_or_default();
-    let tabs = families.iter().copied().map(|client| {
-        let (on, id) = (shown == client && !searching, format!("rail.{}", client.program()));
+    let tabs = families.iter().copied().map(|of| {
+        let (on, id) = (shown == of && !searching, match of { Some(client) => format!("rail.{}", client.program()), None => "rail.kept".into() });
         let lit = hot.as_ref() == Some(&id);
-        let used = spent(room, client);
+        let used = of.is_some_and(|client| spent(room, client));
+        let says = of.map_or(t!("Favoritos"), catalog::title);
+        let sign = match of { Some(client) => controls::logo(client, logo_size * s), None => div().child(icon("star").size(z(logo_size)).text_color(l.ink)) };
         div().id(SharedString::from(id.clone())).h(z(tab_high)).flex_none().flex().items_center().justify_center().cursor_pointer()
             .child(div().w(z(32.0)).h(z(30.0f32.min(tab_high - 2.0))).flex().items_center().justify_center().rounded(z(8.0)).bg(l.ink.opacity(if on { 0.14 } else if lit { 0.12 } else { 0.0 }))
-                .child(controls::logo(client, logo_size * s).opacity(if used { 0.45 } else if on || lit { 1.0 } else { 0.75 })))
-            .on_hover(watch(id, cx)).says(format!("{}{}", catalog::title(client), if used { t!(" · sin cupo") } else { "" }), "").aria_label(catalog::title(client))
+                .child(sign.opacity(if used { 0.45 } else if on || lit { 1.0 } else { 0.75 })))
+            .on_hover(watch(id, cx)).says(format!("{says}{}", if used { t!(" · sin cupo") } else { "" }), "").aria_label(says)
             .on_click(cx.listener(move |room, _, window, cx| {
                 if let Some(q) = &room.parts.typing.query { q.clone().update(cx, |q, cx| q.set_value("", window, cx)); }
-                show(room, client);
-                super::refresh_scores(room, client, cx);
+                match of { Some(client) => { show(room, client); super::refresh_scores(room, client, cx) } None => show_kept(room) }
                 cx.notify();
             }))
     }).collect::<Vec<_>>();
@@ -362,19 +393,20 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
 
     let big = roomy(room);
     let lists = room.parts.clients.lists.clone();
-    let listed = shown_rows.iter().enumerate().map(|(n, (client, model))| {
-        let (client, model) = (*client, model.clone());
+    let listed = shown_rows.iter().enumerate().map(|(n, row_of)| {
+        let (client, model) = (row_of.0, row_of.1.clone());
         let used = spent_model(room, client, &model.id);
         let name_of = catalog::short(&model.id, client, &lists);
         // A limit of this one model: «Semana · Fable».
         let family = format!("· {}", name_of.split(' ').next().unwrap_or(""));
         // What is lent says it of itself: the mark of the family is about Gemini.
         let blocked = if bruh_core::catalog::lent(client, &model.id) { used } else { room.desk.read(|s| s.plans.get(&client).is_some_and(|p| p.windows.iter().any(|w| w.1 >= 1.0 && w.0.ends_with(&family)))) };
-        let (about, warn) = if blocked { (t!("Sin cupo"), true) } else if used && client != Client::Opencode { ("", false) } else { (catalog::detail(client, &model.id), false) };
-        let on = chosen.iter().any(|e| catalog::chosen(e, client, &model, &lists));
-        let (id, add) = (format!("{}{}", client.program(), model.id), format!("cmp.{}{}", client.program(), model.id));
+        let kept = row_of.2.as_ref().map(|e| catalog::label(e).to_owned()).unwrap_or_default();
+        let (about, warn) = if !kept.is_empty() && !blocked { (kept, false) } else if blocked { (t!("Sin cupo").to_owned(), true) } else if used && client != Client::Opencode { (String::new(), false) } else { (catalog::detail(client, &model.id).to_owned(), false) };
+        let on = chosen.iter().any(|e| is_of(row_of, e, &lists));
+        let (id, add) = (key_of(row_of), format!("cmp.{}", key_of(row_of)));
         let lit = hot.as_ref() == Some(&id) || hot.as_ref() == Some(&add);
-        let level = chosen.iter().find(|e| catalog::chosen(e, client, &model, &lists)).map(|e| e.effort.clone()).unwrap_or_else(|| catalog::choose(client, &model, chosen.first().unwrap_or(&Engine::default())).effort);
+        let level = chosen.iter().find(|e| is_of(row_of, e, &lists)).map(|e| e.effort.clone()).unwrap_or_else(|| engine_of(row_of, chosen.first().unwrap_or(&Engine::default())).effort);
         let score = (lit && big).then(|| room.parts.typing.scores.point(&model.id, &level).map(|p| p.index)).flatten();
         let badge = |words: String, color: Hsla, ground: f32| div().flex_none().px(z(5.0)).h(z(16.0)).flex().items_center().rounded(z(4.0)).bg(l.ink.opacity(ground)).text_size(z(10.0)).text_color(color).child(words);
         let name = div().flex().items_center().gap(z(7.0))
@@ -388,9 +420,9 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
             } else { d.child(div().flex_1().min_w_0().truncate().text_right().text_size(z(10.5)).text_color(if warn { l.wait } else { l.soft }).child(about)) });
         let face = |name: Div| tap(SharedString::from(format!("row-{id}")), move |p, _, _| name.w_full().h(z(row_high)).opacity(if used && !on { 0.62 } else if p.held { 0.9 } else { 1.0 }).pl(z(7.0)).pr(z(if many { 4.0 } else { 7.0 }))).flex_1().min_w_0().h(z(row_high));
         let row = div().id(SharedString::from(format!("line-{id}"))).flex().items_center().flex_none().h(z(row_high)).rounded(z(8.0)).bg(l.ink.opacity(if lit { if many { 0.13 } else { 0.15 } } else if on { 0.06 } else { 0.0 }));
-        let (one, other, third) = (model.clone(), model.clone(), model.clone());
+        let (one, other, third) = (row_of.clone(), row_of.clone(), row_of.clone());
         if !many {
-            row.child(face(name)).on_hover(watch(id.clone(), cx)).on_click(cx.listener(move |room, _, window, cx| pick(room, client, &one, window, cx)))
+            row.child(face(name)).on_hover(watch(id.clone(), cx)).on_click(cx.listener(move |room, _, window, cx| pick(room, &one, window, cx)))
         } else {
             let only = chosen.len() > 1;
             let pointed = hot.as_ref() == Some(&add);
@@ -399,17 +431,17 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
             let compare = if !on { t!("Añadir para comparar") } else if only { t!("Quitar de la comparación") } else { t!("Modelo activo") };
             row.pr(z(2.0))
                 .child(div().id(SharedString::from(format!("use-{id}"))).flex_1().min_w_0().child(face(name)).on_hover(watch(id.clone(), cx)).says(use_it, "")
-                    .on_click(cx.listener(move |room, e: &ClickEvent, window, cx| if e.modifiers().shift { flip(room, client, &one, cx) } else { pick(room, client, &other, window, cx) })))
+                    .on_click(cx.listener(move |room, e: &ClickEvent, window, cx| if e.modifiers().shift { flip(room, &one, cx) } else { pick(room, &other, window, cx) })))
                 .child(crate::feel::stir(SharedString::from(add.clone()), div().id(SharedString::from(add.clone())).w(z(24.0)).h(z(row_high)).flex().flex_none().items_center().justify_center().cursor_pointer()
-                    .child(icon(symbol).size(z(18.0)).text_color(l.ink.opacity(shade))).on_hover(watch(add, cx)).says(compare, "").on_click(cx.listener(move |room, _, _, cx| flip(room, client, &third, cx)))))
+                    .child(icon(symbol).size(z(18.0)).text_color(l.ink.opacity(shade))).on_hover(watch(add, cx)).says(compare, "").on_click(cx.listener(move |room, _, _, cx| flip(room, &third, cx)))))
         }
     }).collect::<Vec<_>>();
-    let nothing = if searching { t!("Sin coincidencias").to_owned() } else if room.parts.clients.missing.contains(&shown) { tf!("{} no está instalado", shown.brand()) } else { t!("No pude leer sus modelos. Revisa la sesión en Ajustes → Cuentas.").to_owned() };
+    let nothing = if searching { t!("Sin coincidencias").to_owned() } else if let Some(shown) = shown.filter(|c| room.parts.clients.missing.contains(c)) { tf!("{} no está instalado", shown.brand()) } else { t!("No pude leer sus modelos. Revisa la sesión en Ajustes → Cuentas.").to_owned() };
     let empty = shown_rows.is_empty();
-    let list = div().id(SharedString::from(if searching { "models-found".to_owned() } else { format!("models-{}", shown.program()) })).h(z(list_high)).overflow_y_scroll().flex().flex_col().gap(z(1.0))
+    let list = div().id(SharedString::from(if searching { "models-found".to_owned() } else { format!("models-{}", shown.map_or("kept", Client::program)) })).h(z(list_high)).overflow_y_scroll().flex().flex_col().gap(z(1.0))
         .children(listed).when(empty, |d| d.child(div().w_full().p(z(12.0)).text_center().text_size(z(11.0)).line_height(z(14.0)).text_color(l.soft).child(nothing)));
     // The models of one family fade into the ones of the next, in the same place.
-    let list = div().pt(z(2.0)).child(list.with_animation(SharedString::from(format!("fade-{searching}-{}", shown.program())), Animation::new(std::time::Duration::from_millis(200)), |d, t| d.opacity(t)));
+    let list = div().pt(z(2.0)).child(list.with_animation(SharedString::from(format!("fade-{searching}-{}", shown.map_or("kept", Client::program))), Animation::new(std::time::Duration::from_millis(200)), |d, t| d.opacity(t)));
 
     let columns = div().flex().gap(z(5.0)).h(z(columns_high))
         .child(rail).child(div().w(px(1.0)).h_full().bg(l.ink.opacity(0.09)))
@@ -434,6 +466,22 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
     let room_entity = cx.weak_entity();
     let slider = effort::slider(knob, who, levels, level, move |level, _, cx| { let _ = room_entity.update(cx, |room, cx| set_effort(room, level, cx)); }, s, cx);
     let rule = move || div().px(z(2.0)).py(z(if compact { 2.0 } else { 3.0 })).child(div().h(px(1.0)).bg(l.ink.opacity(0.09)));
+    // Keeps at hand the one chosen, with its effort.
+    let keep = chosen.first().filter(|e| chosen.len() == 1 && !compact && favourites::may(room, e)).cloned().map(|e| {
+        let (on, edge) = (favourites::has(room, &e), l.ink);
+        let (sign, words) = if on { ("check", t!("En favoritos")) } else { ("plus", t!("Añadir a favoritos")) };
+        tap("keep-model", move |p, _, _| div().w_full().h(z(28.0)).flex().items_center().justify_center().gap(z(6.0)).rounded(z(f32::from(crate::look::corner::ROW))).bg(edge.opacity(if p.held { 0.13 } else { 0.06 + 0.05 * p.light }))
+            .text_size(z(12.0)).font_weight(FontWeight::MEDIUM).text_color(if on { l.soft } else { l.ink }).child(controls::sym(sign, 13.0 * s, if on { l.soft } else { l.ink })).child(words)).w_full().h(z(28.0))
+            .aria_label(if on { t!("Quitar de favoritos") } else { words }).when(on, |d| d.says(t!("Quitar de favoritos"), ""))
+            .on_click(cx.listener(move |room, _, _, cx| {
+                favourites::flip(room, &e);
+                // The families move one place: what was in sight stays.
+                let at = seat(room, group(room));
+                if let Some(p) = room.parts.typing.picker.as_mut() { p.marker.jump(at as f32); }
+                room.body.chimes.play(Chime::Pick);
+                cx.notify();
+            }))
+    });
     let footer = div().flex().flex_col().gap(z(1.0))
         .when(many && chosen.len() > 1, |d| {
             let first = chosen[0].clone();
@@ -442,7 +490,7 @@ fn card(room: &mut Room, s: f32, height: f32, cx: &mut Context<Room>) -> Div {
                 .child(div().flex_1().min_w_0().truncate().text_size(z(11.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(tf!("Comparando {} modelos", chosen.len())))
                 .child(tap("solo", move |_, _, _| div().text_size(z(10.5)).font_weight(FontWeight::MEDIUM).text_color(rgb(ACCENT)).child(t!("Solo 1"))).on_click(cx.listener(move |room, _, _, cx| { *engines(room) = vec![first.clone()]; cx.notify(); }))))
         })
-        .child(rule()).child(slider);
+        .child(rule()).child(slider).children(keep);
 
     // Six points of air, one of them the border.
     div().w(z(WIDE)).p(z(5.0)).flex().flex_col().gap(z(1.0)).rounded(z(17.0)).bg(crate::look::ground(&l)).border_1().border_color(l.ink.opacity(0.11)).shadow(crate::finish::seated(crate::look::shadow(0.22, 14.0, 5.0))).text_color(l.ink).occlude()

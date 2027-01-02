@@ -1066,5 +1066,85 @@
   "Copiar brew install ccusage": [
     "Copy brew install ccusage",
     "复制 brew install ccusage"
+  ],
+  "Agentes o hilos en la barra": [
+    "Agents or threads in the sidebar",
+    "侧栏显示智能体或会话"
+  ],
+  "Este modelo no escribe títulos. Cámbialo a mano.": [
+    "This model does not write titles. Change it by hand.",
+    "此模型不会生成标题，请手动修改。"
+  ],
+  "No pude generar otro título. Vuelve a probar en un momento.": [
+    "Could not write another title. Try again in a moment.",
+    "无法生成新标题，请稍后再试。"
+  ],
+  "Abrir al lado": [
+    "Open beside",
+    "在旁边打开"
+  ],
+  "Busca hilos, acciones, ajustes…": [
+    "Search threads, actions, settings…",
+    "搜索会话、操作、设置…"
+  ],
+  "Categoría": [
+    "Category",
+    "类别"
+  ],
+  "Hilo nuevo": [
+    "New thread",
+    "新会话"
+  ],
+  "No hay agentes con ese nombre": [
+    "No agents with that name",
+    "没有同名的智能体"
+  ],
+  "Anclar el hilo": [
+    "Pin thread",
+    "置顶会话"
+  ],
+  "Archivar el hilo": [
+    "Archive thread",
+    "归档会话"
+  ],
+  "Automatización nueva": [
+    "New automation",
+    "新建自动化"
+  ],
+  "Cambiar el nombre del hilo": [
+    "Rename thread",
+    "重命名会话"
+  ],
+  "Copiar el enlace del hilo": [
+    "Copy thread link",
+    "复制会话链接"
+  ],
+  "Desanclar el hilo": [
+    "Unpin thread",
+    "取消置顶会话"
+  ],
+  "Este hilo": [
+    "This thread",
+    "此会话"
+  ],
+  "Generar otro título": [
+    "Write another title",
+    "重新生成标题"
+  ],
+  "Marcar como leído": [
+    "Mark as read",
+    "标为已读"
+  ],
+  "Marcar como no leído": [
+    "Mark as unread",
+    "标为未读"
+  ],
+  "Reabrir el hilo": [
+    "Reopen thread",
+    "重新打开会话"
+  ],
+  "Ver todas las pull requests": [
+    "See all pull requests",
+    "查看全部拉取请求"
   ]
 }

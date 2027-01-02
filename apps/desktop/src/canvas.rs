@@ -42,7 +42,7 @@ use crate::{room::{Room, Side}, sides::geometry};
 use bruh_core::board::{self, store::{self, Card}};
 use gpui::{prelude::*, *};
 use gpui_component::input::{InputEvent, InputState, TextareaState};
-pub use rail::{board_row, extra, found, line, section};
+pub use rail::{any_loose, board_row, extra, found, line, section};
 use std::time::Duration;
 pub use shot::picture;
 pub use studio::Studio;

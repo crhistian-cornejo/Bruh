@@ -9,6 +9,7 @@ mod git;
 mod company;
 mod connectors;
 pub(crate) mod kit;
+mod layout;
 mod memory;
 mod more_accounts;
 mod pages;
@@ -51,7 +52,7 @@ pub const PARTS: [(&str, &str, Page, &str); 4] = [
 ];
 
 /// Every setting that can be looked for, with the other words it may be asked by.
-const SETTINGS: [(&str, Page, &str); 126] = [
+const SETTINGS: [(&str, Page, &str); 138] = [
     (mark!("Seguir al servidor"), Page::Projects, mark!("git fetch pull origin remoto actualizar commits nuevos worktree")),
     (mark!("Sesiones"), Page::Accounts, mark!("cuenta iniciar sesión modelo claude chatgpt límite uso")),
     (mark!("Varias cuentas"), Page::Accounts, mark!("cuenta trabajo personal otra segunda cambiar turnarse cupo claude chatgpt")),
@@ -61,10 +62,22 @@ const SETTINGS: [(&str, Page, &str); 126] = [
     (mark!("Fondo del chat"), Page::General, mark!("aspecto apariencia paisaje")),
     (mark!("Zoom"), Page::General, mark!("tamaño escala letra texto grande pequeño agrandar porcentaje apariencia")),
     (mark!("Tipo de letra"), Page::General, mark!("fuente tipografía font inter geist letra apariencia")),
+    (mark!("Ancho del chat"), Page::General, mark!("columna ancho estrecho completo lectura conversación apariencia")),
     (mark!("Esquinas"), Page::General, mark!("bordes redondos radio radius cuadrado curvas apariencia")),
     (mark!("Iconos"), Page::General, mark!("estilo phosphor duotone normal regular trazos apariencia")),
     (mark!("Puntero de Bruh"), Page::General, mark!("ratón cursor flecha mouse apariencia")),
     (mark!("Dock de agentes"), Page::General, mark!("agentes grupos barra lateral ocultar borde izquierdo notch")),
+    (mark!("Disposición de la barra"), Page::General, mark!("barra lateral dividida dividir agentes hilos juntos mezclada sidebar split")),
+    (mark!("Páginas de la barra"), Page::General, mark!("barra lateral ocultar quitar iconos bandeja música automatizaciones sidebar")),
+    (mark!("Páginas arriba"), Page::General, mark!("barra lateral lista iconos pie sidebar")),
+    (mark!("Intro"), Page::General, mark!("enter tecla enviar interrumpir cola salto de línea añadir")),
+    (if cfg!(target_os = "macos") { mark!("⌘ Intro") } else { mark!("Ctrl Intro") }, Page::General, mark!("enter tecla enviar interrumpir cola salto de línea añadir")),
+    (if cfg!(target_os = "macos") { mark!("⌥ Intro") } else { mark!("Alt Intro") }, Page::General, mark!("enter tecla enviar interrumpir cola salto de línea añadir")),
+    (mark!("Tamaño del código"), Page::General, mark!("letra fuente grande pequeño diff font size")),
+    (mark!("Vista de los cambios"), Page::General, mark!("diff una dos columnas unificada dividida código")),
+    (mark!("Colores de los cambios"), Page::General, mark!("diff daltonismo verde rojo azul naranja accesibilidad código")),
+    (mark!("Plegar en las pull requests"), Page::General, mark!("pr ocultar pruebas base de datos generados archivos diff código")),
+    (mark!("Diseño de la app"), Page::General, mark!("interfaz nueva clásica anterior ui ux vieja volver aspecto")),
     (mark!("Idioma"), Page::General, mark!("lengua language español english inglés chino 语言 中文")),
     (mark!("Splash y bienvenida"), Page::General, mark!("splash again ver de nuevo inicio onboarding bienvenida apariencia intro seda")),
     (mark!("Abrir al iniciar sesión"), Page::General, mark!("arranque encender inicio")),
@@ -264,7 +277,9 @@ impl Room {
     }
     /// On the way in: the field to search, the name of the user and what is on this computer.
     fn enter_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.parts.sides.nav.login = bruh_system::login::state();
+        // The system takes a tenth of a second to say it, and nobody waits for a switch to open a page.
+        let asked = cx.background_spawn(async { bruh_system::login::state() });
+        cx.spawn(async move |room, cx| { let login = asked.await; let _ = room.update(cx, |room, cx| if room.parts.sides.nav.login != login { room.parts.sides.nav.login = login; cx.notify(); }); }).detach();
         self.parts.sides.nav.auto.places.leave();
         self.parts.sides.nav.vault.leave();
         crate::clients::load_skills(self, false, cx);
@@ -297,6 +312,12 @@ impl Room {
             self.parts.sides.nav.relay = Some(relay);
         }
     }
+    /// Another language for the app, or the one of the computer.
+    pub(crate) fn speak(&mut self, choice: &str, cx: &mut Context<Self>) {
+        self.body.prefs.set("language", choice);
+        bruh_lang::set(bruh_lang::choose(choice));
+        self.say_in_the_new_language(cx);
+    }
     /// What was written once is written again: the menus of the Mac, the words of the components and the fields of these pages.
     pub(crate) fn say_in_the_new_language(&mut self, cx: &mut Context<Self>) {
         crate::set_component_locale();
@@ -320,13 +341,21 @@ impl Room {
         if std::mem::replace(&mut self.parts.sides.nav.open, on) && !on { crate::scenery::left(cx); }
         if !on || self.page != Page::Keys && !(self.page == Page::Computer && self.parts.sides.nav.recording.as_ref().is_some_and(|r| r.act == crate::hotkeys::Act::Capture)) { self.parts.sides.nav.recording = None; }
         let shown = &mut self.parts.sides.nav.shown;
-        if cx.reduce_motion() { shown.jump(if on { 1.0 } else { 0.0 }) } else { shown.ease(if on { 1.0 } else { 0.0 }, 0.14, ease_out) }
+        // In the frame the page of the chat takes the place of this one at once: crossing them would be two pages one over the other.
+        if cx.reduce_motion() || !on && crate::interface::new() { shown.jump(if on { 1.0 } else { 0.0 }) } else { shown.ease(if on { 1.0 } else { 0.0 }, 0.14, ease_out) }
         let (value, moving) = (shown.value(), shown.moving());
         if moving { window.request_animation_frame(); }
         if value <= 0.001 && !on { return None; }
         let l = Look::of(cx);
         let bar = self.settings_bar(cx);
         let sheet = self.settings_sheet(window, cx);
+        let sheet = if crate::interface::new() {
+            let inset = px(crate::sides::geometry::SHELL_INSET);
+            // While it comes in the page under it has the background: one is not drawn in two places.
+            let backdrop = self.parts.sides.hides_room().then(|| crate::scenery::behind(self, window, cx));
+            div().flex_1().min_w_0().h_full().relative().child(div().absolute().top(inset).bottom(inset).right(inset).left_0().overflow_hidden().when_some(crate::scenery::page_ground(true, cx), |d, ground| d.bg(ground))
+                .children(backdrop).child(div().size_full().p(px(1.0)).flex().child(sheet)).child(crate::sides::shell::plain(cx))).into_any_element()
+        } else { sheet };
         Some(div().id("settings").when_some(self.parts.sides.nav.seat.as_ref(), |d, seat| d.track_focus(seat)).absolute().inset_0().occlude().flex().text_color(l.ink).opacity(value)
             .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| {
                 let k = &e.keystroke;

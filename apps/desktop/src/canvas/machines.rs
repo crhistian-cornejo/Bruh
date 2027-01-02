@@ -63,12 +63,12 @@ pub fn buttons(room: &Room, piece: &Piece, cx: &mut Context<Room>) -> Option<Div
     let m = now(room);
     let button = |id: &'static str, icon: &'static str, name: String, seen: Seen, cx: &mut Context<Room>| {
         let (on, ink) = (m.seen == seen, l.ink);
-        hover(id, name, "", Edge::Center, cx, move |s| div().size(px(26.0)).flex().items_center().justify_center().rounded_full().when(on, |d| d.bg(ink.opacity(0.13))).child(glyph(icon, 15.5 * s, ink.opacity(if on { 1.0 } else { 0.62 }))))
+        hover(id, name, "", Edge::Center, cx, move |s| div().size(px(26.0)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).when(on, |d| d.bg(ink.opacity(0.13))).child(glyph(icon, 15.5 * s, ink.opacity(if on { 1.0 } else { 0.62 }))))
             .below().click(cx.listener(move |room, _, _, cx| see(room, |m| m.seen = if m.seen == seen { Seen::Own } else { seen }, cx))).done()
     };
     let me = cx.entity().downgrade();
     let words = match m.seen { Seen::Own => t!("Su tamaño").to_owned(), Seen::One(i) => m.each[i].name.to_owned(), Seen::All => t!("Los tres").to_owned() };
-    Some(div().flex().flex_none().items_center().gap(px(2.0)).p(px(2.0)).rounded_full().bg(l.ink.opacity(0.05))
+    Some(div().flex().flex_none().items_center().gap(px(2.0)).p(px(2.0)).rounded(crate::look::corner::TILE).bg(l.ink.opacity(0.05))
         .child(button("machine-desk", "monitor", tf!("Ver en {name}", name = m.each[0].name), Seen::One(0), cx))
         .child(button("machine-tablet", "ipad", tf!("Ver en {name}", name = m.each[1].name), Seen::One(1), cx))
         .child(button("machine-phone", "smartphone", tf!("Ver en {name}", name = m.each[2].name), Seen::One(2), cx))

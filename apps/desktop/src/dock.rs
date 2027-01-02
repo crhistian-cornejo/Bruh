@@ -7,11 +7,18 @@ use objc2_foundation::NSString;
 
 /// The number that is shown now.
 #[derive(Default)]
-pub struct State { asks: usize }
+pub struct State { asks: Option<usize> }
 
 pub fn changed(room: &mut Room) {
     let asks = room.desk.read(|s| s.approvals.len());
-    if std::mem::replace(&mut room.parts.dock.asks, asks) == asks { return; }
+    if std::mem::replace(&mut room.parts.dock.asks, Some(asks)) == Some(asks) { return; }
     let Some(mtm) = MainThreadMarker::new() else { return };
-    NSApplication::sharedApplication(mtm).dockTile().setBadgeLabel((asks > 0).then(|| NSString::from_str(&asks.to_string())).as_deref());
+    let label = if asks > 0 {
+        Some(asks.to_string())
+    } else if std::env::var_os("BRUH_DEV").is_some() {
+        Some("DEV".to_owned())
+    } else {
+        None
+    };
+    NSApplication::sharedApplication(mtm).dockTile().setBadgeLabel(label.as_deref().map(NSString::from_str).as_deref());
 }

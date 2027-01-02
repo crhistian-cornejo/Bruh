@@ -23,9 +23,9 @@ mod solid;
 mod typist;
 pub(crate) mod templates;
 pub mod mention;
-mod panel;
+pub(crate) mod panel;
 pub mod pending;
-mod about;
+pub(crate) mod about;
 pub(crate) mod access;
 pub mod rail;
 #[cfg(test)]
@@ -35,7 +35,7 @@ pub use avatar::face;
 pub use panel::{leave, page as helper_page};
 pub use chat::recover;
 
-use crate::{feel::{Moving, smooth}, room::Room, sides::geometry::{CORNER, LIGHTS}, speech::tip::{Edge, tip}, stage};
+use crate::{feel::{Moving, smooth}, room::Room, sides::{self, geometry::CORNER}, speech::tip::{Edge, tip}, stage};
 use bruh_core::{crew::Profile, model::Client};
 use bruh_figure::Mood;
 use bruh_system::chime::{Chime, Timbre};
@@ -150,6 +150,7 @@ pub struct State {
 }
 
 impl State {
+    pub fn dock_mouth(&self) -> sides::shell::Mouth { self.dock.mouth.clone() }
     pub fn fields(&self) -> Option<&Fields> { self.fields.as_ref() }
 }
 
@@ -331,6 +332,8 @@ pub fn open(room: &mut Room, id: String, window: &mut Window, cx: &mut Context<R
 impl Room {
     /// The agents' page, on their list.
     pub fn show_agents(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // The bar goes with the page.
+        if self.bar_divided() { self.take_lane(crate::room::rail::split::Lane::Agents, cx); }
         go(self, At::List, window, cx);
         stage::open(self, stage::Page::Agents, window, cx);
     }
@@ -402,10 +405,10 @@ fn sheet(room: &mut Room, at: &At, roomy: bool, window: &mut Window, cx: &mut Co
 
 /// The room the buttons of the window take at each side of a header, in the big one.
 pub fn margins(room: &Room, roomy: bool) -> (f32, f32) {
-    let away = 1.0 - room.parts.sides.rail.value().clamp(0.0, 1.0);
     // Over the music and the inbox there is no panel, nor its button.
     let button = if crate::sides::alone(room) { 0.0 } else { 1.0 - room.parts.sides.panel.value().clamp(0.0, 1.0) };
-    if roomy { (LIGHTS * away, CORNER * button) } else { (0.0, 0.0) }
+    let beside = if sides::list_beside(room) { sides::geometry::SECOND } else { 0.0 };
+    if roomy { (sides::shell::lead(room), (CORNER + beside) * button) } else { (0.0, 0.0) }
 }
 
 fn header(room: &mut Room, at: &At, roomy: bool, cx: &mut Context<Room>) -> AnyElement {
@@ -415,7 +418,8 @@ fn header(room: &mut Room, at: &At, roomy: bool, cx: &mut Context<Room>) -> AnyE
     let back = tip("tip agents-back", says).edge(Edge::Leading).below().child(crate::sides::back("agents-back", says, cx).on_click(cx.listener(move |room, _, window, cx| if list { stage::open(room, stage::Page::Chat, window, cx) } else { go(room, At::List, window, cx) })));
     let line = div().id("agents-head").h(px(30.0)).flex_none().w_full().relative().flex().items_center().justify_center().pl(px(left)).pr(px(right));
     let line = if roomy { line.window_control_area(WindowControlArea::Drag).on_mouse_down(MouseButton::Left, |e, window, _| if e.click_count == 2 { window.titlebar_double_click() } else { window.start_window_move() }) } else { line };
-    // In the middle of the page whatever is at its sides.
-    line.child(div().absolute().left(px(left)).child(back)).child(div().absolute().inset_0().flex().items_center().justify_center().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Agentes"))).into_any_element()
+    // With no way back at its left, the name goes where that of every page is; with it, in the middle whatever is at its sides.
+    if sides::trail::alone(room) { return line.justify_start().child(div().text_size(crate::look::text::LEAD).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Agentes"))).into_any_element(); }
+    line.when(!sides::trail::alone(room), |d| d.child(div().absolute().left(px(left)).child(back))).child(div().absolute().inset_0().flex().items_center().justify_center().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Agentes"))).into_any_element()
 }
 

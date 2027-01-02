@@ -16,8 +16,8 @@ const ALARMS: usize = 3;
 /// How many times in a row one may start by itself with no word of the user.
 pub const ALONE: u32 = 12;
 /// What is pending at once in a list, and the finished ones that are remembered.
-const OPEN: usize = 40;
-const OVER: usize = 20;
+const OPEN: usize = 100;
+const OVER: usize = 40;
 /// A commission that comes back does it every half an hour at most.
 const OFTEN: u32 = 30;
 /// A round for a commission whose hour came does not cut in on a talk.
@@ -32,14 +32,14 @@ pub struct Wake { pub id: String, pub who: String, pub at: f64, pub note: String
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Stage { Waiting, Done, Dropped, #[default] #[serde(other)] Open }
+pub enum Stage { Claimed, Waiting, Done, Dropped, #[default] #[serde(other)] Open }
 impl Stage { pub fn over(self) -> bool { matches!(self, Stage::Done | Stage::Dropped) } }
 /// Whom something pending waits for.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum On { User, /** By its id. */ Agent(String), /** Something outside of Bruh. */ #[default] Outside }
 
-/// Something that is pending beyond the turn it came from.
+/// Something that is pending beyond the turn it came from, or an atomic ticket in a swarm queue.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Duty {
@@ -54,11 +54,33 @@ pub struct Duty {
     /// When it was last its turn.
     pub last: f64,
     pub created: f64, pub updated: f64,
+    /// Who currently holds an atomic claim on this ticket (helper name, agent id, or "captain").
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub owner: String,
+    /// When the current atomic claim was acquired (seconds since epoch).
+    #[serde(skip_serializing_if = "is_zero_f64")]
+    pub claimed_at: f64,
+    /// Number of times this ticket has been claimed.
+    #[serde(skip_serializing_if = "is_zero_u32")]
+    pub attempts: u32,
+    /// Monotonic version bumped on every atomic mutation (claim, release, complete, update).
+    #[serde(skip_serializing_if = "is_zero_u64")]
+    pub version: u64,
+    /// Compact outcome or artifact path recorded on completion.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub result: String,
+    /// Who still has to approve it, by its name. Who had it says it is done, and until then it stays in their name.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub review: String,
 }
+fn is_zero_f64(n: &f64) -> bool { *n == 0.0 }
+fn is_zero_u32(n: &u32) -> bool { *n == 0 }
+fn is_zero_u64(n: &u64) -> bool { *n == 0 }
 impl Duty {
     /// It is a commission that comes back, and its time came.
     pub fn due(&self, time: f64) -> bool { self.every > 0 && self.state == Stage::Open && time - self.last >= f64::from(self.every) * 60.0 }
     pub fn needs_user(&self) -> bool { self.state == Stage::Waiting && self.on == On::User }
+    pub fn claimed(&self) -> bool { self.state == Stage::Claimed }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -110,11 +132,24 @@ pub fn moment(input: &Value, time: f64) -> Done<f64> {
 
 impl Pace {
     pub fn of<'a>(&'a self, list: &str) -> impl Iterator<Item = &'a Duty> { let list = list.to_owned(); self.duties.iter().filter(move |d| d.list == list) }
-    /// What is left to do there: first what needs the user, then what matters most and then the newest.
+    /// What is left to do there: first what needs the user, then actively claimed tickets, then urgent, then newest.
     pub fn left(&self, list: &str) -> Vec<&Duty> {
         let mut all: Vec<&Duty> = self.of(list).filter(|d| !d.state.over()).collect();
-        all.sort_by(|a, b| (!a.needs_user(), !a.high).cmp(&(!b.needs_user(), !b.high)).then(b.updated.total_cmp(&a.updated)));
+        all.sort_by(|a, b| (!a.needs_user(), !a.claimed(), !a.high).cmp(&(!b.needs_user(), !b.claimed(), !b.high)).then(b.updated.total_cmp(&a.updated)));
         all
+    }
+    /// Counts `(open, claimed, done)` tickets in `list`.
+    pub fn queue_counts(&self, list: &str) -> (usize, usize, usize) {
+        let (mut open, mut claimed, mut done) = (0, 0, 0);
+        for d in self.of(list) {
+            match d.state {
+                Stage::Open => open += 1,
+                Stage::Claimed => claimed += 1,
+                Stage::Done => done += 1,
+                Stage::Waiting | Stage::Dropped => {}
+            }
+        }
+        (open, claimed, done)
     }
     /// The alarms of a list, whoever of it set them, the first one first.
     pub fn alarms(&self, list: &str) -> Vec<&Wake> {
@@ -149,10 +184,190 @@ impl Pace {
         let key = crate::crew::key(&one.title);
         if let Some(same) = self.of(&one.list).find(|d| !d.state.over() && crate::crew::key(&d.title) == key) { return Err(format!("Eso ya está pendiente (id {}). Cámbialo con update.", same.id)); }
         if self.left(&one.list).len() >= OPEN { return Err(format!("Ya hay {OPEN} pendientes. Cierra los que ya no valgan antes de añadir otro.")); }
-        (one.id, one.created, one.updated, one.last) = (id(), time, time, time);
+        (one.id, one.created, one.updated, one.last, one.version) = (id(), time, time, time, 1);
         self.duties.push(one.clone());
         self.dirty = true;
         Ok(one)
+    }
+    /// Enqueues a batch of tickets atomically: validates titles and capacity first, skipping existing open duplicates.
+    pub(crate) fn add_batch(&mut self, list: &str, items: Vec<(String, String, bool)>, time: f64) -> Done<Vec<Duty>> {
+        if items.is_empty() { return Err("Falta items: al menos un pendiente en la cola.".into()); }
+        let mut existing: Vec<String> = self.of(list).filter(|d| !d.state.over()).map(|d| crate::crew::key(&d.title)).collect();
+        let mut fresh: Vec<Duty> = Vec::new();
+        for (raw_title, raw_note, high) in items {
+            let title = line(&raw_title, 160);
+            if title.is_empty() { continue; }
+            let key = crate::crew::key(&title);
+            if existing.contains(&key) { continue; }
+            existing.push(key);
+            fresh.push(Duty {
+                id: id(),
+                list: list.into(),
+                title,
+                note: raw_note.trim().chars().take(2_000).collect(),
+                high,
+                created: time,
+                updated: time,
+                last: time,
+                version: 1,
+                ..Duty::default()
+            });
+        }
+        if fresh.is_empty() { return Err("Todos esos pendientes ya existen o están vacíos.".into()); }
+        if self.left(list).len() + fresh.len() > OPEN {
+            return Err(format!("Esa tanda supera el límite de {OPEN} pendientes abiertos (hay {}).", self.left(list).len()));
+        }
+        self.duties.extend(fresh.iter().cloned());
+        self.dirty = true;
+        Ok(fresh)
+    }
+    /// Atomically claims either a specific ticket (`key = Some(id)`) or the next unclaimed `Open` ticket (`key = None`).
+    /// Racing peers receive a deterministic refusal naming the current owner.
+    pub(crate) fn claim(&mut self, list: &str, key: Option<&str>, claimant: &str, time: f64) -> Done<Duty> {
+        let claimant = line(claimant, 80);
+        if claimant.is_empty() { return Err("Falta claimant: quién reclama el pendiente.".into()); }
+        let idx = match key.map(str::trim).filter(|k| !k.is_empty()) {
+            Some(wanted) => {
+                let Some(pos) = self.duties.iter().position(|d| d.list == list && d.id == wanted) else {
+                    return Err(format!("No hay ningún pendiente con el id «{wanted}»."));
+                };
+                let d = &self.duties[pos];
+                match d.state {
+                    Stage::Claimed if crate::crew::key(&d.owner) == crate::crew::key(&claimant) => return Ok(d.clone()),
+                    Stage::Claimed => return Err(format!("Conflicto atómico: «{}» (id {}) ya fue reclamado por «{}». Pide otro libre con claim sin id.", d.title, d.id, d.owner)),
+                    Stage::Done => return Err(format!("«{}» (id {}) ya está terminado.", d.title, d.id)),
+                    Stage::Dropped => return Err(format!("«{}» (id {}) fue descartado.", d.title, d.id)),
+                    Stage::Waiting => return Err(format!("«{}» (id {}) está en espera y no se puede reclamar.", d.title, d.id)),
+                    Stage::Open => pos,
+                }
+            }
+            None => {
+                // Priority FIFO among unclaimed open tickets: one-off tasks before recurring, urgent before normal, oldest first.
+                let Some((pos, _)) = self.duties.iter().enumerate()
+                    .filter(|(_, d)| d.list == list && d.state == Stage::Open && d.owner.is_empty())
+                    .min_by(|(_, a), (_, b)| (a.every > 0, !a.high).cmp(&(b.every > 0, !b.high)).then(a.created.total_cmp(&b.created)))
+                else {
+                    return Err("No quedan pendientes libres en la cola.".into());
+                };
+                pos
+            }
+        };
+        let d = &mut self.duties[idx];
+        d.state = Stage::Claimed;
+        d.owner = claimant;
+        d.claimed_at = time;
+        d.attempts += 1;
+        d.version += 1;
+        d.updated = time;
+        self.dirty = true;
+        Ok(d.clone())
+    }
+    /// Atomically releases a claimed ticket back to `Open` so another worker can pick it up.
+    pub(crate) fn release(&mut self, list: &str, key: &str, claimant: &str, note: Option<&str>, time: f64, force: bool) -> Done<Duty> {
+        let key = key.trim();
+        let Some(d) = self.duties.iter_mut().find(|d| d.list == list && d.id == key) else {
+            return Err(format!("No hay ningún pendiente con el id «{key}»."));
+        };
+        if d.state != Stage::Claimed {
+            return Err(format!("«{}» (id {}) no está reclamado.", d.title, d.id));
+        }
+        if !force && crate::crew::key(&d.owner) != crate::crew::key(claimant) {
+            return Err(format!("No puedes liberar «{}»: lo tiene «{}».", d.title, d.owner));
+        }
+        d.state = Stage::Open;
+        d.owner.clear();
+        d.review.clear();
+        d.claimed_at = 0.0;
+        d.version += 1;
+        d.updated = time;
+        if let Some(extra) = note.map(str::trim).filter(|n| !n.is_empty()) {
+            let extra: String = extra.chars().take(600).collect();
+            d.note = if d.note.is_empty() { extra } else { format!("{}\n{}", d.note, extra).chars().take(2_000).collect() };
+        }
+        let now = d.clone();
+        self.dirty = true;
+        Ok(now)
+    }
+    /// Atomically marks a ticket `Done` with an optional compact result summary / artifact path.
+    pub(crate) fn complete(&mut self, list: &str, key: &str, claimant: &str, result: Option<&str>, time: f64, force: bool) -> Done<Duty> {
+        let key = key.trim();
+        let Some(pos) = self.duties.iter().position(|d| d.list == list && d.id == key) else {
+            return Err(format!("No hay ningún pendiente con el id «{key}»."));
+        };
+        let d = &self.duties[pos];
+        if d.state.over() {
+            return Ok(d.clone());
+        }
+        if !force && d.state == Stage::Claimed && crate::crew::key(&d.owner) != crate::crew::key(claimant) {
+            return Err(format!("No puedes cerrar «{}»: lo tiene «{}».", d.title, d.owner));
+        }
+        let d = &mut self.duties[pos];
+        d.state = Stage::Done;
+        d.owner.clear();
+        d.review.clear();
+        d.claimed_at = 0.0;
+        d.on = On::default();
+        d.version += 1;
+        d.updated = time;
+        if let Some(summary) = result.map(str::trim).filter(|r| !r.is_empty()) {
+            d.result = summary.chars().take(2_000).collect();
+        }
+        let done = d.clone();
+        self.prune_over(list);
+        self.dirty = true;
+        Ok(done)
+    }
+    /// Who has it says it is done, and `checker` has to approve it before it is closed.
+    pub(crate) fn hand_in(&mut self, list: &str, key: &str, claimant: &str, checker: &str, result: Option<&str>, time: f64) -> Done<Duty> {
+        let Some(d) = self.duties.iter_mut().find(|d| d.list == list && d.id == key.trim()) else { return Err(format!("No hay ningún pendiente con el id «{}».", key.trim())) };
+        if d.state.over() { return Ok(d.clone()); }
+        if d.state != Stage::Claimed || crate::crew::key(&d.owner) != crate::crew::key(claimant) { return Err(format!("No puedes cerrar «{}»: no lo tienes tú.", d.title)); }
+        (d.review, d.updated, d.version) = (checker.to_owned(), time, d.version + 1);
+        if let Some(said) = result.map(str::trim).filter(|r| !r.is_empty()) { d.result = said.chars().take(2_000).collect(); }
+        let now = d.clone();
+        self.dirty = true;
+        Ok(now)
+    }
+    fn reviewed_by(&self, list: &str, checker: &str) -> Vec<String> {
+        let wanted = crate::crew::key(checker);
+        self.of(list).filter(|d| d.claimed() && !d.review.is_empty() && crate::crew::key(&d.review) == wanted).map(|d| d.id.clone()).collect()
+    }
+    /// What `checker` had to approve is approved, and closed with what was said when it was handed in.
+    pub(crate) fn approved(&mut self, list: &str, checker: &str, time: f64) { for key in self.reviewed_by(list, checker) { let _ = self.complete(list, &key, checker, None, time, true); } }
+    /// Who did it goes back to it: it is not waiting for anybody's word.
+    pub(crate) fn sent_back(&mut self, list: &str, checker: &str, time: f64) {
+        for key in self.reviewed_by(list, checker) { self.touch(list, &key, time, |d| { d.review.clear(); d.result.clear(); }); }
+    }
+    /// Releases every ticket currently claimed by `owner`, and those that only waited for its approval (crash/stop recovery so
+    /// tickets never orphan).
+    pub(crate) fn release_owner(&mut self, list: &str, owner: &str, reason: &str, time: f64) -> usize {
+        let wanted = crate::crew::key(owner);
+        if wanted.is_empty() { return 0; }
+        let mut released = 0;
+        for d in self.duties.iter_mut().filter(|d| d.list == list && d.state == Stage::Claimed && (crate::crew::key(&d.owner) == wanted || !d.review.is_empty() && crate::crew::key(&d.review) == wanted)) {
+            // Nobody does again what may only lack somebody's word.
+            if !d.review.is_empty() { d.note = format!("{}\nLo dio por hecho «{}», sin revisar: compruébalo antes de repetirlo.", d.note, d.owner).trim().chars().take(2_000).collect(); }
+            d.state = Stage::Open;
+            d.owner.clear();
+            d.review.clear();
+            d.claimed_at = 0.0;
+            d.version += 1;
+            d.updated = time;
+            let extra = reason.trim();
+            if !extra.is_empty() {
+                let extra: String = extra.chars().take(400).collect();
+                d.note = if d.note.is_empty() { extra } else { format!("{}\n{}", d.note, extra).chars().take(2_000).collect() };
+            }
+            released += 1;
+        }
+        if released > 0 { self.dirty = true; }
+        released
+    }
+    fn prune_over(&mut self, list: &str) {
+        let mut over: Vec<(f64, String)> = self.of(list).filter(|d| d.state.over()).map(|d| (d.updated, d.id.clone())).collect();
+        over.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let old: Vec<String> = over.into_iter().skip(OVER).map(|o| o.1).collect();
+        if !old.is_empty() { self.duties.retain(|d| !old.contains(&d.id)); }
     }
     /// Changes one of that list. What is over and old is let go.
     pub(crate) fn touch(&mut self, list: &str, key: &str, time: f64, make: impl FnOnce(&mut Duty)) -> Option<Duty> {
@@ -160,12 +375,10 @@ impl Pace {
         make(one);
         if one.every > 0 { one.every = one.every.max(OFTEN); }
         if one.state != Stage::Waiting { one.on = On::default(); }
-        (one.title, one.updated) = (line(&one.title, 160), time);
+        if one.state != Stage::Claimed { one.owner.clear(); one.review.clear(); one.claimed_at = 0.0; }
+        (one.title, one.updated, one.version) = (line(&one.title, 160), time, one.version + 1);
         let now = one.clone();
-        let mut over: Vec<(f64, String)> = self.of(list).filter(|d| d.state.over()).map(|d| (d.updated, d.id.clone())).collect();
-        over.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let old: Vec<String> = over.into_iter().skip(OVER).map(|o| o.1).collect();
-        self.duties.retain(|d| !old.contains(&d.id));
+        self.prune_over(list);
         self.dirty = true;
         Some(now)
     }
@@ -200,6 +413,8 @@ impl Pace {
     pub fn told(&self, list: &str, time: f64, name: impl Fn(&str) -> String) -> String {
         self.left(list).into_iter().map(|d| {
             let state = match (d.state, &d.on) {
+                (Stage::Claimed, _) if !d.review.is_empty() => format!("hecho por «{}», falta que lo apruebe «{}»", d.owner, d.review),
+                (Stage::Claimed, _) => format!("reclamado por «{}» (intento {}, v{})", d.owner, d.attempts, d.version),
                 (Stage::Waiting, On::User) => "espera al usuario".to_owned(), (Stage::Waiting, On::Agent(a)) => format!("espera a @{}", name(a)), (Stage::Waiting, On::Outside) => "espera algo de fuera".into(),
                 _ if d.due(time) => "encargo que se repite, toca ahora".into(),
                 _ if d.every > 0 => format!("encargo que se repite cada {}", length(d.every)),
@@ -291,7 +506,7 @@ mod tests {
     #[test]
     fn what_is_over_is_let_go_and_the_rest_is_in_order() {
         let mut p = Pace::default();
-        for n in 0..30 { let d = p.add(duty("g", &format!("t{n}")), T + f64::from(n)).unwrap(); p.touch("g", &d.id, T + f64::from(n), |d| d.state = Stage::Done); }
+        for n in 0..50 { let d = p.add(duty("g", &format!("t{n}")), T + f64::from(n)).unwrap(); p.touch("g", &d.id, T + f64::from(n), |d| d.state = Stage::Done); }
         assert_eq!(p.of("g").count(), OVER);
         let a = p.add(duty("g", "normal"), T).unwrap();
         p.add(Duty { high: true, ..duty("g", "urgente") }, T).unwrap();
@@ -300,9 +515,49 @@ mod tests {
         assert_eq!(p.left("g").iter().map(|d| d.title.as_str()).collect::<Vec<_>>(), ["pregunta", "urgente", "normal"]);
         assert!(p.add(duty("g", " NORMAL "), T).is_err() && p.add(duty("otra", "normal"), T).is_ok() && p.touch("otra", &a.id, T, |_| ()).is_none());
         let told = p.told("g", T, |a| a.into());
-        assert!(told.contains("pregunta") && told.contains("espera al usuario") && told.contains("urgente") && !told.contains("t29"), "{told}");
+        assert!(told.contains("pregunta") && told.contains("espera al usuario") && told.contains("urgente") && !told.contains("t49"), "{told}");
         p.forget(|l| l == "g");
         assert!(p.of("otra").next().is_none() && p.left("g").len() == 3);
+    }
+    #[test]
+    fn atomic_queue_claim_conflict_release_and_complete() {
+        let mut p = Pace::default();
+        let batch = p.add_batch("c1", vec![
+            ("Revisar auth".into(), "src/auth.rs".into(), false),
+            ("Arreglar pagos".into(), "src/pay.rs".into(), true),
+            ("Revisar auth".into(), "duplicado".into(), false),
+        ], T).unwrap();
+        assert_eq!(batch.len(), 2);
+        assert_eq!(p.queue_counts("c1"), (2, 0, 0));
+
+        // Claim without id takes urgent first.
+        let first = p.claim("c1", None, "worker-a", T + 1.0).unwrap();
+        assert_eq!((first.title.as_str(), first.state, first.owner.as_str(), first.attempts, first.version), ("Arreglar pagos", Stage::Claimed, "worker-a", 1, 2));
+        // Idempotent re-claim by same owner succeeds.
+        assert_eq!(p.claim("c1", Some(&first.id), "worker-a", T + 2.0).unwrap().id, first.id);
+        // Racing peer receives deterministic conflict naming the owner.
+        let err = p.claim("c1", Some(&first.id), "worker-b", T + 2.0).unwrap_err();
+        assert!(err.contains("worker-a"), "{err}");
+        // Peer cannot release or complete someone else's claim without force.
+        assert!(p.release("c1", &first.id, "worker-b", None, T + 3.0, false).is_err());
+        assert!(p.complete("c1", &first.id, "worker-b", Some("ok"), T + 3.0, false).is_err());
+
+        // Peer claims next free ticket atomically.
+        let second = p.claim("c1", None, "worker-b", T + 3.0).unwrap();
+        assert_eq!(second.title, "Revisar auth");
+        assert!(p.claim("c1", None, "worker-c", T + 4.0).is_err());
+        assert_eq!(p.queue_counts("c1"), (0, 2, 0));
+
+        // Crash recovery releases owner's claims back to Open.
+        assert_eq!(p.release_owner("c1", "worker-a", "worker-a falló", T + 5.0), 1);
+        assert_eq!(p.queue_counts("c1"), (1, 1, 0));
+        let reclaimed = p.claim("c1", Some(&first.id), "worker-c", T + 6.0).unwrap();
+        assert_eq!((reclaimed.owner.as_str(), reclaimed.attempts), ("worker-c", 2));
+
+        // Complete records result and updates counts.
+        let done = p.complete("c1", &second.id, "worker-b", Some("Sin hallazgos"), T + 7.0, false).unwrap();
+        assert_eq!((done.state, done.result.as_str()), (Stage::Done, "Sin hallazgos"));
+        assert_eq!(p.queue_counts("c1"), (0, 1, 1));
     }
     #[test]
     fn it_is_kept_and_an_older_file_is_read() {

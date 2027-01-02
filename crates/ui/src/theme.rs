@@ -18,9 +18,26 @@ pub mod text {
 #[allow(dead_code)]
 pub mod corner {
     use gpui::{Pixels, px};
+    use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+    /// What the user chose, in percent of the usual. The boxes change by themselves on their way to the graphics card; what is drawn
+    /// as a line has to ask here.
+    static PART: AtomicU32 = AtomicU32::new(100);
+    pub fn choose(part: u32) { PART.store(part, Relaxed) }
+    pub fn part() -> u32 { PART.load(Relaxed) }
+    /// The radius a card ends with.
+    pub fn grown(usual: f32) -> f32 { usual * part() as f32 / 100.0 }
+    /// The radius of what holds round buttons near its corner: it shrinks as everything does, but grows by a third of it, or the curve
+    /// would graze them.
+    pub fn eased(usual: f32) -> f32 { eased_to(usual, part()) }
+    pub fn eased_to(usual: f32, part: u32) -> f32 { let grown = usual * part as f32 / 100.0; if part > 100 { usual + (grown - usual) / 3.0 } else { grown } }
+    /// What a box has to be given to end with that radius on the screen, once all of them are changed.
+    pub fn undone(seen: f32) -> f32 { match part() { 0 => 0.0, part => seen * 100.0 / part as f32 } }
     pub const CHIP: Pixels = px(4.0);
     pub const SMALL: Pixels = px(6.0);
     pub const ROW: Pixels = px(9.0);
+    /// A button that lights under the pointer, with words or only a drawing: as a row, so what lights has one corner. Not a capsule: that is a shape, which does not follow what the
+    /// user chose, and would stay round beside a field and cards that are not.
+    pub const BUTTON: Pixels = ROW;
     pub const TILE: Pixels = px(12.0);
     pub const PANEL: Pixels = px(16.0);
 }

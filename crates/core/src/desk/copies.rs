@@ -117,6 +117,14 @@ impl Desk {
         self.edit(chat, |c| if let Some(k) = &mut c.copy { k.was.clear(); });
         Some(format!("Tu rama se llama ahora {} (antes {}). La carpeta es la misma.", k.branch, k.was))
     }
+    /// What a model that went back hears, once: its words are gone and its files are not.
+    pub(super) fn left_behind(&self, chat: &str) -> Option<String> {
+        const MOST: usize = 30;
+        let all = self.read(|s| s.chat(chat).map(|c| c.stayed.clone())).filter(|all| !all.is_empty())?;
+        self.edit(chat, |c| c.stayed.clear());
+        let more = all.len().saturating_sub(MOST);
+        Some(format!("El usuario volvió a un punto anterior de la conversación y dejó los archivos como estaban: siguen con los cambios que hiciste después de ese punto, aunque ya no los veas aquí. Míralos antes de editar. Son: {}{}.", all[..all.len().min(MOST)].join(", "), if more > 0 { format!(" y {more} más") } else { String::new() }))
+    }
     /// Whether somebody is working in it right now: a conversation, or an agent that was called from one.
     pub(super) fn busy(&self, root: &str) -> bool {
         self.read(|s| s.chats.iter().any(|c| s.live.contains_key(&c.id) && c.copy.as_ref().is_some_and(|k| k.root == root)) || s.crew.live.values().any(|r| r.folder().starts_with(root)))
@@ -229,6 +237,10 @@ impl Desk {
         // Prepare and validate the compressed `.json.gz` bundle BEFORE any destructive cleanup (`drop_jobs`, worktrees, `chats/*.json`).
         let mut c_clean = c;
         (c_clean.copy, c_clean.left) = (None, vec![]);
+        // Put away it rests: opened again some day, it does not go to work by itself. What was not sent goes with it.
+        c_clean.wake = None;
+        if let Some(g) = c_clean.goal.as_mut().filter(|g| matches!(g.state, goal::State::Active | goal::State::Waiting)) { (g.state, g.until) = (goal::State::Paused, None); }
+        c_clean.held = self.read(|s| [&s.adding, &s.queue, &s.back].into_iter().filter_map(|all| all.get(chat)).flatten().filter(|e| !e.id.is_empty()).cloned().collect());
         let mut asides_clean = asides;
         for a in &mut asides_clean { (a.copy, a.left) = (None, vec![]); }
         let expected_items = c_clean.items.len();
@@ -312,6 +324,7 @@ impl Desk {
                 s.unready.remove(id);
                 s.gone.retain(|g| g != id);
             }
+            s.pace.wakes.retain(|w| w.who != chat);
             let archived = Arc::make_mut(&mut s.archived);
             archived.retain(|a| a.id != packed.id);
             archived.insert(0, packed.clone());
@@ -332,7 +345,7 @@ impl Desk {
     /// Restores an archived conversation back into `chats/` and active memory.
     pub fn unarchive(&self, id: &str) -> Done<String> {
         let _turn = self.saving.lock().unwrap_or_else(|e| e.into_inner());
-        let bundle = archive::unpack(&self.home, id)?;
+        let mut bundle = archive::unpack(&self.home, id)?;
         let chat_id = bundle.chat.id.clone();
         // Write restored JSON files first so a crash mid-unarchive never loses the conversation.
         let mut written = Vec::with_capacity(1 + bundle.asides.len());
@@ -360,6 +373,9 @@ impl Desk {
                 s.dirty.remove(restored);
                 s.gone.retain(|g| g != restored);
             }
+            // To the field, and not to the model: it was written for another moment.
+            let held = std::mem::take(&mut bundle.chat.held);
+            s.give_back(&chat_id, held);
             s.chats.push(bundle.chat);
             s.chats.extend(bundle.asides);
             s.chats.sort_by(|a, b| b.updated.total_cmp(&a.updated));

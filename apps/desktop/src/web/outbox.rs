@@ -18,7 +18,7 @@ pub fn tools(room: &Room, cx: &mut Context<Room>) -> Vec<AnyElement> {
 }
 fn sender(waiting: usize, cx: &mut Context<Room>) -> impl IntoElement + use<> {
     let (fill, over) = main_colours(cx);
-    tap("web-send", move |p, _, _| div().h(px(28.0 * p.scale)).pl(px(11.0 * p.scale)).pr(px(9.0 * p.scale)).flex().items_center().gap(px(6.0)).rounded_full().bg(fill.opacity(1.0 - 0.1 * p.light)).text_color(over).text_size(px(12.5 * p.scale)).font_weight(FontWeight::MEDIUM)
+    tap("web-send", move |p, _, _| div().h(px(28.0 * p.scale)).pl(px(11.0 * p.scale)).pr(px(9.0 * p.scale)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::BUTTON).bg(fill.opacity(1.0 - 0.1 * p.light)).text_color(over).text_size(px(12.5 * p.scale)).font_weight(FontWeight::MEDIUM)
         .child(t!("Al chat")).child(div().text_color(over.opacity(0.65)).child(waiting.to_string())))
         .h(px(28.0)).says(t!("Dejarlos escritos en el mensaje"), "").aria_label(t!("Llevar al chat"))
         .on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)))

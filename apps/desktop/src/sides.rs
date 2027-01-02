@@ -7,6 +7,8 @@ pub mod lights;
 pub mod list;
 pub mod logo;
 pub mod marks;
+pub mod shell;
+pub mod trail;
 pub use lights::{LIGHTS, lights};
 pub use crate::room::state_mark_shape;
 
@@ -19,7 +21,7 @@ use gpui_component::{input::{InputEvent, InputState}};
 use dust::{CALM, LONG};
 use std::{cell::Cell, collections::{HashMap, HashSet}, path::PathBuf, rc::Rc, sync::Arc, time::{Duration, Instant}};
 
-actions!(sides, [ToggleRail, ShowChanges, OpenSettings]);
+actions!(sides, [ToggleRail, SwapLane, ShowChanges, OpenSettings]);
 
 /// A conversation that was erased and is still leaving: the picture of its question, if it could be drawn in time.
 #[derive(Clone)]
@@ -52,23 +54,6 @@ pub struct Slide { pub at: Moving, pub held: Option<Instant>, pub speed: f32, pu
 /// Whether it lands on the music: a push decides it, and without one the nearest does. `speed` is in points an event.
 pub fn lands(at: f32, speed: f32) -> bool { if speed.abs() > 5.0 { speed > 0.0 } else { at > 0.5 } }
 
-/// The floating launcher popover anchored to the `+` button in the right panel capsule.
-pub struct PlusMenu {
-    pub open: bool,
-    pub pinned: bool,
-    pub over_trigger: bool,
-    pub over_menu: bool,
-    pub anchor: Rc<Cell<Bounds<Pixels>>>,
-    pub card: Rc<Cell<Bounds<Pixels>>>,
-    pub seq: u64,
-    pub shown: Moving,
-}
-impl Default for PlusMenu {
-    fn default() -> Self {
-        Self { open: false, pinned: false, over_trigger: false, over_menu: false, anchor: Rc::default(), card: Rc::default(), seq: 0, shown: Moving::new(0.0) }
-    }
-}
-
 /// Interactive state of the Context card inside the Environment column.
 #[derive(Default)]
 pub struct ContextUi {
@@ -81,6 +66,69 @@ pub struct ContextUi {
     /// Subtle collapsed mode: keeps only the header and the grid visible.
     pub collapsed: bool,
 }
+
+/// Active tab inside the full-page `View all threads` (`Page::Threads`) browser.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ThreadsTab { #[default] Mine, All, Archived }
+
+/// Brief undo banner shown after manually settling or reopening a thread.
+#[derive(Clone, Debug)]
+pub struct SettledToast {
+    pub chat_id: String,
+    pub title: String,
+    pub settled: bool,
+    pub seq: u64,
+}
+
+/// What a row of the list of threads opens beside it.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum Front { Talk(String), Agent(String) }
+/// The one that is in front now, if it is one of those.
+pub fn front(room: &Room) -> Option<Front> {
+    use crate::{crew::At, stage::Page};
+    match (room.parts.stage.page, &room.parts.crew.at) {
+        (Page::Chat, _) => room.chat.clone().map(Front::Talk),
+        (Page::Agents, At::Chat(id)) => Some(Front::Agent(bruh_core::crew::owner(id).to_owned())),
+        _ => None,
+    }
+}
+/// Whether the list of threads stands beside the one in front: only while it is the one that was opened from it.
+pub fn list_beside(room: &Room) -> bool { room.parts.sides.listed.is_some() && room.parts.sides.listed == front(room) }
+/// How wide the page is, without the bar nor the frame.
+fn page_width(window: &Window, room: &Room) -> f32 {
+    let s = &room.parts.sides;
+    let taken = if s.rail_on() && !s.floating { geometry::BAR + geometry::inset() } else { 2.0 * geometry::inset() };
+    f32::from(window.viewport_size().width) - taken
+}
+/// Opens one of the page of the threads at the side of its list. In a window with no room for both it has the page for itself.
+pub fn open_beside(room: &mut Room, who: Front, window: &mut Window, cx: &mut Context<Room>) {
+    use crate::stage::Page;
+    let wide = page_width(window, room);
+    let whole = room.parts.stage.page == Page::Threads;
+    if room.divided() && matches!(who, Front::Talk(_)) { room.join(cx); }
+    match &who {
+        Front::Talk(id) => room.show(Some(id.clone()), window, cx),
+        Front::Agent(id) => crate::crew::open(room, id.clone(), window, cx),
+    }
+    if geometry::list_width(wide, false) <= 0.0 { room.parts.sides.listed = None; return cx.notify(); }
+    // The panel it had waits where there is no room for the three, and is not taken as shut by the user.
+    room.follow_front(cx);
+    if room.side.is_some() && geometry::list_width(wide, true) <= 0.0 { room.parts.sides.waits = true; room.side = None; }
+    crate::card::land(room);
+    let s = &mut room.parts.sides;
+    s.listed = Some(who);
+    // The list had the whole page: it gives way to the one that comes.
+    if whole { s.list.jump(wide); }
+    cx.notify();
+}
+/// The one in front has the page for itself again, with the panel it had.
+pub fn alone_again(room: &mut Room, cx: &mut Context<Room>) {
+    if room.parts.sides.listed.take().is_none() { return; }
+    if std::mem::take(&mut room.parts.sides.waits) { room.switch_panel(cx); }
+    cx.notify();
+}
+/// The surroundings do not fit beside the list and its thread.
+pub fn place_waits(room: &Room, window: &Window) -> bool { list_beside(room) && geometry::list_width(page_width(window, room), true) <= 0.0 }
 
 /// What this part keeps in the window.
 pub struct State {
@@ -107,10 +155,32 @@ pub struct State {
     pub hushed: Option<Option<Side>>,
     /// The language its fields were last written in: they are made once and have to follow.
     said: Option<bruh_lang::Lang>,
+    /// The card of the conversation under the pointer.
+    pub about: crate::crew::about::State,
     pub hot: Option<String>, pub searching: bool, pub search: Option<Entity<InputState>>,
     pub rename: Option<Entity<InputState>>, pub renaming: Option<String>, /// It is being written in the title of the chat, not in its row.
     pub heading: bool, /// The open one, marked as not read: it stays so until it is opened again.
     pub unread: Option<String>, pub erasing: Option<String>, pub gone: Vec<Gone>,
+    /// Active sidebar thread filters (`Project`, `PR status`, `Settled`).
+    pub filters: list::ThreadFilters,
+    /// Inline input for creating or renaming a custom sidebar folder.
+    pub creating_folder: bool,
+    pub renaming_folder: Option<String>,
+    pub folder_input: Option<Entity<InputState>>,
+    /// Brief undo toast shown after manually marking a thread as Settled / Reopened.
+    pub settled_toast: Option<SettledToast>,
+    pub settled_toast_seq: u64,
+    /// State for the full-page `View all threads` (`Page::Threads`) screen.
+    pub threads_tab: ThreadsTab,
+    pub threads_hide_auto: bool,
+    pub threads_searching: bool,
+    pub threads_search: Option<Entity<InputState>>,
+    pub threads_folded: HashSet<String>,
+    /// The one that was opened from the list of threads, which stays beside it, how wide the list is there and whether the panel
+    /// of that one waits for room.
+    pub listed: Option<Front>, pub list: Moving, pub waits: bool,
+    /// The way back and forward.
+    pub trail: trail::Trail,
     /// The projects and parts that show all they have.
     pub wide: HashSet<String>,
     /// The folded projects that keep in sight what is at work in them.
@@ -147,12 +217,12 @@ pub struct State {
     pub agent: Option<String>,
     /// Groups of the list of threads that are folded.
     pub shut: HashSet<&'static str>,
-    /// Floating launcher menu on hover/click of the `+` button in the right panel capsule.
-    pub plus: PlusMenu,
+    /// Capy-style right sidebar deck: tabs, split panes, closed history and launcher search per thread/agent.
+    pub deck: crate::room::panel::deck::Deck,
     /// Interactive hover/selection state of the Context card inside Environment.
     pub context_ui: ContextUi,
-    /// The settings, over the whole window, and whether the canvas was freed from the project.
-    pub nav: crate::room::settings::Nav, covered: bool, pub freed: Option<String>,
+    /// The settings, over the whole window.
+    pub nav: crate::room::settings::Nav, covered: bool,
     /// Statuses made up to look at the list.
     pub fake: HashMap<String, Status>,
     /// The project being carried to another place.
@@ -160,9 +230,12 @@ pub struct State {
 }
 impl Default for State {
     fn default() -> State {
-        State { whole: false, peek: None, said: None, slide: Slide::default(), marks: Default::default(), saver: None, rail: Moving::new(1.0), panel: Moving::new(0.0), place_in: Moving::new(0.0), lantern: Default::default(), width: Moving::new(372.0), drawn: None, seen: None, dragging: None, past: 0.0, past_at: 0.0, floating: false,
-            hot: None, searching: false, search: None, rename: None, renaming: None, heading: false, unread: None, erasing: None, gone: vec![], nav: Default::default(), covered: false, freed: None, wide: HashSet::new(), tucked: HashSet::new(), lately: Default::default(), ready: None, drawing: None, asking: None, target: None, slim_width: Default::default(), page_width: Default::default(), ash: Default::default(), page_search: None, paged: Default::default(), rail_cache: Default::default(), lights: HashMap::new(), logos: HashMap::new(),
-            counts: None, counting: None, place: None, hushed: None, jobs: Default::default(), panels: HashMap::new(), turned: false, agent: None, shut: HashSet::new(), plus: PlusMenu::default(), context_ui: ContextUi::default(), fake: HashMap::new(), carried: None }
+        State { whole: false, peek: None, about: Default::default(), said: None, slide: Slide::default(), marks: Default::default(), saver: None, rail: Moving::new(1.0), panel: Moving::new(0.0), place_in: Moving::new(0.0), lantern: Default::default(), width: Moving::new(372.0), drawn: None, seen: None, dragging: None, past: 0.0, past_at: 0.0, floating: false,
+            hot: None, searching: false, search: None, rename: None, renaming: None, heading: false, unread: None, erasing: None, gone: vec![],
+            filters: list::ThreadFilters::default(), creating_folder: false, renaming_folder: None, folder_input: None, settled_toast: None, settled_toast_seq: 0,
+            threads_tab: ThreadsTab::Mine, threads_hide_auto: true, threads_searching: false, threads_search: None, threads_folded: HashSet::from(["settled".to_owned()]), listed: None, list: Moving::new(0.0), waits: false, trail: Default::default(),
+            nav: Default::default(), covered: false, wide: HashSet::new(), tucked: HashSet::new(), lately: Default::default(), ready: None, drawing: None, asking: None, target: None, slim_width: Default::default(), page_width: Default::default(), ash: Default::default(), page_search: None, paged: Default::default(), rail_cache: Default::default(), lights: HashMap::new(), logos: HashMap::new(),
+            counts: None, counting: None, place: None, hushed: None, jobs: Default::default(), panels: HashMap::new(), turned: false, agent: None, shut: HashSet::new(), deck: Default::default(), context_ui: ContextUi::default(), fake: HashMap::new(), carried: None }
     }
 }
 impl State {
@@ -171,26 +244,22 @@ impl State {
     pub fn touch(&mut self, id: &str) { self.marks.touch(id, bruh_core::model::now()); self.keep(); }
     /// Whether the bar is out. Over the chat it only comes when it is called, and that is not what the user chose for a wide window.
     pub fn rail_on(&self) -> bool { !self.whole && if self.floating { self.peek.is_some() } else { self.marks.rail } }
-    pub fn close_plus(&mut self) -> bool {
-        let was = self.plus.open || self.plus.pinned;
-        self.plus.open = false;
-        self.plus.pinned = false;
-        self.plus.over_menu = false;
-        self.plus.seq = self.plus.seq.wrapping_add(1);
-        was
-    }
     pub fn keep(&mut self) { if let Some(s) = &self.saver { let _ = s.unbounded_send(self.marks.clone()); } }
     /// The surroundings are not in the panel: they go away on their own, also when they float over a divided chat.
     pub fn shut_place(&mut self) {
         self.lantern.open = false;
         if self.marks.place { self.marks.place = false; self.keep(); }
     }
-    /// What was kept is here. Until now nothing was written: the conversation the window opens with is touched before the file is
-    /// read, and keeping it then left the file with that alone. `fresh` is a window that opens with a new conversation: it does not
-    /// take the surroundings of the last one.
+    /// Hydrate per-thread and per-captain right-sidebar workspaces loaded from `barra.json`.
     fn loaded(&mut self, mut marks: marks::Marks, saver: mpsc::UnboundedSender<marks::Marks>, fresh: bool) {
         if fresh { marks.place = self.marks.place; }
         self.place_in.jump(if marks.place { 1.0 } else { 0.0 });
+        self.deck.hydrate(&marks.workspaces);
+        for (who, ws) in &marks.workspaces {
+            if ws.open {
+                self.panels.entry(who.clone()).or_insert_with(|| ws.active_side());
+            }
+        }
         let early = std::mem::replace(&mut self.marks, marks).used;
         self.saver = Some(saver);
         if !early.is_empty() { self.marks.used.extend(early); self.keep(); }
@@ -239,6 +308,9 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let me = cx.weak_entity();
     App::on_action(cx, move |_: &ToggleRail, cx| { let _ = me.update(cx, |room, cx| toggle_rail(room, cx)); });
     let me = cx.weak_entity();
+    // With both in sight there is nothing to change, and the key writes what it writes.
+    App::on_action(cx, move |_: &SwapLane, cx| if !me.update(cx, |room, cx| room.parts.stage.roomy() && room.swap_lane(cx)).unwrap_or(false) { cx.propagate(); });
+    let me = cx.weak_entity();
     App::on_action(cx, move |_: &ShowChanges, cx| { let _ = me.update(cx, |room, cx| room.turn_to(Side::Changes, cx)); });
 
     let (me, main) = (cx.weak_entity(), window.window_handle());
@@ -246,7 +318,27 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
 
     let search = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Buscar")));
     let rename = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Nombre")));
+    let folder_input = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Nombre de la carpeta")));
+    let threads_search = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Buscar hilos")));
     cx.subscribe(&search, |_, _, e: &InputEvent, cx| if matches!(e, InputEvent::Change) { cx.notify() }).detach();
+    cx.subscribe(&threads_search, |_, _, e: &InputEvent, cx| if matches!(e, InputEvent::Change) { cx.notify() }).detach();
+    cx.subscribe(&folder_input, |room, field, e: &InputEvent, cx| if matches!(e, InputEvent::PressEnter { .. } | InputEvent::Blur) {
+        let name: String = field.read(cx).value().trim().chars().take(60).collect();
+        let renaming = room.parts.sides.renaming_folder.take();
+        let creating = std::mem::take(&mut room.parts.sides.creating_folder);
+        if !name.is_empty() {
+            if let Some(fid) = renaming {
+                room.parts.sides.marks.rename_folder(&fid, &name);
+                room.parts.sides.keep();
+            } else if creating {
+                if room.parts.sides.marks.create_folder(&name).is_some() {
+                    room.parts.sides.marks.set_grouping(marks::GroupBy::Folders);
+                    room.parts.sides.keep();
+                }
+            }
+        }
+        cx.notify();
+    }).detach();
     // A name is kept with Enter and also on leaving its field.
     cx.subscribe(&rename, |room, field, e: &InputEvent, cx| if matches!(e, InputEvent::PressEnter { .. } | InputEvent::Blur) {
         let Some(id) = room.parts.sides.renaming.take() else { return };
@@ -268,13 +360,17 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
             let s = &mut room.parts.sides;
             s.rail.jump(if marks.rail { 1.0 } else { 0.0 });
             s.loaded(marks, save, fresh);
+            if room.chat.is_some() || room.parts.sides.agent.is_some() {
+                room.parts.sides.turned = true;
+                room.switch_panel(cx);
+            }
             room.remote.marks(&room.parts.sides.marks);
             crate::archive::sweep_inactive(room, window, cx);
             cx.notify();
         });
     }).detach();
     let s = &mut room.parts.sides;
-    (s.search, s.rename) = (Some(search), Some(rename));
+    (s.search, s.rename, s.folder_input, s.threads_search) = (Some(search), Some(rename), Some(folder_input), Some(threads_search));
     // What the phone opens is used, as what is opened here: the window keeps the hours.
     let (tell, mut deeds) = mpsc::unbounded::<crate::remote::Deed>();
     room.remote.on_deed(move |deed| { let _ = tell.unbounded_send(deed); });
@@ -315,10 +411,13 @@ pub struct Place { pub folder: String, pub branch: String, pub rules: Vec<PathBu
 fn works_in(room: &Room) -> Option<String> { room.of(|c| c.copy.as_ref().map(|k| k.root.clone()).or_else(|| c.project.clone())).unwrap_or_else(|| room.new.folder()) }
 /// A conversation with no folder: it has no surroundings to tell, and beside it goes only what it made. Those of a group are its agents.
 pub fn loose(room: &Room) -> bool { room.parts.sides.agent.is_none() && works_in(room).is_none() && !crate::crew::bands::speaking(room) }
+/// Whether it has surroundings to open. In the new interface every conversation has them: one with no folder chooses it there.
+pub fn placed(room: &Room) -> bool { crate::interface::new() || !loose(room) }
 /// Whether there is something for the button of the panel to open, or to shut.
-fn has_panel(room: &Room) -> bool { room.side.is_some() || !loose(room) || !room.parts.outputs.all.is_empty() }
+/// Every conversation and agent can open the right-sidebar `+ New tab` launcher.
+fn has_panel(_room: &Room) -> bool { true }
 /// What the buttons of the corner take, when the panel and the surroundings are away.
-pub fn corner_takes(room: &Room) -> f32 { (if has_panel(room) { geometry::CORNER } else { 0.0 }) + if loose(room) { 0.0 } else { geometry::SECOND } }
+pub fn corner_takes(room: &Room) -> f32 { (if has_panel(room) { geometry::CORNER } else { 0.0 }) + if placed(room) { geometry::SECOND } else { 0.0 } + if list_beside(room) { geometry::SECOND } else { 0.0 } }
 /// The counts of the home of the panel and of the surroundings, looked for again every five seconds while one of them shows.
 fn count_project(room: &mut Room, cx: &mut Context<Room>) {
     let folder = works_in(room);
@@ -330,7 +429,7 @@ fn count_project(room: &mut Room, cx: &mut Context<Room>) {
             let s = &room.parts.sides;
             // Another project has its own count.
             if s.counting.as_ref() != Some(&folder) { return false; }
-            let on = (s.drawn == Some(Side::Home) || s.plus.open || s.lantern.open || s.place_in.goal() > 0.0) && works_in(room).as_ref() == Some(&folder);
+            let on = (s.drawn == Some(Side::Home) || s.lantern.open || s.place_in.goal() > 0.0) && works_in(room).as_ref() == Some(&folder);
             if !on { room.parts.sides.counting = None; }
             on
         });
@@ -351,87 +450,31 @@ fn count_project(room: &mut Room, cx: &mut Context<Room>) {
     }).detach();
 }
 
-/// Closes the floating `+` menu if open. Returns `true` when it was open.
-pub fn close_plus(room: &mut Room) -> bool { room.parts.sides.close_plus() }
-
-/// Soft hover on the `+` button in the right panel capsule (~150 ms open delay, ~240 ms leave grace).
-pub fn plus_hover(room: &mut Room, on: bool, cx: &mut Context<Room>) {
-    let eligible = room.side.is_some() && room.side != Some(Side::Home) && !room.parts.sides.covered;
-    let p = &mut room.parts.sides.plus;
-    p.over_trigger = on;
-    if on {
-        if !eligible { return; }
-        p.seq = p.seq.wrapping_add(1);
-        if p.open { return; }
-        let seq = p.seq;
-        cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(Duration::from_millis(150)).await;
-            let _ = this.update(cx, |room, cx| {
-                let eligible = room.side.is_some() && room.side != Some(Side::Home) && !room.parts.sides.covered;
-                let p = &mut room.parts.sides.plus;
-                if eligible && p.seq == seq && p.over_trigger && !p.open {
-                    p.open = true;
-                    p.pinned = false;
-                    count_project(room, cx);
-                    cx.notify();
-                }
-            });
-        }).detach();
-    } else if p.open && !p.pinned {
-        schedule_plus_close(room, cx);
-    }
-}
-
-/// Hover on the floating `+` popover card itself (keeps it open while the pointer is inside).
-pub fn plus_menu_hover(room: &mut Room, on: bool, cx: &mut Context<Room>) {
-    let p = &mut room.parts.sides.plus;
-    p.over_menu = on;
-    if on {
-        p.seq = p.seq.wrapping_add(1);
-    } else if p.open && !p.pinned {
-        schedule_plus_close(room, cx);
-    }
-}
-
-fn schedule_plus_close(room: &mut Room, cx: &mut Context<Room>) {
-    let p = &mut room.parts.sides.plus;
-    p.seq = p.seq.wrapping_add(1);
-    let seq = p.seq;
-    cx.spawn(async move |this, cx| {
-        cx.background_executor().timer(Duration::from_millis(240)).await;
-        let _ = this.update(cx, |room, cx| {
-            let p = &mut room.parts.sides.plus;
-            if p.seq == seq && !p.over_trigger && !p.over_menu && !p.pinned && p.open {
-                p.open = false;
-                cx.notify();
-            }
-        });
-    }).detach();
-}
-
-/// Click on the `+` button: pins the floating menu open, or closes it if already pinned.
-pub fn plus_click(room: &mut Room, cx: &mut Context<Room>) {
-    if room.side.is_none() || room.side == Some(Side::Home) || room.parts.sides.covered { return; }
-    let p = &mut room.parts.sides.plus;
-    p.seq = p.seq.wrapping_add(1);
-    if p.open && p.pinned {
-        p.open = false;
-        p.pinned = false;
-        p.over_menu = false;
-    } else {
-        p.open = true;
-        p.pinned = true;
-        count_project(room, cx);
-    }
-    cx.notify();
-}
-
-/// The surroundings, on or off. With something in the panel, turning them on puts it away.
+/// The surroundings, on or off — independent column beside the chat (`place_slot`), never a tab in the right sidebar.
 pub fn toggle_place(room: &mut Room, cx: &mut Context<Room>) {
     let who = room.whose();
     let s = &mut room.parts.sides;
-    s.marks.surround(&who, !s.marks.place);
+    let opening = !s.marks.place;
+    s.marks.surround(&who, opening);
     s.keep();
+    if opening && room.side.is_some() {
+        if let Some(ws) = room.parts.sides.deck.workspaces.get_mut(&who) {
+            ws.expanded = None;
+        }
+        room.side = None;
+    }
+    cx.notify();
+}
+/// Open the independent `Entorno` column directly (e.g. from a pending ticket in the launcher).
+pub fn open_place(room: &mut Room, cx: &mut Context<Room>) {
+    let who = room.whose();
+    let s = &mut room.parts.sides;
+    s.marks.surround(&who, true);
+    s.keep();
+    if let Some(ws) = room.parts.sides.deck.workspaces.get_mut(&who) {
+        ws.expanded = None;
+    }
+    room.side = None;
     cx.notify();
 }
 pub fn toggle_rail(room: &mut Room, cx: &mut Context<Room>) {
@@ -450,8 +493,9 @@ pub fn toggle_rail(room: &mut Room, cx: &mut Context<Room>) {
     cx.notify();
 }
 
+fn chatting(room: &Room) -> bool { room.parts.stage.page == crate::stage::Page::Chat }
 /// The pages with nothing beside them.
-pub fn alone(room: &Room) -> bool { matches!(room.parts.stage.page, crate::stage::Page::Music | crate::stage::Page::Inbox | crate::stage::Page::Automations | crate::stage::Page::Pulls | crate::stage::Page::Usage) }
+pub fn alone(room: &Room) -> bool { matches!(room.parts.stage.page, crate::stage::Page::Threads | crate::stage::Page::Music | crate::stage::Page::Inbox | crate::stage::Page::Automations | crate::stage::Page::Pulls | crate::stage::Page::Usage) }
 /// Where everything is now. Called before the window is drawn.
 fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let still = cx.reduce_motion();
@@ -462,9 +506,10 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if turned { crate::web::address_of_front(room, window, cx); }
     // Automations live in the settings, and these cover the window: what is beside the chat stays as it was.
     if room.side == Some(Side::Routines) { (room.side, room.page) = (Some(Side::Settings), crate::room::settings::Page::Automations); }
-    let loose = loose(room);
-    // The tools of the panel are for a folder: here its place is of what was made, and with nothing there is no panel.
-    if loose && room.side == Some(Side::Home) && !crate::outputs::first(room, cx) { room.side = None; }
+    if !list_beside(room) { (room.parts.sides.listed, room.parts.sides.waits) = (None, false); }
+    else if room.side.is_some() { room.parts.sides.waits = false; }
+    trail::note(room);
+    let placed = placed(room);
     let covered = room.side == Some(Side::Settings);
     room.parts.sides.covered = covered;
     // The music and the inbox have the window for themselves. What was beside the chat waits, and comes back with it; something opened from there, as
@@ -477,15 +522,50 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     }
     let music = alone(room);
     let side = if covered { room.parts.sides.seen } else if music { None } else { room.side };
+    // Keep the active workspace's tab strip synchronized when `room.side` changes externally (shortcuts, links, puppet),
+    // and persist per-thread / per-captain right-sidebar open/closed state, tabs, splits and folded sections.
+    let who = room.whose();
+    if let Some(s_side) = side.filter(|s| !matches!(s, Side::Settings | Side::Routines | Side::Canvas)) {
+        let file = (s_side == Side::File).then(|| room.parts.outputs.file.clone()).flatten();
+        let pull = (s_side == Side::Pull).then(|| crate::pulls::number(room)).flatten();
+        let sub = (s_side == Side::Subagent).then(|| room.parts.sides.deck.subagent.clone()).flatten();
+        let term = (s_side == Side::Terminal).then(|| crate::terminal::current_id(room));
+        room.parts.sides.deck.of_mut(&who).sync_side(s_side, file, pull, sub, term);
+    }
+    if !covered && !music && room.parts.sides.saver.is_some() && !who.is_empty() {
+        let open = side.is_some() && side != Some(Side::Canvas) || room.parts.sides.waits;
+        if let Some(s_side) = side.filter(|s| !matches!(s, Side::Settings | Side::Routines | Side::Canvas)) {
+            room.parts.sides.panels.insert(who.clone(), s_side);
+        } else if side.is_none() && !room.parts.sides.waits {
+            room.parts.sides.panels.remove(&who);
+        }
+        let existing_width = room.parts.sides.marks.workspaces.get(&who).and_then(|w| w.width);
+        let should_store = open || room.parts.sides.deck.of(&who).is_some() || room.parts.sides.marks.workspaces.contains_key(&who);
+        if should_store {
+            let snap = room.parts.sides.deck.of(&who).map(|ws| ws.to_saved(open, existing_width))
+                .unwrap_or_else(|| crate::room::panel::deck::Workspace::default().to_saved(open, existing_width));
+            if room.parts.sides.marks.workspaces.get(&who) != Some(&snap) {
+                room.parts.sides.marks.workspaces.insert(who.clone(), snap);
+                room.parts.sides.keep();
+            }
+        }
+    }
     // Before its width is asked for: with the bar away, what it took is of the canvas.
     room.parts.sides.whole = crate::canvas::hosts(room);
+    let beside = if list_beside(room) { geometry::list_width(page_width(window, room), side.is_some()) } else { 0.0 };
+    // To another page it goes with the one that leaves; and while the window is being pulled it keeps to its part at once.
+    let gone = !matches!(room.parts.stage.page, crate::stage::Page::Chat | crate::stage::Page::Agents);
+    let l = &mut room.parts.sides.list;
+    let pulled = beside > 0.0 && !l.moving() && (l.value() - beside).abs() < 40.0;
+    if still || gone || pulled { l.jump(beside) } else { l.ease(beside, geometry::TRIP, geometry::glide) }
+    if l.moving() { window.request_animation_frame(); }
     let target = side.map(|side| room.side_width(side, window));
-    let chatting = room.parts.stage.page == crate::stage::Page::Chat;
+    let chatting = chatting(room);
+    let waits = place_waits(room, window);
     let mut opened = false;
     let (divided, under, lone, whole) = (room.divided(), room.panel_under(window), crate::canvas::lone(room), room.parts.sides.whole);
     let s = &mut room.parts.sides;
     if side != s.seen {
-        s.close_plus();
         if let Some(to) = side {
             let from_nothing = s.seen.is_none() && s.panel.value() <= 0.0;
             s.drawn = Some(to);
@@ -494,11 +574,8 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         }
         s.seen = side;
     } else if let Some(w) = target { if s.width.goal() != w { s.width.jump(w) } }
-    if side.is_none() || side == Some(Side::Home) || covered || music { s.close_plus(); }
-    let plus_goal = if s.plus.open { 1.0 } else { 0.0 };
-    if still { s.plus.shown.jump(plus_goal) } else { s.plus.shown.to(plus_goal, crate::feel::smooth(0.16)) }
     // What is opened in the panel takes the place of the surroundings; closing it brings them back if they were still on.
-    let place = s.marks.place && !loose && !divided && side.is_none() && !covered && chatting && geometry::place_fits(total);
+    let place = s.marks.place && placed && !divided && side.is_none() && !covered && chatting && !waits && geometry::place_fits(total);
     s.floating = !geometry::roomy(total, side.is_some() && !under || place);
     if side == Some(Side::Canvas) { s.floating = crate::canvas::floating(total, lone); }
     // Without room for both, the bar goes away by itself and leaves the chat in sight; called over it, it goes once something is chosen.
@@ -510,8 +587,8 @@ fn tick(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if still { s.rail.jump(rail); } else { s.rail.ease(rail, geometry::TRIP, geometry::glide); }
     if side.is_none() && !s.panel.moving() { s.drawn = None; }
     if still || turned { s.place_in.jump(if place { 1.0 } else { 0.0 }) } else { s.place_in.ease(if place { 1.0 } else { 0.0 }, geometry::TRIP, geometry::glide) }
-    if s.panel.moving() || s.place_in.moving() || s.rail.moving() || s.width.moving() || s.plus.shown.moving() { window.request_animation_frame(); }
-    if s.lantern.tick(divided && !loose && !covered && chatting, still) { window.request_animation_frame(); }
+    if s.panel.moving() || s.place_in.moving() || s.rail.moving() || s.width.moving() { window.request_animation_frame(); }
+    if s.lantern.tick(divided && placed && !covered && chatting, still) { window.request_animation_frame(); }
     let told = s.lantern.open;
     sweep(room, window, cx);
     if opened && side == Some(Side::Home) || place || told { count_project(room, cx) }
@@ -551,8 +628,8 @@ pub fn prepare(room: &mut Room, id: &str, width: f32, slim: bool, window: &mut W
         let run = TextRun { len: words.len(), font: face, color: black(), background_color: None, underline: None, strikethrough: None };
         f32::from(window.text_system().shape_line(words.to_owned().into(), px(size), &[run], None).width)
     };
-    let card = dust::Card { w: width.round(), h: if slim { SLIM_CARD } else { TALL_CARD }, slim, ink: l.ink, red: red(cx),
-        ask: if slim { wide(bruh_lang::tr(dust::ASK_SLIM), 12.0, FontWeight::MEDIUM) } else { wide(bruh_lang::tr(dust::ASK), 12.5, FontWeight::MEDIUM) },
+    let card = dust::Card { w: width.round(), h: ASK_CARD, slim, look: l,
+        ask: wide(bruh_lang::tr(if slim { dust::ASK_SLIM } else { dust::ASK }), 12.0, FontWeight::SEMIBOLD),
         keep: wide(t!("Cancelar"), 11.5, FontWeight::MEDIUM), erase: wide(t!("Borrar"), 11.5, FontWeight::SEMIBOLD) };
     let renderer = cx.svg_renderer();
     let seed = dust::seed(id);
@@ -561,11 +638,8 @@ pub fn prepare(room: &mut Room, id: &str, width: f32, slim: bool, window: &mut W
         let _ = this.update(cx, |room, cx| if let (Some(d), true) = (drawn, room.parts.sides.drawing.as_ref() == Some(&wanted)) { room.parts.sides.ready = Some((wanted.0, wanted.1, Arc::new(d))); cx.notify(); });
     }).detach();
 }
-/// The height of the question before erasing, in the bar and in the page.
-pub const SLIM_CARD: f32 = 62.0;
-pub const TALL_CARD: f32 = 46.0;
-/// The red of the system.
-pub fn red(cx: &App) -> Hsla { rgb(if Look::of(cx).paper.l < 0.5 { 0xff4245 } else { 0xff383c }).into() }
+/// The height of the question before erasing, in the bar and in the page: its frame, a line of words and its foot.
+pub const ASK_CARD: f32 = 73.0;
 
 /// A `ToolbarAction` that says its name under the pointer: what comes after two spaces in it are its keys.
 pub fn action(id: impl Into<ElementId>, name: &str, tip: impl Into<SharedString>, active: bool, cx: &App) -> IconButton {
@@ -578,14 +652,15 @@ pub fn bare(id: impl Into<ElementId>, name: &str, label: impl Into<SharedString>
 /// The round way back of a page, on glass (`.glassEffect(.regular,in:Circle())` over its `ToolbarAction`).
 pub fn back(id: impl Into<ElementId>, label: impl Into<SharedString>, _: &App) -> IconButton { IconButton::new(id, "chevron-left", label).glass() }
 
-/// Brings the bar back, with a new conversation at hand while it is away: at the left of the header of the first thread.
+/// A new conversation at hand while the bar is away, at the left of the header of the first thread. What brings the bar back is in
+/// the tab of the frame (`shell`).
 pub fn rail_button(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
-    let away = 1.0 - room.parts.sides.rail.value().clamp(0.0, 1.0);
+    // The list of threads has its own.
+    let away = if list_beside(room) { 0.0 } else { 1.0 - room.parts.sides.rail.value().clamp(0.0, 1.0) };
     if away <= 0.001 { return div().into_any_element(); }
     // It is this box that goes 4 to the left, not what is in it: that would cut the light of the first one.
-    div().w(px(60.0 * away)).ml(px(-4.0 * away)).flex_none().overflow_hidden().opacity(away)
-        .child(div().w(px(60.0)).flex()
-            .child(action("rail-back", "panel-left", if cfg!(target_os = "macos") { t!("Mostrar la barra  ⌘B") } else { t!("Mostrar la barra  Ctrl+B") }, false, cx).on_click(cx.listener(|room, _, _, cx| toggle_rail(room, cx))))
+    div().w(px(30.0 * away)).ml(px(-4.0 * away)).flex_none().overflow_hidden().opacity(away)
+        .child(div().w(px(30.0)).flex()
             .child(action("rail-new", "square-pen", crate::speech::tip::named(t!("Nueva conversación"), &hotkeys::label(Act::New)), false, cx).on_click(cx.listener(|room, _, window, cx| room.new_in_corner(window, cx)))))
         .into_any_element()
 }
@@ -602,6 +677,8 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
         room.parts.sides.said = Some(bruh_lang::now());
         if let Some(field) = room.parts.sides.search.clone() { field.update(cx, |f, cx| f.set_placeholder(t!("Buscar"), window, cx)); }
         if let Some(field) = room.parts.sides.rename.clone() { field.update(cx, |f, cx| f.set_placeholder(t!("Nombre"), window, cx)); }
+        if let Some(field) = room.parts.sides.folder_input.clone() { field.update(cx, |f, cx| f.set_placeholder(t!("Nombre de la carpeta"), window, cx)); }
+        if let Some(field) = room.parts.sides.threads_search.clone() { field.update(cx, |f, cx| f.set_placeholder(t!("Buscar hilos"), window, cx)); }
     }
     // The small card has no sides.
     if !room.parts.stage.roomy() { return None; }
@@ -612,23 +689,67 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
     let mut all = div().absolute().inset_0();
     // Not under the settings, which have no ground of their own: both would be read at once.
     if floating && shown > 0.001 && !covered {
-        let l = Look::of(cx);
         // Solid, the chat dimmed behind it, and a click there closes it.
         all = all.child(div().id("scrim").absolute().inset_0().occlude().bg(black().opacity(0.22 * shown)).on_click(cx.listener(|room, _, _, cx| if room.parts.sides.rail_on() { toggle_rail(room, cx) })));
         let body = room.rail_body(window, cx);
-        all = all.child(div().absolute().top_0().bottom_0().left(px(geometry::BAR * (shown - 1.0))).w(px(geometry::BAR)).occlude().bg(l.paper)
+        all = all.child(div().absolute().top_0().bottom_0().left(px(geometry::BAR * (shown - 1.0))).w(px(geometry::BAR)).occlude().bg(crate::scenery::shell_chrome(cx))
             .shadow(vec![BoxShadow { color: black().opacity(0.13), offset: point(px(4.0), px(0.0)), blur_radius: px(32.0), spread_radius: px(0.0), inset: false }]).child(body));
     }
-    // Its button gives way to the panel too, and it is only of the chat.
+    // Corner buttons when the right sidebar is closed (inset cleanly inside the embedded workspace card).
+    let inset = if crate::canvas::hosts(room) { 0.0 } else { geometry::inset() };
     let away = room.parts.sides.panel.value().clamp(0.0, 1.0);
-    if !covered && room.parts.stage.page == crate::stage::Page::Chat && away < 0.999 && !room.divided() && !loose(room) {
+    if !covered && list_beside(room) && away < 0.999 {
+        let agent = matches!(room.parts.sides.listed, Some(Front::Agent(_)));
+        let at = if agent || !placed(room) || place_waits(room, window) { 1.0 } else { 2.0 };
+        all = all.child(div().absolute().top(px(geometry::ROUND + inset)).right(px(12.0 + inset + at * geometry::SECOND)).opacity(1.0 - away)
+            .child(action("list-away", "maximize-2", t!("Ampliar"), false, cx).on_click(cx.listener(|room, _, _, cx| alone_again(room, cx)))));
+    }
+    if !covered && room.parts.stage.page == crate::stage::Page::Chat && away < 0.999 && !room.divided() && placed(room) && !place_waits(room, window) {
         let on = room.parts.sides.marks.place;
-        all = all.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0 + geometry::SECOND)).opacity(1.0 - away)
+        all = all.child(div().absolute().top(px(geometry::ROUND + inset)).right(px(12.0 + inset + geometry::SECOND)).opacity(1.0 - away)
             .child(action("place-button", "layout-list", if on { t!("Ocultar el entorno") } else { t!("Entorno") }, on, cx).on_click(cx.listener(|room, _, _, cx| if room.side.is_none() { toggle_place(room, cx) }))));
     }
-    // A divided chat has it in the header of the thread it is of, while the panel is not over this corner.
+    // A divided chat has it in the header of the thread it is of; when the right panel is open beside the chat, its own header carries the close button.
     let own = room.divided() && (room.side.is_none() || room.panel_under(window));
-    all = all.when(!covered && !alone(room) && !own && has_panel(room) && room.side != Some(Side::Canvas), |d| d.child(div().absolute().top(px(geometry::ROUND)).right(px(12.0)).child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx))))));
+    let header_owns = side.is_some() && !room.panel_under(window) && side != Some(Side::Canvas);
+    all = all.when(!covered && !alone(room) && !own && !header_owns && has_panel(room) && room.side != Some(Side::Canvas), |d| {
+        d.child(div().absolute().top(px(geometry::ROUND + inset)).right(px(12.0 + inset)).opacity(if side.is_none() { 1.0 - away } else { 1.0 })
+            .child(action("panel-button", "panel-right", crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), side.is_some(), cx).on_click(cx.listener(|room, _, _, cx| crate::outputs::toggle(room, cx)))))
+    });
+    // Brief undo toast shown when manually settling or reopening a thread.
+    if let Some(toast) = room.parts.sides.settled_toast.clone() {
+        let l = Look::of(cx);
+        let dark = l.paper.l < 0.5;
+        let undo_id = toast.chat_id.clone();
+        let undo_back = !toast.settled;
+        let label = if toast.settled {
+            tf!("«{title}» marcado como resuelto", title = toast.title)
+        } else {
+            tf!("«{title}» reabierto", title = toast.title)
+        };
+        all = all.child(
+            div().absolute().bottom(px(18.0)).right(px(22.0))
+                .child(
+                    div().occlude().h(px(36.0)).pl(px(14.0)).pr(px(8.0)).rounded(crate::look::corner::TILE)
+                        .bg(if dark { rgb(0x28282b).into() } else { l.ink })
+                        .text_color(if dark { l.ink } else { l.paper })
+                        .shadow(vec![shadow(0.24, 14.0, 4.0)])
+                        .flex().items_center().gap(px(10.0)).text_size(px(12.5))
+                        .child(div().max_w(px(280.0)).truncate().child(label))
+                        .child(
+                            div().id("settled-undo").h(px(24.0)).px(px(10.0)).rounded(crate::look::corner::BUTTON).cursor_pointer()
+                                .bg(if dark { l.ink.opacity(0.14) } else { l.paper.opacity(0.18) })
+                                .hover(move |s| s.bg(if dark { l.ink.opacity(0.22) } else { l.paper.opacity(0.28) }))
+                                .flex().items_center().font_weight(FontWeight::SEMIBOLD)
+                                .child(t!("Deshacer"))
+                                .on_click(cx.listener(move |room, _, _, cx| {
+                                    room.parts.sides.settled_toast = None;
+                                    room.settle(&undo_id, undo_back, cx);
+                                })),
+                        ),
+                ),
+        );
+    }
     if let Some(offset) = dragging {
         let me = cx.entity().downgrade();
         all = all.child(canvas(|_, _, _| {}, move |_, _, window, _| {
@@ -642,8 +763,6 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
         }).absolute().size_0())
         .child(div().absolute().inset_0().cursor_col_resize());
     }
-    // Floating launcher menu under the `+` button in the right panel capsule.
-    all = all.children(room.plus_popover(window, cx));
     all = all.children(room.lantern(window, cx));
     // The settings take the whole window, and the buttons of the window are over everything.
     all = all.children(room.settings_view(window, cx));
@@ -652,7 +771,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
 /// The buttons of the corner in the header of a thread, when the chat is divided: they are of that thread and not of the window.
 pub fn own_corner(room: &Room, window: &Window, cx: &mut Context<Room>) -> AnyElement {
     let (neck, on) = (room.parts.sides.lantern.neck.clone(), room.parts.sides.lantern.open);
-    let place = (!loose(room)).then(|| div().relative().child(action("place-button", "layout-list", if on { t!("Ocultar el entorno") } else { t!("Entorno") }, on, cx).on_click(cx.listener(|room, _, _, cx| room.toggle_lantern(cx))))
+    let place = placed(room).then(|| div().relative().child(action("place-button", "layout-list", if on { t!("Ocultar el entorno") } else { t!("Entorno") }, on, cx).on_click(cx.listener(|room, _, _, cx| room.toggle_lantern(cx))))
         .child(canvas(move |b, _, _| neck.set(b), |_, _, _, _| {}).absolute().inset_0()));
     let tip = if room.side.is_some() { t!("Ocultar el panel") } else { t!("Abrir el panel") };
     let panel = (has_panel(room) && (room.side.is_none() || room.panel_under(window))).then(|| action("panel-button", if room.panel_under(window) { "split-bottom" } else { "panel-right" }, crate::speech::tip::named(tip, &hotkeys::label(Act::Panel)), room.side.is_some(), cx)
@@ -662,18 +781,25 @@ pub fn own_corner(room: &Room, window: &Window, cx: &mut Context<Room>) -> AnyEl
 /// The width a panel is remembered by: a file with the tree beside it is another panel than the file alone.
 pub fn kept_as(room: &Room, side: Side) -> &'static str { if side == Side::File && crate::explorer::beside(room) { "file+tree" } else { kind(side) } }
 /// Which width is remembered for what is in the panel.
-pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Files => "files", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", _ => "page" } }
-pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 400.0, Side::Files => 320.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, _ => 340.0 } }
+pub fn kind(side: Side) -> &'static str { match side { Side::Changes => "changes", Side::Web => "web", Side::Aside => "aside", Side::Canvas => "beside", Side::Terminal => "terminal", Side::Simulator => "simulator", Side::Computer => "computer", Side::Tasks => "tasks", Side::Threads => "threads", Side::Files => "files", Side::Library => "library", Side::Pulls | Side::Pull => "pulls", Side::Subagent => "subagent", _ => "page" } }
+pub fn usual(side: Side) -> f32 { match side { Side::Changes | Side::Web => 560.0, Side::Aside => 420.0, Side::Canvas => crate::canvas::BESIDE, Side::Terminal => 460.0, Side::Simulator => 400.0, Side::Computer => 560.0, Side::Tasks => 420.0, Side::Threads => 420.0, Side::Files => 360.0, Side::Library => 420.0, Side::Pulls | Side::Pull => 480.0, Side::Subagent => 460.0, _ => 440.0 } }
 pub fn pull_to(room: &mut Room, wanted: f32, total: f32, cx: &mut Context<Room>) {
     let Some(side) = room.side else { return };
     let rail = room.parts.sides.rail_on();
     // Of the canvas what is kept is the chat beside it.
-    let kept = if side == Side::Canvas { crate::canvas::turn_lone(room, false, cx); crate::canvas::pulled(wanted, total, rail) } else { geometry::pull(wanted, total, rail) };
+    let kept = if side == Side::Canvas { crate::canvas::turn_lone(room, false, cx); crate::canvas::pulled(wanted, total, rail) } else { geometry::pull(wanted, total - room.parts.sides.list.goal(), rail) };
     // Of the canvas the pointer pushes the chat, not the panel.
     let free = if side == Side::Canvas { total - if rail { geometry::bar_takes(total, false) } else { 0.0 } - wanted } else { wanted };
     room.parts.sides.past = free - kept;
     let key = kept_as(room, side);
+    let who = room.whose();
     room.parts.sides.marks.widths.insert(key.into(), kept);
+    if side != Side::Canvas && !who.is_empty() {
+        let snap = room.parts.sides.deck.of(&who)
+            .map(|ws| ws.to_saved(true, Some(kept)))
+            .unwrap_or_else(|| crate::room::panel::deck::Workspace::default().to_saved(true, Some(kept)));
+        room.parts.sides.marks.workspaces.insert(who, snap);
+    }
     cx.notify();
 }
 
@@ -690,14 +816,30 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "home" => room.side = Some(Side::Home),
         "beside" => room.side = Some(match rest { "pulls" => Side::Pulls, "pull" => Side::Pull, _ => Side::Threads }),
         "plus" => {
-            if rest == "off" { room.parts.sides.close_plus(); room.parts.sides.plus.shown.jump(0.0); }
-            else {
-                room.parts.sides.seen = room.side;
-                room.parts.sides.drawn = room.side;
-                room.parts.sides.plus.open = true;
-                room.parts.sides.plus.pinned = true;
-                room.parts.sides.plus.shown.jump(1.0);
+            let who = room.whose();
+            if rest == "off" {
+                room.side = None;
+            } else {
+                room.parts.sides.deck.of_mut(&who).open_new_tab(0);
+                room.side = Some(Side::Home);
                 count_project(room, cx);
+            }
+        }
+        "split" => {
+            let who = room.whose();
+            let axis = if rest == "down" { crate::room::panel::deck::Axis::Vertical } else { crate::room::panel::deck::Axis::Horizontal };
+            let ws = room.parts.sides.deck.of_mut(&who);
+            if let Some(id) = ws.primary.active_entry().map(|e| e.id) {
+                let active = ws.split_tab(0, id, axis);
+                room.side = Some(active.side());
+            }
+        }
+        "expand" => {
+            let who = room.whose();
+            let ws = room.parts.sides.deck.of_mut(&who);
+            ws.toggle_expand(0);
+            if let Some(tab) = ws.active_tab() {
+                room.side = Some(tab.side());
             }
         }
         "flota" => room.toggle_lantern(cx),
@@ -778,11 +920,52 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         },
         "more" => { if !room.parts.sides.wide.remove(rest) { room.parts.sides.wide.insert(rest.into()); } }
         "pin" => { if let Some(id) = nth(room) { room.pin(&id, cx); } }
-        "close" => { if let Some(id) = nth(room) { room.parts.sides.marks.close(&id, bruh_core::model::now()); } }
+        "close" | "settle" => { if let Some(id) = nth(room) { room.settle(&id, true, cx); } }
+        "unsettle" => { if let Some(id) = nth(room) { room.settle(&id, false, cx); } }
+        "density" => {
+            room.parts.sides.marks.density = if rest == "compact" { marks::Density::Compact } else { marks::Density::Detailed };
+            room.parts.sides.keep();
+        }
+        "groupby" => {
+            let g = match rest { "none" => marks::GroupBy::None, "folders" => marks::GroupBy::Folders, _ => marks::GroupBy::Projects };
+            room.parts.sides.marks.set_grouping(g);
+            room.parts.sides.keep();
+        }
+        "folder" => {
+            if !rest.is_empty() {
+                if let Some(fid) = room.parts.sides.marks.create_folder(rest) {
+                    if let Some(id) = nth(room) { room.parts.sides.marks.set_folder(&id, Some(&fid)); }
+                    room.parts.sides.keep();
+                }
+            }
+        }
+        "threads" => crate::stage::open(room, crate::stage::Page::Threads, window, cx),
+        "threads-menu" => {
+            let entries = room.threads_menu_entries(cx);
+            crate::typing::menu::open(entries, Bounds::new(point(px(210.0), px(155.0)), size(px(28.0), px(28.0))), true, window, cx);
+        }
+        "me-menu" => {
+            let entries = room.me_menu_entries(cx);
+            let h = f32::from(window.viewport_size().height);
+            crate::typing::menu::open(entries, Bounds::new(point(px(14.0), px((h - 42.0).max(40.0))), size(px(28.0), px(28.0))), false, window, cx);
+        }
         "renaming" => { if let Some(id) = nth(room) { room.rename_start(&id, window, cx); } }
         "confirm" => room.parts.sides.erasing = nth(room),
         "erase" => { if let Some(id) = nth(room) { room.start_erase(&id, window, cx); } }
         "hot" => room.parts.sides.hot = nth(room),
+        // A conversation of that project, to look at the groups: `thread /path|title|model|hours ago|branch`.
+        "thread" => if let [project, title, model, hours, branch] = rest.split('|').collect::<Vec<_>>()[..] {
+            use bruh_core::{desk::New, model::{Client, Copy, Item, now}};
+            let (client, at) = (if model.starts_with("gpt") { Client::Codex } else { Client::Claude }, now() - hours.parse::<f64>().unwrap_or(0.0) * 3600.0);
+            let id = room.desk.start(New { title: title.into(), project: (!project.is_empty()).then(|| project.into()), ..New::default() });
+            room.desk.edit(&id, |c| {
+                c.items.extend([Item::mine(title), Item { client: Some(client), model: model.into(), created: at, ..Item::note("Listo.", false) }]);
+                if !branch.is_empty() { c.copy = Some(Copy { branch: branch.into(), ..Default::default() }); }
+                c.updated = at;
+            });
+            room.parts.sides.fake.insert(id.clone(), Status::Idle);
+            room.settle(&id, false, cx);
+        },
         "search" => { room.parts.sides.searching = true; if let Some(f) = room.parts.sides.search.clone() { f.update(cx, |f, cx| f.set_value(rest.to_owned(), window, cx)); } }
         "state" => { if let Some(id) = nth(room) { room.parts.sides.fake.insert(id, match more { "working" => Status::Working, "waiting" => Status::Waiting, "failed" => Status::Failed, _ => Status::Ready }); } }
         "drag" => { let total = f32::from(window.viewport_size().width); pull_to(room, rest.parse().unwrap_or(560.0), total, cx); }

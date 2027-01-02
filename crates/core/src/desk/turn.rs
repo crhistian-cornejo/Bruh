@@ -52,11 +52,26 @@ impl Desk {
         let (hand, quick_hands) = self.change(|s| {
             let behind = s.queue.remove(chat).unwrap_or_default();
             s.give_back(chat, behind);
+            s.cut_in.remove(chat);
             let quick_hands: Vec<Arc<Hand>> = s.quick.remove(chat).unwrap_or_default().into_iter().map(|q| q.hand).collect();
             if let Some(g) = s.chat_mut(chat).and_then(|c| c.goal.as_mut()) { if g.state == goal::State::Active { g.state = goal::State::Paused; g.note = t!("Lo detuviste.").into(); } }
             (s.live.get(chat).map(|l| l.hand.clone()), quick_hands)
         });
         for qh in quick_hands { qh.stop(); }
+        if let Some(hand) = hand { hand.stop(); }
+    }
+
+    /// Stops what is at work to go on at once with the last thing left waiting. What else waits stays, and so do its goal and
+    /// its alarms: the task is not given up, it is told something that cannot wait for its end. Nothing if that turn is over.
+    pub fn cut_in(&self, chat: &str, turn: &str) {
+        let hand = self.change(|s| {
+            let hand = s.live.get(chat).filter(|l| l.turn == turn)?.hand.clone();
+            let queue = s.queue.get_mut(chat)?;
+            let last = queue.pop()?;
+            queue.insert(0, last);
+            s.cut_in.insert(chat.into());
+            Some(hand)
+        });
         if let Some(hand) = hand { hand.stop(); }
     }
 
@@ -79,9 +94,10 @@ impl Desk {
         let path = copy.path.clone().into();
         let (root, at) = (crate::git::root(Path::new(project)).unwrap_or_else(|_| project.into()), PathBuf::from(&copy.root));
         self.edit(&chat.id, |c| c.copy = Some(copy));
+        let foreign = chat.base.starts_with(crate::git::PULLS);
         if let Some(live) = self.read(|s| s.live.get(&chat.id).map(|l| (l.turn.clone(), l.hand.clone()))) {
             self.during(&chat.id, &live.0, |l| l.phase = t!("Preparando la copia…").into());
-            if let Some(why) = self.prepare(&chat.id, &root, &at, &live.1, chat.access == Access::Full) { self.change(|s| { s.unready.insert(chat.id.clone(), why); }); }
+            if let Some(why) = if foreign { Some("La copia trae el código de una pull request: Bruh no ejecutó su preparación, porque esos scripts pueden ser de otra persona. Léelos antes de ejecutar nada de ella.".into()) } else { self.prepare(&chat.id, &root, &at, &live.1, chat.access == Access::Full) } { self.change(|s| { s.unready.insert(chat.id.clone(), why); }); }
             // What the script wrote is not work of the conversation.
             if let Ok(now) = worktree::tree(&at) { self.edit(&chat.id, |c| if let Some(c) = &mut c.copy { c.from = now; }); }
             self.during(&chat.id, &live.0, |l| l.phase.clear());
@@ -115,7 +131,7 @@ impl Desk {
         let access = if look { Access::Read } else { chat.access };
         // A turn with a connector neither plans nor edits its folder: it asks before it changes something.
         let access = if source.is_some() && access == Access::Plan { Access::Auto } else { access };
-        let skill_named = !self.named_skills(&asked).is_empty();
+        let skill_named = !self.named_skills(id, &asked).is_empty();
         // A question beside another only counts as one that writes when it is asked to: if not, what the other changes would no longer be known as its own.
         let writes = !access.looks() && (chat.aside.is_none() || skill_named || intent::edits(&asked, false));
         // It may change its folder when the message asks for it, or follows one that did.
@@ -136,8 +152,8 @@ impl Desk {
         let voice = self.change(|s| s.said.remove(id));
         // «/claude …» answers this one message with that client.
         let (named, asked) = command(&asked);
-        let mut skills = self.named_skills(asked);
-        if skills.is_empty() { skills = owed.as_ref().and_then(|l| l.said().map(|i| self.named_skills(&i.text)).find(|s| !s.is_empty())).unwrap_or_default(); }
+        let mut skills = self.named_skills(id, asked);
+        if skills.is_empty() { skills = owed.as_ref().and_then(|l| l.said().map(|i| self.named_skills(id, &i.text)).find(|s| !s.is_empty())).unwrap_or_default(); }
         self.connections.refresh(false);
         let claude = self.connections.claude_ready();
         let mut engine = match named {
@@ -172,6 +188,7 @@ impl Desk {
         let (reports, reported) = if organized.is_none() && source.is_none() { self.thread_news(id) } else { Default::default() };
         let unready = self.change(|s| s.unready.remove(id));
         let renamed = self.new_branch(id);
+        let stayed = self.left_behind(id);
         let mut switched = false;
         // What it is told when it goes on in its own session after waiting for the ones it put to work.
         let mut follow: Option<String> = None;
@@ -196,7 +213,13 @@ impl Desk {
             let git_hint = if writable && chat.project.is_some() { self.read(|s| s.prefs.git.hint(id)) } else { None };
             let linked = (!links.is_empty() || !chat.awaits.is_empty()).then(|| self.links_told(id, &links, pass.is_some() && tooled));
             let pending = Some(self.read(|s| s.pace_told(id))).filter(|p| !p.is_empty());
-            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), renamed.clone(), unready.clone(), science, pending, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
+            let swarm_hint = self.read(|s| {
+                let sw = s.chat(id)?.swarm.as_ref().filter(|sw| sw.active)?;
+                let (running, queued, _, _) = s.crew.helpers.counts(id);
+                let (open, claimed, done) = s.pace.queue_counts(&crate::pace::list_of(id));
+                Some(sw.hint(running, queued, open, claimed, done))
+            });
+            let way = [git_hint, linked, cut.clone(), self.beside(&chat), self.born_told(&chat), way, app, running.clone(), reported.clone(), renamed.clone(), stayed.clone(), unready.clone(), science, pending, swarm_hint, brief.clone()].into_iter().flatten().collect::<Vec<_>>().join("\n");
             // What is known of the user goes in every conversation. A session that goes on only hears what is new.
             let known = if out { None } else { self.known(session.as_ref().map(|s| chat.items.iter().find(|i| i.id == s.last).map_or(0.0, |i| i.created - i.seconds)), pass.is_some() && tooled, asked) };
             let way = Some(way).filter(|w| !w.is_empty()).into_iter().chain(known).reduce(|a, b| a + "\n\n" + &b);
@@ -298,7 +321,7 @@ impl Desk {
             }
             // It closed its answer with others still at work for it. They are not stopped: it waits for them, however long they
             // take, and goes on in the same session with what they found.
-            if end.ok && end.proposal.is_empty() && source.is_none() && !hand.stopped() && clients::resumes(engine.client) && end.session.is_some() && self.owes_crew(id) {
+            if end.ok && end.proposal.is_empty() && source.is_none() && !hand.stopped() && clients::resumes(engine.client) && end.session.is_some() && (self.owes_crew(id) || self.owes_asked(turn)) {
                 let mut end = end;
                 self.count(engine.client, &end, true);
                 hand.again(std::mem::take(&mut end.missed));
@@ -311,7 +334,7 @@ impl Desk {
                         c.updated = now();
                     }
                 });
-                match self.await_crew(id, turn, &hand) {
+                match if self.owes_asked(turn) { self.await_asked(id, turn) } else { self.await_crew(id, turn, &hand) } {
                     Some(words) => {
                         self.during(id, turn, |l| l.phase.clear());
                         session = end.session.take().map(|id| Session { client: engine.client, id, last: String::new(), folder: folder.to_string_lossy().into(), fork: false, account: self.account_now(engine.client) });
@@ -489,6 +512,8 @@ impl Desk {
         if goes_on && let Some(head) = chat.context.filter(|c| c.window > 0) { return head.window; }
         self.head_of(engine)
     }
+    /// The same for who looks at it: 0 when nobody has said it.
+    pub fn room_of(&self, engine: &Engine) -> u64 { self.head_of(engine) }
     /// What a conversation with that model said of its head, or whoever used it last. An agent and a helper go by it too: they work for
     /// longer than anybody.
     pub(crate) fn head_of(&self, engine: &Engine) -> u64 {
@@ -523,8 +548,10 @@ impl Desk {
         let text = crate::figures::filled(&self.home, &text, true);
         // Without quota, and with no other account that took its place: it comes back by itself if the user wants that. A goal has its own way.
         let wakes = end.quota.is_some() && ran && !end.stopped && self.read(|s| s.prefs.await_quota && s.chat(id).is_some_and(|c| c.automation.is_none() && c.goal.as_ref().is_none_or(|g| g.state != goal::State::Active)) && s.live.get(id).is_some_and(|l| l.flown.account == s.prefs.account(by)));
+        // Another account took its place (`next_account`), and goes on from here.
+        let moved = end.quota.is_some() && !end.stopped && self.read(|s| s.prefs.lent.contains_key(&by) && s.live.get(id).is_some_and(|l| l.flown.account != s.prefs.account(by)));
         // It is said that nothing has to be written again.
-        let text = if end.halted() && ran && self.read(|s| s.chat(id).is_some_and(|c| c.goal.is_none() && c.automation.is_none())) { format!("{text}\n\n{}", if wakes { t!("Sigo por mi cuenta cuando vuelva la cuota. Si no quieres esperar, elige otro modelo.") } else { t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.") }) } else { text };
+        let text = if end.halted() && ran && self.read(|s| s.chat(id).is_some_and(|c| c.goal.is_none() && c.automation.is_none())) { format!("{text}\n\n{}", if moved { t!("Se acabó la cuota de esta cuenta. Sigo con la otra.") } else if wakes { t!("Sigo por mi cuenta cuando vuelva la cuota. Si no quieres esperar, elige otro modelo.") } else { t!("Elige otro modelo y sigo donde quedó, sin que repitas nada.") }) } else { text };
         let answer = Item {
             id: self::id(), created: now(), client: None, model: end.model.clone(), steps: crate::change::put_down(end.steps.clone()), changes, failed: !end.ok, halted: end.halted(), stopped: end.stopped,
             plan: !proposal.is_empty(), proposal, text, spent: end.spent(), ..Item::default()
@@ -544,14 +571,29 @@ impl Desk {
             s.approvals.retain(|a| a.chat != id || !halt && a.id.starts_with(question::KEY));
             // The turn is over, so the ones it put to work are too.
             lost = s.crew.helpers.copies(id);
+            let active_names: Vec<String> = s.crew.helpers.of(id).iter().filter(|h| h.working()).map(|h| h.name.clone()).collect();
             let put = s.crew.helpers.dismiss(id);
+            if !active_names.is_empty() {
+                let list = crate::pace::list_of(id);
+                let t = now();
+                for name in &active_names {
+                    s.pace.release_owner(&list, name, &format!("Liberado: el turno terminó antes de que «{name}» acabara"), t);
+                }
+            }
             let handed = s.handed.remove(id).unwrap_or_default();
             let offers = s.offers.remove(id).unwrap_or_default();
             // Cancel any in-flight quick replies so nothing races past the final answer; preserve completed read-only Q&As on `answer.quick`.
+            let mut unasked: Vec<Extra> = vec![];
             let quick_notes: Vec<QuickNote> = s.quick.remove(id).unwrap_or_default().into_iter().filter_map(|q| {
-                if q.pending { stop_quick.push(q.hand); return None; }
+                if q.pending {
+                    // Nobody answered it: it is asked like any other, or goes back to the field when the user stopped everything.
+                    if q.turn == turn && q.kind == crate::quick::QuickKind::Answer { unasked.push(Extra { id: q.extra_id.clone(), ..Extra::new(&q.question, vec![]) }); }
+                    stop_quick.push(q.hand);
+                    return None;
+                }
                 (q.turn == turn && q.kind == crate::quick::QuickKind::Answer && !q.answer.trim().is_empty()).then(|| q.note())
             }).collect();
+            if !unasked.is_empty() { s.queue.entry(id.into()).or_default().extend(unasked); }
             let unread: Vec<Item> = if answer.halted { s.adding.remove(id).unwrap_or_default().into_iter().map(steered).collect() } else { vec![] };
             let c = s.chat_mut(id)?;
             let mut answer = answer;
@@ -602,6 +644,9 @@ impl Desk {
         if end.compacted { self.change(|s| { s.compact_fails.remove(id); }); }
         let Some((live, goal)) = kept else { return };
         // Stopping it is stopping all of it, also what it would do by itself later. Given to another model, it goes on.
+        // Nor is it stopped for good when something cut in.
+        let cut = self.read(|s| s.cut_in.contains(id));
+        let halt = halt && !cut;
         if halt && self.read(|s| !s.passing.contains_key(id)) { self.silence(id); }
         if halt && self.read(|s| !s.passing.contains_key(id) && s.chat(id).is_some_and(|c| !c.awaits.is_empty())) { self.edit(id, |c| c.awaits.clear()); }
         let waits = self.read(|s| s.chat(id).and_then(|c| c.awaits.first()).map(|a| a.title.clone()));
@@ -615,17 +660,23 @@ impl Desk {
             let until = end.quota.map(|t| t.unwrap_or_else(|| now() + 3_600.0));
             let ask = json!({"answer": end.text, "clean": end.ok, "folder": folder, "until": until});
             next = goal::step(&mut goal, &ask, &|| live.hand.stopped());
-            if live.hand.stopped() { next = None; if goal.state == goal::State::Active { goal.state = goal::State::Paused; goal.note = t!("Lo detuviste.").into(); } }
+            if live.hand.stopped() { next = None; if !cut && goal.state == goal::State::Active { goal.state = goal::State::Paused; goal.note = t!("Lo detuviste.").into(); } }
             self.edit(id, |c| c.goal = Some(goal));
         }
+        // Cut by the quota or the net, that commit was never tried: it is looked at again. The tries are counted just the same.
+        if live.repair && !end.ok && !live.hand.stopped() { self.edit(id, |c| c.ship.seen.clear()); }
         if live.repair { self.mended(id, &key, end.ok && !live.hand.stopped(), end.used.values().map(|u| u[0] + u[2]).sum()); }
         self.close_asked(turn);
         let (waiting, auto_compact) = self.change(|s| {
+            let first_cut = s.queue.get(id).and_then(|q| q.first()).map(|e| e.id.clone());
             s.live.remove(id);
             s.between.insert(id.into());
             // What did not get in goes first, all of it as one message: it was for the same task.
             let mut queue: Vec<Extra> = Extra::joined(s.adding.remove(id).unwrap_or_default()).into_iter().chain(s.queue.remove(id).unwrap_or_default()).collect();
-            if end.stopped { let left = std::mem::take(&mut queue); s.give_back(id, left); }
+            // What cut in goes before all of it. Taken off the queue meanwhile, the next one takes its place.
+            let cut = s.cut_in.remove(id) && !queue.is_empty();
+            if let Some(at) = first_cut.as_ref().filter(|_| cut).and_then(|f| queue.iter().position(|e| e.id == *f)) { let one = queue.remove(at); queue.insert(0, one); }
+            if end.stopped && !cut { let left = std::mem::take(&mut queue); s.give_back(id, left); }
             // Check whether automatic compaction should trigger before the next turn or in background.
             let when = s.prefs.sums();
             let fails = s.compact_fails.get(id).copied().unwrap_or(0);
@@ -633,7 +684,7 @@ impl Desk {
                 && s.chat(id).is_some_and(|c| crate::compact::should_autocompact(c, when, fails));
             // If autocompacting, keep queued messages waiting so they run in the fresh compacted context.
             // What waits behind one that failed was written counting on its answer: it stays until the user sends it or writes again.
-            let first = (!should_compact && !queue.is_empty() && end.ok).then(|| queue.remove(0));
+            let first = (!should_compact && !queue.is_empty() && (end.ok || cut)).then(|| queue.remove(0));
             if !queue.is_empty() { s.queue.insert(id.into(), queue); }
             if first.is_none() && next.is_none() && !end.stopped { if let Some(c) = s.chat_mut(id) { c.news = true; } }
             (first, should_compact)

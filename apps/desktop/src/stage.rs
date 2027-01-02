@@ -29,7 +29,7 @@ impl Shape {
     fn needs_glass(self, covered: bool) -> bool { self == Self::Room && !covered }
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Page { #[default] Chat, Music, Agents, Inbox, Archived, Automations, Pulls, Usage }
+pub enum Page { #[default] Chat, Threads, Music, Agents, Inbox, Archived, Automations, Pulls, Usage }
 
 /// What this part keeps in the window.
 pub struct State {
@@ -67,9 +67,9 @@ impl Default for State {
 }
 /// What the card shows. The chat is on the left of all and what it opens, on its right.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum View { #[default] Chat, List, Connectors, Music, Agents, Inbox, Archived, Automations, Pulls, Usage, Aside }
+pub enum View { #[default] Chat, Threads, List, Connectors, Music, Agents, Inbox, Archived, Automations, Pulls, Usage, Aside }
 impl State {
-    pub fn view(&self) -> View { match self.page { Page::Music => View::Music, Page::Agents => View::Agents, Page::Inbox => View::Inbox, Page::Archived => View::Archived, Page::Automations => View::Automations, Page::Pulls => View::Pulls, Page::Usage => View::Usage, Page::Chat if self.choosing => View::Connectors, Page::Chat if self.browsing => View::List, Page::Chat => View::Chat } }
+    pub fn view(&self) -> View { match self.page { Page::Threads => View::Threads, Page::Music => View::Music, Page::Agents => View::Agents, Page::Inbox => View::Inbox, Page::Archived => View::Archived, Page::Automations => View::Automations, Page::Pulls => View::Pulls, Page::Usage => View::Usage, Page::Chat if self.choosing => View::Connectors, Page::Chat if self.browsing => View::List, Page::Chat => View::Chat } }
     /// The big one, or on its way to it: no need to say again who he is.
     pub fn roomy(&self) -> bool { self.shape == Shape::Room }
     /// Where the small chat is, while it shows.
@@ -166,15 +166,24 @@ fn touched(room: &mut Room, touch: &Touch, window: &mut Window, cx: &mut Context
 
 /// Escape puts away what is nearest: what is being said or read, what is chosen, the page, the panel and then the small chat.
 pub fn escape(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
-    if room.parts.scenery.onboarding.is_some() { return; }
+    if room.parts.scenery.onboarding.is_some() || crate::question::leave(room, window, cx) { return; }
     if room.dictated.is_some() { room.dictate(cx); }
     else if room.reading.is_some() { room.body.voice().stop_reading(); }
     else if room.parts.stage.browsing || room.parts.stage.choosing { (room.parts.stage.browsing, room.parts.stage.choosing) = (false, false); }
     else if crate::palette::leave(room, window, cx) || crate::recent::leave(room, cx) || crate::aside::leave(room, window, cx) {}
     else if crate::inbox::back(room, window, cx) || crate::archive::back(room, window, cx) || crate::room::settings::automations::page::back(room, window, cx) || crate::pulls::back(room, window, cx) {}
     else if crate::crew::helpers::inside(room).is_some() { crate::crew::leave(room, window, cx); }
-    else if crate::sides::close_plus(room) || crate::outputs::escape(room, cx) {}
+    else if crate::outputs::escape(room, cx) {}
+    else if room.side == Some(Side::Home) && room.parts.sides.deck.search.iter().any(|s| s.as_ref().is_some_and(|f| !f.read(cx).value().is_empty())) {
+        for f in room.parts.sides.deck.search.clone().into_iter().flatten() { f.update(cx, |i, cx| i.set_value("", window, cx)); }
+    }
+    else if room.panel_expanded() {
+        let who = room.whose();
+        if let Some(ws) = room.parts.sides.deck.workspaces.get_mut(&who) { ws.expanded = None; }
+    }
     else if room.parts.stage.shape == Shape::Card { away(room, window, cx); }
+    // From the one beside it, back to the list alone.
+    else if room.side.is_none() && crate::sides::list_beside(room) { open(room, Page::Threads, window, cx); }
     else { room.side = None; }
     cx.notify();
 }
@@ -258,7 +267,7 @@ pub fn open(room: &mut Room, page: Page, window: &mut Window, cx: &mut Context<R
     s.trip += 1;
     let (round, still) = (s.trip, cx.reduce_motion());
     // These pages keep the keyboard they took.
-    if !matches!(page, Page::Inbox | Page::Archived | Page::Automations | Page::Pulls | Page::Usage) { room.fields.text.update(cx, |f, cx| f.focus(window, cx)); }
+    if !matches!(page, Page::Threads | Page::Inbox | Page::Archived | Page::Automations | Page::Pulls | Page::Usage) { room.fields.text.update(cx, |f, cx| f.focus(window, cx)); }
     cx.notify();
     cx.spawn_in(window, async move |this, cx| {
         let Ok(Some((frame, arrow))) = this.read_with(cx, |room, _| room.parts.stage.card_at(round)) else { return };

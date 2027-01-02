@@ -465,7 +465,7 @@ impl Notch {
                 // What it is doing takes the place of whose it is, and the ring gives its own to the button that stops it.
                 let told = if job.doing.is_empty() { 0.0 } else { near };
                 let halt = if job.stops { near } else { 0.0 };
-                div().id(("notch-job", i)).aria_label(job.title.clone()).h(px(WORK_ROW)).mx(px(PANEL_PAD - 7.0)).px(px(7.0)).rounded(px(8.0)).flex().items_center().gap(px(10.0)).cursor_pointer().hover(|s| s.bg(ink(0.1))).active(|s| s.bg(ink(0.16)))
+                div().id(("notch-job", i)).aria_label(job.title.clone()).h(px(WORK_ROW)).mx(px(PANEL_PAD - 7.0)).px(px(7.0)).rounded(crate::look::corner::ROW).flex().items_center().gap(px(10.0)).cursor_pointer().hover(|s| s.bg(ink(0.1))).active(|s| s.bg(ink(0.16)))
                     .child(logo(job.client, LOGO, if hero == Some(i) { 0.0 } else { light }))
                     .child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).text_color(ink(light)).child(job.title.clone()))
                     .child(div().relative().flex_none().min_w(px(DOING * told)).max_w(px(lerp(136.0, DOING, told))).h(px(16.0)).text_size(px(12.0)).line_height(px(16.0))

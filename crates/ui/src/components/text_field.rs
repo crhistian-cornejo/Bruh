@@ -19,7 +19,7 @@ impl TextField {
         TextField { base, field: field.clone(), words: 13.0, label: None, align: TextAlign::Left, off: false, before: vec![] }
     }
     /// With a line round it, as a button: for one in a row of settings.
-    pub fn framed(self, cx: &App) -> TextField { let ink = Look::of(cx).ink; self.words(12.5).rounded(px(7.0)).bg(ink.opacity(0.05)).border_1().border_color(ink.opacity(0.12)) }
+    pub fn framed(self, cx: &App) -> TextField { let ink = Look::of(cx).ink; self.words(12.5).rounded(crate::theme::corner::ROW).bg(ink.opacity(0.05)).border_1().border_color(ink.opacity(0.12)) }
     pub fn words(mut self, points: f32) -> TextField { self.words = points; self }
     /// What is read aloud.
     pub fn label(mut self, words: impl Into<SharedString>) -> TextField { self.label = Some(words.into()); self }

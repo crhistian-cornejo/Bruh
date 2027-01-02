@@ -188,6 +188,8 @@ const ALL: &[Entry] = &[
     entry("layers", ph!(STACK), false, false, &["square.2.layers.3d", "square.2.layers.3d.fill"]),
     entry("menu", ph!(LIST), false, false, &["line.3.horizontal"]),
     entry("monitor", ph!(MONITOR), false, false, &["display"]),
+    entry("laptop", ph!(LAPTOP), false, false, &["laptopcomputer"]),
+    entry("devices", ph!(DEVICES), false, false, &[]),
     entry("monitor-dot", ph!(MONITOR_PLAY), false, false, &["macwindow.badge.plus"]),
     entry("ratio", ph!(CORNERS_OUT), false, false, &["aspectratio"]),
 
@@ -217,6 +219,7 @@ const ALL: &[Entry] = &[
     entry("folder-fill", ph!(FOLDER_SIMPLE), false, true, &[]),
     entry("folder-open", ph!(FOLDER_OPEN), false, false, &[]),
     entry("folder-dashed", ph!(FOLDER_SIMPLE_DASHED), false, false, &[]),
+    entry("folders", ph!(FOLDERS), false, false, &[]),
     entry("folder-plus", ph!(FOLDER_SIMPLE_PLUS), false, false, &["folder.badge.plus"]),
     entry("folder-search", ph!(FILE_MAGNIFYING_GLASS), false, false, &["questionmark.folder"]),
     entry("git-branch", ph!(GIT_BRANCH), false, false, &["arrow.triangle.branch", "branch"]),

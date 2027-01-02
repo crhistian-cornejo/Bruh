@@ -3,7 +3,7 @@ use super::*;
 use gpui::Focusable as _;
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
     match what {
-        "card" => open(room, match rest { "music" => Page::Music, "agents" => Page::Agents, "inbox" => Page::Inbox, "archived" => Page::Archived, "automations" => Page::Automations, "pulls" => Page::Pulls, "usage" => Page::Usage, _ => Page::Chat }, window, cx),
+        "card" => open(room, match rest { "threads" => Page::Threads, "music" => Page::Music, "agents" => Page::Agents, "inbox" => Page::Inbox, "archived" => Page::Archived, "automations" => Page::Automations, "pulls" => Page::Pulls, "usage" => Page::Usage, _ => Page::Chat }, window, cx),
         // Behaves as with a person before it: the window takes the keyboard.
         // In sight, over the rest, but without the keyboard: what only happens when the system draws it.
         "sight" => { room.parts.stage.quiet = false; if let Some(n) = room.parts.stage.native { soon(cx, move || native::show_behind_splash(n)) } }

@@ -1223,14 +1223,6 @@
     "Delete",
     "删除"
   ],
-  "Mostrar la barra  ⌘B": [
-    "Show sidebar  ⌘B",
-    "显示边栏  ⌘B"
-  ],
-  "Mostrar la barra  Ctrl+B": [
-    "Show sidebar  Ctrl+B",
-    "显示边栏  Ctrl+B"
-  ],
   "Nueva conversación": [
     "New chat",
     "新对话"
@@ -1995,5 +1987,8 @@
   "Uno tiene versiones anteriores, que se borran con él.": ["One has earlier versions, which are deleted with it.", "其中 1 个有旧版本，会一并删除。"],
   "{n} tienen versiones anteriores, que se borran con ellos.": ["{n} have earlier versions, which are deleted with them.", "其中 {n} 个有旧版本，会一并删除。"],
   "Quitar de la lista": ["Remove from the list", "从列表中移除"],
-  "Consultando la memoria": ["Looking in memory", "正在查询记忆"]
+  "Consultando la memoria": ["Looking in memory", "正在查询记忆"],
+  "1 elemento": ["1 item", "1 个项目"],
+  "{n} elementos": ["{n} items", "{n} 个项目"],
+  "Clic para ver los archivos": ["Click to see the files", "点击查看文件"]
 }

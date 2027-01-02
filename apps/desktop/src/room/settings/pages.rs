@@ -2,7 +2,7 @@
 use crate::hotkeys::{self, Act, Choice, EVERYWHERE, INSIDE, Keys, Recording};
 use crate::{feel::tap, speech::tip::Named as _};
 use super::{kit, *};
-use bruh_system::{chime::{Board, Style, Timbre}, login::{self, Login}};
+use bruh_system::{chime::{Board, Style}, login::{self, Login}};
 use bruh_voice::{Credit, VOICES};
 
 const TAKEN: &str = mark!("La está usando otra app.");
@@ -25,7 +25,7 @@ impl Room {
             let body = tap(id, move |p, _, _| {
                 let hover = if on { p.light } else { 0.0 };
                 let scale = if on { p.scale } else { 1.0 };
-                div().size(px(28.0 * scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.08 * hover))
+                div().size(px(28.0 * scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08 * hover))
                     .child(glyph(symbol, 16.0 * scale, l.ink.opacity(if on { 0.85 + 0.15 * hover } else { 0.28 })).fixed(!on))
             }).size(px(28.0)).when(!on, |t| t.cursor_default())
                 .when(on, |d| d.on_click(cx.listener(move |room, _, _, cx| room.step_page(back, cx))));
@@ -34,8 +34,8 @@ impl Room {
         let (behind, ahead) = (!nav.past.is_empty(), !nav.next.is_empty());
         // No ground of its own: the window is glass. What scrolls is cut under the header.
         let header = div().flex_none().h(px(crate::sides::geometry::HEAD)).flex().items_center().gap(px(8.0)).px(px(16.0)).window_control_area(WindowControlArea::Drag)
-            .child(div().flex().items_center().gap(px(4.0)).h(px(32.0))
-                .child(arrow("page-back", "chevron-left", behind, (t!("Atrás"), "⌘["), true, cx)).child(arrow("page-ahead", "chevron-right", ahead, (t!("Adelante"), "⌘]"), false, cx)))
+            .when(!crate::sides::trail::alone(self), |d| d.child(div().flex().items_center().gap(px(4.0)).h(px(32.0))
+                .child(arrow("page-back", "chevron-left", behind, (t!("Atrás"), "⌘["), true, cx)).child(arrow("page-ahead", "chevron-right", ahead, (t!("Adelante"), "⌘]"), false, cx))))
             .child(div().text_size(px(17.0)).font_weight(FontWeight::MEDIUM).child(page.title()));
         div().flex_1().min_w_0().h_full().flex().flex_col()
             .child(header).children(above)
@@ -84,6 +84,7 @@ impl Room {
             .on_click(cx.listener(|room, _, _, cx| room.open_page(Page::Look, cx))).into_any_element();
         let icons_control = icon_style_picker(window, cx);
         let (letters, corners) = (crate::dressing::letters(cx), crate::dressing::corners(cx));
+        let wide = crate::dressing::widths(cx);
         let pointer = kit::switch("own-pointer", self.body.prefs.on("ownPointer", true), window, cx, |room, on, _, _| { room.body.prefs.set("ownPointer", on); crate::cursor::wear(on); });
         let crew_dock = self.kept(crate::crew::dock::PREF, true, window, cx);
         let zoom = kit::menu("zoom", crate::zoom::KEY, crate::zoom::STEPS.map(|p| (p.to_string().into(), format!("{p} %").into())).to_vec(), crate::zoom::percent().to_string().into(), cx, |room, key, choice, cx| {
@@ -94,11 +95,14 @@ impl Room {
         });
         // Each language by its own name, whatever the one of now.
         let chosen = Some(self.body.prefs.text("language")).filter(|c| bruh_lang::Lang::of(c).is_some()).unwrap_or("auto".into());
-        let language = kit::menu("language", "language", vec![("auto".into(), t!("Automático").into()), ("es".into(), "Español".into()), ("en".into(), "English".into()), ("zh".into(), "简体中文".into())], chosen.into(), cx, |room, key, choice, cx| {
-            room.body.prefs.set(key, choice);
-            bruh_lang::set(bruh_lang::choose(choice));
-            room.say_in_the_new_language(cx);
+        let language = kit::menu("language", "language", vec![("auto".into(), t!("Automático").into()), ("es".into(), "Español".into()), ("en".into(), "English".into()), ("zh".into(), "简体中文".into())], chosen.into(), cx, |room, _, choice, cx| {
+            room.speak(choice, cx);
         });
+        let design = {
+            let (new, me) = (crate::interface::new(), cx.entity().downgrade());
+            bruh_ui::components::Choices::new(vec![("design-new".into(), t!("Nuevo").into(), new), ("design-classic".into(), t!("Clásico").into(), !new)])
+                .on_change(move |n, _, cx| { let _ = me.update(cx, |room, cx| crate::interface::wear(room, *n == 0, cx)); }).into_any_element()
+        };
         let auto_archive = kit::menu("auto-archive", crate::archive::AUTO_KEY, crate::archive::auto_options(), crate::archive::auto_hours(self).to_string().into(), cx, |room, key, choice, cx| {
             room.body.prefs.set(key, choice);
             cx.notify();
@@ -111,22 +115,26 @@ impl Room {
         let welcome = kit::button("welcome", t!("Abrir"), false, cx).on_click(cx.listener(|room, _, window, cx| crate::scenery::welcome(room, window, cx))).into_any_element();
         let splash = kit::button("start-splash", t!("Ver"), false, cx).on_click(cx.listener(|room, _, _, cx| crate::scenery::splash(room, false, None, cx))).into_any_element();
         let replay_intro = kit::button("replay-splash-onboarding", t!("Ver de nuevo"), false, cx).on_click(cx.listener(|room, _, _, cx| crate::scenery::replay_intro(room, cx))).into_any_element();
+        let (bar, enter, code) = (self.bar_group(window, cx), self.enter_group(cx), self.code_group(window, cx));
         let login_note = if at_login == Login::Waiting { t!("Falta permitirlo en los ajustes del sistema.") } else { "" };
         vec![
             kit::group(t!("Apariencia"), None, vec![
+                kit::row(t!("Diseño de la app"), t!("El nuevo lleva marco, pestañas y barra dividida. Nada se pierde al cambiar."), None, Some(design), self.lit("Diseño de la app"), cx),
                 kit::row(t!("Tema"), "", None, Some(themes.into_any_element()), self.lit("Tema"), cx),
                 to_look,
             ], "", cx).into_any_element(),
             kit::group(t!("Interfaz"), None, vec![
+                kit::row(t!("Idioma"), "", None, Some(language), self.lit("Idioma"), cx),
                 kit::row(t!("Zoom"), "", None, Some(zoom), self.lit("Zoom"), cx),
                 kit::row(t!("Tipo de letra"), t!("La del código no cambia."), None, Some(letters), self.lit("Tipo de letra"), cx),
+                kit::row(t!("Ancho del chat"), "", None, Some(wide), self.lit("Ancho del chat"), cx),
                 kit::row(t!("Esquinas"), "", None, Some(corners), self.lit("Esquinas"), cx),
                 kit::row(t!("Iconos"), "", None, Some(icons_control), self.lit("Iconos"), cx),
                 kit::row(t!("Puntero de Bruh"), t!("La flecha con su cara dentro de la app."), None, Some(pointer), self.lit("Puntero de Bruh"), cx),
                 kit::row(t!("Dock de agentes"), t!("En el borde izquierdo al ocultar la barra lateral."), None, Some(crew_dock), self.lit("Dock de agentes"), cx),
             ], "", cx).into_any_element(),
+            bar, enter,
             kit::group(t!("Comportamiento"), None, vec![
-                kit::row(t!("Idioma"), "", None, Some(language), self.lit("Idioma"), cx),
                 kit::row(t!("Abrir al iniciar sesión"), login_note, None, Some(login), self.lit("Abrir al iniciar sesión"), cx),
                 kit::row(t!("Avisarme cuando termine"), t!("Con una notificación si no ves el chat. Apagado, con su burbuja."), None, Some(notices), self.lit("Avisarme cuando termine"), cx),
                 kit::row(t!("Retomar al abrir"), t!("Sigue solo las tareas que quedaron a medias."), None, Some(revive), self.lit("Retomar al abrir"), cx),
@@ -138,6 +146,7 @@ impl Room {
                 kit::row(t!("Compactar el contexto"), t!("Resume lo anterior al llegar a esa parte de la memoria del modelo."), None, Some(sums), self.lit("Compactar el contexto"), cx),
                 kit::row(t!("Tope de los subagentes"), t!("Lo que gastan entre todos en una tarea. Al llegar, se detienen."), None, Some(cap), self.lit("Tope de los subagentes"), cx),
                 kit::row(t!("Archivar por inactividad"), t!("Las conversaciones de tus carpetas. Las ancladas se quedan."), None, Some(auto_archive), self.lit("Archivar por inactividad"), cx)].into_iter().chain(auto_chats).collect(), "", cx).into_any_element(),
+            code,
             kit::group(t!("Terminal"), None, vec![kit::row(t!("Hablar desde la terminal"), t!("Con tus agentes y grupos, con Bruh abierto. Cualquier programa de tu usuario podrá escribirles como si fueras tú."), None, Some(terminal), self.lit("Hablar desde la terminal"), cx)].into_iter().chain(to_copy).collect(), "", cx).into_any_element(),
             kit::group(t!("Barra de menús"), None, vec![
                 kit::row(t!("Porcentaje de uso"), t!("Del modelo que usarás en el próximo mensaje."), None, Some(percent), self.lit("Porcentaje de uso"), cx),
@@ -190,15 +199,6 @@ impl Room {
         let level = self.body.chimes.volume() as f32;
         let slider = Slider::new("volume", level, 0.1..1.0).wide(150.0).colour(crate::scenery::control(cx)).on_change(cx.listener(|room, to: &Slide, _, cx| { room.body.chimes.set_volume(to.value as f64); if to.done { room.body.chimes.play(Chime::Receive); } cx.notify(); })).into_any_element();
         let aloud = self.kept("readAloud", false, window, cx);
-        // Heard one by one, not from a menu that closes with each: that is how two of them are told apart.
-        let narrow = kit::column(window, 660.0) < 480.0;
-        let board = SHOWCASE.iter().map(|(family, all)| {
-            div().w_full().px(px(16.0)).py(px(12.0)).flex().when(narrow, |d| d.flex_col()).gap(px(if narrow { 8.0 } else { 16.0 }))
-                .child(div().w(px(112.0)).flex_none().h(px(28.0)).flex().items_center().text_size(px(13.0)).child(bruh_lang::tr(family)))
-                .child(div().flex_1().min_w_0().flex().flex_wrap().gap(px(8.0)).when(!sounds, |d| d.opacity(0.45)).children(all.iter().map(|&(name, chime)| {
-                    kit::button(name, bruh_lang::tr(name), false, cx).on_click(cx.listener(move |room, _, _, _| room.body.chimes.play(chime)))
-                }))).into_any_element()
-        }).collect();
         let level = div().flex().items_center().gap(px(10.0)).child(crate::symbols::solid("volume", 18.0, 18.0, l.soft)).child(slider).child(crate::symbols::solid("volume-3", 18.0, 18.0, l.soft)).when(!sounds, |d| d.opacity(0.45));
         vec![
             kit::group(t!("Voz"), None, vec![kit::row(t!("Escuchar «Hey Bro»"), wake_note, None, Some(wake), self.lit("Escuchar «Hey Bro»"), cx), kit::row(t!("Leer respuestas en voz alta"), t!("También las de tus agentes."), None, Some(aloud), self.lit("Leer respuestas en voz alta"), cx), kit::row(t!("Micrófono"), t!("El de unos audífonos Bluetooth empeora el sonido de tu música."), None, Some(microphone), self.lit("Micrófono"), cx)], "", cx).into_any_element(),
@@ -208,7 +208,6 @@ impl Room {
                 kit::row(t!("Estilo de los sonidos"), t!("El teclado y los agentes conservan el suyo."), None, Some(div().when(!sounds, |d| d.opacity(0.45)).child(style).into_any_element()), self.lit("Estilo de los sonidos"), cx),
                 kit::row(t!("Toques de la interfaz"), "", None, Some(div().when(!sounds, |d| d.opacity(0.45)).child(touches).into_any_element()), self.lit("Toques de la interfaz"), cx),
                 kit::row(t!("Teclado al escribir"), "", None, Some(div().when(!sounds, |d| d.opacity(0.45)).child(keys).into_any_element()), self.lit("Teclado al escribir"), cx),], "", cx).into_any_element(),
-            kit::group(t!("Oír los sonidos"), None, board, t!("El de cada agente se elige al editarlo."), cx).into_any_element(),
         ]
     }
 
@@ -230,7 +229,7 @@ impl Room {
         }));
         // The money is written from the right: the field itself has to be told.
         let l = Look::of(cx);
-        let field = div().w(px(80.0)).h(px(28.0)).flex().items_center().rounded(px(7.0)).bg(l.ink.opacity(0.05)).border_1().border_color(l.ink.opacity(0.12)).text_size(px(12.5))
+        let field = div().w(px(80.0)).h(px(28.0)).flex().items_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.05)).border_1().border_color(l.ink.opacity(0.12)).text_size(px(12.5))
             .child(bruh_ui::components::plain_input(&self.fields.balance).text_align(TextAlign::Right));
         let balance = div().flex().items_center().gap(px(6.0)).child(field).child(save).into_any_element();
         // In a call the voice cannot be changed.
@@ -297,11 +296,11 @@ impl Room {
         let on = recording.is_some();
         let shown = hotkeys::shown(act).map(|k| k.caps());
         let caps = tap(SharedString::from(format!("keys {act:?}")), move |p, _, cx| {
-            let d = div().h(px(28.0)).px(px(3.0)).flex().items_center().justify_center().rounded(px(8.0)).bg(l.ink.opacity(if p.held { 0.10 } else { 0.05 * p.light }));
+            let d = div().h(px(28.0)).px(px(3.0)).flex().items_center().justify_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(if p.held { 0.10 } else { 0.05 * p.light }));
             if on { return d.px(px(10.0)).bg(l.ink.opacity(0.06)).border_1().border_color(kit::accent(cx).opacity(0.8)).text_size(px(12.0)).text_color(l.soft).child(t!("Pulsa las teclas…")); }
             d.child(match &shown { Some(caps) => kit::caps(caps, cx), None => div().px(px(7.0)).text_size(px(12.0)).text_color(l.soft).child(t!("Añadir")).into_any_element() })
         }).says(if on { t!("Cancelar") } else { t!("Cambiar") }, "").on_click(cx.listener(move |room, _, _, cx| if on { room.parts.sides.nav.recording = None; cx.notify() } else { room.record(act, cx) }));
-        let back = hotkeys::own(act).then(|| tap(SharedString::from(format!("original {act:?}")), move |p, _, _| div().size(px(24.0)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.10 * p.light)).child(glyph("undo-2", 14.0 * p.scale, l.soft)))
+        let back = hotkeys::own(act).then(|| tap(SharedString::from(format!("original {act:?}")), move |p, _, _| div().size(px(24.0)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.10 * p.light)).child(glyph("undo-2", 14.0 * p.scale, l.soft)))
             .says(t!("Volver a la original"), "").on_click(cx.listener(move |room, _, _, cx| {
                 // It may be of another one by now.
                 match hotkeys::back(act) { Some(why) => { room.record(act, cx); if let Some(r) = &mut room.parts.sides.nav.recording { r.said = Some(why); } } None => room.key(act, Choice::Original, cx) }
@@ -337,16 +336,6 @@ impl Room {
     }
 }
 
-/// The sounds worth telling apart, by where they are heard.
-const SHOWCASE: [(&str, &[(&str, Chime)]); 6] = [
-    (mark!("Conversación"), &[(mark!("Enviar"), Chime::Send), (mark!("En cola"), Chime::Queue), (mark!("Respuesta lista"), Chime::Receive), (mark!("Detener"), Chime::Stop), (mark!("Reaccionar"), Chime::React), (mark!("Adjuntar"), Chime::Attach), (mark!("Bifurcar"), Chime::Fork)]),
-    (mark!("Agentes"), &[(mark!("Un agente terminó"), Chime::Agent(Timbre::Kalimba)), (mark!("Salen los subagentes"), Chime::Team), (mark!("Un subagente respondió"), Chime::Part), (mark!("Comando ejecutado"), Chime::Ran), (mark!("Necesita tu permiso"), Chime::Ask), (mark!("Permitir"), Chime::Allow), (mark!("No permitir"), Chime::Deny), (mark!("Creación terminada"), Chime::Made)]),
-    (mark!("Avisos"), &[(mark!("Aviso de Bruh"), Chime::Notice), (mark!("Algo falló"), Chime::Fail), (mark!("Temporizador"), Chime::Timer), (mark!("Teléfono conectado"), Chime::Link)]),
-    (mark!("Voz"), &[(mark!("Empieza la llamada"), Chime::Call), (mark!("Termina la llamada"), Chime::Hang), (mark!("Micrófono abierto"), Chime::Listen), (mark!("Dictado listo"), Chime::Heard)]),
-    (mark!("Interfaz"), &[(mark!("Abrir"), Chime::Open), (mark!("Cerrar"), Chime::Close), (mark!("Cambiar de página"), Chime::Page), (mark!("Elegir"), Chime::Pick), (mark!("Tocar"), Chime::Tap), (mark!("Activar"), Chime::On), (mark!("Desactivar"), Chime::Off), (mark!("Copiar"), Chime::Copy), (mark!("Borrar"), Chime::Erase), (mark!("Deshacer"), Chime::Undo), (mark!("Archivar"), Chime::Archive), (mark!("Restaurar"), Chime::Restore), (mark!("Fijar"), Chime::Pin), (mark!("Soltar"), Chime::Unpin), (mark!("Buscar"), Chime::Search), (mark!("Mostrar panel"), Chime::Unfold), (mark!("Ocultar panel"), Chime::Fold)]),
-    (mark!("Bruh y teclado"), &[(mark!("Bruh se oculta"), Chime::Hide), (mark!("Bruh vuelve"), Chime::Show), (mark!("Tecla mecánica"), Chime::Key(Board::Mechanical, b'a')), (mark!("Tecla del Mac"), Chime::Key(Board::Laptop, b'a'))]),
-];
-
 /// Segmented selector for Regular vs Duotone Phosphor icons with a gliding active pill and live weight previews.
 fn icon_style_picker(window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     use crate::symbols::{Style, Weight};
@@ -374,7 +363,7 @@ fn icon_style_picker(window: &mut Window, cx: &mut Context<Room>) -> AnyElement 
             cx.refresh_windows();
         }))
     };
-    div().relative().h(px(28.0)).p(px(2.0)).flex().items_center().gap(px(gap)).rounded(px(8.0)).bg(l.ink.opacity(0.055))
+    div().relative().h(px(28.0)).p(px(2.0)).flex().items_center().gap(px(gap)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055))
         .child(pill)
         .child(option("icons-regular", Style::Regular, Weight::Regular, t!("Normal"), cx))
         .child(option("icons-duotone", Style::Duotone, Weight::Duotone, "Duotone", cx))

@@ -56,6 +56,14 @@ fn each_account_has_its_folder_and_its_sessions() {
     desk.send(&chat, "cuota\ndi seis");
     until(&desk, "que la otra lo tome", |s| s.live.is_empty() && s.prefs.people[0].on && s.chat(&chat).unwrap().items.last().is_some_and(|i| i.text.starts_with("retomo:")));
 
+    // The other only had its turn: once the one he chose has quota again, it is the one that answers.
+    assert!(desk.read(|s| s.chat(&chat).unwrap().items.iter().any(|i| i.text.contains("Sigo con la otra"))));
+    desk.tick(now());
+    assert!(desk.people(Client::Claude)[0].on, "todavía sin cuota");
+    desk.tick(now() + 40.0 * 86_400.0);
+    assert!(!desk.people(Client::Claude)[0].on && desk.read(|s| s.prefs.lent.is_empty()));
+    desk.choose_account(Client::Claude, &work);
+
     fs::write(place.join(".credentials.json"), "x").unwrap();
     desk.drop_account(Client::Claude, &work).unwrap();
     assert!(!place.exists() && usual.join("skills").is_dir() && usual.join("CLAUDE.md").exists(), "quitarla no toca lo que compartía");

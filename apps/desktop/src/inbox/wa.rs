@@ -1,5 +1,6 @@
 //! WhatsApp by Bruh's own line: linking it with the phone, what arrives, what leaves and the files that are brought. Neither its app
 //! nor a browser is opened. The user links it, after reading what it is; without that nothing is asked of WhatsApp.
+use bruh_ui::components::{Cut, Key, Question, key};
 use super::{motion::Motion, *};
 use std::path::Path;
 use bruh_core::extra::WHATSAPP;
@@ -292,6 +293,13 @@ pub fn card(room: &mut Room, l: &Look, cx: &mut Context<Room>) -> Option<AnyElem
     let held = s.wa.held.is_some();
     let p = s.wa.open.as_ref().map_or(1.0, |m| m.value(&clock)).clamp(0.0, 1.0);
     let dark = l.paper.l < 0.5;
+    // The only one that takes something away is asked as any other question of the app.
+    if stage == Stage::Leave {
+        let card = Question::new("trash", t!("¿Desvincular WhatsApp?")).ink(l.bad).says(t!("Bruh deja de recibir y enviar, y borra de este equipo los mensajes que trajo. En tu teléfono no cambia nada."))
+            .key(key("wa-no", t!("Cancelar"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| shut(room, cx))))
+            .key(key("wa-fuera", t!("Desvincular"), Key::Loses, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| leave(room, cx))));
+        return Some(Dialog::held("wa", div().w_full().max_w(px(380.0)).occlude().child(card), p, if dark { 0.34 } else { 0.12 }).on_leave(cx.listener(|room, _, _, cx| shut(room, cx))).into_any_element());
+    }
     let words = |t: &str| div().w_full().text_size(px(12.5)).line_height(px(18.0)).text_color(l.soft).child(t.to_owned());
     let foot = |all: Vec<AnyElement>| div().w_full().flex().justify_end().gap(px(6.0)).pt(px(6.0)).children(all).into_any_element();
     let no = |label: &str, cx: &mut Context<Room>| compose::button("wa-no".into(), None, label, false, false, l, cx).on_click(cx.listener(|room, _, _, cx| shut(room, cx))).into_any_element();
@@ -318,9 +326,7 @@ pub fn card(room: &mut Room, l: &Look, cx: &mut Context<Room>) -> Option<AnyElem
             words(&if part >= 100 { t!("Tus conversaciones ya están aquí.").to_owned() } else if part == 0 { t!("Trayendo tus conversaciones…").to_owned() } else { tf!("Trayendo tus conversaciones… {n} %", n = part) }).into_any_element(),
             bar(part),
             foot(vec![compose::button("wa-listo".into(), None, t!("Listo"), true, false, l, cx).on_click(cx.listener(|room, _, window, cx| { shut(room, cx); resume(room, window, cx); })).into_any_element()])]),
-        Stage::Leave => (t!("¿Desvincular WhatsApp?"), vec![
-            words(t!("Bruh deja de recibir y enviar, y borra de este equipo los mensajes que trajo. En tu teléfono no cambia nada.")).into_any_element(),
-            foot(vec![no(t!("Cancelar"), cx), compose::button("wa-fuera".into(), None, t!("Desvincular"), true, false, l, cx).on_click(cx.listener(|room, _, _, cx| leave(room, cx))).into_any_element()])]),
+        Stage::Leave => return None,
         Stage::Failed(why) => (t!("No se pudo vincular"), vec![words(&why).into_any_element(), foot(vec![no(t!("Cerrar"), cx), yes(t!("Reintentar"), cx)])]),
     };
     let head = div().w_full().flex().items_center().gap(px(9.0)).child(rows::mark(Source::WhatsApp, "", 22.0, l)).child(div().flex_1().min_w_0().text_size(px(14.0)).line_height(px(19.0)).font_weight(FontWeight::SEMIBOLD).child(title))

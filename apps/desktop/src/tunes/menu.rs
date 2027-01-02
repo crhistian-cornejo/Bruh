@@ -12,7 +12,7 @@ impl Entry { pub fn row(words: impl Into<SharedString>, on: bool, run: impl Fn(&
 struct Open(bool);
 pub fn button(id: &'static str, help: &'static str, face: Div, entries: Vec<Entry>, window: &mut Window, cx: &mut App) -> AnyElement {
     let open = window.use_keyed_state(id, cx, |_, _| Open::default());
-    let light = window.use_keyed_state(SharedString::from(format!("{id}-light")), cx, |_, _| RowLight::new(7.0));
+    let light = window.use_keyed_state(SharedString::from(format!("{id}-light")), cx, |_, _| RowLight::new(f32::from(crate::look::corner::ROW)));
     hung(id, help, face, |_, _| {}, move |_, cx| {
         let l = Look::of(cx);
         let mut list = rows(&light, l.ink.opacity(0.08)).gap(px(1.0)).p(px(5.0)).min_w(px(190.0));

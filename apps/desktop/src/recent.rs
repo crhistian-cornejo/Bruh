@@ -122,7 +122,7 @@ pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
             .into_any_element()
     }).collect();
     let list = div().relative().flex().flex_col().gap(px(2.0))
-        .child(div().absolute().left_0().w_full().top(px(spot)).h(px(TALL - 2.0)).rounded(px(10.0)).bg(l.ink.opacity(0.1)))
+        .child(div().absolute().left_0().w_full().top(px(spot)).h(px(TALL - 2.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.1)))
         .children(lines);
     let card = sheet(&l).w_full().max_w(px(440.0)).child(list);
     Some(Dialog::new("recent", card, cx).middle().into_any_element())

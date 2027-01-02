@@ -117,6 +117,8 @@ impl Web {
                 .with_new_window_req_handler(|_, _| wry::NewWindowResponse::Deny).with_download_started_handler(|_, _| false)
                 .with_ipc_handler(move |m| if hears.load(Relaxed) && let Some(v) = heard(&word, m.body()) { let _ = said.unbounded_send((n, Told::Said(v))); })
                 .build_as_child(window).map_err(|e| tf!("No pude abrir el navegador: {why}", why = e))?;
+            #[cfg(target_os = "macos")]
+            round(&view);
             self.view = Some(view);
             self.shown = false;
         }
@@ -266,6 +268,26 @@ impl Web {
             });
         }
         hear
+    }
+}
+/// Its foot follows the curve of the frame of the window: the page is a view of the system, over all that GPUI draws.
+#[cfg(target_os = "macos")]
+fn round(view: &WebView) {
+    use objc2::{msg_send, runtime::AnyObject};
+    use wry::WebViewExtMacOS as _;
+    let web = view.webview();
+    // What is flipped has its foot at the greatest y.
+    // SAFETY: a live view of this thread, and the plain properties of its layer.
+    unsafe {
+        let _: () = msg_send![&*web, setWantsLayer: true];
+        let layer: *mut AnyObject = msg_send![&*web, layer];
+        if layer.is_null() { return; }
+        let flipped: bool = msg_send![layer, isGeometryFlipped];
+        let own: bool = msg_send![&*web, isFlipped];
+        let corner: usize = if flipped || own { 1 << 3 } else { 1 << 1 };
+        let _: () = msg_send![layer, setCornerRadius: crate::dressing::eased(crate::sides::geometry::SHELL_RADIUS) as f64];
+        let _: () = msg_send![layer, setMaskedCorners: corner];
+        let _: () = msg_send![layer, setMasksToBounds: true];
     }
 }
 /// What the user writes as an address: of this computer as always, and outside only by https. «ejemplo.com» is https too.

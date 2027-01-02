@@ -68,6 +68,17 @@ pub fn estimate_tokens(text: &str) -> u64 {
     if text.is_empty() { 0 } else { (text.len() as u64).div_ceil(4) }
 }
 
+/// What the conversation takes of the head of who answers, and whether it was counted. Some clients never say it: of those it is a
+/// guess from what was said, and from the summary of what was folded. Nothing before the first answer.
+pub fn held(chat: &Chat) -> Option<(u64, bool)> {
+    if let Some(head) = chat.context.filter(|c| c.used > 0) { return Some((head.clamped_used(), true)); }
+    if !chat.items.iter().any(|i| !i.mine && !i.auto && i.client.is_some()) { return None; }
+    let folded = chat.compaction.as_ref().filter(|c| !c.summary.is_empty());
+    let from = folded.and_then(|c| chat.items.iter().position(|i| i.id == c.up_to)).map_or(0, |at| at + 1);
+    let said: u64 = chat.items[from..].iter().filter(|i| !i.auto).map(|i| estimate_tokens(&i.text)).sum();
+    Some((said + folded.map_or(0, |c| estimate_tokens(&c.summary)), false))
+}
+
 /// Whether the active client supports native in-session compaction when a non-fork session exists.
 pub fn has_native(chat: &Chat, client: Client) -> bool {
     matches!(client, Client::Claude | Client::Codex)
@@ -347,6 +358,19 @@ mod tests {
     use super::*;
     use crate::model::{Compaction, Head, Step};
 
+    #[test]
+    fn what_nobody_counted_is_guessed_from_the_words() {
+        let item = |id: &str, mine, text: &str| Item { id: id.into(), mine, text: text.into(), client: (!mine).then_some(Client::Perplexity), ..Item::default() };
+        let mut chat = Chat { items: vec![item("a", true, &"x".repeat(400))], ..Chat::default() };
+        assert_eq!(held(&chat), None, "nobody has answered yet");
+        chat.items.push(item("b", false, &"x".repeat(4_000)));
+        assert_eq!(held(&chat), Some((1_100, false)));
+        // Folded, what counts is its summary and what came after.
+        chat.compaction = Some(Compaction { up_to: "a".into(), summary: "x".repeat(40), ..Compaction::default() });
+        assert_eq!(held(&chat), Some((1_010, false)));
+        chat.context = Some(Head { used: 30_000, window: 200_000 });
+        assert_eq!(held(&chat), Some((30_000, true)));
+    }
     #[test]
     fn threshold_matches_claude_code_buffers() {
         // 200k window reserves 33k buffer -> 167k (83.5%), matching Claude Code.

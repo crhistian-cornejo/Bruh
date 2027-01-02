@@ -76,6 +76,66 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
             eprintln!("bench switch: show() {}; hasta el primer dibujo {}", median(shows), median(draws));
         }
         "frame" => { let all = (0..first.max(1)).map(|_| frame(room, cx)).collect(); eprintln!("bench frame [{}]: {}", second, median(all)); }
+        // What each column costs when it is the only one with something new: millions of instructions of one drawing. `bench panes 20`.
+        "panes" => {
+            use std::sync::atomic::Ordering::Relaxed;
+            crate::pane::ALONE.store(true, Relaxed);
+            for kind in crate::pane::KINDS {
+                let (mut all, mut ran) = (vec![], vec![]);
+                for n in 0..first.max(1) + 2 {
+                    let _ = cx.update(|_, cx| room.update(cx, |room, cx| room.parts.panes.nudge(kind, cx)));
+                    let from = steps();
+                    let took = drawn(cx);
+                    if n >= 2 { all.push(took); ran.push(steps() - from); }
+                }
+                ran.sort_by(f64::total_cmp);
+                eprintln!("bench panes {:?}: {:.1} M instrucciones; {}", kind, ran[ran.len() / 2], median(all));
+            }
+            let (mut all, mut ran) = (vec![], vec![]);
+            for _ in 0..first.max(1) { let from = steps(); all.push(frame(room, cx)); ran.push(steps() - from); }
+            ran.sort_by(f64::total_cmp);
+            eprintln!("bench panes todas: {:.1} M instrucciones; {}", ran[ran.len() / 2], median(all));
+            crate::pane::ALONE.store(false, Relaxed);
+        }
+        // Going to each place of the app, as a press does it: until its first drawing, and the worst of the ones that follow while it
+        // comes in. Twice each: the first time there may be something to read or to make. `bench places 3`.
+        "places" => {
+            use crate::stage::Page;
+            crate::pane::ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
+            type Go = Box<dyn Fn(&mut Room, &mut Window, &mut Context<Room>)>;
+            let page = |p: Page| -> Go { Box::new(move |room, window, cx| crate::stage::open(room, p, window, cx)) };
+            let side = |s: Side| -> Go { Box::new(move |room, _, cx| { room.side = Some(s); cx.notify(); }) };
+            let mut all: Vec<(String, Go)> = vec![];
+            for (name, p) in [("hilos", Page::Threads), ("agentes", Page::Agents), ("bandeja", Page::Inbox), ("archivadas", Page::Archived), ("automatizaciones", Page::Automations), ("pull requests", Page::Pulls), ("uso", Page::Usage), ("música", Page::Music), ("chat", Page::Chat)] { all.push((name.into(), page(p))); }
+            all.push(("chat nuevo".into(), Box::new(|room, window, cx| room.show(None, window, cx))));
+            all.push(("conversación larga".into(), Box::new(|room, window, cx| room.show(Some("larga0".into()), window, cx))));
+            all.push(("panel: documentos".into(), Box::new(|room, _, cx| crate::library::open(room, cx))));
+            all.push(("panel: archivos".into(), Box::new(|room, _, cx| crate::explorer::open(room, cx))));
+            all.push(("panel: cambios".into(), Box::new(|room, _, cx| crate::review::open_project(room, cx))));
+            for (name, s) in [("panel: inicio", Side::Home), ("panel: tareas", Side::Tasks), ("panel: hilos", Side::Threads)] { all.push((name.into(), side(s))); }
+            all.push(("panel: cerrar".into(), Box::new(|room, _, cx| { room.side = None; cx.notify(); })));
+            all.push(("modelos".into(), Box::new(crate::typing::picker::toggle)));
+            all.push(("modelos, cerrar".into(), Box::new(crate::typing::picker::toggle)));
+            all.push(("barra lateral".into(), Box::new(|room, _, cx| crate::sides::toggle_rail(room, cx))));
+            all.push(("barra lateral, volver".into(), Box::new(|room, _, cx| crate::sides::toggle_rail(room, cx))));
+            for p in settings::GROUPS.iter().flat_map(|g| g.1.iter().copied()) { all.push((format!("ajustes: {}", p.title()), Box::new(move |room, window, cx| room.configure(Some(p), window, cx)))); }
+            all.push(("ajustes, salir".into(), Box::new(|room, window, cx| room.leave_settings(window, cx))));
+            for (name, go) in &all {
+                let (mut firsts, mut rests, mut acts) = (vec![], vec![], vec![]);
+                for _ in 0..first.max(1) {
+                    let Ok(took) = cx.update(|window, cx| room.update(cx, |room, cx| { let at = Instant::now(); go(room, window, cx); ms(at) })) else { return };
+                    acts.push(took);
+                    firsts.push(took + frame(room, cx));
+                    let mut worst = 0.0f64;
+                    for _ in 0..14 { cx.background_executor().timer(Duration::from_millis(16)).await; worst = worst.max(frame(room, cx)); }
+                    rests.push(worst);
+                    if first > 1 { let _ = cx.update(|window, cx| room.update(cx, |room, cx| crate::stage::open(room, Page::Chat, window, cx))); frame(room, cx); }
+                }
+                let least = |all: &[f64]| all.iter().copied().fold(f64::MAX, f64::min);
+                eprintln!("bench places {name}: primera {:.1} ms (acción {:.1}), después {:.1}; peor al entrar {:.1}", firsts[0], acts[0], least(&firsts), rests.iter().copied().fold(0.0, f64::max));
+            }
+            crate::pane::ALONE.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
         // A step of the landscape of a new chat, with nobody touching anything.
         "step" => {
             crate::pane::ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -96,7 +156,7 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
             let Ok(Some(chat)) = cx.update(|_, cx| room.read(cx).chat.clone().or(Some(String::new()))) else { return };
             let work = what == "work";
             let all: Vec<String> = std::iter::once(chat).chain((2..second.max(1) + 1).map(|n| format!("c{n}"))).collect();
-            let (from, spent, ran, mut n, mut draws) = (Instant::now(), burnt(), steps(), 0usize, vec![]); crate::pane::DRAWN.with(|d| d.set([0; 8]));
+            let (from, spent, ran, mut n, mut draws) = (Instant::now(), burnt(), steps(), 0usize, vec![]); crate::pane::DRAWN.with(|d| d.set([0; 9]));
             let text: String = (0..12).map(answer).collect::<Vec<_>>().join("\n\n");
             while from.elapsed().as_secs() < first.max(1) as u64 {
                 let next = Instant::now() + if work { cx.update(|window, _| crate::scenery::beat::wait(24.0, window)).unwrap_or_default() } else { Duration::from_millis(83) };
@@ -112,7 +172,7 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
             }
             crate::pane::ALONE.store(false, std::sync::atomic::Ordering::Relaxed);
             eprintln!("bench {what} {}: {:.0} M instrucciones/s, {:.1} % de un núcleo, {} dibujos; dibujo {}", all.len(), (steps() - ran) / from.elapsed().as_secs_f64(), (burnt() - spent) / from.elapsed().as_secs_f64() * 100.0, n, median(draws));
-            eprintln!("  dibujos de barra, columna, entorno, panel, cabecera, palabras, campo y dock: {:?}", crate::pane::DRAWN.with(|d| d.get()));
+            eprintln!("  dibujos de barra, columna, entorno, panel, cabecera, palabras, campo, dock y lista: {:?}", crate::pane::DRAWN.with(|d| d.get()));
             let _ = cx.update(|window, cx| room.update(cx, |room, cx| { room.desk.stand(|s| { s.live.clear(); }); room.changed(window, cx); }));
         }
         // So many conversations with a tool at work and nothing new to say, one with its list of tasks: only what turns moves. The
@@ -134,7 +194,7 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
             }));
             // What comes in has to be in its place.
             for _ in 0..90 { drawn(cx); cx.background_executor().timer(Duration::from_millis(16)).await; }
-            let (from, spent, ran, mut draws) = (Instant::now(), burnt(), steps(), vec![]); crate::pane::DRAWN.with(|d| d.set([0; 8]));
+            let (from, spent, ran, mut draws) = (Instant::now(), burnt(), steps(), vec![]); crate::pane::DRAWN.with(|d| d.set([0; 9]));
             while from.elapsed().as_secs() < first.max(1) as u64 {
                 let next = Instant::now() + cx.update(|window, _| crate::scenery::beat::wait(24.0, window)).unwrap_or_default();
                 draws.push(drawn(cx));
@@ -142,7 +202,7 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
             }
             let took = from.elapsed().as_secs_f64();
             eprintln!("bench tools {}{}: {:.0} M instrucciones/s, {:.1} % de un núcleo, {:.0} dibujos/s; dibujo {}", second.max(1), if inside { " (dentro)" } else { "" }, (steps() - ran) / took, (burnt() - spent) / took * 100.0, draws.len() as f64 / took, median(draws));
-            eprintln!("  dibujos de barra, columna, entorno, panel, cabecera, palabras, campo y dock: {:?}; en su capa: {:?}", crate::pane::DRAWN.with(|d| d.get()), cx.update(|_, cx| room.read(cx).parts.panes.sparks(cx)).unwrap_or_default());
+            eprintln!("  dibujos de barra, columna, entorno, panel, cabecera, palabras, campo, dock y lista: {:?}; en su capa: {:?}", crate::pane::DRAWN.with(|d| d.get()), cx.update(|_, cx| room.read(cx).parts.panes.sparks(cx)).unwrap_or_default());
             if words.next().is_none() {
                 crate::pane::ALONE.store(false, Relaxed); crate::pane::spark::OFF.store(false, Relaxed);
                 let _ = cx.update(|window, cx| room.update(cx, |room, cx| { room.desk.stand(|s| { s.live.clear(); s.todos.clear(); }); room.changed(window, cx); }));
@@ -173,7 +233,7 @@ pub async fn run(room: &Entity<Room>, rest: &str, cx: &mut AsyncWindowContext) {
             crate::pane::ALONE.store(true, std::sync::atomic::Ordering::Relaxed);
             for used in [1000, 2000] {
                 cx.background_executor().timer(Duration::from_millis(400)).await;
-                crate::pane::DRAWN.with(|d| d.set([0; 8]));
+                crate::pane::DRAWN.with(|d| d.set([0; 9]));
                 let _ = cx.update(|_, cx| { let room = room.read(cx); if let Some(id) = &room.chat { room.desk.edit(id, |c| c.context = Some(Head { used, window: 200_000 })); } });
             }
             for wait in [600, 2200] {

@@ -186,7 +186,7 @@ pub fn card(at: usize, state: &mut State, id: &str, window: &mut Window, cx: &mu
     let strong = last || !state.blank(page, cx);
     let (fill, on_fill) = crate::scenery::main_colours(cx);
     let button = tap(("ask-send", at), move |p, _, _| {
-        div().h(px(28.0 * p.scale)).px(px(14.0 * p.scale)).flex().items_center().rounded_full().text_size(px(12.5 * p.scale)).font_weight(FontWeight::SEMIBOLD)
+        div().h(px(28.0 * p.scale)).px(px(14.0 * p.scale)).flex().items_center().rounded(crate::look::corner::BUTTON).text_size(px(12.5 * p.scale)).font_weight(FontWeight::SEMIBOLD)
             .map(|d| if strong { d.bg(fill.opacity(if ready { 1.0 - 0.12 * p.light } else { 0.3 })).text_color(on_fill) } else { d.bg(l.ink.opacity(0.07 + 0.05 * p.light)).text_color(l.ink) }).child(word)
     }).h(px(28.0)).on_click(cx.listener(move |a, _, window, cx| press(a, at, window, cx)));
     let turn = |to: usize| cx.listener(move |a: &mut Answer, _: &ClickEvent, _, cx| if let Some(s) = of(a, at) && let Some(t) = &mut s.turn { t.go(to); cx.notify(); });
@@ -250,7 +250,7 @@ fn field(at: usize, i: usize, f: &Field, state: &State, l: Look, cx: &mut Contex
                 .on_mouse_down(MouseButton::Left, move |e, _, cx| { me.update(cx, |a, cx| if let Some(s) = of(a, at) { s.held = Some(i); cx.notify(); }); slide(at, i, f32::from(e.position.x), cx, &me) });
             div().w_full().px(px(8.0)).pb(px(4.0)).flex().flex_col().gap(px(2.0)).child(div().text_size(px(17.0)).line_height(px(24.0)).font_weight(FontWeight::SEMIBOLD).font_features(frame::tabular()).child(now)).child(line).child(ends).into_any_element()
         }
-        FieldKind::Text => div().mx(px(8.0)).h(px(32.0)).px(px(8.0)).flex().items_center().rounded(px(8.0)).border_1().border_color(l.ink.opacity(0.15)).bg(l.ink.opacity(0.03)).text_size(px(13.0))
+        FieldKind::Text => div().mx(px(8.0)).h(px(32.0)).px(px(8.0)).flex().items_center().rounded(crate::look::corner::ROW).border_1().border_color(l.ink.opacity(0.15)).bg(l.ink.opacity(0.03)).text_size(px(13.0))
             .children(state.inputs[i].as_ref().map(|s| plain_input(s).small())).into_any_element(),
     };
     body

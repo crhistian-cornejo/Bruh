@@ -33,7 +33,7 @@ pub(super) fn page(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Con
         let (open, whole, count) = (!room.parts.outputs.shut.contains(&sort), room.parts.outputs.whole.contains(&sort), folders.iter().map(|f| f.1.len()).sum::<usize>() + loose.len());
         let hidden: usize = folders.iter().filter(|(f, _)| !f.shut).map(|(_, of)| of).chain([&loose]).map(|of| of.len() - seen(of.len(), whole)).sum();
         let id = SharedString::from(format!("results {sort:?}"));
-        let head = div().id(id.clone()).h(px(28.0)).flex().items_center().gap(px(6.0)).rounded(px(8.0)).cursor_pointer().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft)
+        let head = div().id(id.clone()).h(px(28.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::ROW).cursor_pointer().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft)
             .child(name(sort)).when(!open, |d| d.child(div().text_size(px(11.0)).text_color(l.faint).child(count.to_string())))
             .child(Chevron::new(format!("c {id}"), open).size(9.0).ink(l.soft))
             .aria_label(name(sort))
@@ -50,7 +50,7 @@ pub(super) fn page(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Con
             let of = div().id(SharedString::from(format!("loose {sort:?}"))).w_full().rounded(px(10.0)).child(several(room, &loose, seen(loose.len(), whole), inner, l, cx));
             if folders.is_empty() { of } else { keeper::takes(of, sort, None, l, cx) }
         });
-        let more = (hidden > 0).then(|| tap(SharedString::from(format!("more {id}")), move |p, _, _| div().h(px(28.0)).px(px(10.0)).flex().items_center().rounded(px(8.0)).bg(l.ink.opacity(0.05 + 0.05 * p.light)).text_size(px(12.0)).text_color(l.soft).child(tf!("Ver {n} más", n = hidden)))
+        let more = (hidden > 0).then(|| tap(SharedString::from(format!("more {id}")), move |p, _, _| div().h(px(28.0)).px(px(10.0)).flex().items_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.05 + 0.05 * p.light)).text_size(px(12.0)).text_color(l.soft).child(tf!("Ver {n} más", n = hidden)))
             .on_click(cx.listener(move |room, _, _, cx| { room.parts.outputs.whole.insert(sort); cx.notify(); })));
         // Its cards stick out a little over their edges, for the pile and the light of a row, and the drawer would cut them.
         let body = div().px(px(PAD)).pb(px(14.0)).pt(px(if sort.seen() || !kept.is_empty() { 8.0 } else { 0.0 })).flex().flex_col().items_start().gap(px(12.0)).children(kept).children(free).children(more);
@@ -122,7 +122,7 @@ fn row(room: &Room, p: &Piece, l: Look, cx: &mut Context<Room>) -> AnyElement {
     let (opens, turns) = (cx.listener(move |room, e: &ClickEvent, _, cx| keeper::pressed(room, &b, &whole, e.modifiers(), cx)), cx.listener(move |room, e: &MouseDownEvent, window, cx| piece::menu(room, &c, e.position, window, cx)));
     let number = p.many().then(|| pill(last.number, l));
     let tall = if sound.is_some() { 46.0 } else { 52.0 };
-    let line = move |front: AnyElement| div().id(group.clone()).group(group).h(px(tall)).mx(px(-8.0)).px(px(8.0)).flex().items_center().gap(px(11.0)).rounded(px(10.0)).cursor_pointer().when(on, |d| d.bg(l.ink.opacity(0.08))).hover(move |s| s.bg(l.ink.opacity(if on { 0.1 } else { 0.05 })))
+    let line = move |front: AnyElement| div().id(group.clone()).group(group).h(px(tall)).mx(px(-8.0)).px(px(8.0)).flex().items_center().gap(px(11.0)).rounded(crate::look::corner::ROW).cursor_pointer().when(on, |d| d.bg(l.ink.opacity(0.08))).hover(move |s| s.bg(l.ink.opacity(if on { 0.1 } else { 0.05 })))
         .aria_label(name.clone())
         .child(div().w(px(32.0)).flex_none().flex().justify_center().child(front))
         .child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).child(name)).when(!picking, |d| d.child(tools)).children(number).child(mark)

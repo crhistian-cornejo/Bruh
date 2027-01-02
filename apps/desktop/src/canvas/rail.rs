@@ -102,6 +102,8 @@ fn head(room: &mut Room, count: usize, cx: &mut Context<Room>) -> Div {
     div().h(px(28.0)).mr(px(-crate::sides::geometry::OUT)).flex_none().flex().items_center().pl(px(EDGE)).child(name).child(add).child(div().w(px(30.0)).flex().justify_center().child(room.boards_menu(cx)))
 }
 
+/// Whether there is any canvas of no project to show apart.
+pub fn any_loose(room: &Room) -> bool { !loose(room).is_empty() }
 /// What its rows take of the bar, so what is under it knows the room it has left.
 pub fn extra(room: &Room) -> f32 {
     let s = &room.parts.canvas;

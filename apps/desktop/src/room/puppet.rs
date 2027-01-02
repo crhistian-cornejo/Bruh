@@ -73,7 +73,7 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                             if what == "steer" { s.adding.entry(id).or_default().push(one); }
                         });
                     },
-                    "side" => { if rest == "canvas" { room.open_canvas(cx); } else { room.side = match rest { "web" => Some(Side::Web), "changes" => Some(Side::Changes), "routines" => Some(Side::Routines), "settings" => Some(Side::Settings), "terminal" => Some(Side::Terminal), "home" => Some(Side::Home), "threads" => Some(Side::Threads), _ => None }; if let (Some(Side::Changes), Some(id)) = (room.side, &room.chat) { room.desk.look(id); } } }
+                    "side" => { if rest == "canvas" { room.open_canvas(cx); } else { room.side = match rest { "web" => Some(Side::Web), "changes" => Some(Side::Changes), "routines" => Some(Side::Routines), "settings" => Some(Side::Settings), "terminal" => Some(Side::Terminal), "home" => Some(Side::Home), "threads" => Some(Side::Threads), "pulls" => Some(Side::Pulls), "files" => Some(Side::Files), "tasks" => Some(Side::Tasks), _ => None }; if let Some(s) = room.side { let who = room.whose(); let term = (s == Side::Terminal).then(|| crate::terminal::current_id(room)); room.parts.sides.deck.of_mut(&who).sync_side(s, None, None, None, term); } if let (Some(Side::Changes), Some(id)) = (room.side, &room.chat) { room.desk.look(id); } } }
                     "page" => if let Some((page, part)) = settings::Page::named(rest) { room.page = page; if let Some(part) = part { room.find_setting(part, page, cx); } },
                     // How far down the page of the settings is looked at.
                     "down" => { room.parts.sides.nav.scroll.set_offset(gpui::point(px(0.0), px(-rest.parse::<f32>().unwrap_or(0.0)))); cx.notify(); }
@@ -81,7 +81,10 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                     "point" => { let n: Vec<f64> = rest.split(' ').filter_map(|v| v.parse().ok()).collect(); if let [x, y, w, h] = n[..] { room.felt(crate::body::News::Cue(bruh_hands::Cue::Go { rect: bruh_hands::pointer::Bounds { x, y, w, h }, note: "Pulsa aquí".into(), ring: true, trip: 0.6 }), window, cx); } }
                     "language" => { room.body.prefs.set("language", rest); bruh_lang::set(bruh_lang::choose(rest)); room.say_in_the_new_language(cx); }
                     "letter" => { crate::dressing::choose_letter(rest, cx); crate::look::dress(Some(window), cx); cx.refresh_windows(); }
+                    "wide" => { crate::dressing::choose_chat(rest.parse().unwrap_or(660.0)); cx.refresh_windows(); }
                     "corners" => { crate::dressing::choose_corners(rest.parse().unwrap_or(100.0)); cx.refresh_windows(); }
+                    // What a setting keeps, as its page would: `pref barDivided true`.
+                    "pref" => { let (key, value) = rest.split_once(' ').unwrap_or((rest, "true")); if key == crate::interface::PREF { crate::interface::wear(room, value == "true", cx); } room.body.prefs.set(key, serde_json::from_str(value).unwrap_or(serde_json::Value::from(value))); crate::coding::choose_size(room.body.prefs.number(crate::coding::SIZE, 12.0)); crate::coding::choose_colours(&room.body.prefs.text(crate::coding::COLOURS)); cx.refresh_windows(); }
                     "icons" => { let style = crate::symbols::Style::from_key(rest); room.body.prefs.set("iconStyle", style.key()); crate::symbols::set_style(style); cx.refresh_windows(); }
                     "cue" => room.felt(crate::body::News::Cue(if rest == "press" { bruh_hands::Cue::Press } else { bruh_hands::Cue::Leave }), window, cx),
                     "glass" => room.glass.shot(rest, cx),
@@ -190,8 +193,8 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
             if what == "kept" {
                 use std::sync::atomic::Ordering::Relaxed;
                 crate::pane::ALONE.store(true, Relaxed);
-                for _ in 0..4 { let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(cx)); window.draw(cx).clear(cx); }); cx.background_executor().timer(Duration::from_millis(60)).await; }
-                let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(cx)); crate::pane::DRAWN.with(|d| d.set([0; 8])); window.draw(cx).clear(cx); match window.render_to_image() { Ok(i) => { let _ = i.save(rest); eprintln!("foto {rest}, hechas de nuevo {:?}", crate::pane::DRAWN.with(|d| d.get())); } Err(e) => eprintln!("sin foto: {e}") } });
+                for _ in 0..4 { let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(crate::pane::Kind::Column, cx)); window.draw(cx).clear(cx); }); cx.background_executor().timer(Duration::from_millis(60)).await; }
+                let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(crate::pane::Kind::Column, cx)); crate::pane::DRAWN.with(|d| d.set([0; 9])); window.draw(cx).clear(cx); match window.render_to_image() { Ok(i) => { let _ = i.save(rest); eprintln!("foto {rest}, hechas de nuevo {:?}", crate::pane::DRAWN.with(|d| d.get())); } Err(e) => eprintln!("sin foto: {e}") } });
                 crate::pane::ALONE.store(false, Relaxed);
             }
             // Only the bar moves, as with the pointer over it, and the column is given back as it was: whoever is in the music stays.
@@ -201,7 +204,7 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                 let him = room.update(cx, |room, _| crate::tunes::who_dances(room));
                 let mut lost = 0;
                 for _ in 0..rest.parse().unwrap_or(8) {
-                    let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge_bar(cx)); window.draw(cx).clear(cx); });
+                    let _ = cx.update(|window, cx| { room.update(cx, |room, cx| room.parts.panes.nudge(crate::pane::Kind::Rail, cx)); window.draw(cx).clear(cx); });
                     if room.update(cx, |room, _| crate::tunes::who_dances(room)) != him { lost += 1; }
                     cx.background_executor().timer(Duration::from_millis(60)).await;
                 }

@@ -62,6 +62,18 @@ fn lines(room: &Room) -> Vec<Line> {
     });
     all
 }
+/// Live running jobs of the open conversation, for the `+ New tab` "En ejecución" section: `(id, name, detail, stoppable, started)`.
+pub(super) fn running(room: &Room) -> Vec<(String, String, String, bool, f64)> {
+    lines(room)
+        .into_iter()
+        .filter(Line::working)
+        .map(|j| {
+            let stoppable = j.stops();
+            (j.id, j.name, j.about, stoppable, j.started)
+        })
+        .collect()
+}
+
 /// Whether there is anything to show, for the tab of the panel.
 pub fn any(room: &Room) -> bool {
     let Some(chat) = room.chat.as_deref() else { return false };
@@ -120,7 +132,7 @@ impl Room {
         let l = Look::of(cx);
         let (busy, over): (Vec<Line>, Vec<Line>) = lines(self).into_iter().partition(Line::working);
         if busy.is_empty() && over.is_empty() { return vec![]; }
-        let row = |id: String| div().id(SharedString::from(id)).h(px(32.0)).flex_none().px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(px(8.0)).text_size(px(13.0)).line_height(px(17.0)).cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.06)));
+        let row = |id: String| div().id(SharedString::from(id)).h(px(32.0)).flex_none().px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(crate::look::corner::ROW).text_size(px(13.0)).line_height(px(17.0)).cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.06)));
         let mut all = vec![div().h(px(32.0)).flex_none().px(px(8.0)).flex().items_center().text_size(px(13.0)).line_height(px(17.0)).child(t!("Tareas en segundo plano")).into_any_element()];
         for j in busy {
             let one = j.id.clone();
@@ -217,7 +229,7 @@ impl Room {
         let row = div().id(SharedString::from(format!("task-{}", j.id))).min_h(px(38.0)).py(px(6.0)).flex_none().px(px(10.0))
             .flex().items_center().gap(px(9.0)).text_size(px(13.0)).line_height(px(17.0)).cursor_pointer()
             .aria_label(format!("{}, {}", j.name, j.status()))
-            .rounded(px(10.0)).when(!on, |d| d.hover(move |s| s.bg(l.ink.opacity(0.045))))
+            .rounded(crate::look::corner::ROW).when(!on, |d| d.hover(move |s| s.bg(l.ink.opacity(0.045))))
             .child(mark)
             .child(div().flex_1().min_w_0().when(!on, |d| d.truncate()).when(on, |d| d.font_weight(FontWeight::SEMIBOLD)).child(j.name.clone()))
             .when(j.turn, |d| d.child(div().text_size(px(11.0)).text_color(l.soft).child(t!("Del turno"))))
@@ -225,7 +237,7 @@ impl Room {
             .when(j.stops(), |d| d.child(stop(&j, cx)))
             .child(Chevron::new(format!("job {}", j.id), on))
             .on_click(cx.listener(move |room, _, _, cx| room.look_into(&one, history, cx)));
-        div().flex_none().rounded(px(10.0)).bg(color.opacity(if j.attention() { 0.075 } else if on { 0.055 } else { 0.024 }))
+        div().flex_none().rounded(crate::look::corner::ROW).bg(color.opacity(if j.attention() { 0.075 } else if on { 0.055 } else { 0.024 }))
             .flex().flex_col().overflow_hidden().child(row)
             .when(on, |d| d.child(self.inside(j, window, cx))).into_any_element()
     }
@@ -252,7 +264,7 @@ impl Room {
             }).clone();
             let query = field.read(cx).value().trim().to_lowercase();
             let (output, matches, more) = filtered(said, &query, s.expanded);
-            inside = inside.child(SearchField::new(&field, cx).words(12.25).h(px(28.0)).px(px(8.0)).gap(px(6.0)).rounded(px(7.0)).bg(l.ink.opacity(0.045)).clearable("clear-job-query")
+            inside = inside.child(SearchField::new(&field, cx).words(12.25).h(px(28.0)).px(px(8.0)).gap(px(6.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.045)).clearable("clear-job-query")
                 .when(!query.is_empty(), |f| f.child(div().text_size(px(11.0)).text_color(l.soft).child(matches.to_string()))));
             let below = s.scroll.max_offset().y + s.scroll.offset().y;
             let output: SharedString = output.into();
@@ -302,11 +314,13 @@ impl Room {
 
     fn retry_task(&mut self, key: &str, command: &str, window: &mut Window, cx: &mut Context<Self>) {
         let Some(chat) = self.chat.clone() else { return };
-        let (key, desk) = (key.to_owned(), self.desk.clone());
-        let answer = window.prompt(PromptLevel::Warning, t!("¿Volver a ejecutar este comando?"), Some(command),
-            &[PromptButton::ok(t!("Reintentar")), PromptButton::cancel(t!("Cancelar"))], cx);
+        let key = key.to_owned();
+        let asked = crate::question::Asked::new("terminal", t!("¿Volver a ejecutar este comando?"), t!("Reintentar"), move |room, _, cx| room.retried(chat, key, cx)).code(command.to_owned());
+        crate::question::ask(self, asked, window, cx);
+    }
+    fn retried(&mut self, chat: String, key: String, cx: &mut Context<Self>) {
+        let desk = self.desk.clone();
         cx.spawn(async move |this, cx| {
-            if answer.await != Ok(0) { return; }
             let owner = chat.clone();
             let result = cx.background_executor().spawn(async move { desk.retry_job(&owner, &key) }).await;
             let _ = this.update(cx, |room, cx| {

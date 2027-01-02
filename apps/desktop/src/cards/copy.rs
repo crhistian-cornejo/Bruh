@@ -41,7 +41,7 @@ impl RenderOnce for Button {
             match place {
                 Place::Head => row.child(mark).child(words(if copied { t!("Copiado") } else { t!("Copiar") })),
                 // The ground goes first, so it is under the mark and not over it.
-                Place::Corner => row.h(px(22.0 * p.scale)).min_w(px(24.0 * p.scale)).justify_center().px(px(if copied { 7.0 } else { 0.0 })).rounded(px(7.0)).relative()
+                Place::Corner => row.h(px(22.0 * p.scale)).min_w(px(24.0 * p.scale)).justify_center().px(px(if copied { 7.0 } else { 0.0 })).rounded(crate::look::corner::SMALL).relative()
                     .child(crate::frost::frosted(7.0, 0.0, l.paper.l < 0.5, Vec::new())).child(div().relative().child(mark)).when(copied, |d| d.child(words(t!("Copiado")).relative())),
             }
         }).on_click(move |_, _, cx| {

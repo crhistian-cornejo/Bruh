@@ -23,7 +23,8 @@ pub const SLACK: f32 = 12.0;
 /// From the side of the window to his middle, with both hands past the round corner.
 const INSET: f32 = 55.0;
 const BASE: (f32, f32) = (208.0, 218.0);
-const CHAT: (f32, f32) = (720.0, 640.0);
+// Matches Capy's 1280x800 initial window once the 244pt rail is added.
+const CHAT: (f32, f32) = (1036.0, 800.0);
 pub const LEAST: (f32, f32) = (380.0, 340.0);
 const MARGIN: f32 = 14.0;
 
@@ -215,7 +216,7 @@ mod tests {
     #[test]
     fn the_big_one_opens_in_the_middle_or_where_it_was() {
         let r = fresh(true, &SCREEN);
-        assert_eq!((r.w, r.h), (964.0, 640.0));
+        assert_eq!((r.w, r.h), (1280.0, 800.0));
         assert!((r.mid().0 - 735.0).abs() <= 1.0);
         let off = kept(Rect { x: 1400.0, y: 900.0, w: 900.0, h: 700.0 }, &[SCREEN], &SCREEN).unwrap();
         assert!(off.right() <= 1470.0 && off.bottom() <= 956.0 && off.w == 900.0);

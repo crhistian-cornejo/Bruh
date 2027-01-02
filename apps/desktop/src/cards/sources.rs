@@ -51,7 +51,7 @@ pub fn row(all: &[Source], id: &str, cx: &mut App) -> Option<AnyElement> {
             .child(div().max_w(px(230.0)).flex().items_center().gap(px(6.0)).pr(px(4.0)).child(super::files::mark(&s.file, 17.0, cx)).child(div().min_w_0().truncate().text_size(px(12.0)).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).child(name)))
             .children(s.places.iter().enumerate().map(|(k, (said, url))| {
                 let (words, url, tip) = (SharedString::from(said.clone()), url.clone(), SharedString::from(tf!("Abrir en {said}", said = said)));
-                tap(SharedString::from(format!("src-{id}-{n}-{k}")), move |p, _, _| div().h(px(22.0 * p.scale)).max_w(px(190.0)).px(px(8.0 * p.scale)).flex().items_center().rounded_full().border(px(0.5)).border_color(l.ink.opacity(0.13)).bg(l.ink.opacity(0.04 + 0.07 * p.light))
+                tap(SharedString::from(format!("src-{id}-{n}-{k}")), move |p, _, _| div().h(px(22.0 * p.scale)).max_w(px(190.0)).px(px(8.0 * p.scale)).flex().items_center().rounded(crate::look::corner::BUTTON).border(px(0.5)).border_color(l.ink.opacity(0.13)).bg(l.ink.opacity(0.04 + 0.07 * p.light))
                     .text_size(px(11.5 * p.scale)).line_height(px(15.0)).text_color(tint(l.soft, l.ink, p.light)).child(div().min_w_0().truncate().child(words)))
                     .h(px(22.0)).says(tip.clone(), "").aria_label(tip).on_click(move |click, window, cx| super::follow(&url, click, window, cx))
             })).when(s.more > 0, |d| d.child(div().text_size(px(11.5)).text_color(l.soft).child(tf!("y {} más", s.more)))).into_any_element()

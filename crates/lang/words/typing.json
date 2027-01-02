@@ -175,10 +175,6 @@
     "The current task keeps its model; this one answers what comes next",
     "当前任务继续使用原模型；此模型回答之后的内容"
   ],
-  "Elegir modelo y esfuerzo": [
-    "Choose model and effort",
-    "选择模型和推理强度"
-  ],
   "Modelo: {name}": [
     "Model: {name}",
     "模型：{name}"
@@ -255,21 +251,9 @@
     "{files} files",
     "{files} 个文件"
   ],
-  "Sin confirmar en git: {many}, {added} líneas nuevas y {removed} quitadas": [
-    "Not committed in git: {many}, {added} lines added and {removed} removed",
-    "git 中尚未提交：{many}，新增 {added} 行，删除 {removed} 行"
-  ],
   "Rama de git: {}": [
     "Git branch: {}",
     "Git 分支：{}"
-  ],
-  "Quitar el proyecto": [
-    "Remove project",
-    "移除项目"
-  ],
-  "Quitar el proyecto {name}": [
-    "Remove project {name}",
-    "移除项目 {name}"
   ],
   "Abrir la terminal": [
     "Open terminal",
@@ -278,10 +262,6 @@
   "Proyectos": [
     "Projects",
     "项目"
-  ],
-  "↑ ↓  Elegir    ⇥  Añadir": [
-    "↑ ↓  Choose    ⇥  Add",
-    "↑ ↓  选择    ⇥  添加"
   ],
   "Sin proyectos. Revisa la raíz en Ajustes.": [
     "No projects. Check the root folder in Settings.",
@@ -1383,10 +1363,6 @@
     "Agent",
     "智能体"
   ],
-  "Agente · {}": [
-    "Agent · {}",
-    "智能体 · {}"
-  ],
   "Conector": [
     "Connector",
     "连接器"
@@ -1398,10 +1374,6 @@
   "Crear el agente «{new}»…": [
     "Create the agent “{new}”…",
     "创建智能体“{new}”…"
-  ],
-  "Agentes y aplicaciones": [
-    "Agents and apps",
-    "智能体与应用"
   ],
   "Este subagente terminó con su tarea.": [
     "This subagent finished along with its task.",
@@ -1530,10 +1502,6 @@
   "{n} conversaciones siguen en marcha": [
     "{n} conversations are still running",
     "{n} 个对话仍在运行"
-  ],
-  "Gmail, Drive y más": [
-    "Gmail, Drive and more",
-    "Gmail、云端硬盘等"
   ],
   "¿Qué hacemos?": [
     "What shall we do?",
@@ -1691,10 +1659,6 @@
     "On the server",
     "在服务器上"
   ],
-  "Más ramas": [
-    "More branches",
-    "更多分支"
-  ],
   "{} de {} · auto {} %": [
     "{} of {} · auto {}%",
     "{} / {} · {}% 自动压缩"
@@ -1702,10 +1666,6 @@
   "{} de {} · compactando": [
     "{} of {} · compacting",
     "{} / {} · 压缩中"
-  ],
-  "Fijo en este chat": [
-    "Fixed for this chat",
-    "本对话固定"
   ],
   "Nombre del proyecto": [
     "Project name",
@@ -1867,10 +1827,6 @@
     "Mentioned",
     "已提及"
   ],
-  "Agentes, documentos y aplicaciones": [
-    "Agents, documents and apps",
-    "智能体、文档与应用"
-  ],
   "Pregunta, o ↩ y lo explica": [
     "Ask, or ↩ to explain",
     "提问，或按 ↩ 让它解释"
@@ -1902,34 +1858,6 @@
   "Presentación": [
     "Presentation",
     "演示文稿"
-  ],
-  "Conecta tus apps a Bruh": [
-    "Connect your apps to Bruh",
-    "将你的应用连接到 Bruh"
-  ],
-  "1 app conectada": [
-    "1 app connected",
-    "已连接 1 个应用"
-  ],
-  "{all} apps conectadas": [
-    "{all} apps connected",
-    "已连接 {all} 个应用"
-  ],
-  "Para tu próximo mensaje": [
-    "For your next message",
-    "用于你的下一条消息"
-  ],
-  "{name}, para tu próximo mensaje": [
-    "{name}, for your next message",
-    "{name}，用于你的下一条消息"
-  ],
-  "Elegir otra app": [
-    "Choose another app",
-    "选择其他应用"
-  ],
-  "Ver conectores": [
-    "See connectors",
-    "查看连接器"
   ],
   "Se detuvo en el paso {n}": [
     "Stopped at step {n}",
@@ -2058,10 +1986,6 @@
   "«{name}» ya no está": [
     "“{name}” is no longer there",
     "“{name}”已不存在"
-  ],
-  "Agentes, hilos y aplicaciones": [
-    "Agents, threads and apps",
-    "智能体、对话和应用"
   ],
   "Aceptar sugerencia": [
     "Accept suggestion",
@@ -2242,5 +2166,197 @@
   "Cambios bajados": [
     "Changes pulled",
     "已拉取更改"
+  ],
+  "Paso {n} de {}": [
+    "Step {n} of {}",
+    "第 {n} 步，共 {} 步"
+  ],
+  "Enjambre con límites y cola atómica": [
+    "Swarm with limits and atomic queue",
+    "带限制和原子队列的蜂群"
+  ],
+  "Abierta": [
+    "Open",
+    "已打开"
+  ],
+  "Busca y contrasta muchas fuentes": [
+    "Searches and checks many sources",
+    "搜索并核对大量来源"
+  ],
+  "Coincidencias": [
+    "Matches",
+    "匹配项"
+  ],
+  "Con comprobaciones en rojo": [
+    "Checks failing",
+    "检查未通过"
+  ],
+  "Dispositivos": [
+    "Devices",
+    "设备"
+  ],
+  "El mismo mensaje a varios a la vez": [
+    "The same message to several at once",
+    "同一条消息同时发给多个"
+  ],
+  "Este Mac": [
+    "This Mac",
+    "这台 Mac"
+  ],
+  "Este equipo": [
+    "This computer",
+    "这台电脑"
+  ],
+  "Funciones": [
+    "Features",
+    "功能"
+  ],
+  "No hay pull requests abiertas": [
+    "No open pull requests",
+    "没有打开的拉取请求"
+  ],
+  "Sigue por su cuenta hasta cumplirlo": [
+    "Keeps going on its own until it is done",
+    "自行继续直到完成"
+  ],
+  "Sin conexión": [
+    "Offline",
+    "离线"
+  ],
+  "Trabajos, citas y figuras": [
+    "Papers, citations and figures",
+    "论文、引文和图表"
+  ],
+  "Varios a la vez, con límites y una sola cola": [
+    "Several at once, with limits and a single queue",
+    "多个同时进行，有限制并共用一个队列"
+  ],
+  "agentes": [
+    "agents",
+    "智能体"
+  ],
+  "archivos": [
+    "files",
+    "文件"
+  ],
+  "dispositivos": [
+    "devices",
+    "设备"
+  ],
+  "funciones": [
+    "features",
+    "功能"
+  ],
+  "hilos": [
+    "threads",
+    "会话"
+  ],
+  "Última vez: {ago}": [
+    "Last seen: {ago}",
+    "上次在线：{ago}"
+  ],
+  "Adjuntar archivos…": [
+    "Attach files…",
+    "添加文件…"
+  ],
+  "Alt Intro": [
+    "Alt Enter",
+    "Alt 回车"
+  ],
+  "Ctrl Intro": [
+    "Ctrl Enter",
+    "Ctrl 回车"
+  ],
+  "⌥ Intro": [
+    "⌥ Return",
+    "⌥ 回车"
+  ],
+  "Dejar en cola": [
+    "Queue",
+    "排队"
+  ],
+  "Interrumpir": [
+    "Interrupt",
+    "打断"
+  ],
+  "Salto de línea": [
+    "New line",
+    "换行"
+  ],
+  "Mientras una tarea trabaja. Sin ninguna, envía.": [
+    "While a task is working. Otherwise, it sends.",
+    "任务进行时生效；没有任务时直接发送。"
+  ],
+  "Buscar una rama": [
+    "Find a branch",
+    "查找分支"
+  ],
+  "Buscar worktrees": [
+    "Find worktrees",
+    "查找工作树"
+  ],
+  "En su worktree": [
+    "In its worktree",
+    "在其工作树中"
+  ],
+  "Espera a que termine": [
+    "Wait for it to finish",
+    "请等它完成"
+  ],
+  "Otros worktrees": [
+    "Other worktrees",
+    "其他工作树"
+  ],
+  "Ramas de tu carpeta": [
+    "Branches of your folder",
+    "你文件夹的分支"
+  ],
+  "Tu carpeta": [
+    "Your folder",
+    "你的文件夹"
+  ],
+  "Un worktree que ya existe": [
+    "An existing worktree",
+    "已有的工作树"
+  ],
+  "Worktree nuevo": [
+    "New worktree",
+    "新工作树"
+  ],
+  "Worktree": [
+    "Worktree",
+    "工作树"
+  ],
+  "Pregunta lo que quieras, @ para mencionar, / para comandos": [
+    "Ask anything, @ to mention, / for commands",
+    "随意提问，@ 提及，/ 使用命令"
+  ],
+  "Comandos": [
+    "Commands",
+    "命令"
+  ],
+  "Favoritos": [
+    "Favorites",
+    "收藏"
+  ],
+  "Añadir a favoritos": [
+    "Add to favorites",
+    "添加到收藏"
+  ],
+  "En favoritos": [
+    "In favorites",
+    "已收藏"
+  ],
+  "Quitar de favoritos": [
+    "Remove from favorites",
+    "从收藏中移除"
+  ],
+  "Contexto aproximado: este modelo no lo dice": [
+    "Approximate context: this model does not report it",
+    "上下文为估算值：此模型未提供"
+  ],
+  "Unos {} tokens en la conversación": [
+    "About {} tokens in the conversation",
+    "对话约 {} tokens"
   ]
 }

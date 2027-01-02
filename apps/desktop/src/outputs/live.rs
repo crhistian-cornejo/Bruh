@@ -139,7 +139,7 @@ pub(super) fn sync(room: &mut Room, cx: &mut Context<Room>) {
 fn bar(way: Way, cx: &mut Context<Room>) -> Div {
     let me = cx.entity().downgrade();
     let ways = [Way::Page, Way::Both, Way::Code];
-    div().flex_none().w_full().flex().items_center().justify_between().gap(px(8.0)).px(px(12.0)).pb(px(8.0))
+    div().flex_none().w_full().flex().items_center().justify_between().gap(px(8.0)).px(px(12.0)).pt(px(8.0)).pb(px(8.0))
         .child(div().w(px(258.0)).min_w_0().child(bruh_ui::components::Tabs::new("live-way", [t!("Vista previa"), t!("Ambos"), t!("Código")], ways.iter().position(|w| *w == way).unwrap_or(0)).on_change(move |&i, _, cx| {
             let _ = me.update(cx, |room, cx| { room.parts.outputs.way = ways[i]; cx.notify(); });
         })))

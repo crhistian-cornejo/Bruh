@@ -25,7 +25,8 @@ The script prints where the app is. To chat you also need Claude Code, Codex or 
 
 For local work, use `scripts/build.sh debug` or `.\scripts\build.ps1 -Debug`.
 This keeps the app in this checkout's `target/` next to the artifacts used by
-Cargo tests. An explicit `CARGO_TARGET_DIR` wins. Use the release commands
+Cargo tests. To judge how the app moves, use `scripts/build.sh try`: a debug
+window spends several times longer on each frame. An explicit `CARGO_TARGET_DIR` wins. Use the release commands
 above for distribution and performance measurements.
 
 For rapid UI edits on a Mac without restarting the window, run

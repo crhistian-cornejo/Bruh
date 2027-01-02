@@ -23,6 +23,8 @@ pub fn show(room: &mut Room, url: &str, window: &mut Window, cx: &mut Context<Ro
 /// The address points to its changed files, not to what was said of it.
 fn lines(url: &str) -> bool { url.split(['?', '#']).next().is_some_and(|u| u.trim_end_matches('/').ends_with("/files")) }
 
+/// The page of that one.
+pub fn visit(room: &mut Room, repo: Repo, number: u64, window: &mut Window, cx: &mut Context<Room>) { open(room, (repo, number), false, window, cx); }
 fn open(room: &mut Room, at: At, lines: bool, window: &mut Window, cx: &mut Context<Room>) {
     // A paper that was being read would stay over the page.
     crate::cards::put_away(cx);

@@ -36,6 +36,23 @@ pub(super) fn greys(l: &Look) -> (Hsla, Hsla) {
 /// It ended this moment: another one often comes right after, and to say meanwhile that it thinks would be a flicker.
 fn just_done(r: &Row) -> bool { let ended = r.steps.iter().map(|s| s.ended).fold(0.0, f64::max); ended > 0.0 && bruh_core::model::now() - ended < 0.7 }
 
+/// The last steps of a work in course, for the small card: a check on what is done, a ring on what is being done.
+fn marks(steps: &[Step], line: &str, l: &Look) -> Option<AnyElement> {
+    let rows: Vec<Row> = rows::joined(rows::rows(steps)).into_iter().filter(|r| !matches!(r.what, What::Think | What::Note)).collect();
+    if rows.is_empty() { return None; }
+    let soft = greys(l).0;
+    let last = rows.len().saturating_sub(MARKS);
+    Some(div().w_full().pt(px(2.0)).pb(px(4.0)).flex().flex_col().children(rows[last..].iter().map(|r| {
+        let (runs, step) = (r.running(), r.steps.iter().rev().find(|s| s.running).unwrap_or(&r.steps[r.steps.len() - 1]));
+        let mark = if runs { bruh_ui::components::Spinner::new(l.ink).sized(12.0, 1.6).into_any_element() } else if r.failed() { glyph("circle-x", 14.0, l.bad).into_any_element() } else { glyph("circle-check", 14.0, soft).into_any_element() };
+        crate::feel::arrive(SharedString::from(format!("mark {line} {}", r.id())), div().h(px(22.0)).w_full().min_w_0().flex().items_center().gap(px(7.0)).text_size(px(13.0)).line_height(px(18.0))
+            .child(div().flex_none().size(px(13.0)).flex().items_center().justify_center().child(mark))
+            .child(div().min_w_0().flex_1().truncate().text_color(if runs { l.ink } else { soft }).child(runs.then(|| said::progress(step)).flatten().unwrap_or_else(|| said::label(step)))), 0.24, point(0.0, 4.0), ease_out)
+    })).into_any_element())
+}
+/// How many of them are seen.
+const MARKS: usize = 3;
+
 /// What it does now has no code. One asked for together with some code, and that takes a moment, does not close it.
 fn aside(steps: &[Step], now: f64) -> bool {
     let Some(at) = steps.iter().rposition(|s| rows::code(s).is_some()) else { return true };
@@ -109,7 +126,9 @@ impl Room {
         let open = listed && { let s = &self.parts.speech; s.opened.contains(&name) || !s.folded.contains_key(&name) && !it.quiet && !it.working && self.open.contains(it.owner) };
         let writes = it.whole.is_some_and(|w| w.writes);
         let mode = if open { Mode::Open } else if it.working && !writes { Mode::Live } else { Mode::Shut };
-        let rows: Vec<Row> = rows.into_iter().filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages) || rows::code(r.steps[0]).is_some() || belt::long(r).is_some()).collect();
+        // In the small card there is no room for code and pictures going up: its last steps are told, each with its mark.
+        let marked = mode == Mode::Live && listed && !self.parts.stage.roomy();
+        let rows: Vec<Row> = rows.into_iter().filter(|_| !marked).filter(|r| open || !it.working || it.open || matches!(r.what, What::Look | What::Web | What::Pages) || rows::code(r.steps[0]).is_some() || belt::long(r).is_some()).collect();
         let rows = if mode == Mode::Live { rows::joined(rows) } else { rows };
 
         // What it was a moment ago goes on from there. Someone else's that is still at work is not touched.
@@ -144,6 +163,8 @@ impl Room {
         let many = rows::rows(it.steps).iter().filter(|r| r.what != What::Think && (it.whole.is_none() || r.what != What::Note)).count();
         let thought = if it.working { self.thought(&it.key, it.steps) } else { None };
         let title = if let Some(thought) = thought { thought }
+            // What it does is told under it, with its mark: the line does not say it twice.
+            else if marked && rows::rows(it.steps).iter().any(|r| !matches!(r.what, What::Think | What::Note)) { t!("Trabajando").to_owned() }
             else if it.working { rows.iter().rev().find(|r| r.running() || just_done(r)).and_then(|r| r.doing()).or_else(|| it.steps.iter().rev().find(|s| s.running).and_then(said::progress)).unwrap_or_else(|| said::shown(&it.doing)) }
             else if let Some(took) = it.whole.and_then(|w| w.took.or_else(|| said::lasted(it.steps))) { let time = bruh_core::crew::helpers::length(took.max(1.0)); if many == 0 { tf!("Pensó {time}", time = time) } else { tf!("Trabajó {time}", time = time) } }
             else if it.quiet { said::told(it.steps) } else { said::summary(it.steps) };
@@ -201,6 +222,7 @@ impl Room {
             sights::heap(sights::Heap { key: &name, cards, slides: it.slides, away: open, from: None }, belt.as_ref(), spot, window, cx)
         });
         let head = div().w_full().h(px(HEAD)).flex().items_center().gap(px(8.0)).child(line).children(heap);
+        if marked { return div().w_full().flex().flex_col().child(head).children(marks(it.steps, &line_id, &l)).into_any_element(); }
         let Some(mut belt) = belt else { return head.into_any_element() };
         let drawn = self.belt_drawn(&mut belt, &name, &rows, &items, &hung, placed.unwrap_or_default(), it.slides, window, cx);
         let base = belt.base.clone();

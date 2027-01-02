@@ -55,7 +55,7 @@ impl Desk {
     }
     /// It could not begin with what it had found: it is found again the next time, and it was not a try.
     pub(super) fn untry(&self, chat: &str, said: &[Value]) {
-        self.edit(chat, |c| { let s = &mut c.ship; s.seen.clear(); s.tries = s.tries.saturating_sub(1); s.told.retain(|id| !said.iter().any(|t| text(t, "id") == id)); if s.log.last().is_some_and(|m| matches!(m.what, Mending::Failed | Mending::Asked | Mending::Conflict)) { s.log.pop(); } });
+        self.edit(chat, |c| { let s = &mut c.ship; s.seen.clear(); s.tries = s.tries.saturating_sub(1); s.told.retain(|id| !id.starts_with("fallo:") && !said.iter().any(|t| text(t, "id") == id)); if s.log.last().is_some_and(|m| matches!(m.what, Mending::Failed | Mending::Asked | Mending::Conflict)) { s.log.pop(); } });
     }
     fn waits(&self, chat: &str, why: String) { if self.read(|s| s.chat(chat).is_some_and(|c| c.ship.waits != why)) { self.edit(chat, |c| c.ship.waits = why); } }
     fn at_it(&self, chat: &str) -> bool { self.read(|s| s.live.contains_key(chat)) }
@@ -74,7 +74,11 @@ impl Desk {
         let open: Vec<Value> = open.ok().and_then(|v| v.as_array().cloned()).unwrap_or_default();
         let ship = &self.renamed(chat, ship, &open);
         let fresh: Vec<Value> = open.iter().filter(|t| !ship.told.iter().any(|id| id == text(t, "id"))).cloned().collect();
-        let fails = verdict == "failed" && ship.seen != head;
+        // Another check may fail on the same commit after the first was sent. What was saved before this has none written down.
+        let mark = format!("fallo:{head}:");
+        let failed: Vec<String> = ship.pull["checks"].as_array().into_iter().flatten().filter(|c| c["state"] == "failed").map(|c| format!("{mark}{}", text(c, "name"))).collect();
+        let later = ship.told.iter().any(|t| t.starts_with(&mark)) && failed.iter().any(|f| !ship.told.contains(f));
+        let fails = verdict == "failed" && (ship.seen != head || later);
         let asked = requests && ship.seen != head || !fresh.is_empty();
         let conflict = ship.pull["conflict"] == true && ship.joined != head;
         if fails || asked || conflict {
@@ -83,7 +87,7 @@ impl Desk {
             if ship.tries >= TRIES { self.stop_mending(chat, t!("Lo intenté tres veces y no quedó. Necesita que lo mires.").into()); self.say(chat, t!("No pude dejar lista la pull request.")); return true; }
             self.edit(chat, |c| { c.ship.waits.clear(); c.ship.ready.clear(); });
             if !fails && !asked { self.join_main(chat, &folder, ship); return true; }
-            let ids: Vec<String> = fresh.iter().map(|t| text(t, "id").to_owned()).collect();
+            let ids: Vec<String> = fresh.iter().map(|t| text(t, "id").to_owned()).chain(failed.into_iter().filter(|f| fails && !ship.told.contains(f))).collect();
             self.edit(chat, |c| { c.ship.seen = head.into(); c.ship.tries += 1; c.ship.told.extend(ids); let extra = c.ship.told.len().saturating_sub(400); c.ship.told.drain(..extra); });
             if fails { self.mend(chat, Mending::Failed, ship.pull["checks"].as_array().into_iter().flatten().filter(|c| c["state"] == "failed").map(|c| text(c, "name")).collect::<Vec<_>>().join(", "), 0); }
             else {
@@ -381,5 +385,18 @@ mod tests {
         assert!(old.fix && old.log.is_empty() && old.joining.is_empty());
         let odd: Mend = serde_json::from_value(json!({"at": 1.0, "what": "otra", "about": ""})).unwrap();
         assert_eq!(odd.what, Mending::Stopped);
+    }
+    #[test]
+    fn a_check_that_fails_later_on_the_same_commit_is_sent_too() {
+        let (desk, chat, root, _) = quiet_scene();
+        // Nothing of its own in the folder, and a turn at work: what it decides is seen without asking anybody.
+        let head = sh(&root, &["rev-parse", "HEAD"]);
+        let told = |names: &[&str]| names.iter().map(|n| format!("fallo:{head}:{n}")).collect::<Vec<_>>();
+        desk.edit(&chat, |c| { c.ship.seen = head.clone(); c.ship.told = told(&["lint"]); c.ship.pull = json!({"number": 7, "state": "OPEN", "branch": "arreglo", "base": "main", "head": head, "verdict": "failed", "checks": [{"name": "lint", "state": "failed"}]}); });
+        assert!(!desk.clear_way(&chat, &ship(&desk, &chat)), "the same failure is not sent twice");
+        desk.edit(&chat, |c| c.ship.pull["checks"] = json!([{"name": "lint", "state": "failed"}, {"name": "pruebas", "state": "failed"}]));
+        assert!(desk.clear_way(&chat, &ship(&desk, &chat)));
+        // It could not read GitHub from here, and that is not a try: what was told goes back to how it was.
+        assert!(desk.read(|s| s.chat(&chat).unwrap().ship.log.iter().any(|m| m.what == Mending::Failed && m.about.contains("pruebas"))) || ship(&desk, &chat).seen.is_empty());
     }
 }

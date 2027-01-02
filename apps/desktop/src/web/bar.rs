@@ -14,7 +14,7 @@ fn split_tools(wide: f32, notes: bool) -> bool { wide < if notes { 536.0 } else 
 
 fn address(room: &Room, start: bool, cx: &App) -> Div {
     let l = Look::of(cx);
-    div().min_w_0().flex_1().h(px(if start { 36.0 } else { 30.0 })).px(px(10.0)).flex().items_center().rounded(px(10.0))
+    div().min_w_0().flex_1().h(px(if start { 36.0 } else { 30.0 })).px(px(10.0)).flex().items_center().rounded(crate::look::corner::ROW)
         .bg(l.ink.opacity(0.055)).border_1().border_color(if room.web.error.is_some() { l.bad } else { l.ink.opacity(0.07) })
         .child(plain_input(&room.fields.address).small().px_0().aria_label(t!("Dirección web")))
 }
@@ -59,10 +59,11 @@ pub fn page(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Ro
     let reload = round("web-reload", "rotate-cw", t!("Recargar"), cx).on_click(cx.listener(|room, _, _, _| room.web.reload()));
     let field = address(room, false, cx);
     let tools = row().flex_none().children(outbox::tools(room, cx)).child(designer(room, notes && wide < 300.0, cx));
-    let bar = div().flex_none().flex().flex_col().gap(px(6.0)).px(px(10.0)).pb(px(8.0))
+    let view_widths = (wide >= 360.0).then(|| widths(room, wide, false, cx));
+    let bar = div().flex_none().flex().flex_col().gap(px(6.0)).px(px(10.0)).pt(px(8.0)).pb(px(8.0))
         .map(|d| if split {
-            d.child(nav.child(field)).child(row().child(reload).child(div().flex_1()).child(tools).child(shut))
-        } else { d.child(nav.child(reload).child(field).child(tools).child(shut)) })
+            d.child(nav.child(field)).child(row().child(reload).children(view_widths).child(div().flex_1()).child(tools).child(shut))
+        } else { d.child(nav.child(reload).child(field).children(view_widths).child(tools).child(shut)) })
         .when_some(room.web.error.clone(), |d, msg| d.child(div().text_size(px(12.0)).text_color(l.bad).child(msg)));
     let whole = div().flex_1().min_h_0().flex().flex_col().child(bar);
     // Narrower than the panel, what is left at the sides is a ground apart from the page.
@@ -79,10 +80,10 @@ pub(crate) fn widths(room: &Room, wide: f32, label: bool, cx: &mut Context<Room>
     let l = Look::of(cx);
     let night = l.paper.l < 0.5;
     let chosen = if night { l.ink.opacity(0.17) } else { l.float };
-    let choices = div().flex().flex_none().gap(px(1.0)).p(px(2.0)).rounded_full().bg(l.ink.opacity(0.055)).children(WIDTHS.map(|(name, to)| {
+    let choices = div().flex().flex_none().gap(px(1.0)).p(px(2.0)).rounded(crate::look::corner::TILE).bg(l.ink.opacity(0.055)).children(WIDTHS.map(|(name, to)| {
         let on = room.web.wide == to;
         let words = match name { "smartphone" => t!("Ver como en un móvil, 390 px"), "ipad" => t!("Ver como en una tableta, 820 px"), _ => t!("Ver en todo el panel") };
-        tap(name, move |p, _, _| div().w(px(30.0 * p.scale)).h(px(24.0 * p.scale)).flex().items_center().justify_center().rounded_full()
+        tap(name, move |p, _, _| div().w(px(30.0 * p.scale)).h(px(24.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON)
             .when(on, |d| d.bg(chosen).when(!night, |d| d.shadow(vec![shadow(0.12, 1.5, 0.5)]))).child(glyph(name, 16.0 * p.scale, l.ink.opacity(if on { 1.0 } else { 0.65 }))))
             .w(px(30.0)).h(px(24.0)).says(words, "").aria_label(words)
             .on_click(cx.listener(move |room, _, _, cx| { room.web.wide = to; cx.notify(); }))
@@ -96,7 +97,7 @@ fn designer(room: &Room, short: bool, cx: &mut Context<Room>) -> impl IntoElemen
     let (l, on) = (Look::of(cx), room.web.designing);
     let (fill, over) = main_colours(cx);
     let ink = if on { over } else { l.ink };
-    tap("web-design", move |p, _, _| div().h(px(28.0 * p.scale)).map(|d| if short { d.w(px(28.0 * p.scale)).justify_center() } else { d.pl(px(9.0 * p.scale)).pr(px(11.0 * p.scale)) }).flex().items_center().gap(px(5.0)).rounded_full().text_size(px(12.5 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(ink)
+    tap("web-design", move |p, _, _| div().h(px(28.0 * p.scale)).map(|d| if short { d.w(px(28.0 * p.scale)).justify_center() } else { d.pl(px(9.0 * p.scale)).pr(px(11.0 * p.scale)) }).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).text_size(px(12.5 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(ink)
         .bg(if on { fill.opacity(1.0 - 0.1 * p.light) } else { crate::feel::tint(l.lift, l.line, p.light) }).child(glyph("square-mouse-pointer", 16.0 * p.scale, ink)).when(!short, |d| d.child(t!("Señalar"))))
         .h(px(28.0)).says(if on { t!("Dejar de señalar") } else { t!("Señalar, comentar y probar cambios") }, "").aria_label(t!("Señalar"))
         .on_click(cx.listener(move |room, _, _, cx| { room.web.design(!on); cx.notify(); }))

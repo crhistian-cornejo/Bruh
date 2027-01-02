@@ -24,11 +24,30 @@ impl State {
     fn enter(&mut self, id: &str) -> u64 { self.under = Some(id.into()); self.trip += 1; self.trip }
     /// It left it, also when its card had not come yet: a card that comes after nobody ever takes away.
     fn leave(&mut self, id: &str) { if self.under.as_deref() == Some(id) { self.clear() } }
-    fn clear(&mut self) { (self.under, self.on) = (None, false); self.trip += 1; }
+    pub(crate) fn clear(&mut self) { (self.under, self.on) = (None, false); self.trip += 1; }
     fn due(&mut self, trip: u64) -> bool {
         if self.trip != trip || self.under.is_none() { return false; }
         (self.id, self.on) = (self.under.clone(), true);
         true
+    }
+    /// There is one in sight, or coming.
+    pub(crate) fn up(&self) -> bool { self.id.is_some() || self.under.is_some() }
+    /// Inside the row that it is of: says where that one is.
+    pub(crate) fn spot(&self) -> AnyElement { let rect = self.rect.clone(); canvas(move |b, _, _| rect.set(b), |_, _, _, _| {}).absolute().inset_0().into_any_element() }
+    /// Of whom it is, how high it goes and how much of it is seen. From one row to another it goes, it does not come again.
+    pub(crate) fn place(&mut self, window: &mut Window, cx: &App) -> Option<(String, f32, f32)> {
+        let id = self.id.clone()?;
+        let still = cx.reduce_motion();
+        // Behind another window nobody is pointing at anything.
+        if !window.is_window_active() && !cfg!(feature = "puppet") { self.clear(); }
+        let goal = f32::from(u8::from(self.on));
+        let (top, hidden) = (f32::from(self.rect.get().top()), self.there.value() < 0.02);
+        if self.there.goal() != goal { if still { self.there.jump(goal) } else { self.there.ease(goal, if self.on { 0.18 } else { 0.12 }, ease_out) } }
+        if hidden || still { self.slide.jump(top) } else if self.on && (self.slide.goal() - top).abs() > 0.5 { self.slide.to(top, snappy(0.22)) }
+        let moving = self.there.moving() || self.slide.moving();
+        if moving { window.request_animation_frame(); }
+        if !self.on && !moving { self.id = None; return None; }
+        Some((id, self.slide.value(), self.there.value().clamp(0.0, 1.0)))
     }
 }
 
@@ -36,18 +55,18 @@ impl State {
 pub fn gone(room: &Room, window: &Window) -> bool { room.parts.crew.rail.about.away == Some(window.mouse_position()) }
 /// It moved again: the same spot counts once more.
 pub fn back(room: &mut Room) { room.parts.crew.rail.about.away = None; }
-/// The pointer came over one of them, or left it. From one to the next the card does not wait.
-pub fn over(room: &mut Room, id: &str, on: bool, cx: &mut Context<Room>) {
-    let s = &mut room.parts.crew.rail.about;
+/// The pointer came over one of them, or left it.
+pub fn over(room: &mut Room, id: &str, on: bool, cx: &mut Context<Room>) { rest(room, |room| &mut room.parts.crew.rail.about, id, on, cx) }
+/// The same for any list of the bar with its `State`. From one to the next the card does not wait.
+pub(crate) fn rest(room: &mut Room, of: fn(&mut Room) -> &mut State, id: &str, on: bool, cx: &mut Context<Room>) {
+    let s = of(room);
     if !on { return s.leave(id); }
     s.away = None;
     let trip = s.enter(id);
     let wait = if s.there.value() > 0.05 { 40 } else { 380 };
     cx.spawn(async move |room, cx| {
         cx.background_executor().timer(Duration::from_millis(wait)).await;
-        let _ = room.update(cx, |room, cx| {
-            if room.parts.crew.rail.about.due(trip) { cx.notify(); }
-        });
+        let _ = room.update(cx, |room, cx| if of(room).due(trip) { cx.notify(); });
     }).detach();
 }
 /// Shows the hover card immediately for a given agent in puppet screenshot scripts.
@@ -68,8 +87,7 @@ pub fn hush(room: &mut Room, cx: &mut Context<Room>) { room.parts.crew.rail.abou
 pub fn place(room: &Room, id: &str) -> AnyElement {
     let s = &room.parts.crew.rail.about;
     if room.parts.crew.rail.hot() != Some(id) { return div().into_any_element(); }
-    let rect = s.rect.clone();
-    canvas(move |b, _, _| rect.set(b), |_, _, _, _| {}).absolute().inset_0().into_any_element()
+    s.spot()
 }
 
 /// Out of the window the pointer moves no more for it, and the row never hears that it left. It listens also before the card comes.
@@ -89,18 +107,7 @@ pub fn gate(cx: &mut Context<Room>) -> AnyElement {
 struct Facts { profile: Profile, doing: Option<&'static str>, task: Option<(f64, String)>, spent: Vec<Spent>, live: Option<u64> }
 
 pub fn card(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
-    let id = room.parts.crew.rail.about.id.clone()?;
-    let still = cx.reduce_motion();
-    // Behind another window nobody is pointing at anything.
-    if !window.is_window_active() && !cfg!(feature = "puppet") { room.parts.crew.rail.about.clear(); }
-    let s = &mut room.parts.crew.rail.about;
-    let goal = f32::from(u8::from(s.on));
-    let (top, hidden) = (f32::from(s.rect.get().top()), s.there.value() < 0.02);
-    if s.there.goal() != goal { if still { s.there.jump(goal) } else { s.there.ease(goal, if s.on { 0.18 } else { 0.12 }, ease_out) } }
-    if hidden || still { s.slide.jump(top) } else if s.on && (s.slide.goal() - top).abs() > 0.5 { s.slide.to(top, snappy(0.22)) }
-    let (t, y, moving) = (s.there.value().clamp(0.0, 1.0), s.slide.value(), s.there.moving() || s.slide.moving());
-    if moving { window.request_animation_frame(); }
-    if !s.on && !moving { s.id = None; return None; }
+    let (id, y, t) = room.parts.crew.rail.about.place(window, cx)?;
     let facts = room.desk.read(|s| s.crew.member(&id).map(|m| {
         let run = s.crew.at_work(&id);
         Facts {
@@ -109,8 +116,12 @@ pub fn card(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Opt
         }
     }))?;
     let l = Look::of(cx);
+    Some(beside(y, t, face(&l, facts, cx)))
+}
+/// A card beside the bar, at that height, as much as it has come in.
+pub(crate) fn beside(y: f32, t: f32, face: Div) -> AnyElement {
     let spot = point(px(BAR + 8.0 - 8.0 * (1.0 - t)), px(y));
-    Some(deferred(anchored().anchor(Anchor::TopLeft).position(spot).snap_to_window_with_margin(px(10.0)).child(face(&l, facts, cx).opacity(t))).with_priority(3).into_any_element())
+    deferred(anchored().anchor(Anchor::TopLeft).position(spot).snap_to_window_with_margin(px(10.0)).child(face.opacity(t))).with_priority(3).into_any_element()
 }
 
 /// The card of an agent, with the grain of its colours in its corner: this one and the one over its row (`hovercard`).

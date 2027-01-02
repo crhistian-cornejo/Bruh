@@ -269,14 +269,14 @@ impl Render for PaperView {
         let (open, some) = (f.open && f.count > 0, f.count);
         let silent = self.speaks == Some(false);
         let head = div().flex_none().px(px(10.0)).pb(px(8.0)).flex().flex_col().gap(px(6.0))
-            .map(|d| if silent { d.child(div().h(px(34.0)).px(px(11.0)).flex().items_center().gap(px(7.0)).rounded(px(10.0)).bg(l.ink.opacity(0.055)).text_size(px(12.0)).text_color(l.soft).child(glyph("search", 14.0, l.faint)).child(div().min_w_0().truncate().child(t!("Es escaneado: sus páginas son imágenes sin texto que buscar")))) } else { d.child(find::bar(f, MOST, cx)) })
+            .map(|d| if silent { d.child(div().h(px(34.0)).px(px(11.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).text_size(px(12.0)).text_color(l.soft).child(glyph("search", 14.0, l.faint)).child(div().min_w_0().truncate().child(t!("Es escaneado: sus páginas son imágenes sin texto que buscar")))) } else { d.child(find::bar(f, MOST, cx)) })
             .when(open, |d| {
                 let hits = self.hits.clone();
                 d.child(uniform_list("hits", some, cx.processor(move |_, range: std::ops::Range<usize>, _, cx| range.map(|n| { let h = &hits[n]; find::result(n, tf!("p. {}", h.page + 1), h.around.clone(), h.at.clone(), n == now, 40.0, cx) }).collect::<Vec<_>>())).track_scroll(&self.list).h(px((some as f32 * 30.0).min(180.0))))
             });
-        let says = self.live.page().map(|p| div().h(px(26.0)).px(px(11.0)).flex().items_center().rounded_full().bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(11.5)).child(bruh_ui::components::shimmer(tf!("Leyendo la página {}", p + 1))));
+        let says = self.live.page().map(|p| div().h(px(26.0)).px(px(11.0)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(11.5)).child(bruh_ui::components::shimmer(tf!("Leyendo la página {}", p + 1))));
         let pill = div().absolute().bottom(px(12.0)).left_0().right_0().flex().flex_col().items_center().gap(px(6.0)).children(says).child(
-            div().occlude().h(px(34.0)).px(px(4.0)).flex().items_center().gap(px(2.0)).rounded_full().bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(12.0)).text_color(l.ink)
+            div().occlude().h(px(34.0)).px(px(4.0)).flex().items_center().gap(px(2.0)).rounded(crate::look::corner::TILE).bg(l.card.opacity(0.97)).border(px(0.5)).border_color(l.line).shadow(vec![crate::look::shadow(0.18, 10.0, 3.0)]).text_size(px(12.0)).text_color(l.ink)
                 .child(action("paper-less", "zoom-out", t!("Alejar"), false, cx).size(px(26.0)).on_click(cx.listener(|v, _, _, cx| v.grow(1.0 / 1.25, cx))))
                 .child(div().w(px(8.0 + 8.0 * count.to_string().len() as f32)).child(plain_input(&number).px_0().text_size(px(12.0)).text_align(TextAlign::Right)))
                 .child(div().flex_none().px(px(3.0)).text_color(l.soft).child(tf!("de {count}", count = count)))

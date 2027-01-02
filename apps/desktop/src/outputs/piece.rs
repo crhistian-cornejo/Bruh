@@ -163,7 +163,7 @@ fn spot(key: &str) -> SharedString { format!("result·{key}").into() }
 pub(super) fn pill(number: u32, l: Look) -> Div { div().flex_none().h(px(17.0)).px(px(6.0)).flex().items_center().rounded(px(6.0)).bg(l.ink.opacity(0.08)).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(format!("v{number}")) }
 /// The same over a picture.
 pub(crate) fn over_pill(words: impl Into<SharedString>) -> Div {
-    div().px(px(7.0)).py(px(2.5)).rounded_full().bg(black().opacity(0.55)).text_color(white()).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))).child(words.into())
+    div().px(px(7.0)).py(px(2.5)).rounded(crate::look::corner::SMALL).bg(black().opacity(0.55)).text_color(white()).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD).font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)]))).child(words.into())
 }
 /// «14:10», or with its day when it is not of today.
 fn when(at: f64) -> String {
@@ -281,10 +281,10 @@ fn rows(room: &Room, p: &Piece, now: usize, cx: &mut Context<Room>) -> Vec<AnyEl
         let (a, b, c) = (v.key.clone(), v.key.clone(), v.key.clone());
         let words = title(p, n);
         // Over the end of the words, which have the whole line until the pointer comes.
-        let back = (!last && !busy).then(|| div().absolute().right(px(8.0)).opacity(0.0).group_hover(group.clone(), |s| s.opacity(1.0)).child(Button::new(SharedString::from(format!("back {}", v.key)), t!("Volver a esta")).frame(Frame { tall: 26.0, pad: 9.0, words: 12.0, corner: Some(8.0), ..Frame::TOOL }).tone(Tone::Outline).rounded(px(8.0))
+        let back = (!last && !busy).then(|| div().absolute().right(px(8.0)).opacity(0.0).group_hover(group.clone(), |s| s.opacity(1.0)).child(Button::new(SharedString::from(format!("back {}", v.key)), t!("Volver a esta")).frame(Frame { tall: 26.0, pad: 9.0, words: 12.0, corner: Some(8.0), ..Frame::TOOL }).tone(Tone::Outline).rounded(crate::look::corner::ROW)
             .on_click(cx.listener(move |room, _, _, cx| { cx.stop_propagation(); bring_back(room, &b, cx) }))));
         let (turns, asks) = (cx.listener(move |room, _: &ClickEvent, _, cx| turn(room, &a, cx)), cx.listener(move |room, e: &MouseDownEvent, window, cx| menu(room, &c, e.position, window, cx)));
-        let line = move |face: AnyElement| div().id(group.clone()).group(group).relative().h(px(if tall { 52.0 } else { 48.0 })).mx(px(-8.0)).px(px(8.0)).flex().items_center().gap(px(11.0)).rounded(px(11.0)).cursor_pointer()
+        let line = move |face: AnyElement| div().id(group.clone()).group(group).relative().h(px(if tall { 52.0 } else { 48.0 })).mx(px(-8.0)).px(px(8.0)).flex().items_center().gap(px(11.0)).rounded(crate::look::corner::ROW).cursor_pointer()
             .map(|d| if on { d.bg(l.ink.opacity(0.09)) } else { d.hover(move |s| s.bg(l.ink.opacity(0.045))) })
             .child(face)
             .child(div().flex_1().min_w_0().flex().flex_col().child(div().truncate().text_size(px(13.0)).line_height(px(17.0)).child(words)).child(div().truncate().text_size(px(11.5)).line_height(px(15.0)).text_color(l.soft).child(said)))

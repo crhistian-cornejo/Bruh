@@ -68,7 +68,7 @@ fn look_at(all: &[Slide], at: usize, answer: &str, window: &mut Window, cx: &mut
 
 /// How long a video lasts, over its corner.
 fn lasts(length: f64) -> Option<Div> {
-    (length > 0.0).then(|| div().absolute().right_0().bottom_0().p(px(11.0)).child(div().px(px(8.0)).py(px(3.0)).rounded_full().bg(black().opacity(0.5)).text_color(white()).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD).font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)]))).child(clock(length))))
+    (length > 0.0).then(|| div().absolute().right_0().bottom_0().p(px(11.0)).child(div().px(px(8.0)).py(px(3.0)).rounded(crate::look::corner::SMALL).bg(black().opacity(0.5)).text_color(white()).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD).font_features(FontFeatures(Arc::new(vec![("tnum".into(), 1)]))).child(clock(length))))
 }
 /// Which version it is, when there are several: at the other corner. It leaves its place to the buttons.
 fn version(spot: &str, path: &Path, cx: &App) -> Option<Div> { let answer = spot.rsplit_once('·')?.0; crate::outputs::number(answer, path, cx).map(|n| div().absolute().left_0().bottom_0().p(px(11.0)).child(crate::outputs::over_pill(format!("v{n}")))) }

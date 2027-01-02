@@ -1,11 +1,21 @@
 //! What the user chooses of how the window looks beyond its colours: the letter it is written in and how round everything is. The
 //! letters that come with Bruh are cut to the languages it speaks (Latin; Chinese is the one of the system in all of them).
-use crate::{feel::tap, look::Look, room::Room, room::settings::kit, typing::menu::{self, Entry}};
+use crate::{feel::tap, look::{Look, corner}, room::Room, room::settings::kit, typing::menu::{self, Entry}};
 use bruh_system::chime::Chime;
 use bruh_lang::t;
 use gpui::{prelude::*, *};
 use std::{borrow::Cow, sync::{RwLock, atomic::{AtomicU32, Ordering::Relaxed}}};
 
+/// How wide the words of a chat may get, in points: the usual, wide and as wide as its page.
+pub const CHAT: &str = "chatWidth";
+pub const WIDTHS: [u32; 3] = [660, 820, 0];
+static CHAT_WIDE: AtomicU32 = AtomicU32::new(WIDTHS[0]);
+fn width(kept: f64) -> u32 { WIDTHS.into_iter().find(|w| *w as f64 == kept).unwrap_or(WIDTHS[0]) }
+pub fn choose_chat(kept: f64) { CHAT_WIDE.store(width(kept), Relaxed); }
+/// The widest the column of a chat gets in the big window. What has no limit still ends where its page does.
+pub fn chat_wide() -> f32 { match CHAT_WIDE.load(Relaxed) { 0 => 4000.0, w => w as f32 } }
+/// The air at each side of that column: as wide as the page, it leaves their place to what stands at its edges.
+pub fn chat_air(roomy: bool) -> f32 { if roomy && CHAT_WIDE.load(Relaxed) == 0 { 34.0 } else { 14.0 } }
 pub const LETTER: &str = "letter";
 pub const CORNERS: &str = "corners";
 const SYSTEM: &str = ".SystemUIFont";
@@ -18,7 +28,6 @@ const OWN: [&str; 4] = ["Inter", "Geist", "Instrument Sans", "Figtree"];
 pub const STEPS: [u32; 5] = [0, 50, 100, 145, 200];
 
 static NOW: RwLock<String> = RwLock::new(String::new());
-static PART: AtomicU32 = AtomicU32::new(100);
 
 macro_rules! files { ($($name:literal),*) => { [$(include_bytes!(concat!("../assets/fonts/", $name, ".ttf")) as &'static [u8]),*] }; }
 /// Before anything is written with them.
@@ -45,7 +54,7 @@ pub fn choose_letter(key: &str, cx: &App) {
 fn step(kept: f64) -> u32 { STEPS.into_iter().min_by(|a, b| (*a as f64 - kept).abs().total_cmp(&(*b as f64 - kept).abs())).unwrap_or(100) }
 pub fn choose_corners(kept: f64) {
     let part = step(kept);
-    PART.store(part, Relaxed);
+    corner::choose(part);
     #[cfg(target_os = "macos")]
     gpui_platform_macos::corners::choose(part);
     #[cfg(windows)]
@@ -54,10 +63,7 @@ pub fn choose_corners(kept: f64) {
 
 /// The radius on the screen of the field and of what docks to it. It shrinks as everything does, but grows by a third of it: the
 /// round button at its end keeps its middle where it is, and with a corner that doubled the curve would graze it.
-pub fn eased(usual: f32) -> f32 { eased_to(usual, PART.load(Relaxed)) }
-fn eased_to(usual: f32, part: u32) -> f32 { let grown = usual * part as f32 / 100.0; if part > 100 { usual + (grown - usual) / 3.0 } else { grown } }
-/// What a box has to be given to end with that radius on the screen, once all of them are changed.
-pub fn undone(seen: f32) -> f32 { match PART.load(Relaxed) { 0 => 0.0, part => seen * 100.0 / part as f32 } }
+pub use corner::{eased, undone};
 /// The radius to give to a box that goes with the field.
 pub fn field(usual: f32) -> f32 { undone(eased(usual)) }
 
@@ -76,6 +82,7 @@ impl Turn {
     /// The same corner, `by` further in.
     pub fn inside(self, by: f32) -> Turn { Turn { reach: (self.reach - by).max(0.0), ..self } }
     /// How far its edge has gone down, that far from its side.
+    #[cfg(test)]
     pub fn drop(self, along: f32) -> f32 {
         if along >= self.reach { return 0.0; }
         self.reach * (1.0 - (1.0 - (1.0 - along.max(0.0) / self.reach).powf(self.power)).max(0.0).powf(1.0 / self.power))
@@ -117,12 +124,24 @@ pub fn letters(cx: &mut Context<Room>) -> AnyElement {
         all
     }, kit::chosen("letter", words, cx)).mr(px(-8.0)).into_any_element()
 }
+/// The three widths of the chat.
+pub fn widths(cx: &mut Context<Room>) -> AnyElement {
+    let (now, me) = (CHAT_WIDE.load(Relaxed), cx.entity().downgrade());
+    let names = [("chat-usual", t!("Normal")), ("chat-wide", t!("Amplio")), ("chat-whole", t!("Completo"))];
+    bruh_ui::components::Choices::new(names.into_iter().zip(WIDTHS).map(|((id, name), w)| (id.into(), name.into(), w == now)).collect())
+        .on_change(move |n, _, cx| {
+            let w = WIDTHS[*n];
+            let _ = me.update(cx, |room, _| { room.body.chimes.play(Chime::Pick); room.body.prefs.set(CHAT, w); });
+            choose_chat(w as f64);
+            cx.refresh_windows();
+        }).into_any_element()
+}
 /// Five corners in a row, from the square one to the roundest, each drawn as it leaves things.
 pub fn corners(cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
-    let now = PART.load(Relaxed);
+    let now = corner::part();
     let names = [t!("Rectas"), t!("Discretas"), t!("Normales"), t!("Amplias"), t!("Muy redondas")];
-    div().flex().items_center().gap(px(2.0)).p(px(2.0)).rounded(px(8.0)).bg(l.ink.opacity(0.055)).children(STEPS.into_iter().zip(names).enumerate().map(|(i, (part, said))| {
+    div().flex().items_center().gap(px(2.0)).p(px(2.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).children(STEPS.into_iter().zip(names).enumerate().map(|(i, (part, said))| {
         let on = part == now;
         crate::speech::tip(said, said).child(tap(("corner", i), move |p, _, _| {
             let ink = if on { l.ink } else { crate::feel::tint(l.soft, l.ink, p.light) };
@@ -138,7 +157,7 @@ pub fn corners(cx: &mut Context<Room>) -> AnyElement {
                     if let Ok(path) = path.build() { window.paint_path(path, ink); }
                 }).size(px(11.0 * p.scale)))
         }).w(px(34.0)).h(px(24.0)).aria_label(said).on_click(cx.listener(move |room, _, _, cx| {
-            if PART.load(Relaxed) == part { return; }
+            if corner::part() == part { return; }
             room.body.chimes.play(Chime::Pick);
             room.body.prefs.set(CORNERS, part);
             choose_corners(part as f64);
@@ -155,16 +174,18 @@ mod tests {
     fn what_was_kept_is_always_in_the_row() {
         for s in STEPS { assert_eq!(step(s as f64), s); }
         assert_eq!((step(-4.0), step(110.0), step(900.0)), (0, 100, 200));
+        for w in WIDTHS { assert_eq!(width(w as f64), w); }
+        assert_eq!(width(5000.0), 660);
     }
     #[core::prelude::v1::test]
     fn the_send_button_keeps_its_air_in_every_corner() {
         // A button of 28, 8 in from both sides of a field of one line.
         for part in STEPS {
-            let turn = Turn::of(eased_to(22.0, part), 39.0);
+            let turn = Turn::of(corner::eased_to(22.0, part), 39.0);
             let near = turn.points().map(|(x, y)| (x - 22.0).hypot(y - 22.0) - 14.0).fold(f32::MAX, f32::min);
             assert!(near > 4.0, "{part}: {near}");
         }
-        assert_eq!((eased_to(22.0, 0), eased_to(22.0, 50), eased_to(22.0, 100)), (0.0, 11.0, 22.0));
+        assert_eq!((corner::eased_to(22.0, 0), corner::eased_to(22.0, 50), corner::eased_to(22.0, 100)), (0.0, 11.0, 22.0));
     }
     #[core::prelude::v1::test]
     fn a_line_falls_on_the_corner_of_the_box() {

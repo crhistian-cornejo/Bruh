@@ -22,7 +22,7 @@ impl Desk {
         if !chat.items.last().is_some_and(|i| i.mine && !i.auto && i.source.is_none()) || self.read(|s| s.only_look.contains(&chat.id)) { return same(); }
         let folder = Path::new(project);
         let before = self.edited.lock().unwrap().contains(folder);
-        if !intent::edits(wish, before) && self.named_skills(asked).is_empty() { return same(); }
+        if !intent::edits(wish, before) && self.named_skills(&chat.id, asked).is_empty() { return same(); }
         let Some((who, title)) = self.company(&chat.id, folder) else { return same() };
         if !worktree::answer("can", &json!({"folder": project})).is_ok_and(|v| v == true) { return same(); }
 

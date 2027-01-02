@@ -353,7 +353,7 @@ fn face(action: RealAction, l: &Look) -> (&'static str, Hsla) {
 fn either(id: &'static str, name: &'static str, first: &'static str, second: &'static str, on_first: bool, l: &Look, cx: &mut Context<Room>, set: fn(&mut Sweep, bool)) -> Div {
     let side = |words: &'static str, is_first: bool, cx: &mut Context<Room>| {
         let on = is_first == on_first;
-        let base = if on { compose::disc(l) } else { div().rounded_full() };
+        let base = if on { compose::disc(l) } else { div().rounded(crate::look::corner::BUTTON) };
         base.id((id, usize::from(is_first))).h(px(22.0)).px(px(10.0)).flex().items_center().cursor_pointer().text_color(if on { l.ink } else { l.soft }).when(on, |d| d.font_weight(FontWeight::MEDIUM)).child(words)
             .on_click(cx.listener(move |room, _, _, cx| if let Some(w) = live(room) { set(w, is_first); cx.notify(); }))
     };

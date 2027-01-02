@@ -131,10 +131,11 @@ impl RenderOnce for Cloth {
 pub(crate) fn low(window: &Window) -> bool { window.viewport_size().height < px(500.0) }
 impl Illustration {
     /// The drawing of an empty page on its silk.
-    pub(crate) fn on_silk(self, low: bool, ink: Hsla) -> Cloth {
+    pub(crate) fn on_silk(self, low: bool, ink: Hsla) -> AnyElement {
+        if crate::interface::new() { return super::Scene::from(self).draw(if low { 130.0 } else { 190.0 }, ink); }
         let id = SharedString::from(format!("empty silk {self:?}"));
         let (w, h, radius, side) = if low { (168.0, 92.0, 18.0, 54.0) } else { (248.0, 140.0, 22.0, 82.0) };
-        Cloth::card(w, h, radius).fold(fold(&id)).comes(id).over(self.draw(side, ink))
+        Cloth::card(w, h, radius).fold(fold(&id)).comes(id).over(self.draw(side, ink)).into_any_element()
     }
 }
 
@@ -148,14 +149,15 @@ impl Sign {
 impl RenderOnce for Sign {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
         let ink = Look::of(cx).ink;
+        if crate::interface::new() { return super::Scene::of(&self.icon).draw(if !self.page { 116.0 } else if low(window) { 130.0 } else { 190.0 }, ink); }
         if self.page {
             // One id for each sign: going from one empty view to another, the cloth of the new one comes in too.
             let id = SharedString::from(format!("empty silk {}", self.icon));
             let low = low(window);
             let (w, h, side) = if low { (140.0, 78.0, 24.0) } else { (208.0, 118.0, 30.0) };
-            Cloth::card(w, h, if low { 16.0 } else { 20.0 }).fold(fold(&self.icon)).comes(id).over(glyph(&self.icon, side, ink))
+            Cloth::card(w, h, if low { 16.0 } else { 20.0 }).fold(fold(&self.icon)).comes(id).over(glyph(&self.icon, side, ink)).into_any_element()
         } else {
-            Cloth::card(96.0, 56.0, 14.0).fold(fold(&self.icon)).over(glyph(&self.icon, 20.0, ink))
+            Cloth::card(96.0, 56.0, 14.0).fold(fold(&self.icon)).over(glyph(&self.icon, 20.0, ink)).into_any_element()
         }
     }
 }

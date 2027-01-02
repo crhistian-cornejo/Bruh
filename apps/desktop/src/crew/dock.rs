@@ -1,8 +1,9 @@
 //! The agents and the groups while the bar is away: a notch at the left edge of the chat, at half its height. Under the pointer it is
-//! the Dock of the Mac: a wave goes with the pointer, what it reaches grows out of the bar and the one under it says its name. Who is at
-//! work goes first and, after a line, the groups. Where the words of the chat need that edge it is only a mark until the pointer comes.
+//! like the Dock of the Mac, with its bar always still: a wave goes with the pointer, what it reaches grows out of the bar to its right and
+//! the one under it says its name. Who is at work goes first and, after a line, the groups. Where the words of the chat need that edge it
+//! is only a mark until the pointer comes.
 use super::{At, GRID, avatar, badge::Why, bands, rail};
-use crate::{feel::{Moving, follow, mix, smooth, spring, tint}, look::*, pane, room::{Room, field::READABLE}, speech::shimmer, stage::View, typing::menu::{self, Entry}};
+use crate::{feel::{Moving, follow, mix, smooth, spring, tint}, look::*, pane, room::Room, speech::shimmer, stage::View, typing::menu::{self, Entry}};
 use bruh_system::chime::Chime;
 use gpui::{prelude::*, *};
 use std::{cell::Cell, collections::HashMap, f32::consts::FRAC_PI_2, rc::Rc};
@@ -25,18 +26,19 @@ fn hide_entry(me: &WeakEntity<Room>) -> Entry {
     }).sf("eye.slash", "eye-off")
 }
 
-/// A tile at rest and the one under the pointer, and the air between two.
+/// A tile at rest, how many times larger is the one under the pointer, and how far the air between two lets its neighbours go.
 const BASE: f32 = 24.0;
-const BIG: f32 = 48.0;
+const GROWN: f32 = 1.5;
+const ASIDE: f32 = 5.0;
 const SLOT: f32 = BASE + 6.0;
-/// How far from the pointer the wave goes, at each side: two whole neighbours and half of the third.
-const WAVE: f32 = 2.5 * SLOT;
+/// How far from the pointer the wave goes, at each side: a neighbour and half of the next.
+const WAVE: f32 = 1.5 * SLOT;
 /// The air at the left of a tile, where the dot of who works goes, at its right, and over the first one.
 const LEFT: f32 = 7.0;
 const RIGHT: f32 = 5.0;
 const END: f32 = 9.0;
-/// What the line before the groups takes.
-const LINE: f32 = 13.0;
+/// What the line before the groups takes, with the air for the ring of a grown one.
+const LINE: f32 = 17.0;
 /// As thin as it gets beside words, the mark of each one there, and what the pointer has to find.
 const SLIM: f32 = 9.0;
 const MARK: f32 = 5.0;
@@ -61,17 +63,19 @@ pub struct State {
     slim: Moving, tall: Moving, seats: HashMap<String, Moving>,
     /// Where the chat is.
     area: Rc<Cell<Bounds<Pixels>>>,
+    /// Where it opens into the frame of the window, whose line stops there.
+    pub(super) mouth: crate::sides::shell::Mouth,
 }
 
-/// The magnification of the Dock, by the formula of its patent (US 7,434,177): each edge goes away from the pointer by
-/// `push · sin(π/2 · d/WAVE)`, and past the wave all go the same `push`, with their size. A tile grows by what its two edges part. The
-/// pointer itself never moves: what is under it is the same at rest and grown, so nothing slips away from it.
+/// How the tiles answer the pointer. The bar is as long with it as without, so they grow where they are, from their middle, and the rest
+/// only move aside what the air at the ends of the bar takes.
 #[derive(Clone, Copy)]
-struct Lens { at: f32, push: f32 }
+struct Lens { at: f32, unit: f32, open: f32 }
 impl Lens {
-    /// `open` of the way to where a tile of `base` with the pointer in its middle is `BIG`.
-    fn new(at: f32, base: f32, open: f32) -> Lens { Lens { at, push: open * (BIG - base) / 2.0 / (FRAC_PI_2 * base / 2.0 / WAVE).sin() } }
-    fn place(self, u: f32) -> f32 { u + self.push * (FRAC_PI_2 * ((u - self.at) / WAVE).clamp(-1.0, 1.0)).sin() }
+    /// How much of the wave reaches a tile with its middle there.
+    fn near(self, u: f32) -> f32 { self.open * (FRAC_PI_2 * ((u - self.at) / (WAVE * self.unit)).clamp(-1.0, 1.0)).cos().powi(2) }
+    fn size(self, u: f32) -> f32 { BASE * self.unit * mix(1.0, GROWN, self.near(u)) }
+    fn place(self, u: f32) -> f32 { u + self.open * ASIDE * self.unit * (FRAC_PI_2 * ((u - self.at) / (SLOT * self.unit)).clamp(-1.0, 1.0)).sin() }
 }
 
 /// How many of each there are in it, how big, and where their middles go from the start of the first one.
@@ -111,11 +115,12 @@ fn who(room: &Room) -> (Vec<rail::Row>, Vec<bands::Row>, Vec<String>) {
 
 /// Its place over the chat: it comes out of the edge as the bar leaves.
 pub fn slot(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
-    let there = on(room) && matches!(room.parts.stage.view(), View::Chat | View::Agents) && !room.parts.panes.hosted
+    let there = on(room) && matches!(room.parts.stage.view(), View::Chat | View::Agents) && !room.parts.panes.hosted && !crate::sides::list_beside(room)
         && room.desk.read(|s| !s.crew.members.is_empty() || !s.bands().is_empty());
     let shown = follow("crew-dock", if there { 1.0 } else { 0.0 }, smooth(0.28), window, cx) * (1.0 - room.parts.sides.rail.value().clamp(0.0, 1.0));
     let s = &mut room.parts.crew.dock;
-    if shown <= 0.001 { (s.over, s.hot) = (false, None); s.open.jump(0.0); return None; }
+    if shown <= 0.001 { (s.over, s.hot) = (false, None); s.open.jump(0.0); s.mouth.set(None); return None; }
+    if let Some((top, foot, _)) = s.mouth.get() { s.mouth.set(Some((top, foot, shown))); }
     let area = s.area.clone();
     Some(div().absolute().inset_0()
         .child(canvas(move |b, window, _| if area.replace(b) != b { window.request_animation_frame() }, |_, _, _, _| {}).absolute().inset_0())
@@ -146,6 +151,9 @@ struct Tile { id: String, name: String, face: Div, tint: Hsla, round: f32, on: b
 
 pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
+    // It is a piece of the frame of the window, with its colour and its line.
+    let (base_ink, line_ink) = if crate::interface::new() { (crate::scenery::shell_chrome(cx), crate::scenery::shell_line(cx)) } else { (l.float, l.ink.opacity(0.1)) };
+    let mouth = room.parts.crew.dock.mouth.clone();
     let still = cx.reduce_motion();
     let area = room.parts.crew.dock.area.get();
     let high = f32::from(area.size.height);
@@ -155,7 +163,7 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let names: Vec<String> = agents[..some].iter().map(|r| r.id.clone()).chain((more > 0).then(|| " more".to_owned())).chain(groups[..few].iter().map(|r| r.id.clone())).collect();
     // Beside words that reach this edge there is no room for faces. The templates reach it before the rest: under it they lose their clicks.
     let grid = room.parts.stage.view() == View::Agents && room.parts.crew.at == At::List && room.parts.crew.templates;
-    let narrow = room.divided() || tight(f32::from(area.size.width), if grid { GRID } else { READABLE });
+    let narrow = room.divided() || tight(f32::from(area.size.width), if grid { GRID } else { crate::dressing::chat_wide() });
 
     let s = &mut room.parts.crew.dock;
     let put = |m: &mut Moving, to: f32, how: SpringConfig| if still { m.jump(to) } else { m.to(to, how) };
@@ -171,26 +179,27 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let full = mix(1.0, open.clamp(0.0, 1.0), s.slim.value());
     let base = BASE * unit;
     // Who asked for less motion sees them at rest, with their names.
-    let lens = Lens::new(s.at + s.slip.value(), base, if still { 0.0 } else { open });
+    let lens = Lens { at: s.at + s.slip.value(), unit, open: if still { 0.0 } else { open } };
+    // The bar never follows the pointer: it is the tiles that come out of it.
     let top = (high - tall) / 2.0;
-    let y = move |u: f32| top + lens.place(u);
-    // As in the Dock, the bar gets longer and never thicker: it is the tiles that come out of it.
+    let (head, foot) = (top - END, top + tall + END);
     let bar = mix(SLIM, LEFT + base + RIGHT, full);
 
     let last = (pins.len() == rail::MOST).then(|| agents.iter().find(|r| pins.last() == Some(&r.id)).map(|r| r.name.clone())).flatten();
     let front = (room.parts.stage.view() == View::Chat).then(|| room.chat.clone()).flatten();
     let accent = crate::scenery::accent(cx);
     let mut out = div().size_full().relative()
-        .child(canvas(|_, _, _| {}, move |b, _, window, _| ground(b.origin, y(-END), y(tall + END), bar, &l, window)).absolute().inset_0());
+        .child(canvas(|_, _, _| {}, move |b, _, window, _| ground(b.origin, head, foot, bar, (base_ink, line_ink), &mouth, window)).absolute().inset_0());
     // Under the tiles, so that they get their clicks; and nothing of the chat behind it hears the pointer.
     let spotted: Vec<(String, f32, Vec<usize>)> = names.iter().zip(&spots).enumerate().map(|(n, (id, at))| {
         let tones = if n < some { vec![agents[n].tone] } else if n + few >= names.len() { groups[n + few - names.len()].all.iter().take(3).map(|m| m.tone).collect() } else { vec![] };
         (id.clone(), *at, tones)
     }).collect();
-    let reach = if over { LEFT + BIG + RIGHT } else { bar.max(FIND) };
+    let most = LEFT + base * GROWN + RIGHT;
+    let reach = if over { most } else { bar.max(FIND) };
     let me = cx.weak_entity();
     let bg_menu = me.clone();
-    out = out.child(div().absolute().left_0().top(px(y(-END))).h(px(y(tall + END) - y(-END))).w(px(reach)).occlude()
+    out = out.child(div().absolute().left_0().top(px(head)).h(px(foot - head)).w(px(reach)).occlude()
         .on_mouse_down(MouseButton::Right, move |e, window, cx| {
             cx.stop_propagation();
             open_menu(vec![hide_entry(&bg_menu)], e.position, window, cx);
@@ -204,11 +213,10 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             // Out of the window the pointer moves no more for it.
             window.on_mouse_event(move |_: &MouseExitEvent, phase, _, cx| if phase == DispatchPhase::Capture { let _ = gone.update(cx, |room, cx| moved(room, None, &[], cx)); });
         }).absolute().inset_0()));
-    if let Some(at) = line { out = out.child(div().absolute().left(px(LEFT)).top(px(y(at) - 0.5)).w(px((bar - LEFT - RIGHT).max(0.0))).h(px(1.0)).opacity(full).bg(l.ink.opacity(0.18))); }
+    if let Some(at) = line { out = out.child(div().absolute().left(px(LEFT)).top(px(top + at - 0.5)).w(px((bar - LEFT - RIGHT).max(0.0))).h(px(1.0)).opacity(full).bg(l.ink.opacity(0.18))); }
 
     for (n, (id, c)) in names.iter().zip(&seats).enumerate() {
-        let (from, to) = (y(c - base / 2.0), y(c + base / 2.0));
-        let size = (to - from) * mix(MARK / BASE, 1.0, full);
+        let size = lens.size(*c) * mix(MARK / BASE, 1.0, full);
         // Drawn small at rest, and large only once it is there and wanted: until then the small one is seen larger.
         let large = size > base * 1.35;
         let tile = if n < some {
@@ -226,21 +234,21 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             Tile { id: id.clone(), name: tf!("Ver todos ({})", agents.len() + groups.len()), tint: l.soft, round: size / 2.0, on: false, busy: false, dot: None,
                 face: div().size(px(size)).flex_none().flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.09)).text_size(px(size * 0.4)).font_weight(FontWeight::SEMIBOLD).text_color(l.soft).child(format!("+{more}")) }
         };
-        // It takes all of its place, so that between two of them there is nowhere to miss.
-        let (a, b) = (y(c - SLOT * unit / 2.0), y(c + SLOT * unit / 2.0));
-        let (x, up) = (mix((SLIM - size) / 2.0, LEFT, full), (from + to - size) / 2.0 - a);
+        // It takes all of its place at rest, so that between two of them there is nowhere to miss and what is pressed is what is named.
+        let (a, b) = (top + c - SLOT * unit / 2.0, top + c + SLOT * unit / 2.0);
+        let (x, up) = (mix((SLIM - size) / 2.0, LEFT, full), top + lens.place(*c) - size / 2.0 - a);
         let w = bar.max(x + size + RIGHT);
-        let grown = ((size / base - 1.0) / (BIG / base - 1.0)).clamp(0.0, 1.0);
+        let grown = lens.near(*c) * full;
         let around = mix(2.0, 3.5, grown);
         let key = tile.id.clone();
         let place = press(div().id(SharedString::from(format!("dock-{}", tile.id)))).focusable().tab_stop(true).aria_label(tile.name.clone()).aria_selected(tile.on)
             .absolute().left_0().top(px(a)).w(px(w)).h(px(b - a)).rounded_r(px(8.0)).focus_visible(move |s| s.bg(l.ink.opacity(0.09)))
-            .when(tile.on, |d| d.child(div().absolute().left(px(x - around)).top(px(up - around)).size(px(size + 2.0 * around)).rounded(px(tile.round + around)).opacity(full).bg(tint(l.float, l.ink, 0.16))))
-            .when(full > 0.0, |d| d.child(div().absolute().left(px(x)).top(px(up)).opacity(full).rounded(px(tile.round)).bg(l.float).when(grown > 0.0, |d| d.shadow(vec![shadow(0.16 * grown, 5.0, 1.5)])).child(tile.face)))
+            .when(tile.on, |d| d.child(div().absolute().left(px(x - around)).top(px(up - around)).size(px(size + 2.0 * around)).rounded(px(tile.round + around)).opacity(full).bg(tint(base_ink, l.ink, 0.16))))
+            .when(full > 0.0, |d| d.child(div().absolute().left(px(x)).top(px(up)).opacity(full).rounded(px(tile.round)).bg(base_ink).when(grown > 0.0, |d| d.shadow(vec![shadow(0.16 * grown, 5.0, 1.5)])).child(tile.face)))
             .when(full < 1.0, |d| { let long = if tile.busy { MARK * 2.4 } else { MARK }; d.child(div().absolute().left(px((SLIM - MARK) / 2.0)).top(px((b - a - long) / 2.0)).w(px(MARK)).h(px(long)).rounded_full().opacity(1.0 - full).bg(tile.dot.unwrap_or(tile.tint))) })
             // As the Dock marks what is open.
-            .when(tile.busy, |d| d.child(div().absolute().left(px(2.0)).top(px((b - a) / 2.0 - 1.5)).size(px(3.0)).rounded_full().opacity(full).bg(l.ink.opacity(0.8))))
-            .children(tile.dot.map(|ink| { let side = mix(8.0, 12.0, grown); div().absolute().left(px(x + size - side * 0.7)).top(px(up - side * 0.3)).size(px(side)).rounded_full().border(px(1.5)).border_color(l.float).opacity(full).bg(ink) }));
+            .when(tile.busy, |d| d.child(div().absolute().left(px(2.0)).top(px(up + size / 2.0 - 1.5)).size(px(3.0)).rounded_full().opacity(full).bg(l.ink.opacity(0.8))))
+            .children(tile.dot.map(|ink| { let side = mix(8.0, 12.0, grown); div().absolute().left(px(x + size - side * 0.7)).top(px(up - side * 0.3)).size(px(side)).rounded_full().border(px(1.5)).border_color(base_ink).opacity(full).bg(ink) }));
         let place = if n < some {
             let says = rail::pinning(&pins, id, last.as_deref());
             let (me, id) = (cx.weak_entity(), id.clone());
@@ -273,8 +281,8 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             let doing = if n < some { let r = &agents[n]; r.count.filter(|n| n.why != Why::Works).map(|n| div().child(n.says()).into_any_element()).or_else(|| r.doing.map(|d| shimmer(d).into_any_element())) }
                 else if tile.busy { Some(groups[n + few - names.len()].says(&l)) } else { None };
             // At once, as there: it only fades when the pointer leaves.
-            out = out.child(div().absolute().left(px(w + 5.0)).top(px((from + to) / 2.0 - 14.0)).h(px(28.0)).flex().items_center().opacity(if over { 1.0 } else { open.clamp(0.0, 1.0) }).child(
-                floating(&l, 9.0, 0.12).max_w(px(SPAN - w - 20.0)).px(px(10.0)).h(px(28.0)).flex().items_center().gap(px(7.0)).whitespace_nowrap().text_size(text::NOTE).line_height(px(16.0)).shadow(vec![shadow(0.2, 8.0, 2.0)])
+            out = out.child(div().absolute().left(px(most + 5.0)).top(px(top + c - 14.0)).h(px(28.0)).flex().items_center().opacity(if over { 1.0 } else { open.clamp(0.0, 1.0) }).child(
+                floating(&l, 9.0, 0.12).max_w(px(SPAN - most - 20.0)).px(px(10.0)).h(px(28.0)).flex().items_center().gap(px(7.0)).whitespace_nowrap().text_size(text::NOTE).line_height(px(16.0)).shadow(vec![shadow(0.2, 8.0, 2.0)])
                     .child(div().flex_none().max_w(px(NAME)).truncate().font_weight(FontWeight::SEMIBOLD).child(tile.name))
                     .children(doing.map(|d| div().flex_none().text_color(l.soft).child(d)))));
         }
@@ -283,46 +291,55 @@ pub fn body(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
 }
 
 /// Its ground, that comes out of the edge with a short flare as the notch does out of the top of the screen.
-fn ground(o: Point<Pixels>, top: f32, foot: f32, wide: f32, l: &Look, window: &mut Window) {
-    let flare = 10.0f32.min(wide * 0.6);
-    let r = 14.0f32.min(wide - flare);
+fn ground(o: Point<Pixels>, top: f32, foot: f32, wide: f32, (ink, line): (Hsla, Hsla), mouth: &crate::sides::shell::Mouth, window: &mut Window) {
+    // A line, so the corners the user chose are asked for here.
+    let flare = crate::dressing::eased(10.0).min(wide * 0.5);
+    let r = crate::dressing::eased(14.0).min(wide - flare);
     let arc = |x: f32, y: f32, r: f32, from: f32, to: f32| (0..=10).map(move |n| { let a = mix(from, to, n as f32 / 10.0).to_radians(); o + point(px(x + r * a.cos()), px(y + r * a.sin())) });
     let points: Vec<Point<Pixels>> = arc(flare, top - flare, flare, 180.0, 90.0).chain(arc(wide - r, top + r, r, 270.0, 360.0))
         .chain(arc(wide - r, foot - r, r, 0.0, 90.0)).chain(arc(flare, foot + flare, flare, 270.0, 180.0)).collect();
     let mut fill = PathBuilder::fill();
     fill.add_polygon(&points, true);
-    if let Ok(path) = fill.build() { window.paint_path(path, l.float); }
+    if let Ok(path) = fill.build() { window.paint_path(path, ink); }
     let mut edge = PathBuilder::stroke(px(1.0));
     edge.add_polygon(&points, false);
-    if let Ok(path) = edge.build() { window.paint_path(path, l.ink.opacity(0.1)); }
+    if let Ok(path) = edge.build() { window.paint_path(path, line); }
+    // The line of the frame goes on until the flare has left it behind.
+    let y = f32::from(o.y);
+    let past = (flare - 3.0).max(0.0);
+    mouth.set(Some((y + top - past, y + foot + past, mouth.get().map_or(0.0, |m| m.2))));
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{BASE, BIG, GRID, LEAST, Lens, READABLE, SLOT, plan, tight};
+    use super::{ASIDE, BASE, END, GRID, GROWN, LEAST, Lens, SLOT, plan, tight};
     #[test]
-    fn what_is_under_the_pointer_does_not_move_and_nothing_overlaps() {
-        for at in [0.0, 40.0, 131.0, 240.0] {
-            let lens = Lens::new(at, BASE, 1.0);
-            assert_eq!(lens.place(at), at);
-            let all: Vec<(f32, f32)> = (0..8).map(|n| n as f32 * SLOT).map(|u| (lens.place(u), lens.place(u + BASE))).collect();
-            assert!(all.windows(2).all(|w| w[0].1 < w[1].0), "{all:?}");
-            assert!(all.iter().all(|(a, b)| b - a >= BASE - 0.01 && b - a <= BIG + 0.01));
+    fn the_tiles_grow_without_touching_and_never_leave_the_bar() {
+        for (agents, groups, high) in [(1, 0, 600.0), (2, 0, 600.0), (5, 0, 600.0), (3, 2, 600.0), (14, 3, 420.0), (60, 9, 420.0)] {
+            let p = plan(agents, groups, high);
+            for at in 0..=p.tall as usize {
+                let lens = Lens { at: at as f32, unit: p.unit, open: 1.0 };
+                let all: Vec<(f32, f32)> = p.spots.iter().map(|u| (lens.place(*u) - lens.size(*u) / 2.0, lens.place(*u) + lens.size(*u) / 2.0)).collect();
+                assert!(all.windows(2).all(|w| w[0].1 + 2.0 < w[1].0), "{at}: {all:?}");
+                assert!(all[0].0 > 0.5 - END && all[all.len() - 1].1 < p.tall + END - 0.5, "{at} of {}: {all:?}", p.tall);
+                // The line before the groups does not move either.
+                if let Some(line) = p.line { assert!(all.iter().all(|(a, b)| *b < line || *a > line), "{at}: {line} {all:?}"); }
+            }
         }
     }
     #[test]
-    fn the_wave_is_that_of_the_dock() {
-        let lens = Lens::new(BASE / 2.0, BASE, 1.0);
-        let wide = |n: f32| lens.place(n * SLOT + BASE) - lens.place(n * SLOT);
-        // The one under the pointer is as big as it gets, its neighbours follow it, and past the wave they only make room, all the same.
-        assert!((wide(0.0) - BIG).abs() < 0.01);
-        assert!(wide(1.0) > BASE * 1.7 && wide(2.0) > BASE * 1.2 && wide(2.0) < wide(1.0));
-        assert!((wide(5.0) - BASE).abs() < 0.01 && (lens.place(300.0) - 300.0 - lens.push).abs() < 0.01 && (lens.place(500.0) - 500.0 - lens.push).abs() < 0.01);
+    fn the_one_under_the_pointer_is_the_largest_and_stays_there() {
+        let lens = Lens { at: 72.0, unit: 1.0, open: 1.0 };
+        assert!((lens.size(72.0) - BASE * GROWN).abs() < 0.01 && lens.place(72.0) == 72.0);
+        assert!(lens.size(72.0 + SLOT) > BASE && lens.size(72.0 + SLOT) < BASE * 1.3);
+        assert!((lens.size(72.0 + 2.0 * SLOT) - BASE).abs() < 0.01 && (lens.place(300.0) - 300.0 - ASIDE).abs() < 0.01);
         // Closed, nobody has moved.
-        assert_eq!(Lens::new(40.0, BASE, 0.0).place(77.0), 77.0);
+        let shut = Lens { open: 0.0, ..lens };
+        assert!(shut.place(77.0) == 77.0 && shut.size(72.0) == BASE);
     }
     #[test]
     fn it_is_only_a_mark_where_the_page_reaches_it() {
+        const READABLE: f32 = 660.0;
         for (page, least) in [(READABLE, 744.0), (GRID, 864.0)] { assert!(tight(least - 1.0, page) && !tight(least, page), "{page}"); }
         // Where the words of the chat leave it room and the templates do not.
         assert!(!tight(800.0, READABLE) && tight(800.0, GRID));

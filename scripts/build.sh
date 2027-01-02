@@ -1,5 +1,6 @@
 #!/bin/zsh
-# Builds Bruh Native for this Mac: scripts/build.sh [debug] [--whatsapp].
+# Builds Bruh Native for this Mac: scripts/build.sh [debug|try] [--whatsapp]. `try` goes as fast as the published one and is
+# quick to build again.
 # The WhatsApp program is not in the app unless you ask for it (see bridges/whatsapp/README.md).
 set -e
 cd "${0:A:h}/.."
@@ -7,11 +8,12 @@ kind=release; flag=(--release); small=small; whatsapp=
 for arg; do
     case $arg in
         debug) kind=debug; flag=(); small=debug ;;
+        try) kind=try; flag=(--profile try); small=debug ;;
         --whatsapp) whatsapp=1 ;;
     esac
 done
 # Each worktree shares its debug artifacts with its own tests, never another agent's app.
-if [[ $kind == debug ]]; then
+if [[ $kind != release ]]; then
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
 else
     export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/Library/Caches/bruh-build/native}"

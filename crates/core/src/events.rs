@@ -54,8 +54,8 @@ fn list(folder: &Path, args: &[&str]) -> Done<Vec<Value>> {
 fn look(folder: &Path, kind: &str) -> Done<Vec<Value>> {
     let who = |row: &Value| row["author"]["login"].as_str().unwrap_or("").to_owned();
     Ok(match kind {
-        "pull" => list(folder, &["pr", "list", "--limit", "40", "--json", "number,title,url,headRefName,author,isDraft"])?.iter().filter(|p| p["isDraft"] != true)
-            .map(|p| json!({"id": format!("pull-{}", p["number"]), "kind": kind, "title": p["title"], "url": p["url"], "branch": p["headRefName"], "number": p["number"], "who": who(p)})).collect(),
+        "pull" => list(folder, &["pr", "list", "--limit", "40", "--json", "number,title,url,headRefName,author,isDraft,isCrossRepository"])?.iter().filter(|p| p["isDraft"] != true)
+            .map(|p| json!({"id": format!("pull-{}", p["number"]), "kind": kind, "title": p["title"], "url": p["url"], "branch": p["headRefName"], "number": p["number"], "who": who(p), "foreign": p["isCrossRepository"] == true})).collect(),
         "issue" => list(folder, &["issue", "list", "--limit", "40", "--json", "number,title,url,author"])?.iter()
             .map(|p| json!({"id": format!("issue-{}", p["number"]), "kind": kind, "title": p["title"], "url": p["url"], "number": p["number"], "who": who(p)})).collect(),
         // A run tried again keeps its number, so its attempt counts too.

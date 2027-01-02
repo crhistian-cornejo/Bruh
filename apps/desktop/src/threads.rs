@@ -76,7 +76,7 @@ pub fn cards(room: &Room, chat: &str, offers: &[Offer], window: &mut Window, cx:
             None if o.chat.is_some() => row.opacity(0.6).into_any_element(),
             None => {
                 let (chat, offer) = (chat.to_owned(), o.id.clone());
-                let start = tap(SharedString::from(format!("start {key}")), move |p, _, _| div().h(px(26.0)).px(px(11.0)).flex().items_center().rounded_full().bg(l.ink.opacity(0.08 + 0.06 * p.light)).text_size(px(12.0 * p.scale)).line_height(px(15.0)).font_weight(FontWeight::MEDIUM).child(t!("Abrir hilo")))
+                let start = tap(SharedString::from(format!("start {key}")), move |p, _, _| div().h(px(26.0)).px(px(11.0)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08 + 0.06 * p.light)).text_size(px(12.0 * p.scale)).line_height(px(15.0)).font_weight(FontWeight::MEDIUM).child(t!("Abrir hilo")))
                     .h(px(26.0)).flex_none().on_click(cx.listener(move |room, _, _, cx| open(room, &chat, &offer, cx)));
                 // The whole errand can be read before it goes: it was the model who wrote it.
                 row.child(tip(SharedString::from(format!("tip {key}")), o.task.chars().take(700).collect::<String>()).child(start)).into_any_element()
@@ -91,7 +91,7 @@ pub fn origin(room: &Room, chat: &Chat, cx: &mut Context<Room>) -> Option<Div> {
     let l = Look::of(cx);
     let (id, name) = room.desk.read(|s| s.chat(chat.parent.as_deref()?).map(|c| (c.id.clone(), c.title.clone())))?;
     let words = tf!("Hilo de «{}»", crate::cards::files::middle(&name, 48));
-    let pill = tap("thread-origin", move |p, _, _| div().h(px(26.0)).px(px(11.0)).flex().items_center().gap(px(6.0)).rounded_full().bg(l.ink.opacity(0.05 + 0.05 * p.light)).text_size(px(12.0)).line_height(px(15.0)).text_color(l.soft)
+    let pill = tap("thread-origin", move |p, _, _| div().h(px(26.0)).px(px(11.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.05 + 0.05 * p.light)).text_size(px(12.0)).line_height(px(15.0)).text_color(l.soft)
         .child(glyph("git-fork", 13.0, l.soft)).child(words.clone())).h(px(26.0)).on_click(cx.listener(move |room, _, window, cx| room.show(Some(id.clone()), window, cx)));
     Some(div().w_full().flex().justify_center().pb(px(12.0)).child(tip("tip thread-origin", t!("Volver a la conversación")).child(pill)))
 }

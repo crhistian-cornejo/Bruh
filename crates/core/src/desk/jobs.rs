@@ -57,6 +57,8 @@ pub struct Job {
     stop: Option<std::sync::mpsc::Sender<()>>, pub stopping: bool, pub retried: bool,
     /// The model asked to go on when it ends. `told` once it was, and `read` once it has the end of it.
     wake: bool, told: bool, read: bool,
+    /// It was at work when Bruh closed.
+    cut: bool,
     /// Calls of the model that are waiting for it: they tell its end themselves.
     waited: usize,
 }
@@ -64,7 +66,7 @@ impl Job {
     /// One that nothing runs, for the screenshots.
     pub fn pretend(chat: &str, name: &str, command: &str, by: Client, state: Work, said: &str) -> Job {
         let ended = (state != Work::Working).then(|| now() - 4.0);
-        Job { id: id(), chat: chat.into(), name: name.into(), command: command.into(), by, state, code: match state { Work::Done => Some(0), Work::Failed => Some(1), _ => None }, started: now() - 75.0, ended, said: { let all = Said::default(); all.add(said.as_bytes()); Arc::new(all) }, process: 0, folder: PathBuf::new(), stop: None, stopping: false, retried: false, wake: false, told: false, read: false, waited: 0 }
+        Job { id: id(), chat: chat.into(), name: name.into(), command: command.into(), by, state, code: match state { Work::Done => Some(0), Work::Failed => Some(1), _ => None }, started: now() - 75.0, ended, said: { let all = Said::default(); all.add(said.as_bytes()); Arc::new(all) }, process: 0, folder: PathBuf::new(), stop: None, stopping: false, retried: false, wake: false, told: false, read: false, cut: false, waited: 0 }
     }
     pub fn working(&self) -> bool { self.state == Work::Working }
     pub(super) fn runs(&self, command: &str, folder: &Path) -> bool { self.command == command && self.folder == folder }
@@ -81,6 +83,7 @@ impl Job {
         match (self.state, self.code) {
             (Work::Working, _) if self.stopping => "deteniéndose".into(),
             (Work::Working, _) => format!("en marcha desde hace {}", length(self.seconds())),
+            (_, _) if self.cut => "se cortó al cerrarse Bruh, y no se ha repetido solo".into(),
             (Work::Stopped, _) => "detenido".into(),
             (Work::Done, _) => format!("terminó bien en {}", length(self.seconds())),
             (_, Some(code)) => format!("falló con el código {code}"),
@@ -144,6 +147,31 @@ fn lives(group: u32) -> bool {
 /// What runs without a question, as `trust::settled` does with a command. Bruh starts these himself, in no sandbox, so the
 /// user is asked unless he allowed that command for good.
 fn settled(access: Access, foreign: bool, kept: bool) -> bool { access == Access::Full || !foreign && kept }
+
+/// What is kept of one so that closing Bruh does not lose it: those at work, and those whose end is still owed to the model.
+#[derive(Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Owed { id: String, chat: String, name: String, command: String, by: Client, ended: Option<f64>, code: Option<i32>, started: f64, process: u32, folder: PathBuf, wake: bool, said: String, kept: f64 }
+const FILE: &str = "segundo-plano.json";
+/// The model is not woken for what was cut longer ago than this, in seconds: it hears of it with the next message.
+const FRESH: f64 = 24.0 * 3_600.0;
+/// As they were left the last time. Nothing is run again by itself: a command may not be one to do twice.
+pub(super) fn mend(home: &Path, state: &mut State) {
+    let time = now();
+    let all: Vec<Owed> = store::load(&home.join(FILE)).unwrap_or_default();
+    // Not what is owed now: it is written again, or taken away.
+    if !all.is_empty() { state.jobs_kept = vec![Default::default()]; }
+    for o in all {
+        if state.chat(&o.chat).is_none() { continue; }
+        let said = Said::default();
+        said.add(o.said.as_bytes());
+        let cut = o.ended.is_none();
+        // Who was waiting for it has an end to hear; of a server, only that it is no longer there.
+        let how = match o.code { _ if cut && !o.wake => Work::Stopped, Some(0) if !cut => Work::Done, _ => Work::Failed };
+        state.jobs.push(Job { id: o.id, chat: o.chat, name: o.name, command: o.command, by: o.by, state: how, code: o.code, started: o.started, ended: o.ended.or(Some(o.kept)), said: Arc::new(said), process: o.process, folder: o.folder,
+            stop: None, stopping: false, retried: false, wake: o.wake && state.prefs.revive && time - o.kept < FRESH, told: false, read: false, cut, waited: 0 });
+    }
+}
 
 impl State {
     /// The ones of a conversation: those at work first, and then the last to end.
@@ -271,7 +299,7 @@ impl Desk {
             if let Some(old) = retry.and_then(|k| s.job(k)) { old.retried = true; }
             s.jobs.push(Job { id: key.clone(), chat: chat.into(), name: name.into(), command: command.into(), by, state: Work::Working,
                 code: None, started: now(), ended: None, said: said.clone(), process: 0, folder: folder.into(), stop: Some(stop),
-                stopping: false, retried: false, wake, told: false, read: false, waited: 0 });
+                stopping: false, retried: false, wake, told: false, read: false, cut: false, waited: 0 });
             Ok(())
         })?;
         // Never hold the desk lock while opening the shell. Stop requests are queued during startup.
@@ -358,6 +386,8 @@ impl Desk {
         let due: Vec<Job> = self.read(|s| {
             let mut chats = HashSet::new();
             s.jobs.iter().filter(|j| j.wake && !j.told && !j.read && j.waited == 0 && matches!(j.state, Work::Done | Work::Failed) && !s.live.contains_key(&j.chat)
+                // What Bruh is about to take up again hears of it as it starts.
+                && !s.cuts.get(&j.chat).is_some_and(|c| c.auto)
                 && s.chat(&j.chat).is_some_and(|c| { let mut mine = c.items.iter().rev().filter(|i| i.mine).take(ALONE); let mut n = 0; !(mine.all(|i| { n += 1; i.auto }) && n == ALONE) }))
                 // One for each conversation: that turn hears of the rest as it starts.
                 .filter(|j| chats.insert(j.chat.clone())).cloned().collect()
@@ -384,6 +414,24 @@ impl Desk {
     pub fn drop_job(&self, key: &str) { self.stop_job(key); self.change(|s| s.jobs.retain(|j| j.id != key)); }
     /// The conversation is gone, and what it had going with it.
     pub(super) fn drop_jobs(&self, chat: &str) { for key in self.read(|s| s.jobs.iter().filter(|j| j.chat == chat).map(|j| j.id.clone()).collect::<Vec<_>>()) { self.drop_job(&key); } }
+    /// Writes those that closing would lose, when they are others or, with Bruh `closing`, with the last they said. After that
+    /// they are ended by the closing itself, and it is not how they ended.
+    pub(super) fn save_jobs(&self, closing: bool) {
+        let all = self.quietly(|s| {
+            let owed: Vec<&Job> = s.jobs.iter().filter(|j| !j.stopping && (j.working() || j.will_wake())).collect();
+            let sign: Vec<(String, bool)> = owed.iter().map(|j| (j.id.clone(), j.working())).collect();
+            if s.jobs_shut || sign == s.jobs_kept && !(closing && !sign.is_empty()) { return None; }
+            let all: Vec<Owed> = owed.into_iter().map(|j| Owed { id: j.id.clone(), chat: j.chat.clone(), name: j.name.clone(), command: j.command.clone(), by: j.by, ended: j.ended, code: j.code, started: j.started, process: j.process, folder: j.folder.clone(), wake: j.wake,
+                said: process::tail(j.output().trim_end(), 8_000).to_string(), kept: now() }).collect();
+            (s.jobs_kept, s.jobs_shut) = (sign, closing);
+            Some(all)
+        });
+        let Some(all) = all else { return };
+        let at = self.home.join(FILE);
+        let done = if all.is_empty() { !at.exists() || std::fs::remove_file(&at).is_ok() } else { store::keep(&at, &all).is_ok() };
+        // Another time it is tried again.
+        if !done { self.quietly(|s| s.jobs_kept = vec![Default::default()]); }
+    }
     /// Bruh closes: nothing may be left running with nobody to see it. What does not go by itself in a moment is ended.
     pub(super) fn end_jobs(&self) {
         for key in self.read(|s| s.jobs.iter().filter(|j| j.working()).map(|j| j.id.clone()).collect::<Vec<_>>()) { self.stop_job(&key); }
@@ -443,6 +491,35 @@ mod tests {
             assert!(!settled(access, false, false) && settled(access, false, true) && !settled(access, true, true), "{access:?}");
         }
         assert!(settled(Access::Full, true, false));
+    }
+    /// Closing Bruh ends them, and who waited for one is told so, once, without running it again.
+    #[test]
+    fn what_closing_cut_is_told() {
+        let home = std::env::temp_dir().join(format!("bruh-jobs-cut-{}", id()));
+        let desk = Desk::open(home.clone(), HashMap::new());
+        let chat = desk.start(crate::desk::New::default());
+        desk.edit(&chat, |c| c.items.push(Item::mine("compila")));
+        let folder = home.join("trabajo").join(&chat);
+        std::fs::create_dir_all(&folder).unwrap();
+        desk.run_job(&chat, "Compilación", "echo va por la mitad; sleep 30", &folder, Client::Claude, true, None).unwrap();
+        desk.run_job(&chat, "Servidor", "sleep 30", &folder, Client::Claude, false, None).unwrap();
+        for _ in 0..100 { if desk.read(|s| s.jobs[0].output().contains("mitad")) { break; } std::thread::sleep(Duration::from_millis(20)); }
+        desk.close();
+        drop(desk);
+        let again = Desk::open(home.clone(), HashMap::new());
+        again.read(|s| {
+            let (build, server) = (s.jobs.iter().find(|j| j.name == "Compilación").unwrap(), s.jobs.iter().find(|j| j.name == "Servidor").unwrap());
+            assert!(build.will_wake() && build.state == Work::Failed && build.process != 0);
+            assert!(build.report().contains("se cortó al cerrarse Bruh") && build.report().contains("va por la mitad"), "{}", build.report());
+            assert!(!server.will_wake() && server.state == Work::Stopped);
+        });
+        // Once it was told nothing is owed, and there is nothing written.
+        again.change(|s| for j in &mut s.jobs { j.told = true; });
+        assert!(!again.read(|s| s.jobs.iter().any(Job::will_wake)));
+        again.save();
+        assert!(!home.join(FILE).exists());
+        again.close();
+        let _ = std::fs::remove_dir_all(home);
     }
     #[test]
     fn auto_archive_blocks_live_and_pending_wake_jobs() {

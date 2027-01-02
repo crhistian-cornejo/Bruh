@@ -249,3 +249,147 @@ fn a_script_of_the_repository_asks_first() {
     git(&p.project, &["commit", "-qam", "otro"]);
     assert!(begin(Answer::Deny).1, "si cambia, se pregunta otra vez");
 }
+
+#[test]
+fn swarm_enforces_concurrency_queue_end_to_end() {
+    let p = Place::new("swarm-cola");
+    p.desk.edit(&p.chat, |c| {
+        c.swarm = Some(bruh_core::crew::swarm::Swarm {
+            active: true,
+            approved: true,
+            goal: "Barrido en olas".into(),
+            max_concurrent: 2,
+            max_total: 8,
+            budget: 0,
+            ..Default::default()
+        });
+    });
+    p.begin();
+    let msg = p.run(json!({
+        "background": true,
+        "tasks": [
+            {"name": "W1", "task": "tarda 0.8\ndi r1"},
+            {"name": "W2", "task": "tarda 0.8\ndi r2"},
+            {"name": "W3", "task": "tarda 0.2\ndi r3"},
+            {"name": "W4", "task": "tarda 0.2\ndi r4"}
+        ]
+    })).unwrap();
+    assert!(msg.contains("en cola"), "{msg}");
+    // While W1 and W2 run, W3 and W4 remain queued and concurrency never exceeds 2.
+    let (running, queued, _, _) = p.desk.read(|s| s.crew.helpers.counts(&p.chat));
+    assert!(running <= 2 && queued >= 2, "running={running} queued={queued}");
+    p.until("que acaben todos", |s| s.crew.helpers.of(&p.chat).iter().all(|h| !h.working()));
+    let states: Vec<_> = p.desk.read(|s| s.crew.helpers.of(&p.chat).iter().map(|h| h.state).collect());
+    assert_eq!(states, [Helper::Done; 4]);
+}
+
+#[test]
+fn swarm_coalesces_routine_siblings_and_fast_paths_urgent_failures() {
+    // 1. Routine siblings finishing 0.3s apart coalesce into a single wake with coalescing telemetry.
+    let p = Place::new("swarm-coalesce");
+    p.desk.edit(&p.chat, |c| {
+        c.swarm = Some(bruh_core::crew::swarm::Swarm {
+            active: true,
+            approved: true,
+            goal: "Coalescencia".into(),
+            max_concurrent: 4,
+            budget: 0,
+            coalesce_ms: 1_200,
+            coalesce_max_ms: 2_500,
+            ..Default::default()
+        });
+    });
+    p.begin();
+    let out = p.run(json!({
+        "tasks": [
+            {"name": "Rapido1", "task": "tarda 0.1\ndi ok1"},
+            {"name": "Rapido2", "task": "tarda 0.4\ndi ok2"},
+            {"name": "Lento", "task": "tarda 4.0\ndi ok3"}
+        ]
+    })).unwrap();
+    assert!(out.contains("Lote coalescido: 2"), "{out}");
+    assert!(out.contains("Rapido1") && out.contains("Rapido2") && out.contains("Siguen trabajando: Lento"), "{out}");
+    let (turns, workers) = p.desk.read(|s| {
+        let sw = s.chat(&p.chat).unwrap().swarm.as_ref().unwrap();
+        (sw.coalesced_turns, sw.coalesced_workers)
+    });
+    assert!(turns >= 1 && workers >= 2, "turns={turns} workers={workers}");
+    // Stop Lento so test finishes fast.
+    let lento_id = p.desk.read(|s| s.crew.helpers.of(&p.chat)[2].id.clone());
+    p.desk.stop_helper(&lento_id);
+
+    // 2. Urgent failure skips the 4s coalescing hold immediately.
+    let p2 = Place::new("swarm-urgente");
+    p2.desk.edit(&p2.chat, |c| {
+        c.swarm = Some(bruh_core::crew::swarm::Swarm {
+            active: true,
+            approved: true,
+            goal: "Urgente".into(),
+            max_concurrent: 4,
+            budget: 0,
+            coalesce_ms: 4_000,
+            coalesce_max_ms: 6_000,
+            ..Default::default()
+        });
+    });
+    p2.begin();
+    let started = Instant::now();
+    let out2 = p2.run(json!({
+        "tasks": [
+            {"name": "Falla", "task": "cuota"},
+            {"name": "Lento", "task": "tarda 5.0\ndi nunca"}
+        ]
+    })).unwrap();
+    let elapsed = started.elapsed();
+    assert!(elapsed < Duration::from_millis(2_500), "urgent failure waited too long: {elapsed:?}");
+    assert!(out2.contains("Despertar inmediato") && out2.contains("Falla"), "{out2}");
+    let lento2 = p2.desk.read(|s| s.crew.helpers.of(&p2.chat)[1].id.clone());
+    p2.desk.stop_helper(&lento2);
+}
+
+#[test]
+fn swarm_requires_approval_before_spend_and_runs_blind_verification_without_finder_notes() {
+    let p = Place::new("swarm-ciega");
+    p.desk.edit(&p.chat, |c| {
+        c.swarm = Some(bruh_core::crew::swarm::Swarm {
+            active: true,
+            approved: false,
+            goal: "Verificar ciegamente".into(),
+            max_concurrent: 2,
+            budget: 0,
+            blind_verify: true,
+            ..Default::default()
+        });
+    });
+    p.begin();
+
+    // First attempt: user denies the Swarm approval card -> 0 helpers created.
+    let (desk, chat) = (p.desk.clone(), p.chat.clone());
+    let denied = std::thread::spawn(move || desk.run_agents(&chat, &json!({
+        "background": true,
+        "tasks": [{"name": "Finder", "task": "di hallazgo-secreto-xyz", "review": true}]
+    })));
+    p.until("tarjeta de enjambre", |s| s.approvals.iter().any(|a| a.title.contains("enjambre")));
+    let ask_id = p.desk.read(|s| s.approvals[0].id.clone());
+    p.desk.decide(&ask_id, Answer::Deny, false).unwrap();
+    assert!(denied.join().unwrap().unwrap_err().contains("no aprobó"));
+    assert!(p.desk.read(|s| s.crew.helpers.of(&p.chat).is_empty()));
+
+    // Second attempt: user approves -> wave launches and blind verifier sees ZERO finder notes.
+    let (desk, chat) = (p.desk.clone(), p.chat.clone());
+    let approved = std::thread::spawn(move || desk.run_agents(&chat, &json!({
+        "background": true,
+        "tasks": [{"name": "Finder", "task": "di hallazgo-secreto-xyz", "review": true}]
+    })));
+    p.until("tarjeta de enjambre 2", |s| s.approvals.iter().any(|a| a.title.contains("enjambre")));
+    let ask_id = p.desk.read(|s| s.approvals[0].id.clone());
+    p.desk.decide(&ask_id, Answer::Allow, false).unwrap();
+    approved.join().unwrap().unwrap();
+    p.until("que acaben finder y verificador", |s| s.crew.helpers.of(&p.chat).iter().all(|h| !h.working()));
+
+    let verifier_prompts = told("VERIFICACIÓN CIEGA INDEPENDIENTE");
+    assert_eq!(verifier_prompts.len(), 1, "{verifier_prompts:?}");
+    assert!(!verifier_prompts[0].contains("Lo que entregó"), "blind verifier must NOT receive finder notes: {}", verifier_prompts[0]);
+    assert_eq!(p.desk.read(|s| s.crew.helpers.of(&p.chat)[0].answer.clone()), "hallazgo-secreto-xyz");
+    assert!(p.desk.read(|s| s.chat(&p.chat).unwrap().swarm.as_ref().unwrap().approved));
+}

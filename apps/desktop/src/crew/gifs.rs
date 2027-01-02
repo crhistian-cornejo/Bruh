@@ -104,7 +104,7 @@ pub(super) fn first(room: &mut Room, window: &mut Window, cx: &mut Context<Room>
 pub(super) fn button(room: &Room, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let active = room.parts.crew.picking;
-    let button = div().id("agent-gif").size(px(29.0)).flex_none().cursor_pointer().rounded_full().flex().items_center().justify_center()
+    let button = div().id("agent-gif").size(px(29.0)).flex_none().cursor_pointer().rounded(crate::look::corner::BUTTON).flex().items_center().justify_center()
         .aria_label(t!("Buscar GIF")).text_size(px(10.0)).font_weight(FontWeight::BOLD).text_color(if active { l.paper } else { l.ink })
         .bg(l.ink.opacity(if active { 1.0 } else { 0.08 })).when(!active, |d| d.hover(move |h| h.bg(l.ink.opacity(0.14))))
         .child("GIF").on_click(cx.listener(|room, _, window, cx| toggle(room, window, cx)));
@@ -117,7 +117,7 @@ pub(super) fn picker(room: &Room, window: &mut Window, cx: &mut Context<Room>) -
     let field = room.parts.crew.fields()?.search.clone();
     let query = field.read(cx).value();
     let search = SearchField::new(&field, cx).sign(16.0).words(14.0).label(t!("Buscar GIF")).px(px(8.0)).gap(px(10.0)).bg(transparent_black())
-        .child(crate::feel::stir("close-gifs", div().id("close-gifs").cursor_pointer().aria_label(t!("Cerrar")).size(px(24.0)).rounded_full().flex().items_center().justify_center()
+        .child(crate::feel::stir("close-gifs", div().id("close-gifs").cursor_pointer().aria_label(t!("Cerrar")).size(px(24.0)).rounded(crate::look::corner::BUTTON).flex().items_center().justify_center()
             .hover(move |d| d.bg(l.ink.opacity(0.08))).child(glyph("x", 14.0, l.soft))
             .on_click(cx.listener(|room, _, window, cx| toggle(room, window, cx)))));
     let mut grid = div().w_full().grid().grid_cols(6);

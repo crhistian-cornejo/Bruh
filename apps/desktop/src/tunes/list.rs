@@ -18,7 +18,7 @@ pub(super) fn page(room: &mut Room, mix: &Mix, now: &Now, p: &Paint, at: &At, wi
     let theirs = !songs.is_empty() && playing_in == *songs && now.song.is_some();
     let playing = theirs && now.playing();
     let busy = starting.as_deref() == Some(&mix.id());
-    let (solid, on_solid) = if p.dark { (white(), black().opacity(0.86)) } else { (p.ink, white()) };
+    let (solid, on_solid) = p.main;
     let says = if playing { t!("Pausar") } else { t!("Reproducir") };
     let whole = mix.clone();
     let play = feel::tap("list-play", move |t, _, _| div().size(px(48.0 * t.scale)).flex().items_center().justify_center().rounded_full().bg(solid.opacity(1.0 - 0.12 * t.light)).child(if busy { bruh_ui::components::Spinner::new(on_solid).into_any_element() } else { glyphs::mark(if playing { Mark::Pause } else { Mark::Play }, 22.0, on_solid) }))

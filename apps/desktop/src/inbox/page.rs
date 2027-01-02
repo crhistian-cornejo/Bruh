@@ -169,8 +169,10 @@ fn band(room: &Room, roomy: bool, width: f32, over: Option<f32>, reading: bool, 
     let tabs = each_tab(list) * 1.5 + 4.0;
     let head = (from + 15.0) as i32;
     let (back, tools) = (step(left) + PAD as i32, wide - step(right.min(CORNER)) - PAD as i32);
+    let alone = sides::trail::alone(room);
     let mut calm = vec![
-        Calm { x: middle, y: head, half: 46, tall: 13, bare: false },
+        // The name is at the left in the frame, and in the middle with the way back at the left in the rest.
+        if alone { Calm { x: back + 32, y: head, half: 46, tall: 13, bare: true } } else { Calm { x: middle, y: head, half: 46, tall: 13, bare: false } },
         Calm { x: back + 15, y: head, half: 14, tall: 12, bare: false },
         Calm { x: tools - 34, y: head, half: 34, tall: 11, bare: false },
     ];
@@ -227,6 +229,10 @@ fn head(room: &mut Room, roomy: bool, wide: bool, over: Option<f32>, waits: Opti
     let line = div().id("bandeja-head").h(px(30.0)).flex_none().w_full().relative().flex().items_center().gap(px(8.0)).pl(px(PAD + left)).pr(px(PAD + right.min(CORNER)));
     let line = if roomy { line.window_control_area(WindowControlArea::Drag).on_mouse_down(MouseButton::Left, |e, window, _| if e.click_count == 2 { window.titlebar_double_click() } else { window.start_window_move() }) } else { line };
     let waits = waits.filter(|_| !up).map(|words| div().text_size(text::SMALL).line_height(px(13.0)).text_color(l.soft).whitespace_nowrap().child(words));
+    // With no way back at its left, the name goes where that of every page is.
+    if sides::trail::alone(room) {
+        return line.child(div().flex_none().text_size(text::LEAD).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Bandeja"))).children(waits).child(div().flex_1()).children(tools).into_any_element();
+    }
     line.child(div().absolute().top_0().bottom_0().left_0().map(|d| match over { Some(w) => d.w(px(w)), None => d.right_0() }).flex().flex_col().items_center().justify_center()
             .child(div().text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Bandeja"))).children(waits))
         .child(back).child(div().flex_1()).children(tools).into_any_element()
@@ -273,7 +279,7 @@ fn list(room: &mut Room, items: &[Item], shown: &[Item], all: &[Line], width: f3
     }
     let light = s.view.light.get_or_insert_with(|| cx.new(|_| RowLight::new(9.0))).clone();
     let content = if all.is_empty() {
-        empty(room, width, &l, window, cx)
+        empty(room, &l, window, cx)
     } else {
         let lines = drawn(room, shown, all, &light, &l, cx);
         let scroll = room.parts.inbox.view.scroll.clone();
@@ -340,7 +346,7 @@ fn tabs(room: &mut Room, items: &[Item], width: f32, l: &Look, window: &mut Wind
     let each_tab = TABS.into_iter().map(|(tab, name, icon, id)| {
         let on = s.tab == tab;
         let count = items.iter().filter(|i| !i.past && counted(s, i, tab, time) && (tab != Tab::Needs || s.marks.unread(i, time))).count();
-        crate::feel::stir(id, div().id(id).relative().w(px(each)).h(px(26.0)).flex_none().flex().items_center().justify_center().gap(px(5.0)).rounded_full().cursor_pointer()
+        crate::feel::stir(id, div().id(id).relative().w(px(each)).h(px(26.0)).flex_none().flex().items_center().justify_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).cursor_pointer()
             .text_color(if on { l.ink } else { l.soft }).when(on, |d| d.font_weight(FontWeight::MEDIUM)).hover(|d| d.text_color(l.ink))
             // In a narrow list the word and its count are worth more than the picture, and the three do not fit.
             .when(each >= 108.0, |d| d.child(glyph(icon, 14.0, if on { l.ink } else { l.soft }))).child(bruh_lang::tr(name))
@@ -368,7 +374,7 @@ fn chips(room: &mut Room, items: &[Item], width: f32, l: &Look, cx: &mut Context
     // «Todo» and one logo for each.
     let half = (54.0 + 30.0 * counts.len() as f32 + if only.is_some() { 60.0 } else { 0.0 }) / 2.0;
     let chip = |id: SharedString, on: bool| {
-        let base = if on { div().rounded_full().bg(l.ink.opacity(0.09)) } else { div().rounded_full().hover(|d| d.bg(l.ink.opacity(0.07))) };
+        let base = if on { div().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.09)) } else { div().rounded(crate::look::corner::BUTTON).hover(|d| d.bg(l.ink.opacity(0.07))) };
         base.id(id).h(px(26.0)).min_w(px(28.0)).flex_none().flex().items_center().justify_center().gap(px(5.0)).px(px(if on { 9.0 } else { 5.0 })).cursor_pointer()
     };
     let all = chip("bandeja-todo".into(), only.is_none()).px(px(10.0)).child(t!("Todo")).on_click(cx.listener(|room, _, _, cx| super::only(room, None, cx)));
@@ -562,7 +568,7 @@ impl Notice {
 }
 
 /// The tab keeps its own illustration while its list is empty.
-fn empty(room: &mut Room, width: f32, l: &Look, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+fn empty(room: &mut Room, l: &Look, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let s = &room.parts.inbox;
     let t = s.view.empty.as_ref().map_or(1.0, |m| m.value(&s.clock));
     let none_on = s.marks.on.is_empty() && !s.fake;
@@ -585,16 +591,13 @@ fn empty(room: &mut Room, width: f32, l: &Look, window: &mut Window, cx: &mut Co
         Tab::Closed => Illustration::Archive,
     };
     let offer = none_on && s.tab == Tab::Needs && s.only.is_none();
-    let strength = if l.paper.l < 0.5 { 0.2 } else { 0.16 };
-    let weave = paint::wash(&mut room.parts.inbox.view.pictures, width, 200.0, l.ink, strength, window, cx);
     let sources = offer.then(|| div().flex().flex_wrap().justify_center().gap(px(6.0)).pt(px(10.0)).children(Source::ALL.into_iter().filter(|s| *s != Source::Agents && s.offered()).map(|source| {
         let id = SharedString::from(format!("bandeja-add-{}", source.key()));
-        div().id(id).h(px(28.0)).flex().items_center().gap(px(6.0)).px(px(11.0)).rounded_full().bg(l.ink.opacity(0.06)).cursor_pointer().text_size(text::NOTE)
+        div().id(id).h(px(28.0)).flex().items_center().gap(px(6.0)).px(px(11.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.06)).cursor_pointer().text_size(text::NOTE)
             .hover(|d| d.bg(l.ink.opacity(0.11))).child(rows::mark(source, "", 16.0, l)).child(bruh_lang::tr(source.name()))
             .on_click(cx.listener(move |room, _, _, cx| super::turn(room, source, true, cx)))
     })));
     div().flex_1().min_h_0().w_full().relative().overflow_hidden().flex().flex_col().items_center().justify_center().px(px(PAD)).pb(px(40.0)).opacity(t)
-        .child(div().absolute().bottom_0().left_0().right_0().flex().justify_center().child(weave))
         .child(div().relative().top(px((1.0 - t) * 10.0)).flex().flex_col().items_center().gap(px(4.0))
             .child(art.on_silk(crate::scenery::cloth::low(window), l.ink))
             .child(div().pt(px(10.0)).text_size(text::LEAD).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).text_center().child(words))
@@ -639,7 +642,7 @@ fn sources(room: &mut Room, roomy: bool, cx: &mut Context<Room>) -> AnyElement {
     let often = remote_on.then(|| {
         let chips = [(0u32, t!("Nunca")), (30, "30 min"), (60, "1 h"), (240, "4 h")].into_iter().map(|(minutes, words)| {
             let on = every == minutes;
-            let base = if on { compose::disc(&l) } else { div().rounded_full() };
+            let base = if on { compose::disc(&l) } else { div().rounded(crate::look::corner::BUTTON) };
             base.id(("bandeja-every", minutes as usize)).flex_1().h(px(22.0)).flex().items_center().justify_center().cursor_pointer().text_size(text::NOTE)
                 .when(on, |d| d.font_weight(FontWeight::MEDIUM)).child(words)
                 .on_click(cx.listener(move |room, _, _, cx| super::every(room, minutes, cx)))

@@ -231,6 +231,32 @@ fn menu_at(room: &mut Room, at: Point<Pixels>, window: &mut Window, cx: &mut Con
 }
 
 /// The page of the terminal in front.
+/// Lightweight preview of a specific terminal session for an unfocused sibling split pane (avoids duplicate FocusHandle/id).
+pub(super) fn preview(room: &mut Room, id: Option<u64>, pane_idx: usize, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let l = Look::of(cx);
+    let night = l.paper.l < 0.5;
+    let state = &mut room.parts.terminal;
+    let metrics = state.metrics.get_or_insert_with(|| Metrics::of(window)).clone();
+    if state.accent.is_none_or(|a| a.0 != night) { state.accent = Some((night, accents(night))); }
+    let session = id
+        .and_then(|sid| state.tabs.all.iter().find(|t| t.id == sid))
+        .unwrap_or_else(|| state.tabs.now());
+    let pic = picture(session, &metrics, "", false, night, state.accent.map(|a| a.1).unwrap_or_default());
+    let cells = canvas(
+        |_, _, _| {},
+        move |bounds, _, window, cx| draw(pic, &metrics, bounds, window, cx),
+    )
+    .absolute()
+    .inset_0();
+    div()
+        .id(SharedString::from(format!("terminal-preview-{pane_idx}")))
+        .relative()
+        .flex_1()
+        .min_h_0()
+        .child(cells)
+        .into_any_element()
+}
+
 pub fn view(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let l = Look::of(cx);
     let night = l.paper.l < 0.5;

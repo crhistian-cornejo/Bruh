@@ -18,7 +18,9 @@ Bruh is at version 0.0.1. It is early, it is not signed by Apple or Microsoft, a
 - Type `@` and pick **Goal** to say what must be true. You can add a command that has to pass.
 - Replies can draw [maps, charts, cards, timelines, diagrams and questions](generated-ui.md).
 - Conversations started in Claude Code or Codex can be copied in with **Settings → Projects & Git → Bring in conversations**.
-- **⌘ K** searches conversations, files and actions.
+- **⌘ K** searches threads, actions, settings, agents and pull requests, also among what is archived.
+- The **tasks** of an answer are a small pill over the message field. Click it to see each step, what was done for it and how long it took.
+- **Threads**, in the sidebar, has all your conversations with filters. Mark one as resolved and it folds away until something new arrives.
 
 ## Models
 
@@ -37,7 +39,7 @@ Bruh runs the command-line clients you have installed and signed in to. It needs
 
 Cursor is recognised only in read-only mode and is not in the model picker.
 
-- Change model and effort without losing the conversation.
+- Change model and effort without losing the conversation. Keep your favourites, each with its effort, at the top of the picker.
 - **Compare models**: type `@` in a new chat to send one question to up to four at once.
 - When a service is busy or the net fails, Bruh asks again and says which try it is. What you had in the queue behind a task that failed is held until you send it.
 - Long conversations are summarised. **Settings → General → Compact the context** changes when. Going back to a long one after more than an hour says how much will be read again and offers to compact it first.
@@ -56,6 +58,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 - When a model needs a password or a key it asks for it in a **private card**. The model never sees it: it gets the path of a file only you can read, which is deleted when the turn ends.
 - Agents, groups and threads keep what is **pending** from one turn to the next, and set an **alarm** to come back to something. You see both in **Environment**, and what waits for you is marked with a hand. With **Rounds** on, an agent or a group goes back to its list by itself. With nothing open it spends nothing, and after 12 starts in a row with no word from you it waits; what you asked to be repeated goes on.
 - Hide the bar and they stay in a notch at the left edge of the chat, the ones at work first and the groups after a line. Under the pointer it opens as a dock.
+- `/swarm` shares a goal among several subagents with limits you set: how many at once, how many in all and how much they can spend.
 - A model can split big work among subagents that run in parallel. **Settings → General → Subagent limit** caps them.
 
 ## Permissions
@@ -214,7 +217,7 @@ Cursor is recognised only in read-only mode and is not in the model picker.
 
 - **Settings → Background**: scenes, gradients, colour themes or your own picture, with blur and grain.
 - **Settings → Avatar**: Bruh's shape, palette, texture, size and position.
-- **Settings → General**: light or dark, language, font, icons, corners and zoom (75 to 150%).
+- **Settings → General**: light or dark, language, font, icons, corners, zoom (75 to 150%), how wide the chat is, how the sidebar is laid out, what Return does and how code is read. The classic design is there too.
 - Animation respects the system's reduce motion setting.
 
 ## Shortcuts
@@ -233,6 +236,8 @@ Change them in **Settings → Shortcuts**.
 | Previous conversation | ⌃Tab | Ctrl+Tab |
 | Stop the response | ⌘Esc | Ctrl+. |
 | Archive conversation | ⌘D | Ctrl+D |
+| Back / forward | ⌘[ / ⌘] | Ctrl+[ / Ctrl+] |
+| Agents or threads in the sidebar | ⌥S | Alt+S |
 | Sidebar / right panel | ⌘B / ⇧⌘B | Ctrl+B / Ctrl+Shift+B |
 | Canvas / inbox | ⌘L / ⌘I | Ctrl+L / Ctrl+I |
 | Changes / terminal | ⇧⌘D / ⌘J | Ctrl+Shift+D / Ctrl+J |

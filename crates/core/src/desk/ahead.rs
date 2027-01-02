@@ -39,7 +39,7 @@ impl Desk {
     /// What the client of a conversation is started with when `words` are the message, as `work` works it out. The same rules, tools
     /// and permissions are the same beginning, which is what a client finds in its cache.
     pub(super) fn as_it_goes(&self, chat: &Chat, engine: Engine, folder: PathBuf, session: Option<&Session>, words: &str, door: Option<PathBuf>) -> Ask {
-        let skilled = !self.named_skills(words).is_empty();
+        let skilled = !self.named_skills(&chat.id, words).is_empty();
         let before = chat.aside.is_none() && self.edited.lock().unwrap().contains(&folder);
         let writable = !chat.access.looks() && (chat.access == Access::Full || skilled || intent::edits(words, before));
         let tooled = clients::tooled(engine.client, chat.project.is_some(), writable);

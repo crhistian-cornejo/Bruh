@@ -74,7 +74,7 @@ fn row(item: &Connector, on: bool, cx: &mut Context<Room>) -> AnyElement {
             .child(div().absolute().opacity(0.0).group_hover(group.clone(), |s| s.opacity(1.0)).child(glyph(FULL_PLUS, 18.0, l.ink)))
     };
     let item = item.clone();
-    div().id(group.clone()).group(group).h(px(34.0)).flex_none().px(px(7.0)).rounded(px(9.0)).flex().items_center().gap(px(10.0))
+    div().id(group.clone()).group(group).h(px(34.0)).flex_none().px(px(7.0)).rounded(crate::look::corner::ROW).flex().items_center().gap(px(10.0))
         .when(on, |d| d.bg(l.ink.opacity(0.05))).hover(|s| s.bg(l.ink.opacity(0.10))).aria_label(SharedString::from(tf!("Usar {name}", name = item.name)))
         .child(logo(&item.name, 24.0, &l)).child(name(&item.name)).child(div().flex_1().min_w(px(6.0))).children(side).child(mark)
         .on_click(cx.listener(move |room, _, window, cx| choose(room, item.clone(), window, cx))).into_any_element()
@@ -88,7 +88,7 @@ fn offer_row(offer: &Offer, said: &Said, cx: &mut Context<Room>) -> AnyElement {
     let words = div().min_w_0().flex().flex_col().child(name(&offer.name).line_height(px(15.0)))
         .child(div().truncate().text_size(px(10.5)).line_height(px(13.0)).text_color(l.soft).child(line));
     let chosen = offer.clone();
-    div().id(group.clone()).group(group.clone()).h(px(38.0)).flex_none().px(px(7.0)).rounded(px(9.0)).flex().items_center().gap(px(10.0))
+    div().id(group.clone()).group(group.clone()).h(px(38.0)).flex_none().px(px(7.0)).rounded(crate::look::corner::ROW).flex().items_center().gap(px(10.0))
         .when(busy, |d| d.bg(l.ink.opacity(0.10))).hover(|s| s.bg(l.ink.opacity(0.10)))
         .child(logo(&offer.name, 24.0, &l)).child(words).child(div().flex_1().min_w(px(6.0)))
         .map(|d| if busy {
@@ -130,7 +130,7 @@ fn missing(room: &mut Room, view: &View, cx: &mut Context<Room>) -> Vec<AnyEleme
     let rest: Vec<AnyElement> = list.iter().filter(|o| !shown.contains(&o.id())).map(|o| offer_row(o, view.said, cx)).collect();
     all.push(drawer("connectors-rest", open, move |_, _| div().flex().flex_col().gap(px(1.0)).children(rest).into_any_element()).into_any_element());
     let words = if open { t!("Ver menos").to_owned() } else { tf!("Ver más ({n})", n = list.len() - FEW) };
-    all.push(div().id("connectors-more").h(px(32.0)).flex_none().rounded(px(9.0)).flex().items_center().justify_center().gap(px(5.0)).text_color(l.ink).text_size(px(12.0)).font_weight(FontWeight::MEDIUM)
+    all.push(div().id("connectors-more").h(px(32.0)).flex_none().rounded(crate::look::corner::ROW).flex().items_center().justify_center().gap(px(5.0)).text_color(l.ink).text_size(px(12.0)).font_weight(FontWeight::MEDIUM)
         .hover(|s| s.bg(l.ink.opacity(0.10))).child(words).child(Chevron::new("connectors-more", open).down().ink(l.ink))
         .on_click(cx.listener(|room, _, _, cx| { room.parts.links.all = !room.parts.links.all; cx.notify(); })).into_any_element());
     all
@@ -194,7 +194,7 @@ fn offer_card(offer: &Offer, said: &Said, cx: &mut Context<Room>) -> AnyElement 
             d.child(Spinner::new(l.soft)).child(cancel(cx).text_size(px(11.5)))
         } else {
             let says = in_browser(offer);
-            d.child(div().flex_none().h(px(28.0)).px(px(11.0)).rounded_full().bg(l.ink.opacity(0.07)).group_hover(group.clone(), |s| s.bg(l.ink.opacity(0.12))).flex().items_center().gap(px(5.0))
+            d.child(div().flex_none().h(px(28.0)).px(px(11.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.07)).group_hover(group.clone(), |s| s.bg(l.ink.opacity(0.12))).flex().items_center().gap(px(5.0))
                     .children((offer.way != Way::Own).then(|| brand::logo(Some(offer.client()), 12.0))).child(div().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).child(bruh_lang::tr(offer.verb()))))
                 .says(says, "")
                 .on_click(cx.listener(move |room, _, _, cx| { room.desk.connections.connect(chosen.clone()); cx.notify(); }))

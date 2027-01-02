@@ -3,7 +3,7 @@ use super::{dust, geometry::*, list::*, logo, marks::Marks};
 use bruh_core::desk::Status;
 
 fn entry(id: &str, project: &str, updated: f64) -> Entry {
-    Entry { id: id.into(), title: id.into(), project: (!project.is_empty()).then(|| project.into()), status: Status::Idle, client: None, model: String::new(), updated, apart: false, of: None, under: false, alone: false, pinned: false, done: None, awaits: None, band: false }
+    Entry { id: id.into(), title: id.into(), project: (!project.is_empty()).then(|| project.into()), status: Status::Idle, client: None, model: String::new(), updated, apart: false, of: None, under: false, alone: false, pinned: false, done: None, awaits: None, band: false, pr: PrState::None, folder: None, branch: None }
 }
 #[test]
 fn the_trip_leaves_slowly_and_never_passes_the_end() {
@@ -14,13 +14,13 @@ fn the_trip_leaves_slowly_and_never_passes_the_end() {
 }
 #[test]
 fn the_chat_keeps_its_least() {
-    assert_eq!(side_width(560.0, 1180.0, true), 556.0);
+    assert_eq!(side_width(560.0, 1180.0, true), 548.0);
     assert_eq!(side_width(560.0, 1400.0, true), 560.0);
-    // Narrow, the bar floats and takes nothing from the panel.
-    assert_eq!(side_width(560.0, 700.0, true), 320.0);
+    // Narrow, the bar floats and the embedded card takes 8px on each side.
+    assert_eq!(side_width(560.0, 700.0, true), 304.0);
     assert_eq!(side_width(560.0, 500.0, false), 240.0);
     assert_eq!(pull(100.0, 1180.0, true), 240.0);
-    assert_eq!(pull(2000.0, 1180.0, true), 556.0);
+    assert_eq!(pull(2000.0, 1180.0, true), 548.0);
     assert!(roomy(864.0, true) && !roomy(863.0, true) && roomy(624.0, false));
     assert_eq!((done_room(200.0), done_room(360.0), done_room(900.0)), (72.0, 122.0, 148.0));
 }

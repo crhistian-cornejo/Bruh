@@ -48,9 +48,11 @@ impl Room {
             let lines: Vec<AnyElement> = rows.iter().take(if more { FEW } else { rows.len() }).map(|e| self.page_row(e, said.get(&e.id), cx)).collect();
             out = out.children(lines);
             if more {
-                let rest: Vec<AnyElement> = rows.iter().skip(FEW).map(|e| self.page_row(e, said.get(&e.id), cx)).collect();
+                let wide = self.parts.sides.wide.contains(&key);
+                // Folded ones cost as much as the ones in sight.
+                let rest: Vec<AnyElement> = rows.iter().skip(if self.unfolding(&key, wide) { FEW } else { rows.len() }).map(|e| self.page_row(e, said.get(&e.id), cx)).collect();
                 let light = self.parts.sides.light(&key, cx);
-                out = out.child(drawer(SharedString::from(key.clone()), self.parts.sides.wide.contains(&key), move |_, _| div().flex().flex_col().children(rest).into_any_element()))
+                out = out.child(drawer(SharedString::from(key.clone()), wide, move |_, _| div().flex().flex_col().children(rest).into_any_element()))
                     .child(lit(&light, l.ink.opacity(0.06)).child(self.more_line(&key, rows.len() - FEW, &light, cx)));
             }
         }
@@ -140,7 +142,7 @@ impl Room {
             .map(|d| if working { d.opacity(0.5) } else { d.cursor_pointer().active(|s| s.opacity(0.82)).on_click(cx.listener(move |room, _, _, cx| { room.parts.sides.asking = Some(ask.clone()); cx.notify(); })) });
         let named = |key: &str, words: &'static str, what: Stateful<Div>| crate::speech::tip::tip(format!("tip {key}{id}"), words).child(what);
         let passing = crate::scenery::passing(self, &id, "page", 11.0, cx);
-        let row = div().pb(px(4.0)).child(div().relative().min_h(px(46.0)).flex().items_center().gap(px(8.0)).px(px(9.0)).rounded(px(11.0)).bg(l.ink.opacity(if current { 0.08 } else { 0.035 }))
+        let row = div().pb(px(4.0)).child(div().relative().min_h(px(46.0)).flex().items_center().gap(px(8.0)).px(px(9.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(if current { 0.08 } else { 0.035 }))
             .children(passing).child(open)
             .child(named("pin", if pinned { t!("Desanclar") } else { t!("Anclar arriba") }, pin))
             .child(named("arch", if working { t!("Está trabajando. Detén la tarea para archivarla") } else { t!("Archivar conversación") }, archive))

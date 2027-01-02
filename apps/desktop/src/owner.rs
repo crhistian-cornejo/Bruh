@@ -28,6 +28,17 @@ pub fn picture(size: f32, cx: &App) -> Option<Div> {
     Some(div().relative().size(px(size)).flex_none().child(img(picture).size(px(size)).rounded_full().object_fit(ObjectFit::Cover))
         .child(div().absolute().inset_0().rounded_full().border(px(0.5)).border_color(Look::of(cx).ink.opacity(0.10))))
 }
+/// The same in the soft square of a button; with no picture, the first letter of their name.
+pub fn portrait(size: f32, round: f32, cx: &App) -> Div {
+    let l = Look::of(cx);
+    let face = div().relative().size(px(size)).flex_none().rounded(px(round)).overflow_hidden();
+    let edge = div().absolute().inset_0().rounded(px(round)).border(px(0.5)).border_color(l.ink.opacity(0.10));
+    match WHO.get().and_then(|w| w.1.clone()) {
+        Some(picture) => face.child(img(picture).size(px(size)).rounded(px(round)).object_fit(ObjectFit::Cover)).child(edge),
+        None => face.bg(l.ink.opacity(0.10)).flex().items_center().justify_center().text_size(px(size * 0.46)).line_height(px(size * 0.6)).font_weight(FontWeight::SEMIBOLD).text_color(l.ink.opacity(0.8))
+            .child(name().chars().next().map(|c| c.to_uppercase().to_string()).unwrap_or_default()).child(edge),
+    }
+}
 /// «Buenas noches, (picture) Name.» Without a name, what he always asks. Each word comes in on its own.
 pub fn greeting(size: f32, hello: &Hello, cx: &App) -> Div {
     use chrono::Timelike;

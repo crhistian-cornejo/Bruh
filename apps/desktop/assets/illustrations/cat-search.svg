@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="150" viewBox="0 0 220 150" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<g opacity=".26" fill="#000"><path d="M74 130C74 108 86 96 102 96C118 96 130 108 130 130Z"/><path d="M-28 3C-28-10-25-18-25-31C-19-30-13-26-9-23C-3-24.4 3-24.4 9-23C13-26 19-30 25-31C25-18 28-10 28 3C28 17 15 22 0 22C-15 22-28 17-28 3Z" transform="translate(102 80)"/></g>
+<g stroke="#000" stroke-width="1.5" opacity=".6"><path d="M74 130C74 114.6 79.9 104.1 88.9 99.2M130 130C130 114.6 124.1 104.1 115.1 99.2"/><path d="M-28 3C-28-10-25-18-25-31C-19-30-13-26-9-23C-3-24.4 3-24.4 9-23C13-26 19-30 25-31C25-18 28-10 28 3C28 17 15 22 0 22C-15 22-28 17-28 3Z" transform="translate(102 80)"/><path d="M92 78v6" stroke-width="3.6"/><path d="M99.5 89c1.5 1.6 3.5 1.6 5 0M94 130v-10M110 130v-10"/></g>
+<g stroke="#000" opacity=".5"><circle cx="122" cy="78" r="21" stroke-width="2"/><path d="M137.5 93.5L158 114" stroke-width="5"/><path d="M109 72c2-5 6-8 11-9" stroke-width="1.4"/></g>
+<path d="M118 75v9" stroke="#000" stroke-width="5.4" opacity=".6"/>
+<g stroke="#000" stroke-width="1.4" opacity=".42"><path d="M40 130h144M46 130l6-8M54 130l6-8M166 130l6-8M174 130l6-8M44 52v8M40 56h8M172 40v8M168 44h8M58 30h.1M190 74h.1"/></g>
+</svg>

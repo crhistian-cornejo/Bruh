@@ -8,17 +8,17 @@ use bruh_core::review::Line;
 use gpui::prelude::*;
 use gpui_component::input::Textarea;
 
-pub const LINE: f32 = 16.0;
+/// How tall a line is, with the size the user reads code at.
+pub fn line_tall() -> f32 { crate::coding::sized(16.0) }
 const PAD: f32 = 1.5;
 const GUTTER: f32 = 48.0;
 pub const START: f32 = 60.0;
 const TAIL: f32 = 10.0;
 pub const HEADING: f32 = 28.0;
-const SIZE: f32 = 12.0;
 
 /// The colours and the letter of one frame.
 #[derive(Clone)]
-pub struct Ink { pub l: Look, pub dark: bool, pub ground: Hsla, pub accent: Hsla, pub mono: Font, pub advance: f32 }
+pub struct Ink { pub l: Look, pub dark: bool, pub ground: Hsla, pub accent: Hsla, pub mono: Font, pub advance: f32, /** What was added and what was taken out. */ pub more: Hsla, pub less: Hsla }
 impl Ink {
     pub fn of(window: &Window, cx: &App) -> Ink {
         let l = Look::of(cx);
@@ -26,9 +26,10 @@ impl Ink {
         let mut mono = font(if cfg!(target_os = "macos") { ".AppleSystemUIFontMonospaced" } else { "Consolas" });
         mono.features = FontFeatures::disable_ligatures();
         let run = TextRun { len: 1, font: mono.clone(), color: black(), background_color: None, underline: None, strikethrough: None };
-        let advance = f32::from(window.text_system().shape_line("0".into(), px(SIZE), &[run], None).width).max(1.0);
+        let advance = f32::from(window.text_system().shape_line("0".into(), px(crate::coding::points() as f32), &[run], None).width).max(1.0);
         // The colour of the system and not of the theme: a green one is lost among the lines that were added.
-        Ink { l, dark, ground: l.sheet, accent: crate::terminal::accents(dark).0, mono, advance }
+        let (more, less) = crate::coding::inks(&l);
+        Ink { l, more, less, dark, ground: l.sheet, accent: crate::terminal::accents(dark).0, mono, advance }
     }
 }
 
@@ -38,7 +39,7 @@ pub enum Columns { #[default] Auto, One, Two }
 impl Columns {
     pub fn named(name: &str) -> Columns { match name { "one" => Columns::One, "two" => Columns::Two, _ => Columns::Auto } }
     pub fn key(self) -> &'static str { match self { Columns::Auto => "auto", Columns::One => "one", Columns::Two => "two" } }
-    fn single(self, width: f32) -> bool { match self { Columns::Auto => width < TWO, Columns::One => true, Columns::Two => false } }
+    pub fn single(self, width: f32) -> bool { match self { Columns::Auto => width < TWO, Columns::One => true, Columns::Two => false } }
 }
 /// Under this width half a panel cuts almost every line of code.
 const TWO: f32 = 620.0;
@@ -236,12 +237,12 @@ fn code(room: &mut Room, at: usize, path: &str, i: usize, only: Option<bool>, wi
         // Nothing on that side: the line there is on the other one.
         let side = old ^ other;
         let base = div().id((if old { "was" } else { "is" }, at)).flex_1().min_w_0().relative().overflow_hidden().pl(px(START)).py(px(PAD)).flex().flex_col()
-            .font(ink.mono.clone()).text_size(px(SIZE)).line_height(px(LINE)).whitespace_nowrap().min_h(px(LINE + PAD * 2.0))
+            .font(ink.mono.clone()).text_size(px(crate::coding::points() as f32)).line_height(px(line_tall())).whitespace_nowrap().min_h(px(line_tall() + PAD * 2.0))
             .on_mouse_down(MouseButton::Left, { let target = target.clone(); cx.listener(move |room, e: &MouseDownEvent, window, cx| press(room, &target, i, side, false, e.modifiers.shift, window, cx)) })
             .on_mouse_down(MouseButton::Right, { let target = target.clone(); cx.listener(move |room, e: &MouseDownEvent, window, cx| menu(room, &target, i, side, e.position, window, cx)) })
             .on_mouse_move({ let target = target.clone(); cx.listener(move |room, e: &MouseMoveEvent, _, cx| if e.pressed_button == Some(MouseButton::Left) { drag(room, &target, i, cx) }) });
         let Some(line) = line else { return base.bg(ink.l.ink.opacity(0.035)) };
-        let tint = match line.kind { Kind::Added => Some(ink.l.good), Kind::Removed => Some(ink.l.bad), _ => None };
+        let tint = match line.kind { Kind::Added => Some(ink.more), Kind::Removed => Some(ink.less), _ => None };
         // A line that did not change belongs to the selection of either side.
         let chosen = picked.is_some_and(|p| p == old || only.is_some() && tint.is_none());
         let spans = &colours[usize::from(!old)][i];
@@ -250,13 +251,13 @@ fn code(room: &mut Room, at: usize, path: &str, i: usize, only: Option<bool>, wi
         base.when_some(tint, |d, t| d.bg(t.opacity(0.11)))
             .when(chosen, |d| d.child(div().absolute().inset_0().bg(ink.accent.opacity(0.24))))
             .children(tint.filter(|_| !chosen).map(|t| t.opacity(0.8)).or(chosen.then_some(ink.accent)).map(|c| div().absolute().left_0().top_0().bottom_0().w(px(3.0)).bg(c)))
-            .child(div().w_full().overflow_hidden().child(div().ml(px(-across)).flex().flex_col().children(review::wrap(&line.shown, columns, prose).into_iter().map(|cut| div().h(px(LINE)).flex_none()
+            .child(div().w_full().overflow_hidden().child(div().ml(px(-across)).flex().flex_col().children(review::wrap(&line.shown, columns, prose).into_iter().map(|cut| div().h(px(line_tall())).flex_none()
                 .child(StyledText::new(line.shown[cut.0..cut.1].to_owned()).with_highlights(paint(cut, spans, line.mark, tint, ink)))))))
             // The number, which turns into the button that comments the line under the pointer.
             .child(crate::feel::stir((if old { "gutter-was" } else { "gutter-is" }, at), div().id((if old { "gutter-was" } else { "gutter-is" }, at)).group(group.clone()).absolute().left_0().top_0().bottom_0().w(px(GUTTER + 4.0)).cursor_pointer()
-                .child(div().absolute().top(px(PAD)).left_0().w(px(GUTTER)).h(px(LINE)).flex().items_center().justify_end().text_size(px(10.5))
+                .child(div().absolute().top(px(PAD)).left_0().w(px(GUTTER)).h(px(line_tall())).flex().items_center().justify_end().text_size(px(10.5))
                     .text_color(tint.unwrap_or(if chosen { ink.l.ink } else { ink.l.faint })).group_hover(group.clone(), |s| s.invisible()).children(number.map(|n| n.to_string())))
-                .child(div().absolute().top(px(PAD)).right(px(5.0)).h(px(LINE)).flex().items_center().invisible().group_hover(group, |s| s.visible()).child(glyph("plus.bubble.fill", 14.0, ink.l.ink)))
+                .child(div().absolute().top(px(PAD)).right(px(5.0)).h(px(line_tall())).flex().items_center().invisible().group_hover(group, |s| s.visible()).child(glyph("plus.bubble.fill", 14.0, ink.l.ink)))
                 .on_mouse_down(MouseButton::Left, cx.listener(move |room, e: &MouseDownEvent, window, cx| { cx.stop_propagation(); press(room, &target, i, side, true, e.modifiers.shift, window, cx) }))))
     };
     let mut all = div().w_full().flex().relative();
@@ -344,7 +345,7 @@ fn pick_bar(room: &Room, ink: &Ink, cx: &mut Context<Room>) -> AnyElement {
     let l = ink.l;
     let count = picked(&room.parts.review).map_or(1, |p| p.to - p.from + 1);
     let button = |id: &'static str, title: &'static str, symbol: &'static str, help: &'static str, words: bool| {
-        let face = tap(id, move |p, _, _| div().h(px(26.0 * p.scale)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(l.ink.opacity(if p.held { 0.16 } else { 0.09 * p.light }))
+        let face = tap(id, move |p, _, _| div().h(px(26.0 * p.scale)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if p.held { 0.16 } else { 0.09 * p.light }))
             .child(glyph(symbol, 14.0 * p.scale, l.ink)).when(words, |d| d.child(div().text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM).child(title)))).h(px(26.0)).aria_label(title);
         (face, help)
     };
@@ -355,7 +356,7 @@ fn pick_bar(room: &Room, ink: &Ink, cx: &mut Context<Room>) -> AnyElement {
         button("pick-ask", t!("Preguntar"), "questionmark.bubble", t!("Pregunta y responde aquí mismo"), true),
         button("pick-chat", t!("Al chat"), "text.quote", t!("Lleva estas líneas al chat para seguir escribiendo allí"), true),
         button("pick-copy", t!("Copiar"), "doc.on.doc", t!("Copiar (⌘C)"), false));
-    div().p(px(10.0)).child(div().flex().flex_none().items_center().gap(px(1.0)).p(px(3.0)).rounded_full().bg(ground).border_1().border_color(l.ink.opacity(0.14)).occlude()
+    div().p(px(10.0)).child(div().flex().flex_none().items_center().gap(px(1.0)).p(px(3.0)).rounded(crate::look::corner::TILE).bg(ground).border_1().border_color(l.ink.opacity(0.14)).occlude()
         .shadow(vec![shadow(0.2, 8.0, 3.0)])
         .whitespace_nowrap().text_color(l.ink)
         .child(div().pl(px(10.0)).pr(px(5.0)).text_size(px(11.0)).text_color(l.soft).child(if count == 1 { t!("1 línea").to_owned() } else { tf!("{n} líneas", n = count) }))
@@ -404,7 +405,7 @@ fn write_row(room: &Room, ink: &Ink, cx: &mut Context<Room>) -> AnyElement {
 pub(super) fn field(draft: &Entity<gpui_component::input::TextareaState>) -> Div { div().mx(px(-10.0)).my(px(-3.0)).text_size(px(13.0)).child(Textarea::new(draft).appearance(false)) }
 /// What closes a card, in its corner.
 pub(super) fn shut(id: &'static str, name: &'static str, l: &Look) -> Stateful<Div> {
-    div().id(id).absolute().top(px(-2.0)).right(px(-4.0)).size(px(20.0)).flex().items_center().justify_center().rounded_full().cursor_pointer().hover({ let fill = l.ink.opacity(0.08); move |s| s.bg(fill) }).child(glyph("xmark", 12.0, l.soft)).aria_label(name)
+    div().id(id).absolute().top(px(-2.0)).right(px(-4.0)).size(px(20.0)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).cursor_pointer().hover({ let fill = l.ink.opacity(0.08); move |s| s.bg(fill) }).child(glyph("xmark", 12.0, l.soft)).aria_label(name)
 }
 
 /// The name of a file over its lines. A click hides them.

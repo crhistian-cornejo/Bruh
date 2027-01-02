@@ -16,12 +16,13 @@ pub fn render_image(mut rgba: RgbaImage) -> Arc<RenderImage> {
 /// A cover ready to draw: the whole one for the big player and a small one, so it does not shimmer when it is drawn small.
 #[derive(Clone)]
 pub struct Art { pub large: Arc<RenderImage>, pub small: Arc<RenderImage>, /// The whole one with red first, made only for who paints with it.
-    pixels: Arc<OnceLock<Arc<RgbaImage>>>, /// When it came, so that it is let in softly.
+    pixels: Arc<OnceLock<Arc<RgbaImage>>>, /// It far out of focus, by day and by night, and its colour.
+    far: Arc<OnceLock<(Arc<RenderImage>, Arc<RenderImage>, Hsla)>>, /// When it came, so that it is let in softly.
     pub born: Instant }
 impl Art {
     fn of(rgba: RgbaImage) -> Art {
         let small = image::imageops::resize(&rgba, 240, 240, FilterType::Triangle);
-        Art { large: render_image(rgba), small: render_image(small), pixels: Arc::default(), born: Instant::now() }
+        Art { large: render_image(rgba), small: render_image(small), pixels: Arc::default(), far: Arc::default(), born: Instant::now() }
     }
     pub fn pixels(&self) -> &Arc<RgbaImage> {
         self.pixels.get_or_init(|| {
@@ -80,7 +81,12 @@ pub fn cover(bytes: &Arc<Vec<u8>>, cx: &mut App) -> Option<(String, Art)> {
     covers.asked.insert(at, None);
     let bytes = bytes.clone();
     cx.spawn(async move |cx| {
-        let art = cx.background_executor().spawn(async move { Art::decode(&bytes, 800) }).await;
+        let art = cx.background_executor().spawn(async move {
+            let art = Art::decode(&bytes, 800)?;
+            // The page that is painted from it does not stop to make this with each song.
+            art.far.get_or_init(|| Photo::far(art.pixels()));
+            Some(art)
+        }).await;
         cx.update(|cx| {
             let covers = cx.default_global::<Covers>();
             covers.last += 1;
@@ -121,14 +127,18 @@ fn bring(url: String) -> Option<Vec<u8>> {
 pub struct Photo { pub key: String, pub pixels: Arc<RgbaImage>, pub wash: Arc<RenderImage>, pub night: Arc<RenderImage>, pub mean: Hsla }
 impl Photo {
     fn of(key: String, pixels: Arc<RgbaImage>) -> Photo {
+        let (wash, night, mean) = Photo::far(&pixels);
+        Photo { key, pixels, wash, night, mean }
+    }
+    fn far(pixels: &RgbaImage) -> (Arc<RenderImage>, Arc<RenderImage>, Hsla) {
         // Upside down, so that under a portrait goes on the colour it ends with.
-        let tiny = image::imageops::flip_vertical(&image::imageops::blur(&image::imageops::resize(&*pixels, 48, 48, FilterType::Triangle), 7.0));
+        let tiny = image::imageops::flip_vertical(&image::imageops::blur(&image::imageops::resize(pixels, 48, 48, FilterType::Triangle), 7.0));
         let sum = tiny.pixels().fold([0.0f32; 3], |s, p| [s[0] + p[0] as f32, s[1] + p[1] as f32, s[2] + p[2] as f32]).map(|v| v / (48.0 * 48.0 * 255.0));
         // At night a white cover would wash the words away: what is too bright comes down, with its colour.
         let mut dim = tiny.clone();
         for p in dim.pixels_mut() { let k = night(p.0); for c in 0..3 { p[c] = (p[c] as f32 * k) as u8; } }
         let large = |i: &RgbaImage| render_image(image::imageops::resize(i, 256, 256, FilterType::CatmullRom));
-        Photo { key, pixels, wash: large(&tiny), night: large(&dim), mean: Rgba { r: sum[0], g: sum[1], b: sum[2], a: 1.0 }.into() }
+        (large(&tiny), large(&dim), Rgba { r: sum[0], g: sum[1], b: sum[2], a: 1.0 }.into())
     }
     /// Cut to a box that wide and tall, darker at the left where the name goes, and gone at its foot. It is made once for each shape.
     pub fn top(&self, wide: f32, tall: f32, keep: f32, cx: &mut App) -> Arc<RenderImage> {
@@ -215,7 +225,8 @@ fn keep(photo: Photo, cx: &mut App) {
 /// The same from a cover that is already here.
 pub fn from_cover(key: &str, art: &Art, cx: &mut App) -> Photo {
     if let Some(photo) = cx.default_global::<Covers>().photos.get(key) { return photo.clone() }
-    let photo = Photo::of(key.to_owned(), art.pixels().clone());
+    let (wash, night, mean) = art.far.get_or_init(|| Photo::far(art.pixels())).clone();
+    let photo = Photo { key: key.to_owned(), pixels: art.pixels().clone(), wash, night, mean };
     keep(photo.clone(), cx);
     photo
 }
@@ -250,6 +261,8 @@ fn blank_pixels(name: &str, mark: f32, n: u32) -> RgbaImage {
 }
 /// How much of the note of `music.note` there is at a point, in units of its size, from its middle.
 fn note_ink(x: f32, y: f32, pixels: f32) -> f32 {
+    // Nearly all of a cover is outside of it.
+    if x.abs() > 0.6 || y.abs() > 0.6 { return 0.0; }
     let soft = |d: f32| (0.5 - d * pixels).clamp(0.0, 1.0);
     // The head, a leaning ellipse.
     let (dx, dy) = (x + 0.151, y - 0.364);
@@ -332,20 +345,20 @@ pub fn paint_stretched(window: &mut Window, b: Bounds<Pixels>, radius: f32, imag
 /// Native-resolution surface-anchored film grain overlaid once over the stretched colour mesh to eliminate dark-tone banding
 /// and give desktop music widgets the same tactile glass/paper tooth as the notch.
 pub fn grain_overlay(w: u32, h: u32) -> RgbaImage {
-    let mut bytes = vec![0u8; (w * h * 4) as usize];
+    // One piece is made once and laid side by side: point by point, a whole window took longer than a frame each time it was resized.
+    const SIDE: u32 = 512;
+    static PIECE: OnceLock<Vec<u8>> = OnceLock::new();
+    let piece = PIECE.get_or_init(|| (0..SIDE * SIDE).flat_map(|n| {
+        let g = crate::scenery::grain::grit((n % SIDE) as i32, (n / SIDE) as i32, 0x243f_6a88);
+        let (ink, a) = if g >= 0.0 { (255, g * 0.088) } else { (0, -g * 0.118) };
+        [ink, ink, ink, (a * 255.0).round().clamp(0.0, 255.0) as u8]
+    }).collect());
+    let (long, line) = (w as usize * 4, SIDE as usize * 4);
+    let mut bytes = Vec::with_capacity(long * h as usize);
     for y in 0..h {
-        let row = (y * w) as usize * 4;
-        for x in 0..w {
-            let g = crate::scenery::grain::grit(x as i32, y as i32, 0x243f_6a88);
-            let at = row + x as usize * 4;
-            if g >= 0.0 {
-                let a = (g * 0.088 * 255.0).round().clamp(0.0, 255.0) as u8;
-                bytes[at..at + 4].copy_from_slice(&[255, 255, 255, a]);
-            } else {
-                let a = (-g * 0.118 * 255.0).round().clamp(0.0, 255.0) as u8;
-                bytes[at..at + 4].copy_from_slice(&[0, 0, 0, a]);
-            }
-        }
+        let from = &piece[(y % SIDE) as usize * line..][..line];
+        let end = bytes.len() + long;
+        while bytes.len() < end { let left = (end - bytes.len()).min(line); bytes.extend_from_slice(&from[..left]); }
     }
     RgbaImage::from_raw(w, h, bytes).expect("exact grain overlay buffer")
 }

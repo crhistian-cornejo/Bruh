@@ -74,13 +74,13 @@ impl Room {
             let sited = line.up.value() * if item.sites.is_empty() { 0.0 } else { 1.0 };
             let room = (item.sites.len().min(FIT) as f32 - 1.0) * super::NEXT.1 + SITE.1;
             let (mark, meta) = match counted {
-                Some((more, less)) => ("counted".to_owned(), [(more, "+", l.good), (less, "−", l.bad)].into_iter().filter(|p| p.0 > 0).map(|(n, sign, tone)| (format!("{sign}{n}"), Some(tone))).collect()),
+                Some((more, less)) => ("counted".to_owned(), [(more, "+", crate::coding::inks(&l).0), (less, "−", crate::coding::inks(&l).1)].into_iter().filter(|p| p.0 > 0).map(|(n, sign, tone)| (format!("{sign}{n}"), Some(tone))).collect()),
                 None => (mark, meta),
             };
             // A command only says what it is for: which file it changed goes with its count.
             let (mark, meta) = match row.touched().filter(|_| !row.failed()) { Some(file) => (format!("{file} {mark}"), std::iter::once((file, Some(name_tone))).chain(meta).collect()), None => (mark, meta) };
             let mini = line.mini.value();
-            let chip = div().id(SharedString::from(format!("row {id}"))).relative().min_w_0().h(px(28.0)).pl(px(8.0)).pr(px(11.0)).rounded(px(9.0)).flex().items_center().gap(px(7.0)).bg(l.ink.opacity(0.065 * line.lit.value())).text_size(px(13.0)).line_height(px(18.0)).text_color(name_tone)
+            let chip = div().id(SharedString::from(format!("row {id}"))).relative().min_w_0().h(px(28.0)).pl(px(8.0)).pr(px(11.0)).rounded(crate::look::corner::ROW).flex().items_center().gap(px(7.0)).bg(l.ink.opacity(0.065 * line.lit.value())).text_size(px(13.0)).line_height(px(18.0)).text_color(name_tone)
                 .child(div().flex_none().w(px(mix(16.0, THUMB.0, small))).h(px(18.0)).flex().items_center().opacity(1.0 - small).child(match row.file() { Some(path) => brand::badge(&path, 15.0, cx), None => glyph(row.icon(), 16.0, name_tone).into_any_element() }))
                 .child(div().min_w_0().flex().when(row.typed(), |d| d.font_family(MONO).text_size(px(12.0))).child(fading(row.name()).haze(haze)))
                 // Where its sites go. It is measured, as a long name gives way to them.
@@ -117,7 +117,7 @@ impl Room {
                 under.child(div().absolute().left(px(16.0)).top(px(-1.0)).w(px(9.0)).h(px(14.0)).border_l_1().border_b_1().rounded_bl(px(6.0)).border_color(l.ink.opacity(0.2)))
                     .child(div().absolute().left(px(FROM)).top(px(3.0)).text_size(px(12.0)).line_height(px(18.0)).text_color(meta_tone).child(t!("Webs")))
             } else {
-                under.children(hung[i].pages.iter().map(|(x, y, w, name)| div().absolute().left(px(*x)).top(px(*y)).w(px(*w)).h(px(24.0)).pl(px(27.0)).rounded_full().bg(l.ink.opacity(0.05)).flex().items_center().text_size(px(11.5)).line_height(px(15.0)).text_color(name_tone).child(name.clone())))
+                under.children(hung[i].pages.iter().map(|(x, y, w, name)| div().absolute().left(px(*x)).top(px(*y)).w(px(*w)).h(px(24.0)).pl(px(27.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.05)).flex().items_center().text_size(px(11.5)).line_height(px(15.0)).text_color(name_tone).child(name.clone())))
             }.into_any_element());
         }
         self.sites_drawn(belt, rows, items, &listed, below, now, &mut all);

@@ -323,29 +323,44 @@ fn coat(tone: usize, strong: bool, cx: &App) -> (Hsla, Hsla) {
 }
 /// An agent named in some words: which ones, «@» and all, and its face.
 #[derive(Clone)]
-pub struct Named { pub range: std::ops::Range<usize>, tone: usize, picture: Option<Arc<RenderImage>> }
+pub struct Named { pub range: std::ops::Range<usize>, tone: usize, picture: Option<Arc<RenderImage>>, /** It is not an agent but the image of that number, with its own picture. */ image: Option<usize> }
 impl Named {
-    pub fn new(room: &mut Room, range: std::ops::Range<usize>, tone: usize, window: &Window) -> Named { let picture = still(room, tone, Mood::Warm, IN_WORDS, window).1; Named { range, tone, picture } }
+    pub fn new(room: &mut Room, range: std::ops::Range<usize>, tone: usize, window: &Window) -> Named { let picture = still(room, tone, Mood::Warm, IN_WORDS, window).1; Named { range, tone, picture, image: None } }
+    /// One of the images that go with the message.
+    pub fn image(range: std::ops::Range<usize>, number: usize, picture: Option<Arc<RenderImage>>) -> Named { Named { range, tone: 0, picture, image: Some(number) } }
+    /// The ground and the edge of its pill, and how round it is when it is `high`.
+    fn coat(&self, strong: bool, high: f32, cx: &App) -> (Hsla, Hsla, f32) {
+        if self.image.is_some() { let ink = Look::of(cx).ink; return (ink.opacity(if strong { 0.2 } else { 0.08 }), ink.opacity(if strong { 0.5 } else { 0.0 }), 6.0); }
+        let (ground, edge) = coat(self.tone, strong, cx);
+        (ground, edge, high / 2.0)
+    }
     /// The «@», which gives its place to the face.
     pub fn at(&self) -> std::ops::Range<usize> { self.range.start..self.range.start + 1 }
     /// Whether it is painted as that one.
-    pub fn same(&self, other: &Named) -> bool { self.tone == other.tone && self.picture.as_ref().map(|p| p.id) == other.picture.as_ref().map(|p| p.id) }
+    pub fn same(&self, other: &Named) -> bool { self.tone == other.tone && self.image == other.image && self.picture.as_ref().map(|p| p.id) == other.picture.as_ref().map(|p| p.id) }
     /// How the field knows its piece.
-    pub fn id(&self) -> String { format!("agent {}", self.tone) }
+    pub fn id(&self) -> String { match self.image { Some(n) => format!("image {n}"), None => format!("agent {}", self.tone) } }
     /// The room its pill needs in a line: from its edge to the name, and after the name.
     pub fn room() -> (f32, f32) { (PILL[0] + IN_WORDS + PILL[1], PILL[2]) }
     /// Its pill under the words of a line, which already have that room, with the face at its start. One for each row it takes.
     pub fn paint(&self, rows: &[Bounds<Pixels>], light: f32, window: &mut Window, cx: &App) {
-        let (ground, edge) = coat(self.tone, false, cx);
         for (n, row) in rows.iter().enumerate() {
             // A point less than its row, so that two of them, one over the other, do not touch.
             let high = (f32::from(row.size.height) - 1.0).min(HIGH);
             let pill = Bounds::new(point(row.origin.x, row.center().y - px(high / 2.0)), size(row.size.width, px(high)));
-            window.paint_quad(quad(pill, px(high / 2.0), ground.opacity(light), px(1.0), edge.opacity(light), BorderStyle::Solid));
+            let (ground, edge, round) = self.coat(false, high, cx);
+            window.paint_quad(quad(pill, px(round), ground.opacity(light), px(1.0), edge.opacity(light), BorderStyle::Solid));
             if n > 0 || light < 0.5 { continue; }
             let side = IN_WORDS.min(high - 3.0);
             let middle = point(row.origin.x + px(PILL[0] + IN_WORDS / 2.0), row.center().y);
             match &self.picture {
+                // It fills its square, as in the tray.
+                Some(p) if self.image.is_some() => {
+                    let (seat, whole) = (Bounds::centered_at(middle, size(px(side), px(side))), p.size(0));
+                    let (w, h) = (whole.width.0.max(1) as f32, whole.height.0.max(1) as f32);
+                    let _ = window.paint_image(seat, Bounds::centered_at(middle, size(px(side * (w / h).max(1.0)), px(side * (h / w).max(1.0)))), Corners::all(px(3.0)), p.clone(), 0, false);
+                }
+                None if self.image.is_some() => window.paint_quad(fill(Bounds::centered_at(middle, size(px(side), px(side))), Look::of(cx).ink.opacity(0.14)).corner_radii(px(3.0))),
                 Some(p) => { let side = px(side * (1.0 + 2.0 * ROOM)); let face = Bounds::centered_at(middle, size(side, side)); let _ = window.paint_image(face, face, Corners::default(), p.clone(), 0, false); }
                 None => { let dot = Bounds::centered_at(middle, size(px(side - 3.0), px(side - 3.0))); window.paint_quad(fill(dot, plain(self.tone)).corner_radii(px(side / 2.0))); }
             }
@@ -353,13 +368,15 @@ impl Named {
     }
     /// The same pill as a piece of the field, `high` as its row and never wider than `most`.
     pub fn chip(&self, name: SharedString, chosen: bool, high: Pixels, most: Pixels, cx: &App) -> AnyElement {
-        let (ground, edge) = coat(self.tone, chosen, cx);
+        let (ground, edge, round) = self.coat(chosen, f32::from((high - px(1.0)).min(px(HIGH))), cx);
         let out = px(-IN_WORDS * ROOM);
         let face = match &self.picture {
+            Some(p) if self.image.is_some() => div().size_full().child(img(ImageSource::Render(p.clone())).size_full().rounded(px(3.0)).object_fit(ObjectFit::Cover)),
+            None if self.image.is_some() => div().size_full().rounded(px(3.0)).bg(Look::of(cx).ink.opacity(0.14)),
             Some(p) => div().absolute().top(out).bottom(out).left(out).right(out).child(img(ImageSource::Render(p.clone())).size_full()),
             None => div().size_full().rounded_full().bg(plain(self.tone)),
         };
-        let pill = div().h((high - px(1.0)).min(px(HIGH))).max_w(most).pl(px(PILL[0] - 1.0)).pr(px(PILL[2] - 1.0)).flex().items_center().gap(px(PILL[1])).rounded_full().bg(ground).border_1().border_color(edge)
+        let pill = div().h((high - px(1.0)).min(px(HIGH))).max_w(most).pl(px(PILL[0] - 1.0)).pr(px(PILL[2] - 1.0)).flex().items_center().gap(px(PILL[1])).rounded(px(round)).bg(ground).border_1().border_color(edge)
             .font_weight(FontWeight::MEDIUM).text_color(Look::of(cx).ink)
             .child(div().relative().flex_none().size(px(IN_WORDS)).child(face)).child(div().min_w_0().truncate().child(name));
         div().h(high).flex().items_center().child(pill).into_any_element()

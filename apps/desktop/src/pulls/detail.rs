@@ -1,4 +1,5 @@
 //! What is read at the right: one pull request, with what can be done with it over it, and its summary or its lines.
+use bruh_ui::components::{Cut, Key, Question, key};
 use super::*;
 use crate::{sides::list::ago, typing::menu::{self, Entry}};
 use bruh_core::{model::now, pulls::{Checks, State as Life}};
@@ -117,6 +118,7 @@ fn foot(room: &mut Room, at: &At, d: &Detail, cx: &mut Context<Room>) -> Option<
 fn question(ask: &Ask, d: &Detail, cx: &mut Context<Room>) -> Div {
     let l = Look::of(cx);
     let p = &d.pull;
+    let title = match ask.kind { Kind::Comment => t!("¿Publicar el comentario?"), Kind::Approve => t!("¿Aprobar la pull request?"), Kind::Changes => t!("¿Pedir cambios?"), Kind::Ready => t!("¿Marcar como lista?"), Kind::Merge => t!("¿Fusionar la pull request?"), Kind::Close => t!("¿Cerrar sin fusionar?") };
     let (says, yes, icon) = match ask.kind {
         Kind::Comment => (t!("El comentario se publica en GitHub con tu cuenta.").to_owned(), t!("Publicar comentario"), "message-square"),
         Kind::Approve => (tf!("Apruebas la #{n} en GitHub con tu cuenta.", n = p.number), t!("Aprobar"), "check"),
@@ -138,14 +140,12 @@ fn question(ask: &Ask, d: &Detail, cx: &mut Context<Room>) -> Div {
         }).flex_wrap())
     });
     let sending = ask.sending;
-    let buttons = div().flex().flex_wrap().items_center().justify_end().gap(px(6.0))
-        .when(sending, |d| d.child(bruh_ui::components::Spinner::new(l.soft)))
-        .child(button("pull-cancel", "xmark", t!("Cancelar"), false, cx).when(sending, |d| d.opacity(0.4)).on_click(cx.listener(|room, _, window, cx| if room.parts.pulls.ask.as_ref().is_some_and(|a| !a.sending) { super::back(room, window, cx); })))
-        .child(button("pull-yes", icon, yes, true, cx).when(sending, |d| d.opacity(0.4)).on_click(cx.listener(|room, _, _, cx| send(room, cx))));
-    div().w_full().flex().flex_col().gap(px(8.0))
-        .child(div().text_size(text::NOTE).line_height(px(17.0)).child(says))
-        .when(failing, |d| d.child(div().flex().items_center().gap(px(6.0)).text_size(text::NOTE).child(glyph("triangle-alert", 13.0, l.wait)).child(t!("Hay comprobaciones que fallan."))))
-        .children(field).children(methods)
-        .children(ask.why.clone().map(|why| div().flex().items_start().gap(px(6.0)).text_size(text::NOTE).line_height(px(17.0)).child(glyph("triangle-alert", 13.0, l.bad)).child(div().flex_1().min_w_0().line_clamp(4).child(why))))
-        .child(buttons)
+    let (loses, warns) = (ask.kind == Kind::Close, failing || ask.kind == Kind::Changes);
+    let card = Question::new(icon, title).ink(if loses { l.bad } else if warns { l.wait } else { l.ink }).says(says)
+        .when(sending, |q| q.aside(bruh_ui::components::Spinner::new(l.soft)))
+        .key(key("pull-cancel", t!("Cancelar"), Key::Keep, Cut::FULL, cx).when(sending, |d| d.opacity(0.4)).on_click(cx.listener(|room, _, window, cx| if room.parts.pulls.ask.as_ref().is_some_and(|a| !a.sending) { super::back(room, window, cx); })))
+        .key(key("pull-yes", yes, if loses { Key::Loses } else { Key::Yes }, Cut::FULL, cx).when(sending, |d| d.opacity(0.4)).on_click(cx.listener(|room, _, _, cx| send(room, cx))));
+    div().w_full().child(card.when(failing, |d| d.with(div().flex().items_center().gap(px(6.0)).text_size(text::NOTE).child(glyph("triangle-alert", 13.0, l.wait)).child(t!("Hay comprobaciones que fallan."))))
+        .when_some(field, Question::with).when_some(methods, Question::with)
+        .when_some(ask.why.clone(), |q, why| q.with(div().flex().items_start().gap(px(6.0)).text_size(text::NOTE).line_height(px(17.0)).child(glyph("triangle-alert", 13.0, l.bad)).child(div().flex_1().min_w_0().line_clamp(4).child(why)))))
 }

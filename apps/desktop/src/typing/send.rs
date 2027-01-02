@@ -44,7 +44,7 @@ impl Send {
                 let k = s / grown * (0.6 + 0.4 * share);
                 div().absolute().inset_0().flex().items_center().justify_center().child(controls::sym(art, side * k, ink.opacity(share * alpha)).fixed(true).relative().top(px((y + hover_y) * s)))
             };
-            div().relative().size(px(28.0 * s)).rounded_full().bg(ground).overflow_hidden()
+            div().relative().size(px(28.0 * s)).rounded(crate::look::corner::BUTTON).bg(ground).overflow_hidden()
                 .child(mark("arrow-up", 18.0, 1.0 - morph, y, light))
                 .child(mark("square-stop", 16.0, morph, y, light))
                 .child(controls::glow(p, if up > 0.5 { on_fill } else { l.ink }))

@@ -1,7 +1,7 @@
 //! What goes beside each conversation is its own: its page, its terminals, its files. A group is a conversation, an agent has what
 //! is beside its chat, and the new conversation has its own until it gets an id.
 use crate::room::Room;
-use bruh_core::crew::{self, ASKS, helpers::PASS};
+use bruh_core::crew::{self, ASKS};
 use std::{collections::HashMap, ops::{Deref, DerefMut}};
 
 /// The conversation that has no id yet.
@@ -48,7 +48,7 @@ impl Room {
     pub(crate) fn whose(&self) -> String { self.parts.sides.agent.as_deref().map_or_else(|| self.chat.clone().unwrap_or_default(), of_agent) }
     /// Whose are the tools a model uses. A subagent works for its conversation, and so does an agent called from one.
     pub(crate) fn whose_tools(&self, chat: &str) -> String {
-        let chat = chat.strip_prefix(PASS).unwrap_or(chat);
+        let chat = bruh_core::crew::helpers::owner_of(chat);
         let Some(agent) = chat.strip_prefix(ASKS) else { return chat.to_owned() };
         self.desk.read(|s| s.crew.live.get(agent).and_then(|r| r.task.talk.clone())).unwrap_or_else(|| of_agent(crew::owner(agent)))
     }
@@ -61,6 +61,11 @@ impl Room {
             self.parts.terminal.tabs.born(&who);
             self.parts.explorer.born(&who);
             self.parts.sides.marks.born(&who);
+            self.parts.sides.deck.born(&who);
+            if let Some(side) = self.parts.sides.panels.remove(NEW) {
+                self.parts.sides.panels.insert(who, side);
+            }
+            self.parts.sides.keep();
             return;
         }
         self.turn_own();
@@ -88,7 +93,12 @@ impl Room {
     /// What was beside a conversation or an agent that was erased goes with it.
     pub(crate) fn forget_own(&mut self) {
         let gone: Vec<String> = {
-            let all = self.web.others().map(|o| o.0).chain(self.parts.terminal.tabs.others().map(|o| o.0)).chain(self.parts.explorer.others().map(|o| o.0)).chain(&self.parts.sides.marks.around);
+            let all = self.web.others().map(|o| o.0)
+                .chain(self.parts.terminal.tabs.others().map(|o| o.0))
+                .chain(self.parts.explorer.others().map(|o| o.0))
+                .chain(&self.parts.sides.marks.around)
+                .chain(self.parts.sides.marks.workspaces.keys())
+                .chain(self.parts.sides.deck.workspaces.keys());
             self.desk.read(|s| all.filter(|who| who.as_str() != NEW && match who.strip_prefix(AGENT) {
                 Some(agent) => s.crew.member(agent).is_none(),
                 None => s.chat(who).is_none() && !s.archived.iter().any(|a| a.id == **who),
@@ -100,7 +110,13 @@ impl Room {
         self.parts.explorer.keep(|who, _| stays(who));
         crate::terminal::drop(self, |who, _| stays(who));
         self.parts.sides.panels.retain(|who, _| stays(who));
+        self.parts.sides.deck.retain(stays);
+        let before_ws = self.parts.sides.marks.workspaces.len();
+        self.parts.sides.marks.workspaces.retain(|who, _| stays(who));
         self.parts.sides.marks.around.retain(|who| stays(who));
+        if self.parts.sides.marks.workspaces.len() != before_ws {
+            self.parts.sides.keep();
+        }
     }
 }
 

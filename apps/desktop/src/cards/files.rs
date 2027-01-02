@@ -43,7 +43,7 @@ pub fn weight(bytes: u64) -> String {
 
 #[derive(Clone)]
 pub struct Fact {
-    pub path: PathBuf, pub kind: Media, pub size: u64, pub folder: bool, pub title: Option<String>,
+    pub path: PathBuf, pub kind: Media, pub size: u64, pub folder: bool, /** What a folder holds, without what is hidden. */ pub items: usize, /** It stands for several that were handed over, and opens into them. */ pub bundle: bool, pub title: Option<String>,
     /// Width over height, of a picture.
     pub ratio: f32,
     pub length: f64, pub cover: Option<PathBuf>,
@@ -138,11 +138,52 @@ fn retry(id: usize, a: &mut Answer, cx: &mut Context<Answer>) {
     if let Some(path) = a.files.retry(id) { inspect(id, path, cx); cx.notify(); }
 }
 
+/// How many things a folder has at first sight, and how much all that is in it weighs. A huge one is not gone through whole.
+fn inside(folder: &Path) -> io::Result<(usize, u64)> {
+    const MOST: usize = 4_000;
+    let hidden = |e: &std::fs::DirEntry| e.file_name().to_string_lossy().starts_with('.');
+    let items = std::fs::read_dir(folder)?.flatten().filter(|e| !hidden(e)).count();
+    let (mut left, mut size, mut seen) = (vec![folder.to_path_buf()], 0, 0);
+    while let Some(one) = left.pop() {
+        for e in std::fs::read_dir(one).into_iter().flatten().flatten().filter(|e| !hidden(e)) {
+            seen += 1;
+            if seen > MOST { return Ok((items, size)); }
+            // A link may go back up: it is not followed.
+            match e.metadata() { Ok(m) if m.is_dir() => left.push(e.path()), Ok(m) if m.is_file() => size += m.len(), _ => {} }
+        }
+    }
+    Ok((items, size))
+}
+/// «8 elementos · 11,2 MB».
+fn holds(items: usize, size: u64) -> String { format!("{} · {}", if items == 1 { t!("1 elemento").to_owned() } else { tf!("{n} elementos", n = items) }, weight(size)) }
+/// A folder with its papers peeking out, in the greys of what is under it.
+fn folder_face(size: f32, l: &Look) -> AnyElement {
+    let (w, h) = (size, size * 0.8);
+    let solid = |part: f32| l.paper.blend(l.ink.opacity(part));
+    let (back, front) = if l.paper.l < 0.5 { (solid(0.34), solid(0.46)) } else { (solid(0.42), solid(0.30)) };
+    div().flex_none().relative().w(px(w)).h(px(h))
+        .child(div().absolute().left_0().top_0().w(px(w * 0.44)).h(px(h * 0.3)).rounded(px(size * 0.08)).bg(back))
+        .child(div().absolute().left_0().right_0().top(px(h * 0.12)).bottom(px(h * 0.1)).rounded(px(size * 0.1)).bg(back))
+        .child(div().absolute().left(px(w * 0.1)).right(px(w * 0.1)).top(px(h * 0.24)).h(px(h * 0.4)).rounded(px(size * 0.05)).bg(gpui::white().opacity(0.92)))
+        .child(div().absolute().left_0().right_0().bottom_0().h(px(h * 0.62)).rounded(px(size * 0.1)).bg(front))
+        .into_any_element()
+}
+/// Several papers of one folder in the small chat: the folder that has them, as one thing, and those that could not be read under it.
+fn bundle(slots: &[Slot], cx: &mut Context<Answer>) -> Option<Vec<AnyElement>> {
+    if slots.iter().any(|s| matches!(s.state, State::Loading)) { return None; }
+    let ready: Vec<&Fact> = slots.iter().filter_map(|s| match &s.state { State::Ready(f) => Some(f), _ => None }).collect();
+    let at = ready.first()?.path.parent()?.to_path_buf();
+    if ready.len() < 3 || ready.iter().any(|f| f.path.parent() != Some(at.as_path())) { return None; }
+    let fact = Fact { size: ready.iter().map(|f| f.size).sum(), items: ready.len(), folder: true, bundle: true, title: None, cover: None, path: at, ..(*ready[0]).clone() };
+    let first = slots[0].id;
+    Some([card(first, &fact, false, cx)].into_iter().chain(slots.iter().filter_map(|s| match &s.state { State::Failed(e) => Some(status(s, Some(*e), false, cx)), _ => None })).collect())
+}
+
 fn look(path: PathBuf) -> Result<Fact, FileError> {
     let facts = std::fs::metadata(&path)?;
-    let mut fact = Fact { kind: kind(&path), size: facts.len(), folder: facts.is_dir(), title: None, ratio: 1.0, length: 0.0, cover: None, path };
+    let mut fact = Fact { kind: kind(&path), size: facts.len(), folder: facts.is_dir(), items: 0, bundle: false, title: None, ratio: 1.0, length: 0.0, cover: None, path };
     if fact.folder {
-        std::fs::read_dir(&fact.path)?;
+        (fact.items, fact.size) = inside(&fact.path)?;
         fact.kind = Media::Other;
         return Ok(fact);
     }
@@ -394,27 +435,27 @@ fn card(n: usize, fact: &Fact, small: bool, cx: &mut Context<Answer>) -> AnyElem
     let path = fact.path.clone();
     let group = SharedString::from(format!("file{n}"));
     let name = middle(&fact.name(), if small { 22 } else { 34 });
-    let mut detail = if fact.folder { t!("Carpeta").to_owned() } else { weight(fact.size) };
+    let mut detail = if fact.folder { holds(fact.items, fact.size) } else { weight(fact.size) };
     if let Some(t) = fact.title.as_ref().filter(|_| !small) { detail = format!("{detail} · {t}"); }
     let reads = !fact.folder && document::readable(&fact.path);
-    let tip: &'static str = if crate::outputs::sees(cx) && !runs(&fact.path) && !fact.folder { t!("Clic para verlo al lado") } else if reads { t!("Clic para leerlo aquí") } else { t!("Clic para abrir") };
+    let tip: &'static str = if fact.bundle { t!("Clic para ver los archivos") } else if crate::outputs::sees(cx) && !runs(&fact.path) && !fact.folder { t!("Clic para verlo al lado") } else if reads { t!("Clic para leerlo aquí") } else { t!("Clic para abrir") };
     let drawn = fact.path.clone();
-    let click = path.clone();
+    let (click, whole) = (path.clone(), fact.bundle.then(|| cx.weak_entity()));
     let (group_of, folder_of) = (group.clone(), path.clone());
     let papered = !fact.folder && format(&drawn).is_some();
-    let named = fact.name();
+    let (named, folder_like) = (fact.name(), fact.folder);
     let face = move |front: Option<AnyElement>| tap(("card", n), move |p, _, cx| {
         let l = Look::of(cx);
         div().size_full().flex().items_center().gap(px(if small { 9.0 } else { 12.0 })).px(px(if small { 10.0 } else { 13.0 } * p.scale)).py(px(if small { 9.0 } else { 11.0 } * p.scale))
             .rounded(px(16.0)).bg(l.ink.opacity(0.065 + 0.045 * p.light)).border_1().border_color(l.ink.opacity(0.07 + 0.09 * p.light))
             // Without a mark of its format, its first page.
-            .child(front.unwrap_or_else(|| super::preview(&drawn, if small { 30.0 } else { 38.0 } * p.scale, cx)))
+            .child(if folder_like { folder_face(if small { 34.0 } else { 42.0 } * p.scale, &l) } else { front.unwrap_or_else(|| super::preview(&drawn, if small { 30.0 } else { 38.0 } * p.scale, cx)) })
             .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.0))
                 .child(div().truncate().text_size(px(if small { 12.5 } else { 13.5 } * p.scale)).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).child(name))
                 .child(div().truncate().text_size(px(11.5 * p.scale)).line_height(px(15.0)).text_color(l.soft).child(detail)))
             .when(!small, |d| d.child(div().w(px(26.0)).flex_none()))
     }).w_full().h(px(paper_height(small))).focusable().tab_stop(true).says(tip, "").aria_label(named)
-        .on_click(move |_, window, cx| if !crate::outputs::beside(&click, window, cx) { if reads { super::read(click.clone(), window, cx) } else { open(&click, cx) } });
+        .on_click(move |_, window, cx| if let Some(answer) = &whole { let _ = answer.update(cx, |a, cx| { a.files.all = true; cx.notify(); }); } else if !crate::outputs::beside(&click, window, cx) { if reads { super::read(click.clone(), window, cx) } else { open(&click, cx) } });
     let folder = (!small).then(|| {
         let at = folder_of;
         div().absolute().right(px(8.0)).top_0().bottom_0().flex().items_center().opacity(0.0).group_hover(group_of, |s| s.opacity(1.0))
@@ -473,6 +514,8 @@ fn status(slot: &Slot, error: Option<FileError>, small: bool, cx: &mut Context<A
     FileMenu { face, path: slot.path.clone(), availability: if error.is_some() { Availability::Failed(cx.weak_entity(), id) } else { Availability::Loading } }.into_any_element()
 }
 
+/// The window of the small chat is never as wide as this.
+const NARROW: f32 = 560.0;
 const PICTURE_HEIGHT: f32 = 230.0;
 const VIDEO_HEIGHT: f32 = 250.0;
 
@@ -539,6 +582,8 @@ pub fn handed(answer: &mut Answer, window: &mut Window, cx: &mut Context<Answer>
             // The viewer follows the pile by index: both hold the ready ones, in the same order.
             let pile = media::stack(answer, ready, slides.clone(), window, cx);
             out = out.child(visual_frame(PICTURE_HEIGHT + 8.0).child(pile)).children(lost);
+        } else if let Some(all) = (kind == Media::Other && !answer.files.all && f32::from(window.viewport_size().width) < NARROW).then(|| bundle(slots, cx)).flatten() {
+            out = out.children(all);
         } else if kind == Media::Other && slots.len() > 1 {
             out = out.child(div().w_full().grid().grid_cols(2).gap(px(8.0)).children(slots.iter().map(|s| one(s, true, &slides, &mut at, cx))));
         } else {
@@ -582,7 +627,7 @@ mod tests {
         let (id_a, id_b) = (first[0].0, first[1].0);
         assert!(h.arrange(&["/a.md".into(), "/b.md".into()]).is_none());
 
-        let fact_a = Fact { path: PathBuf::from("/a.md"), kind: Media::Other, size: 10, folder: false, title: None, ratio: 1.0, length: 0.0, cover: None };
+        let fact_a = Fact { path: PathBuf::from("/a.md"), kind: Media::Other, size: 10, folder: false, items: 0, bundle: false, title: None, ratio: 1.0, length: 0.0, cover: None };
         assert!(h.settle(id_a, Ok(fact_a)));
         assert!(!h.settle(id_a, Err(FileError::Missing)));
         assert!(h.settle(id_b, Err(FileError::Denied)));

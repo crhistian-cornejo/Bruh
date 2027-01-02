@@ -1,5 +1,5 @@
 //! The chat with one agent (`AgentChat.swift`): its face sits above what was said, and its own field is under it.
-use super::{At, WIDE, avatar, bits, face, go, model_name};
+use super::{At, avatar, bits, face, go, model_name};
 use crate::{feel::{tap, tint}, look::*, room::{Room, guide}, speech::{Entry, List, Quote, Whole, replies, tip::{Edge, tip}}, stage, typing::{menu, tray}};
 use bruh_core::{crew::{Profile, seat, talk_of}, model::*};
 use bruh_figure::Mood;
@@ -98,7 +98,7 @@ pub fn page(room: &mut Room, id: &str, roomy: bool, window: &mut Window, cx: &mu
             .child(glyph(sign, 12.0, l.soft)).child(div().min_w_0().line_clamp(2).child(text)).into_any_element());
     }
 
-    let wide = px(if roomy { WIDE } else { 4000.0 });
+    let wide = px(if roomy { crate::dressing::chat_wide() } else { 4000.0 });
     // The head floats over what was said, which goes on to the top edge of the page: no band of its own.
     let top = if roomy { crate::sides::geometry::TOP } else { 14.0 };
     go_on(room, &place(id, roomy), HEAD + top, window);
@@ -216,7 +216,7 @@ fn bar(room: &mut Room, agent: &str, b: Bar, cx: &mut Context<Room>) -> Option<A
     let shown = kept || copied || b.foot == Some(true) || room.parts.crew.over.as_deref() == Some(b.id.as_str());
     // Its place is kept, so that nothing moves as the pointer goes by.
     if !shown { return b.foot.map(|_| div().h(px(26.0)).flex_none().into_any_element()); }
-    let small = |id: String, name: &'static str| tap(SharedString::from(id), move |p, _, _| div().size(px(26.0)).flex().items_center().justify_center().rounded(px(8.0)).bg(l.ink.opacity(0.08 * p.light)).child(glyph(name, 18.0 * p.scale, l.ink.opacity(0.7 + 0.3 * p.light)))).size(px(26.0));
+    let small = |id: String, name: &'static str| tap(SharedString::from(id), move |p, _, _| div().size(px(26.0)).flex().items_center().justify_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.08 * p.light)).child(glyph(name, 18.0 * p.scale, l.ink.opacity(0.7 + 0.3 * p.light)))).size(px(26.0));
     let over = |e: &ClickEvent| e.position() - point(px(0.0), px(4.0));
     let feel = { let id = b.id.clone(); small(format!("agent-f{}", b.id), "face-slightly-smiling").on_click(cx.listener(move |room, e: &ClickEvent, _, cx| { room.parts.crew.barred = Some(id.clone()); room.react_at(&id, over(e), cx); })) };
     let answer = { let (to, quote) = (agent.to_owned(), Quote { text: b.text.clone(), author: b.author.clone() }); small(format!("agent-r{}", b.id), "reply").on_click(cx.listener(move |room, _, window, cx| cite(room, &to, quote.clone(), window, cx))) };
@@ -410,7 +410,9 @@ fn head_of(room: &mut Room, who: &str, now: &Now, roomy: bool, window: &mut Wind
         trailing.push(tip("tip agent-edit", t!("Editar agente")).edge(Edge::Trailing).below().child(crate::sides::bare("agent-edit", "sliders-horizontal", t!("Editar agente"), false, cx).on_click(cx.listener(move |room, _, window, cx| super::edit(room, profile.clone(), window, cx)))).into_any_element());
     }
     let (left, right) = super::margins(room, roomy);
-    head(picture, p.name.clone(), detail, working.then(|| avatar::ink(tone, cx)), Some(back.into_any_element()), trailing, (left, right), cx)
+    // Beside the list it was opened from there is nowhere else to go back to.
+    let back = (!crate::sides::list_beside(room) && !crate::sides::trail::alone(room)).then(|| back.into_any_element());
+    head(picture, p.name.clone(), detail, working.then(|| avatar::ink(tone, cx)), back, trailing, (left, right), cx)
 }
 
 /// The words of a page under its floating head fade as they go up behind it (`under`): two linear masks, one on the other,
@@ -464,7 +466,7 @@ fn composer(room: &mut Room, who: &str, now: &Now, window: &mut Window, cx: &mut
         let owner = id.clone();
         div().relative().child(replies::piece("agent-cited", q.name().to_owned(), &q.text, l.ink, false).max_w_full().pr(px(34.0)))
             .child(div().absolute().right(px(6.0)).top_0().bottom_0().flex().items_center().child(tip("tip agent-uncite", t!("Quitar la cita")).edge(Edge::Trailing)
-                .child(tap("agent-uncite", move |p, _, _| div().size(px(20.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.08 * p.light)).child(glyph("x", 14.0 * p.scale, l.soft))).size(px(20.0))
+                .child(tap("agent-uncite", move |p, _, _| div().size(px(20.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.08 * p.light)).child(glyph("x", 14.0 * p.scale, l.soft))).size(px(20.0))
                     .on_click(cx.listener(move |room, _, _, cx| { room.parts.crew.cited.remove(&owner); cx.notify(); })))))
     });
     let chips = (!files.is_empty()).then(|| {
@@ -474,13 +476,13 @@ fn composer(room: &mut Room, who: &str, now: &Now, window: &mut Window, cx: &mut
         }, cx)
     });
     let round = |key: &'static str, name: &'static str, ground: Hsla, ink: Hsla, side: f32| tap(key, move |p, _, _| {
-        div().size(px(29.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(ground).child(glyph(name, side * p.scale, ink))
+        div().size(px(29.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(ground).child(glyph(name, side * p.scale, ink))
     }).size(px(29.0));
     let owner = id.clone();
     let clip = round("agent-clip", "paperclip", l.ink.opacity(0.08), l.ink, 18.0).on_click(cx.listener(move |room, _, _, cx| choose(room, owner.clone(), cx)));
     let halt = running.then(|| {
         let id = id.clone();
-        tip("tip agent-stop", t!("Detener")).child(tap("agent-stop", move |p, _, _| div().size(px(29.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(rgb(0xff9f0a)).child(crate::typing::controls::sym("square-stop", 14.0 * p.scale, white()))).size(px(29.0)).on_click(cx.listener(move |room, _, _, cx| { room.desk.cancel_agent(&id); room.body.chimes.play(Chime::Stop); cx.notify(); })))
+        tip("tip agent-stop", t!("Detener")).child(tap("agent-stop", move |p, _, _| div().size(px(29.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(rgb(0xff9f0a)).child(crate::typing::controls::sym("square-stop", 14.0 * p.scale, white()))).size(px(29.0)).on_click(cx.listener(move |room, _, _, cx| { room.desk.cancel_agent(&id); room.body.chimes.play(Chime::Stop); cx.notify(); })))
     });
     let send_words = if running && now.profile.client.steers() { t!("Añadir a la tarea") } else if running { t!("Poner en espera") } else { t!("Enviar") };
     let send_button = tip("tip agent-send", send_words).edge(Edge::Trailing).child(round("agent-send", "arrow-up", l.ink, l.paper, 18.0).on_click(cx.listener(|room, _, window, cx| send(room, window, cx))));

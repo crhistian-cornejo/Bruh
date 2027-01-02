@@ -15,7 +15,7 @@ pub fn head(title: Option<&str>, side: impl Into<SharedString>, l: Look) -> Opti
     let title = title?.to_owned();
     Some(div().flex().items_center().gap(px(8.0)).px(px(4.0)).pt(px(2.0))
         .child(div().flex_1().min_w_0().text_size(px(14.0)).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).child(title))
-        .child(div().flex_none().rounded_full().bg(l.ink.opacity(0.055)).px(px(7.0)).py(px(2.0))
+        .child(div().flex_none().rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.055)).px(px(7.0)).py(px(2.0))
             .text_size(px(11.0)).line_height(px(14.0)).text_color(l.soft).font_features(tabular()).child(side.into())))
 }
 /// «★ 4,7 (2.100)». Without a rating there are no stars.
@@ -34,7 +34,7 @@ fn rating_text(value: f64, language: bruh_lang::Lang) -> String {
 pub fn action(id: impl Into<ElementId>, symbol: &'static str, words: &'static str, cx: &App, go: impl Fn(&mut Window, &mut App) + 'static) -> crate::feel::Tap {
     let l = Look::of(cx);
     tap(id, move |p, _, _| {
-        div().h(px(22.0 * p.scale)).px(px(8.0 * p.scale)).flex().items_center().gap(px(4.0)).rounded_full().border_1().border_color(l.ink.opacity(0.13)).bg(l.ink.opacity(0.07 * p.light))
+        div().h(px(22.0 * p.scale)).px(px(8.0 * p.scale)).flex().items_center().gap(px(4.0)).rounded(crate::look::corner::BUTTON).border_1().border_color(l.ink.opacity(0.13)).bg(l.ink.opacity(0.07 * p.light))
             .text_size(px(11.0 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(tint(l.soft, l.ink, p.light))
             .child(glyph(symbol, 12.0 * p.scale, tint(l.soft, l.ink, p.light))).child(words)
     }).h(px(22.0)).aria_label(words).on_click(move |_, window, cx| { cx.stop_propagation(); go(window, cx) })

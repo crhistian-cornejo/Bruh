@@ -383,7 +383,8 @@ fn who_finds_another_at_work_asks_where_to_work() {
     let p = Place::new("aviso");
     let [a, b, c, d] = [(); 4].map(|_| p.chat(Access::Auto, false));
     p.desk.edit(&a, |c| c.title = "La primera".into());
-    p.desk.send(&a, "escribe a.txt 1\ntarda 4\nlista");
+    // Long enough for the two that come after to find it still at work, also in a busy computer.
+    p.desk.send(&a, "escribe a.txt 1\ntarda 10\nlista");
     p.until("a.txt", |_| p.file("a.txt").is_some());
     // A question changes nothing, so it is not in the way.
     p.desk.send(&d, "¿qué hace uno.txt?");

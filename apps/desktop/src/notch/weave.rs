@@ -11,6 +11,8 @@ const REACH: f32 = 148.0;
 const RESTING: f32 = 42.0;
 /// In an open panel, a wide soft reach so the blurred wash dissolves smoothly without boxing the cover or rows.
 const PLAYER: f32 = 176.0;
+/// How many times a second the silk takes a step. It crosses a fold in some fifteen seconds: more often nobody sees it.
+const DRIFT: f32 = 12.0;
 /// Extra points past the nominal reach so the dispersed grain tail never hits a hard clip.
 const TAIL_PAD: f32 = 12.0;
 
@@ -183,44 +185,47 @@ impl Cloth {
     }
 }
 
-/// Smoothly samples the six-stop gradient ramp at `pos` in `0.0..=5.0`.
-#[inline]
-fn sample_ramp(cloth: &Cloth, pos: f32) -> [f32; 3] {
-    let p = pos.clamp(0.0, 5.0);
-    let i = (p.floor() as usize).min(4);
-    let f = p - i as f32;
-    let f = f * f * (3.0 - 2.0 * f);
-    let (a, b) = (cloth.0[i], cloth.0[i + 1]);
-    [a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f]
+/// The six-stop gradient sampled once: a lookup per pixel instead of a curve.
+const SHADES: usize = 512;
+fn ramp(cloth: &Cloth) -> Vec<[f32; 3]> {
+    (0..=SHADES).map(|n| {
+        let p = n as f32 / SHADES as f32 * 5.0;
+        let i = (p.floor() as usize).min(4);
+        let f = smooth(0.0, 1.0, p - i as f32);
+        let (a, b) = (cloth.0[i], cloth.0[i + 1]);
+        [mix(a.r, b.r, f), mix(a.g, b.g, f), mix(a.b, b.b, f)]
+    }).collect()
+}
+
+/// The two grains of every pixel. They never change, so they are made once and repeated every `GRAIN` pixels.
+const GRAIN: usize = 256;
+static GRAINS: std::sync::LazyLock<Vec<[f32; 2]>> = std::sync::LazyLock::new(|| {
+    (0..GRAIN * GRAIN).map(|n| { let (x, y) = ((n % GRAIN) as i32, (n / GRAIN) as i32); [grit(x, y, 0x243f_6a88), grit(x, y, 0x85a3_08d3)] }).collect()
+});
+
+/// What drifts, at a point: how strong the wash is, where the folds of the silk are and how much of the accent there is.
+fn drift(x: f32, y: f32, reach_w: f32, end: f32, open: f32, t: f32) -> [f32; 3] {
+    let warp = 0.55 * (y * 0.028 - t * 0.27).sin() + 0.45 * (x * 0.024 + t * 0.21).cos();
+    let fold = 0.62 * (x * 0.036 - y * 0.044 + t * 0.36 + warp * 0.85).sin() + 0.38 * (x * 0.020 + y * 0.031 - t * 0.24).cos();
+    let pool = (0.5 + 0.5 * (x * 0.028 + y * 0.040 - t * 0.31 + 1.1).sin()).powi(2);
+    [wash(x, y, reach_w, end, open, t), fold, pool]
 }
 
 /// Colour of a pixel on the solid grain wash: smooth silk folds drifting slowly through the palette, deepening gently where
 /// it sits behind text so foreground words and rings stay crisp.
 #[inline]
-fn shade(cloth: &Cloth, level: f32, diffused: f32, x: f32, y: f32, t: f32, g_a: f32, g_b: f32) -> [f32; 3] {
-    // Organic silk-like flow across the right edge and shoulder.
-    let warp = 0.55 * (y * 0.028 - t * 0.27).sin() + 0.45 * (x * 0.024 + t * 0.21).cos();
-    let fold = 0.62 * (x * 0.036 - y * 0.044 + t * 0.36 + warp * 0.85).sin()
-        + 0.38 * (x * 0.020 + y * 0.031 - t * 0.24).cos();
+fn shade(ramp: &[[f32; 3]], accent: Rgba, level: f32, diffused: f32, (fold, pool): (f32, f32), g_a: f32, g_b: f32) -> [f32; 3] {
     // Luminous near the outer shoulder/edge, smoothly deepening behind text and as it melts into pure black.
     let pos = (1.0 - level) * 3.4 + 0.85 + diffused * 1.1 + fold * 1.1 + g_b * 0.40;
-    let mut c = sample_ramp(cloth, pos);
-    // A whisper of the secondary accent in a drifting pool keeps single-hue covers rich and dimensional.
-    let pool = (0.5 + 0.5 * (x * 0.028 + y * 0.040 - t * 0.31 + 1.1).sin()).powi(2);
-    let tint = 0.14 * pool * level;
-    let accent = cloth.0[7];
-    c[0] += (accent.r - c[0]) * tint;
-    c[1] += (accent.g - c[1]) * tint;
-    c[2] += (accent.b - c[2]) * tint;
-    // Calm the highlight ceiling slightly when passing behind text so foreground ink never fights the backdrop.
-    let calm = mix(1.0, 0.86, diffused);
-    c[0] *= calm;
-    c[1] *= calm;
-    c[2] *= calm;
+    let mut c = ramp[(pos.clamp(0.0, 5.0) / 5.0 * SHADES as f32) as usize];
+    // A whisper of the secondary accent in a drifting pool keeps single-hue covers rich and dimensional. Behind text the highlight
+    // calms down so foreground ink never fights the backdrop.
+    let (tint, calm) = (0.14 * pool * level, mix(1.0, 0.86, diffused));
+    for (c, accent) in c.iter_mut().zip([accent.r, accent.g, accent.b]) { *c = (*c + (accent - *c) * tint) * calm; }
     // Tactile film/paper grain over the solid colour: rich in the lit body, finer and gentler behind text.
     let lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     let grain = g_a * (0.045 + 0.058 * smooth(0.06, 0.55, lum)) * mix(1.0, 0.82, diffused);
-    [(c[0] + grain).clamp(0.0, 1.0), (c[1] + grain).clamp(0.0, 1.0), (c[2] + grain).clamp(0.0, 1.0)]
+    c.map(|c| (c + grain).clamp(0.0, 1.0))
 }
 
 #[derive(Clone, PartialEq)]
@@ -246,6 +251,10 @@ struct Cache {
     made: Option<(Key, Arc<RenderImage>)>,
 }
 
+/// Pixels between two points where what drifts is worked out; between them it goes straight. It is all soft waves many times wider,
+/// and doing it for each pixel took longer than drawing the rest of the window.
+const MESH: usize = 8;
+
 /// Renders the right-hand solid grain wash into a BGRA8 image matching physical display pixels.
 #[allow(clippy::too_many_arguments)]
 fn render_strip(
@@ -269,27 +278,40 @@ fn render_strip(
     // Calibrated presence: calm over closed wings behind the lyrics, velvety and lush when open.
     let strength = mix(0.68, 0.82, open.clamp(0.0, 1.0));
     let mut bytes = vec![0u8; (pw * ph * 4) as usize];
+    let (ramp, accent, grains) = (ramp(&cloth), cloth.0[7], &*GRAINS);
+    // `x` is points inward from the straight right wall; negative in the top-right shoulder flare.
+    let across = |px: f32| strip_inner_w - (px + 0.5) * inv_scale;
+    let knots = pw as usize / MESH + 2;
+    let line = |row: usize| -> Vec<[f32; 3]> { let y = ((row * MESH) as f32 + 0.5) * inv_scale; (0..knots).map(|n| drift(across((n * MESH) as f32), y, reach_w, end, open, t)).collect() };
+    let (mut over, mut under) = (line(0), line(1));
+    // Both of them at the height of the row, with what each grows by in a pixel.
+    let mut here = vec![[0f32; 6]; knots - 1];
+    // Farther than this from every wall a pixel is whole: no need to measure it.
+    let safe = contour.radius.max(2.0);
 
-    for py in 0..ph {
+    for (py, out) in bytes.chunks_exact_mut(pw as usize * 4).enumerate() {
+        if py > 0 && py % MESH == 0 { over = std::mem::replace(&mut under, line(py / MESH + 1)); }
+        let down = (py % MESH) as f32 / MESH as f32;
+        for (n, here) in here.iter_mut().enumerate() {
+            for k in 0..3 {
+                let (from, to) = (mix(over[n][k], under[n][k], down), mix(over[n + 1][k], under[n + 1][k], down));
+                (here[k], here[k + 3]) = (from, (to - from) / MESH as f32);
+            }
+        }
         let y = (py as f32 + 0.5) * inv_scale;
-        let quiet = hush(y, height, spread, open);
-        let diffused = veil(y, end, open);
-        let row_offset = (py * pw) as usize * 4;
-        for px in 0..pw {
-            // `x` is points inward from the straight right wall; negative in the top-right shoulder flare.
-            let x = strip_inner_w - (px as f32 + 0.5) * inv_scale;
-            let cov_d = silhouette_depth(contour, x, y, width, height);
-            let cov = smooth(edge_inset, edge_inset + aa, cov_d);
+        let (quiet, diffused) = (hush(y, height, spread, open), veil(y, end, open));
+        let level_row = y > contour.shoulder.max(if contour.floating { safe } else { 0.0 }) && y < height - safe;
+        let grain_row = &grains[py % GRAIN * GRAIN..][..GRAIN];
+        for (px, out) in out.chunks_exact_mut(4).enumerate() {
+            let (drifts, along) = (&here[px / MESH], (px % MESH) as f32);
+            let level = drifts[0] + drifts[3] * along;
+            if level <= 0.002 { continue; }
+            let x = across(px as f32);
+            let cov = if level_row && x > safe && width - x > safe { 1.0 } else { smooth(edge_inset, edge_inset + aa, silhouette_depth(contour, x, y, width, height)) };
             if cov <= 0.001 { continue; }
 
-            let level = wash(x, y, reach_w, end, open, t);
-            if level <= 0.002 { continue; }
-
             // Anchor grain to the right wall so the texture holds still while the notch widens or folds.
-            let gx = px_right_wall - px as i32;
-            let gy = py as i32;
-            let g_a = grit(gx, gy, 0x243f_6a88);
-            let g_b = grit(gx, gy, 0x85a3_08d3);
+            let [g_a, g_b] = grain_row[(px_right_wall - px as i32).rem_euclid(GRAIN as i32) as usize];
 
             // Disperse the melt into black grain by grain, like ink mist on rough dark glass.
             let edge_band = (1.0 - level).min(level * 2.8).clamp(0.0, 1.0);
@@ -297,13 +319,9 @@ fn render_strip(
             let alpha = (smooth(0.015, 0.96, dispersed) * strength * quiet * cov).clamp(0.0, 1.0);
             if alpha <= 0.003 { continue; }
 
-            let rgb = shade(&cloth, dispersed, diffused, x, y, t, g_a, g_b);
-            let at = row_offset + px as usize * 4;
+            let [r, g, b] = shade(&ramp, accent, dispersed, diffused, (drifts[1] + drifts[4] * along, drifts[2] + drifts[5] * along), g_a, g_b);
             // GPUI reads RenderImage pixels in BGRA order with straight alpha.
-            bytes[at] = (rgb[2] * 255.0).round() as u8;
-            bytes[at + 1] = (rgb[1] * 255.0).round() as u8;
-            bytes[at + 2] = (rgb[0] * 255.0).round() as u8;
-            bytes[at + 3] = (alpha * 255.0).round() as u8;
+            out.copy_from_slice(&[b, g, r, alpha].map(|v| (v * 255.0).round() as u8));
         }
     }
     image::RgbaImage::from_raw(pw, ph, bytes).expect("exact pixel buffer")
@@ -347,7 +365,7 @@ pub fn paint(
         spread: (spread * 100.0).round() as i32,
         open: (open * 100.0).round() as i32,
         end: q(end),
-        tick: (t * 30.0).round() as i32,
+        tick: (t * DRIFT).round() as i32,
         cloth: cloth.quantised(),
     };
 

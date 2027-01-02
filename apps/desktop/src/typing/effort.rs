@@ -1,6 +1,6 @@
-//! The track of the effort, thick, in the colours of Bruh: it fills from blue through violet and pink to amber as it climbs, and
-//! the top levels come alive. At max it glows, at ultra a light sweeps along it, persistent keeps its colours flowing.
-//! From `EffortTrack.swift` and `EffortSlider` in `ModelPicker.swift`.
+//! The track of the effort, in the colours of Bruh: it fills from blue through violet and pink to amber as it climbs, with a weave of
+//! points that closes as it goes, and the top levels come alive. At max it glows, at ultra a light sweeps along it, persistent keeps
+//! its colours flowing. Its corners are those of the rows, so they follow the ones chosen in the settings.
 use super::{catalog, since, touch};
 use crate::feel::{Moving, mix, snappy};
 use crate::look::Look;
@@ -25,7 +25,17 @@ fn warming(colour: u32) -> [u32; 5] {
     })
 }
 fn ramp_of() -> [u32; 5] { RAMP.with(std::cell::Cell::get) }
-pub const THICK: f32 = 22.0;
+/// How tall the track is, how wide its knob and the air around the knob.
+pub const THICK: f32 = 28.0;
+const KNOB: f32 = 17.0;
+const RIM: f32 = 2.0;
+/// From the end of the track to the middle of the knob at its first stop.
+const END: f32 = KNOB / 2.0 + RIM;
+/// A point of the weave, and when each one of a square of four by four lights.
+const POINT: f32 = 2.0;
+const ORDER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+/// Whether that point of the weave is lit, `part` of the way along the track: none at its start and one of each two at its end.
+fn woven(column: usize, row: usize, part: f32) -> bool { (ORDER[row % 4 * 4 + column % 4] as f32) < (part * 9.5 - 1.0).clamp(0.0, 8.0) }
 
 pub fn blend_hex(a: u32, b: u32, t: f64) -> u32 {
     let one = |shift: u32| { let (x, y) = ((a >> shift & 255) as f64, (b >> shift & 255) as f64); ((x + (y - x) * t).round() as u32) << shift };
@@ -47,8 +57,8 @@ pub fn ink_hex(at: f64, dark: bool) -> u32 {
 pub fn fire(level: &str) -> u8 { match level { "max" => 1, "ultra" => 2, "persistent" => 3, _ => 0 } }
 /// The stop under a point of a track this wide, with `stops` of them.
 pub fn stop_at(x: f32, width: f32, stops: usize) -> usize {
-    if stops < 2 || width <= THICK { return 0; }
-    (((x - THICK / 2.0) / (width - THICK)) * (stops - 1) as f32).round().clamp(0.0, (stops - 1) as f32) as usize
+    if stops < 2 || width <= 2.0 * END { return 0; }
+    (((x - END) / (width - 2.0 * END)) * (stops - 1) as f32).round().clamp(0.0, (stops - 1) as f32) as usize
 }
 fn colour(hex: u32, alpha: f32) -> Hsla { Hsla::from(rgb(hex)).opacity(alpha) }
 
@@ -56,42 +66,20 @@ fn colour(hex: u32, alpha: f32) -> Hsla { Hsla::from(rgb(hex)).opacity(alpha) }
 pub struct Knob { pos: Moving, grow: Moving, dragging: bool, last: Option<usize>, born: Instant, fresh: bool, waiting: bool }
 impl Default for Knob { fn default() -> Self { Knob { pos: Moving::new(0.5), grow: Moving::new(1.0), dragging: false, last: None, born: Instant::now(), fresh: true, waiting: false } } }
 
-/// A rectangle with round ends from `0` to `full`, cut to what goes from `x0` to `x1`.
-fn slice(left: f32, mid: f32, full: f32, high: f32, x0: f32, x1: f32) -> Option<Path> {
-    let r = (high / 2.0).min(full / 2.0);
-    let half = |x: f32| { let d = if x < r { r - x } else if x > full - r { x - (full - r) } else { 0.0 }; (r * r - d * d).max(0.0).sqrt() * (high / 2.0) / r.max(0.01) };
-    let (x0, x1) = (x0.max(0.0), x1.min(full));
-    if x1 - x0 < 0.05 { return None; }
-    // Points only where it is round.
-    let mut xs = vec![x0];
-    let mut x = x0;
-    loop {
-        x = if x < r || x >= full - r - 0.75 { x + 0.75 } else { full - r };
-        if x >= x1 { break; }
-        xs.push(x);
-    }
-    xs.push(x1);
-    let at = |x: f32, y: f32| point(px(left + x), px(mid + y));
-    let mut path = PathBuilder::fill();
-    path.move_to(at(xs[0], -half(xs[0])));
-    for &x in &xs[1..] { path.line_to(at(x, -half(x))); }
-    for &x in xs.iter().rev() { path.line_to(at(x, half(x))); }
-    path.close();
-    path.build().ok()
-}
-/// Paints a ramp of colours, each with its place in points from the left, inside the round ends.
-fn ramp(window: &mut Window, left: f32, mid: f32, full: f32, high: f32, stops: &[(f32, Hsla)]) {
-    let between = |x: f32| {
-        let i = stops.iter().position(|s| s.0 >= x).unwrap_or(stops.len() - 1).max(1);
-        let ((a, ca), (b, cb)) = (stops[i - 1], stops[i]);
-        crate::feel::tint(ca, cb, if b > a { (x - a) / (b - a) } else { 1.0 })
-    };
+/// Paints a ramp of colours, each with its place in points from the left, in a box with round corners. Each pair is the whole box cut
+/// to its piece, so the corners are of one box and follow the ones the user chose.
+fn ramp(window: &mut Window, of: Bounds<Pixels>, round: f32, stops: &[(f32, Hsla)]) {
+    let full = f32::from(of.size.width);
     for pair in stops.windows(2) {
-        let (x0, x1) = (pair[0].0.max(0.0), pair[1].0.min(full));
-        // A hair over, so no seam shows between two pieces.
-        let Some(path) = slice(left, mid, full, high, x0, x1 + 0.4) else { continue };
-        let (a, b) = (between(x0), between((x1 + 0.4).min(full)));
-        window.paint_path(path, linear_gradient(90.0, linear_color_stop(a, 0.0), linear_color_stop(b, 1.0)));
+        let ((a, from), (b, to)) = (pair[0], pair[1]);
+        let (x0, x1) = (a.max(0.0), b.min(full));
+        if x1 - x0 < 0.05 { continue; }
+        // The colours at both ends of the piece, for a gradient that is of the whole box.
+        let piece = Bounds::new(of.origin + point(px(x0), px(0.0)), size(px(x1 - x0), of.size.height));
+        let at = |x: f32| crate::feel::tint(from, to, (x - a) / (b - a).max(0.01));
+        window.with_content_mask(Some(ContentMask { bounds: piece, ..Default::default() }), |window| {
+            window.paint_quad(fill(of, linear_gradient(90.0, linear_color_stop(at(x0), x0 / full), linear_color_stop(at(x1), x1 / full))).corner_radii(px(round)));
+        });
     }
 }
 
@@ -116,51 +104,59 @@ pub fn track(knob: Entity<Knob>, stops: usize, stop: Option<usize>, level: Strin
             let fire = if enabled && stop.is_some() { fire(&level) } else { 0 };
             let (left, width) = (f32::from(bounds.origin.x), f32::from(bounds.size.width));
             let mid = f32::from(bounds.center().y);
-            let (thick, run) = (THICK * s, width - THICK * s);
-            let x = thick / 2.0 + run * pos;
-            if let Some(path) = slice(left, mid, width, thick, 0.0, width) { window.paint_path(path, l.ink.opacity(0.09)); }
+            let (thick, end, run) = (THICK * s, END * s, width - 2.0 * END * s);
+            let round = f32::from(crate::look::corner::ROW) * s;
+            let x = end + run * pos;
+            let whole = Bounds::new(point(px(left), px(mid - thick / 2.0)), size(px(width), px(thick)));
+            window.paint_quad(fill(whole, l.ink.opacity(0.08)).corner_radii(px(round)));
             if stop.is_some() && enabled {
-                let full = x + thick / 2.0;
-                if fire > 0 {
-                    let around = Bounds::new(point(px(left), px(mid - thick / 2.0)), size(px(full), px(thick)));
-                    window.paint_drop_shadows(around, Corners::all(px(thick / 2.0)), &[BoxShadow { color: colour(blend(part as f64), 0.5), offset: point(px(0.0), px(0.0)), blur_radius: px(4.0 * s), spread_radius: px(0.0), inset: false }]);
-                }
+                let full = x + end;
+                let part_of = Bounds::new(whole.origin, size(px(full), px(thick)));
+                if fire > 0 { window.paint_drop_shadows(part_of, Corners::all(px(round)), &[BoxShadow { color: colour(blend(part as f64), 0.5), offset: point(px(0.0), px(0.0)), blur_radius: px(4.0 * s), spread_radius: px(0.0), inset: false }]); }
                 if fire == 3 {
                     // Persistent: the warm end flows without end.
                     let shift = if still { 0.0 } else { (t % 2.4) / 2.4 };
                     let embers = [4usize, 3, 2, 3, 4, 3, 2, 3, 4];
                     let all: Vec<_> = embers.iter().enumerate().map(|(i, c)| ((-shift + i as f32 * 0.25) * width, colour(ramp_of()[*c], 1.0))).collect();
-                    ramp(window, left, mid, full, thick, &all);
+                    ramp(window, part_of, round, &all);
                 } else {
                     // The ramp runs along the whole track, past the end of the fill.
                     let all: Vec<_> = ramp_of().iter().enumerate().map(|(i, c)| (i as f32 * 0.25 * width, colour(*c, 1.0))).collect();
-                    ramp(window, left, mid, full, thick, &all);
+                    ramp(window, part_of, round, &all);
+                }
+                // The weave, closer the further it goes, up to the knob.
+                let (step, light) = (POINT * s, white().opacity(0.42));
+                let (columns, rows) = (((x - KNOB * s / 2.0 - RIM * s) / step).max(0.0) as usize, (thick / step) as usize);
+                for column in 0..columns {
+                    let along = column as f32 * step / width;
+                    for row in 0..rows {
+                        if woven(column, row, along) { window.paint_quad(fill(Bounds::new(whole.origin + point(px(column as f32 * step), px(row as f32 * step)), size(px(step), px(step))), light)); }
+                    }
                 }
                 if fire == 2 && !still {
                     // Ultra: a light sweeps along it.
                     let (band, at) = (44.0 * s, -44.0 * s + (x + 44.0 * s) * ((t % 1.6) / 1.6));
-                    ramp(window, left, mid, full, thick, &[(at, white().opacity(0.0)), (at + band / 2.0, white().opacity(0.55)), (at + band, white().opacity(0.0))]);
+                    ramp(window, part_of, round, &[(at, white().opacity(0.0)), (at + band / 2.0, white().opacity(0.55)), (at + band, white().opacity(0.0))]);
                 }
             }
-            // A dot for each level, inside the track.
+            // A line for each level that is left.
             if stops > 1 {
                 for i in 0..stops {
-                    let passed = enabled && i < stop.unwrap_or(0);
-                    let c = point(px(left + thick / 2.0 + run * i as f32 / (stops - 1) as f32), px(mid));
-                    let d = 3.5 * s;
-                    window.paint_quad(fill(Bounds::new(c - point(px(d / 2.0), px(d / 2.0)), size(px(d), px(d))), if passed { white().opacity(0.6) } else { l.ink.opacity(0.28) }).corner_radii(px(d / 2.0)));
+                    let at = end + run * i as f32 / (stops - 1) as f32;
+                    if (at - x).abs() < KNOB * s / 2.0 + 2.0 || enabled && stop.is_some() && at < x { continue; }
+                    window.paint_quad(fill(Bounds::new(point(px(left + at - 0.5), px(mid - 4.0 * s)), size(px(1.0), px(8.0 * s))), l.ink.opacity(0.26)));
                 }
             }
-            let d = (THICK - 4.0) * s * grow;
             let center = point(px(left + x), px(mid));
-            let round = |d: f32| Bounds::new(center - point(px(d / 2.0), px(d / 2.0)), size(px(d), px(d)));
-            window.paint_drop_shadows(round(d), Corners::all(px(d / 2.0)), &[crate::look::shadow(0.25, 1.5, 0.5)]);
-            window.paint_quad(fill(round(d), white()).corner_radii(px(d / 2.0)));
+            let boxed = |w: f32, h: f32| Bounds::new(center - point(px(w / 2.0), px(h / 2.0)), size(px(w), px(h)));
+            let (wide, tall) = (KNOB * s * grow, (THICK - 2.0 * RIM) * s);
+            window.paint_drop_shadows(boxed(wide, tall), Corners::all(px(round - RIM * s)), &[crate::look::shadow(0.25, 1.5, 0.5)]);
+            window.paint_quad(fill(boxed(wide, tall), white()).corner_radii(px(round - RIM * s)));
             if fire > 0 {
-                // Inside the knob at the top levels: a point of colour that breathes.
+                // Inside the knob at the top levels: a line of colour that breathes.
                 let beat = if still { 0.5 } else { ((t as f64 * [2.2, 3.2, 4.2][fire as usize - 1]).sin() as f32 + 1.0) / 2.0 };
-                let inner = (6.0 + fire as f32 + 1.5 * beat) * s * grow;
-                window.paint_quad(fill(round(inner), colour(blend(part as f64), mix(0.65, 1.0, beat))).corner_radii(px(inner / 2.0)));
+                let (w, h) = (3.0 * s, (7.0 + fire as f32 + 3.0 * beat) * s);
+                window.paint_quad(fill(boxed(w, h), colour(blend(part as f64), mix(0.65, 1.0, beat))).corner_radii(px(w / 2.0)));
             }
             let moving = { let k = knob.read(cx); k.pos.moving() || k.grow.moving() };
             if moving { window.request_animation_frame(); }
@@ -194,7 +190,7 @@ pub fn track(knob: Entity<Knob>, stops: usize, stop: Option<usize>, level: Strin
             let up = knob.clone();
             window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| if phase == DispatchPhase::Capture && up.read(cx).dragging { up.update(cx, |k, cx| { k.dragging = false; cx.notify(); }); });
         },
-    ).w_full().h(px((THICK + 6.0) * s))
+    ).w_full().h(px(THICK * s))
 }
 
 /// «Esfuerzo», whose it is, the level in its colour and the track under them.
@@ -209,8 +205,8 @@ pub fn slider(knob: Entity<Knob>, model: String, levels: Vec<String>, effort: St
     let ink = if stop.is_none() { l.soft } else { colour(ink_hex(part, l.paper.l < 0.5), 1.0) };
     let all = levels.clone();
     let pick: Pick = Rc::new(move |i, window, cx| if let Some(next) = all.get(i) { pick(next.clone(), window, cx) });
-    div().flex().flex_col().gap(z(3.0)).px(z(8.0)).py(z(1.0))
-        .child(div().flex().items_center().gap(z(4.0)).h(z(16.0))
+    div().flex().flex_col().gap(z(6.0)).px(z(6.0)).pt(z(3.0)).pb(z(5.0))
+        .child(div().flex().items_center().gap(z(4.0)).px(z(2.0)).h(z(16.0))
             .child(div().flex_none().text_size(z(12.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Esfuerzo")))
             .child(div().min_w_0().truncate().text_size(z(11.0)).text_color(l.soft).child(model))
             .child(div().flex_1().min_w(z(6.0)))
@@ -220,13 +216,19 @@ pub fn slider(knob: Entity<Knob>, model: String, levels: Vec<String>, effort: St
 
 #[cfg(test)]
 mod tests {
-    use super::{blend, fire, ink_hex, stop_at};
+    use super::{blend, fire, ink_hex, stop_at, woven};
     #[test]
     fn colours_run_from_blue_to_amber() {
         assert_eq!((blend(0.0), blend(0.5), blend(1.0)), (0x5A9BFF, 0xC574EC, 0xFFA65C));
         assert_eq!(ink_hex(0.3, true), blend(0.3));
         // On white the words are darker.
         assert!(ink_hex(1.0, false) < blend(1.0));
+    }
+    #[test]
+    fn the_weave_closes_as_it_climbs() {
+        let lit = |part| (0..16).filter(|i| woven(i % 4, i / 4, part)).count();
+        assert_eq!((lit(0.0), lit(1.0)), (0, 8));
+        assert!((1..20).all(|i| lit(i as f32 / 20.0) <= lit((i + 1) as f32 / 20.0)));
     }
     #[test]
     fn the_stop_under_the_finger_and_the_ends() {

@@ -124,12 +124,14 @@ impl Prose {
 impl Room {
     /// What the user wrote, line by line and as it is, ready to be selected.
     /// With a face before each agent it names, and a pill for each pull request and each address.
-    pub(crate) fn said(&mut self, key: &str, text: &str, cx: &mut App) -> AnyElement {
+    pub(crate) fn said(&mut self, key: &str, text: &str, cx: &mut App) -> AnyElement { self.said_with(key, text, &[], cx) }
+    /// The same with the files that went with it: its images are named with their picture.
+    pub(crate) fn said_with(&mut self, key: &str, text: &str, files: &[String], cx: &mut App) -> AnyElement {
         let pick = self.parts.speech.pick();
         let key: SharedString = key.to_owned().into();
         let home = if text.contains('#') { crate::pulls::field::repo(self, cx) } else { None };
         let lines: Vec<Line> = text.split('\n').map(|line| pills::asked(if line.is_empty() { " " } else { line }, home.as_ref(), |at| crate::pulls::known::look(at, cx))).collect();
-        let named: Vec<_> = lines.iter().map(|line| crate::crew::mention::agents(&line.text, cx)).collect();
+        let named: Vec<_> = lines.iter().map(|line| { let mut all = crate::typing::images::named(&line.text, files, cx); all.extend(crate::crew::mention::agents(&line.text, cx)); all.sort_by_key(|n| n.range.start); all }).collect();
         div().flex().flex_col().children(lines.into_iter().zip(named).enumerate().map(|(i, (line, named))| Words::new(Rc::new(line), pick.clone(), key.clone(), i).named(named))).into_any_element()
     }
     /// The text of `key`. With `reveal`, it is being written by the turn of that name and its last line comes in.

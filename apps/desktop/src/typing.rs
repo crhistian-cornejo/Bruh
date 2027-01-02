@@ -7,9 +7,12 @@ pub mod controls;
 mod create;
 pub mod dig;
 pub(crate) mod effort;
+pub(crate) mod favourites;
+pub mod enter;
 pub(crate) mod git;
 pub(crate) use git::read as read_head;
 mod pareto;
+pub mod places;
 pub mod picker;
 pub mod pill;
 pub mod prompts;
@@ -19,8 +22,10 @@ pub mod scores;
 pub mod send;
 pub mod coming;
 pub mod hand;
+pub mod images;
 pub mod linked;
 pub mod sheets;
+pub mod offer;
 pub mod suggest;
 pub mod tasks;
 pub mod touch;
@@ -78,6 +83,10 @@ impl Grow {
 pub struct State {
     /// Where the composer is, so that the menu of models stands over its button.
     pub composer_at: Rc<Cell<Bounds<Pixels>>>,
+    /// Where the button of the model is, which the menu stands over when it is under the field.
+    pub model_at: Rc<Cell<Bounds<Pixels>>>,
+    /// The field being made is the one of the half of a divided chat without the keyboard.
+    pub drawn_aside: bool,
     /// What the documents behind the field cover of the conversation.
     pub cover: sheets::Cover,
     pub picker: Option<picker::Picker>,
@@ -89,6 +98,7 @@ pub struct State {
     pub knob: Option<Entity<effort::Knob>>,
     pub send: send::Send,
     pub grow: Grow,
+    pub images: images::State,
     pub rage: rage::Rage,
     pub scene: scene::Scene,
     pub suggest: suggest::Suggest,
@@ -129,7 +139,7 @@ pub struct State {
 }
 impl Default for State {
     fn default() -> Self {
-        State { composer_at: Rc::default(), cover: Default::default(), picker: None, query: None, said: None, scores: scores::Scores::default(), knob: None, send: send::Send::default(), grow: Grow { seen: Rc::default(), high: crate::feel::Moving::new(0.0), born: false },
+        State { composer_at: Rc::default(), model_at: Rc::default(), drawn_aside: false, cover: Default::default(), picker: None, query: None, said: None, scores: scores::Scores::default(), knob: None, send: send::Send::default(), images: Default::default(), grow: Grow { seen: Rc::default(), high: crate::feel::Moving::new(0.0), born: false },
             rage: rage::Rage::default(), scene: scene::Scene::default(), suggest: suggest::Suggest::default(), prompts: prompts::State::default(), linked: Default::default(), dismissed: None, put_away: Default::default(), hand: Default::default(), coming: vec![], held: None, head: Default::default(), gits: 0, acting: None, clash: None, turn: crate::feel::Moving::new(0.0), after: None, dictation_end: voice::End::Write, review: Default::default(), voice_stream: voice::Stream::default(), voice_swell: None, heard: vec![], waving: false, born: Instant::now(), counted: (None, 0), _subs: vec![] }
     }
 }
@@ -222,16 +232,15 @@ pub fn go(room: &mut Room, spot: bruh_core::desk::Spot, cx: &mut Context<Room>) 
         });
     }).detach();
 }
-/// Whether the next message works in a worktree of its own. Taking it off goes back to the folder of the user, and putting it on again
-/// returns to the one it had, if it still holds work.
-pub fn apart(room: &mut Room, cx: &mut Context<Room>) {
+/// Whether what comes next works in a worktree of its own or in the folder of the user. Going back to one it had returns to it, if it
+/// still holds work.
+pub fn apart(room: &mut Room, on: bool, cx: &mut Context<Room>) {
     use bruh_core::desk::Spot;
-    let here = room.of(|c| (c.copy.is_some(), c.apart, c.left.last().map(|l| l.root.clone())));
-    let (copy, apart, left) = here.unwrap_or_else(|| (room.new.there().is_some(), room.new.apart, None));
-    let on = !(copy || apart);
     // What was chosen last is what the next ones begin with.
     room.desk.prefer(|p| p.apart = on);
     room.new.apart = on;
+    let Some((copy, left)) = room.of(|c| (c.copy.is_some(), c.left.last().map(|l| l.root.clone()))) else { room.new.copy = None; return cx.notify() };
+    if on && copy { return cx.notify(); }
     if copy { return go(room, Spot::Folder, cx); }
     if let (true, Some(root)) = (on, left) { return go(room, Spot::Tree(root), cx); }
     if let Some(id) = &room.chat { room.desk.edit(id, |c| (c.apart, c.base) = (on, String::new())); }
@@ -243,30 +252,44 @@ pub fn head_of(room: &mut Room, folder: &std::path::Path, cx: &mut Context<Room>
     room.parts.typing.head.1.clone()
 }
 
+/// The same for whatever is in front: its surroundings say it, and the field only looks after it.
+pub fn follow_head(room: &mut Room, cx: &mut Context<Room>) { if let Some(folder) = folder_of(room) { head_of(room, &folder, cx); } }
+
 /// What is offered for the word being typed, if any.
 pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
+    images::follow(room, window, cx);
     crate::crew::mention::mark(room, cx);
     if let Some(agents) = crate::crew::mention::suggestions(room, window, cx) { return Some(agents); }
     let text = room.fields.text.read(cx).value().to_string();
     let typed = suggest::token(&text).filter(|_| room.parts.typing.dismissed.as_deref() != Some(text.as_str()));
     let Some((mark, typed)) = typed else { room.parts.typing.suggest.items.clear(); return None };
-    if mark == '/' && room.parts.typing.suggest.mark != '/' || mark == '/' && !room.parts.typing.suggest.items.iter().any(|e| matches!(e, suggest::Entry::Skill(_))) { crate::clients::load_skills(room, false, cx); }
+    if mark == '/' && room.parts.typing.suggest.mark != Some('/') || mark == '/' && !room.parts.typing.suggest.items.iter().any(|e| matches!(e, suggest::Entry::Skill(_))) { crate::clients::load_skills(room, false, cx); }
     // A «#» just written looks again, as `Brain.typed` does.
     if mark == '#' && typed.is_empty() { crate::life::projects::look(room, false, cx); }
     let all: Vec<suggest::Entry> = if mark == '#' { room.desk.read(|s| s.prefs.projects.iter().map(|p| suggest::Entry::Project(p.into())).collect()) }
         else {
-            // It goes first, and only where it would be heard: at the start.
-            let beside = if suggest::without(&text).trim().is_empty() && crate::aside::can(room) { vec![suggest::Entry::Aside, suggest::Entry::Thread] } else { vec![] };
-            beside.into_iter().chain(room.desk.skills().into_iter().map(suggest::Entry::Skill)).collect()
+            // Built-in commands go first, and only at the start of the message.
+            let mut beside = vec![];
+            if suggest::without(&text).trim().is_empty() {
+                beside.push(suggest::Entry::Swarm);
+                if crate::aside::can(room) { beside.extend([suggest::Entry::Aside, suggest::Entry::Thread]); }
+            }
+            beside.into_iter().chain(skills(room).into_iter().map(suggest::Entry::Skill)).collect()
         };
     let items = suggest::search(typed, all);
     let loading = room.parts.clients.loading_skills();
     let s = &mut room.parts.typing.suggest;
-    if s.mark != mark || s.items != items { (s.mark, s.items, s.at) = (mark, items, 0); }
-    Some(s.view(loading, window, cx))
+    if s.mark != Some(mark) || s.items != items { (s.mark, s.items) = (Some(mark), items); s.light.first(); }
+    let from = suggest::without(&text).len();
+    Some(suggest::view(room, from, loading, window, cx))
+}
+/// Those there are to choose from here: the installed ones and those of the project.
+pub fn skills(room: &Room) -> Vec<bruh_core::skills::Skill> {
+    let folder = match room.front() { Some(c) => c.copy.as_ref().map(|k| k.path.clone()).or(c.project.clone()), None => room.new.project.clone() };
+    folder.filter(|f| !f.is_empty()).map_or_else(|| room.desk.skills(), |f| room.desk.skills_of(std::path::Path::new(&f)))
 }
 pub fn take_suggestion(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
-    let Some(entry) = room.parts.typing.suggest.items.get(room.parts.typing.suggest.at).cloned() else { return };
+    let Some(entry) = room.parts.typing.suggest.items.get(room.parts.typing.suggest.light.at).cloned() else { return };
     let mut rest = suggest::without(&room.fields.text.read(cx).value()).to_owned();
     room.body.chimes.play(bruh_system::chime::Chime::Pick);
     match &entry {
@@ -284,6 +307,7 @@ pub fn take_suggestion(room: &mut Room, window: &mut Window, cx: &mut Context<Ro
         // What it asks comes after it.
         suggest::Entry::Aside => rest = "/side ".into(),
         suggest::Entry::Thread => rest = "/hilo ".into(),
+        suggest::Entry::Swarm => rest = "/swarm ".into(),
         // It stays written in the message, after the ones already chosen.
         suggest::Entry::Skill(skill) => {
             if rest.chars().next_back().is_some_and(|c| !c.is_whitespace()) { rest.push(' '); }
@@ -313,8 +337,8 @@ fn suggest_key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mu
         return prompts::key(room, stroke, window, cx);
     }
     match stroke.key.as_str() {
-        "up" => room.parts.typing.suggest.step(-1),
-        "down" => room.parts.typing.suggest.step(1),
+        "up" => room.parts.typing.suggest.light.step(-1),
+        "down" => room.parts.typing.suggest.light.step(1),
         "tab" | "enter" => take_suggestion(room, window, cx),
         "escape" => { room.parts.typing.dismissed = Some(room.fields.text.read(cx).value().to_string()); room.parts.typing.suggest.items.clear(); }
         _ => return false,
@@ -336,7 +360,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let keys = cx.intercept_keystrokes(move |event, window, cx| { let _ = weak.update(cx, |room, cx| {
         let held = event.keystroke.modifiers;
         if !held.platform && !held.control && !held.function && event.context_stack.iter().any(|c| c.contains("Input")) { room.body.chimes.strike(&event.keystroke.key); }
-        if suggest_key(room, &event.keystroke, window, cx) { cx.stop_propagation(); }
+        if suggest_key(room, &event.keystroke, window, cx) || enter::key(room, &event.keystroke, window, cx) { cx.stop_propagation(); }
     }); });
     let counted = count(room);
     let t = &mut room.parts.typing;

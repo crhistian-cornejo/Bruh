@@ -218,8 +218,8 @@ impl Render for Atlas {
         }).collect();
         let told = road.map(|road| {
             let words = match road { map::Road::Found { meters, seconds, .. } => map::told(meters, seconds), map::Road::Coming => t!("Buscando la ruta…").into(), map::Road::None => t!("Sin ruta").into() };
-            let way = |on: bool, id: &'static str, icon: &'static str, says: &'static str| tap(id, move |p, _, _| div().size_full().flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(if on { 0.14 } else { 0.08 * p.light })).child(glyph(icon, 16.0 * p.scale, if on { l.ink } else { l.soft }))).size(px(28.0)).says(says, "").aria_label(says);
-            map::plate(l).flex_none().rounded_full().on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).h(px(34.0)).pl(px(2.0)).pr(px(13.0)).gap(px(2.0))
+            let way = |on: bool, id: &'static str, icon: &'static str, says: &'static str| tap(id, move |p, _, _| div().size_full().flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if on { 0.14 } else { 0.08 * p.light })).child(glyph(icon, 16.0 * p.scale, if on { l.ink } else { l.soft }))).size(px(28.0)).says(says, "").aria_label(says);
+            map::plate(l).flex_none().rounded(crate::look::corner::TILE).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()).h(px(34.0)).pl(px(2.0)).pr(px(13.0)).gap(px(2.0))
                 .child(way(!self.walk, "atlas-car", "car", t!("En coche")).on_click(cx.listener(|a, _, _, cx| { a.walk = false; cx.notify() })))
                 .child(way(self.walk, "atlas-foot", "footprints", t!("A pie")).on_click(cx.listener(|a, _, _, cx| { a.walk = true; cx.notify() })))
                 .child(div().pl(px(6.0)).text_size(px(13.0)).font_weight(FontWeight::SEMIBOLD).font_features(frame::tabular()).child(words))
@@ -233,7 +233,7 @@ impl Render for Atlas {
                 .children([kind, place.address.clone()].into_iter().flatten().map(|t| div().text_size(px(11.5)).line_height(px(15.0)).text_color(l.soft).child(t)))
                 .children(go.map(|u| div().flex().pt(px(5.0)).child(frame::action("atlas-go", "arrow.triangle.turn.up.right.diamond", t!("Cómo llegar"), cx, move |_, cx| cx.open_url(&u))))))
         });
-        let zoom = |id: &'static str, icon: &'static str, says: &'static str| tap(id, move |p, _, _| map::plate(l).size(px(30.0 * p.scale)).justify_center().rounded_full().child(glyph(icon, 16.0 * p.scale, tint(l.soft, l.ink, p.light)))).size(px(30.0)).says(says, "").aria_label(says);
+        let zoom = |id: &'static str, icon: &'static str, says: &'static str| tap(id, move |p, _, _| map::plate(l).size(px(30.0 * p.scale)).justify_center().rounded(crate::look::corner::BUTTON).child(glyph(icon, 16.0 * p.scale, tint(l.soft, l.ink, p.light)))).size(px(30.0)).says(says, "").aria_label(says);
         let tools = div().absolute().right(px(10.0)).bottom(px(10.0)).flex().flex_col().gap(px(6.0)).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(zoom("atlas-in", "zoom-in", t!("Acercar")).on_click(cx.listener(|a, _, _, cx| a.closer(1.8, None, true, cx))))
             .child(zoom("atlas-out", "zoom-out", t!("Alejar")).on_click(cx.listener(|a, _, _, cx| a.closer(1.0 / 1.8, None, true, cx))))
@@ -277,7 +277,7 @@ impl Render for Atlas {
 pub fn maps() -> &'static str { if cfg!(windows) { t!("Abrir en Google Maps") } else { t!("Abrir en Mapas") } }
 /// The name of a point, at the side where it fits: how large the inside of its mark is, and how far from there.
 fn label(name: String, left: bool, inside: f32, gap: f32, l: Look) -> Div {
-    div().absolute().top(px(inside / 2.0 - 10.0)).map(|d| if left { d.right(px(inside + gap)) } else { d.left(px(inside + gap)) }).h(px(20.0)).max_w(px(170.0)).px(px(7.0)).flex().items_center().rounded_full().bg(l.paper.opacity(0.92)).text_color(l.ink)
+    div().absolute().top(px(inside / 2.0 - 10.0)).map(|d| if left { d.right(px(inside + gap)) } else { d.left(px(inside + gap)) }).h(px(20.0)).max_w(px(170.0)).px(px(7.0)).flex().items_center().rounded(crate::look::corner::SMALL).bg(l.paper.opacity(0.92)).text_color(l.ink)
         .text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).child(div().truncate().child(name))
 }
 

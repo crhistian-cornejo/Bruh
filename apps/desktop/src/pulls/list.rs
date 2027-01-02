@@ -39,7 +39,7 @@ fn state(p: &Pull, l: &Look, all: bool) -> Option<(SharedString, Hsla)> {
     }
 }
 fn signed(p: &Pull, l: &Look) -> (Div, Div) {
-    (div().text_color(l.good).child(format!("+{}", p.added)), div().text_color(l.bad).child(format!("−{}", p.removed)))
+    (div().text_color(crate::coding::inks(&l).0).child(format!("+{}", p.added)), div().text_color(crate::coding::inks(&l).1).child(format!("−{}", p.removed)))
 }
 fn label(one: &core::Label, framed: bool, l: &Look) -> Div {
     div().map(|d| if framed { d.flex_none() } else { d.min_w_0() }).flex().items_center().gap(px(5.0)).text_size(text::NOTE).when(framed, |d| d.h(px(22.0)).px(px(8.0)).rounded(px(6.0)).border_1().border_color(l.ink.opacity(0.11)))

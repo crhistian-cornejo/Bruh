@@ -27,7 +27,7 @@ pub fn place(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Op
     let count = if busy == 0 { String::new() } else if busy == 1 { t!("1 trabajando").into() } else { tf!("{n} trabajando", n = busy) };
     let head = div().flex().items_center().pt(px(6.0)).px(px(8.0)).pb(px(6.0)).text_size(px(13.0)).line_height(px(17.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Equipo")).child(div().flex_1())
         .child(swap("squad-count", if busy == 0 { "" } else { "some" }, vec![(count, Some(l.soft))]).sized(12.0, FontWeight::MEDIUM));
-    let light = room.parts.crew.squad.get_or_insert_with(|| cx.new(|_| RowLight::new(10.0))).clone();
+    let light = room.parts.crew.squad.get_or_insert_with(|| cx.new(|_| RowLight::new(f32::from(crate::look::corner::ROW)))).clone();
     let mut rows = vec![];
     // Who answers for the group goes first, and the rest stay where they are whatever they do.
     let mut all = all;
@@ -38,7 +38,7 @@ pub fn place(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Op
     let cloud = computer(room, &chat, cx);
     let memory = (count > 0).then(|| {
         let first = kept.lines().map(|l| l.trim().trim_start_matches(['-', '*', '•']).trim()).find(|l| !l.is_empty()).unwrap_or_default().to_owned();
-        row(&light, "squad-memory").w_full().flex_none().h(px(46.0)).px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(px(10.0)).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
+        row(&light, "squad-memory").w_full().flex_none().h(px(46.0)).px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(crate::look::corner::ROW).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
             .child(div().size(px(28.0)).flex_none().flex().items_center().justify_center().child(glyph("brain", 17.0, l.soft)))
             .child(div().flex_1().min_w_0().flex().flex_col()
                 .child(div().text_size(px(13.0)).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).child(t!("Memoria del grupo")))
@@ -92,7 +92,7 @@ fn one(room: &mut Room, w: &Work, lead: bool, light: &Entity<RowLight>, window: 
     let end = match (&w.doing, &w.ended) { (Some((_, since)), _) => Some(bits::elapsed(*since).into_any_element()), (None, Some((_, took, _))) if *took >= 1.0 => Some(div().child(bruh_core::crew::helpers::length(*took)).into_any_element()), _ => None };
     let behind = if w.queued > 0 { Some(if w.queued == 1 { t!("1 en espera").to_owned() } else { tf!("{n} en espera", n = w.queued) }) } else { None };
     let to = w.place.clone();
-    let body = row(light, id.clone()).w_full().flex_none().h(px(46.0)).px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(px(10.0)).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
+    let body = row(light, id.clone()).w_full().flex_none().h(px(46.0)).px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(crate::look::corner::ROW).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
         .child(picture)
         .child(div().flex_1().min_w_0().flex().flex_col()
             .child(div().flex().items_center().gap(px(6.0)).text_size(px(13.0)).line_height(px(17.0)).child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(w.name.clone()))
@@ -109,7 +109,7 @@ fn one(room: &mut Room, w: &Work, lead: bool, light: &Entity<RowLight>, window: 
         let now = w.doing.is_some() && n + 1 == last;
         let key = SharedString::from(format!("{id} {path}"));
         let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_owned();
-        div().id(key).h(px(24.0)).pl(px(46.0)).pr(px(8.0)).flex().items_center().gap(px(6.0)).rounded(px(8.0)).cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.05))).text_size(px(12.0)).line_height(px(16.0))
+        div().id(key).h(px(24.0)).pl(px(46.0)).pr(px(8.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::ROW).cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.05))).text_size(px(12.0)).line_height(px(16.0))
             .child(glyph(if now { "pencil" } else { "file" }, 12.0, if now { l.ink } else { l.faint })).child(div().flex_1().min_w_0().truncate().text_color(if now { l.ink } else { l.soft }).child(name))
             .child(div().flex_none().flex().gap(px(5.0)).text_size(px(11.0)).font_features(figures.clone())
                 .when(*added > 0, |d| d.child(div().text_color(l.good).child(format!("+{added}")))).when(*removed > 0, |d| d.child(div().text_color(l.bad).child(format!("−{removed}")))))

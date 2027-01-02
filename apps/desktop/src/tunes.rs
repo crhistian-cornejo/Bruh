@@ -190,6 +190,8 @@ fn toggled(mut pins: Vec<String>, name: &str) -> Vec<String> {
 /// Keeps somebody in the bar, or lets them go.
 fn pin(room: &mut Room, name: &str, cx: &mut Context<Room>) { room.body.prefs.set("musicPins", toggled(pinned(room), name)); cx.notify(); }
 
+/// Whether there is a shelf open over the start.
+pub(crate) fn deep(room: &Room) -> bool { Shelf::seen(room) != Shelf::Home }
 /// To the page before, and from the last one to the start. False when there is nowhere to go back to.
 pub(crate) fn back(room: &mut Room, cx: &mut Context<Room>) -> bool {
     let now = Shelf::seen(room);
@@ -213,13 +215,11 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         Some(now) => player::panel(room, &now, window, cx),
         // Following is off: the switch is the only thing there is.
         None => { let act = cx.weak_entity(); div().relative().size_full().flex().items_center().justify_center()
-            .child(div().absolute().top(px(11.0)).left(px(20.0 + crate::crew::margins(room, room.parts.stage.roomy()).0)).child(crate::sides::back("music-back", t!("Volver al chat"), cx).on_click(cx.listener(|room, _, window, cx| crate::stage::open(room, crate::stage::Page::Chat, window, cx)))))
+            .when(!crate::sides::trail::alone(room), |d| d.child(div().absolute().top(px(11.0)).left(px(20.0 + crate::crew::margins(room, room.parts.stage.roomy()).0)).child(crate::sides::back("music-back", t!("Volver al chat"), cx).on_click(cx.listener(|room, _, window, cx| crate::stage::open(room, crate::stage::Page::Chat, window, cx))))))
             .child(div().w(px(320.0)).child(kit::inset(cx).child(kit::switch("follow", None, t!("Seguir lo que suena"), false, "", true, cx, move |on, cx| { let _ = act.update(cx, |room, cx| room.tune(on, cx)); })))).into_any_element() }
     };
     div().size_full().text_color(l.ink).text_size(px(14.0)).line_height(px(18.0)).child(body).into_any_element()
 }
-/// The colour of the music for the bar of the window, none while nothing is followed.
-pub fn tint(room: &mut Room, cx: &mut Context<Room>) -> Option<Hsla> { let now = now(room)?; Some(cabin::paint(room, &now, cx).base) }
 /// What the bar of the window shows while the music is open.
 pub fn bar(room: &mut Room, p: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement { rail::pane(room, p, window, cx) }
 /// The page «Música» of the settings.

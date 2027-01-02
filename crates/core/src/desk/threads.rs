@@ -11,6 +11,8 @@ const REPORT: usize = 8_000;
 pub(super) const HINT: &str = "Si mientras trabajas encuentras algo que merece hacerse pero queda fuera de lo que te pidieron (un fallo aparte, una mejora, una investigación larga), no lo hagas ni lo dejes solo escrito: propónlo con suggest_thread. El usuario ve una tarjeta y decide; si la abre, un hilo hijo trabaja por su cuenta y cuando todas las ramas hijas terminen volverás a recibir sus informes para revisarlas, mergearlas en tu rama principal y eliminar sus worktrees con merge_thread. Para partes de lo que sí te pidieron usa run_agents.";
 
 /// Prefix of the automatic review turn sent to a parent chat when all its child threads finish.
+/// What is kept of one that the user stopped.
+const STOPPED: &str = "El usuario lo detuvo antes de que terminara.";
 pub(super) const REVIEW_HEAD: &str = "Todas las ramas hijas terminaron.";
 /// Prefix of the Extra id so concurrent finishes never enqueue duplicate review turns.
 pub(super) const REVIEW_ID: &str = "hilos-revisar:";
@@ -120,11 +122,11 @@ impl Desk {
     }
     /// Its turn is over: what it said last is what its conversation will hear, and once every sibling branch finishes, the parent reviews and integrates them.
     pub(super) fn report_back(self: &Arc<Self>, chat: &str, end: &End) {
-        if end.stopped { return; }
         let parent = self.read(|s| s.chat(chat).filter(|c| c.born.is_some()).and_then(|c| c.parent.clone()));
         let Some(parent) = parent else { return };
         self.edit(chat, |c| {
-            let said: String = c.items.last().filter(|i| !i.mine).map(|i| i.text.chars().take(REPORT).collect()).unwrap_or_default();
+            // Stopped, it has nothing to report, but it is not at work either: its siblings are not held back by it.
+            let said: String = if end.stopped { STOPPED.into() } else { c.items.last().filter(|i| !i.mine).map(|i| i.text.chars().take(REPORT).collect()).unwrap_or_default() };
             if let Some(b) = &mut c.born { (b.report, b.failed, b.heard) = (said, !end.ok, false); }
         });
         self.maybe_review_threads(&parent);
@@ -159,7 +161,9 @@ impl Desk {
                 let b = c.born.as_ref()?;
                 (!b.heard && !b.report.is_empty()).then(|| (c.id.clone(), c.title.clone(), b.failed, c.copy.clone()))
             }).collect();
-            if unreviewed.is_empty() { return None; }
+            // With nothing but the ones the user stopped there is nothing to review.
+            let stopped = |id: &str| s.chat(id).and_then(|c| c.born.as_ref()).is_some_and(|b| b.report == STOPPED);
+            if unreviewed.iter().all(|u| stopped(&u.0)) { return None; }
             Some((p.access, p.copy.as_ref().map(|k| k.branch.clone()), unreviewed))
         });
         let Some((access, parent_branch, unreviewed)) = ready else { return };
@@ -412,6 +416,14 @@ mod tests {
         desk.edit(&c1, |c| { c.items.push(Item::note("Listo A", false)); });
         desk.report_back(&c1, &End { ok: true, ..End::default() });
         assert!(desk.read(|s| !s.live.contains_key(&parent_id) && s.chat(&parent_id).unwrap().items.len() == 2));
+
+        // The user stops the second: with that alone it is not at work any more, and the first is not held back for ever. With nothing
+        // but stopped ones there is nothing to review.
+        let (kept, stopped) = (desk.read(|s| s.chat(&c1).unwrap().born.clone()), End { stopped: true, ..End::default() });
+        desk.edit(&c1, |c| c.born = Some(Born { report: STOPPED.into(), failed: true, ..Born::default() }));
+        desk.report_back(&c2, &stopped);
+        assert!(desk.read(|s| !s.live.contains_key(&parent_id) && s.chat(&c2).unwrap().born.as_ref().unwrap().report == STOPPED));
+        desk.edit(&c1, |c| c.born = kept);
 
         // Child 2 finishes too: now ALL children are done, so parent automatically wakes up to review & merge!
         desk.edit(&c2, |c| { c.items.push(Item::note("Listo B", false)); });

@@ -248,6 +248,7 @@ impl Desk {
             s.handed.remove(&format!("{ASKS}{agent}"));
             let going = crate::said_as(&task.text, crate::relay::GO);
             let tries = s.cuts.remove(&format!("{ASKS}{agent}")).filter(|_| going).map_or(0, |c| c.tries);
+            s.crew.asked_again(&format!("{ASKS}{agent}"), going.then_some(turn.as_str()));
             s.crew.live.insert(agent.into(), Run { task, turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], tokens: 0, last: 0, cached: 0, again: None, hand: hand.clone(), folder: PathBuf::new(), writes, access, met: false, flown: crate::desk::flight::Flown { tries, ..Default::default() }, heard_at: now() });
             true
         });

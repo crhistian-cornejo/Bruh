@@ -40,7 +40,7 @@ pub fn state(text: SharedString, language: &'static str, window: &mut Window, cx
     })
 }
 pub fn draw(state: &Entity<EditorState>) -> impl IntoElement {
-    Editor::new(state).readonly(true).appearance(false).bordered(false).aria_label(t!("Código")).size_full().px(px(16.0)).py(px(6.0)).font_family(mono()).text_size(px(12.0)).line_height(px(17.0))
+    Editor::new(state).readonly(true).appearance(false).bordered(false).aria_label(t!("Código")).size_full().px(px(16.0)).py(px(6.0)).font_family(mono()).text_size(px(crate::coding::sized(12.0))).line_height(px(crate::coding::sized(17.0)))
 }
 
 #[cfg(test)]

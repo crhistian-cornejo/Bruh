@@ -180,7 +180,7 @@ pub fn spark_rows(chart: &mut Chart, window: &mut Window, cx: &mut Context<Answe
 /// The change of a figure, green when it is good news: a cost that goes down is.
 fn change(delta: f64, falls: bool) -> (Div, Hsla) {
     let ink = if delta == 0.0 || (delta > 0.0) != falls { chart::up() } else { chart::down() };
-    (div().flex().flex_none().items_center().gap(px(3.0)).px(px(6.0)).py(px(2.0)).rounded_full().bg(ink.opacity(0.13)).text_color(ink).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD)
+    (div().flex().flex_none().items_center().gap(px(3.0)).px(px(6.0)).py(px(2.0)).rounded(crate::look::corner::SMALL).bg(ink.opacity(0.13)).text_color(ink).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::SEMIBOLD)
         .child(glyph(if delta >= 0.0 { "arrow-up-right" } else { "arrow-down-right" }, 14.0, ink)).child(format!("{}{} %", if delta >= 0.0 { "+" } else { "" }, number(delta, 1))), ink)
 }
 /// One figure that matters, its change and, when there is one, its trend.

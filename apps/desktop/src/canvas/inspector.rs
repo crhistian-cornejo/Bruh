@@ -100,14 +100,14 @@ fn tool(id: &'static str, icon: &'static str, name: &'static str, cx: &mut Conte
 /// A value with a menu to change it.
 pub fn choice(id: &'static str, name: &'static str, words: String, cx: &mut Context<Room>, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static) -> AnyElement {
     let l = Look::of(cx);
-    div().flex().child(menu_button(id, name, Edge::Leading, false, cx, entries, div().h(px(26.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(l.ink.opacity(0.06)).text_size(px(11.5)).font_weight(FontWeight::MEDIUM).whitespace_nowrap()
+    div().flex().child(menu_button(id, name, Edge::Leading, false, cx, entries, div().h(px(26.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.06)).text_size(px(11.5)).font_weight(FontWeight::MEDIUM).whitespace_nowrap()
         .child(words).child(glyph("chevron.down", 10.0, l.soft).bold(true)))).into_any_element()
 }
 
 /// The same as wide as the fields.
 pub fn wide(id: &'static str, name: &'static str, words: String, cx: &mut Context<Room>, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static) -> AnyElement {
     let l = Look::of(cx);
-    div().flex_none().child(menu_button(id, name, Edge::Leading, false, cx, entries, div().h(px(28.0)).w(px(WIDE - 29.0)).pl(px(9.0)).pr(px(10.0)).flex().items_center().justify_between().rounded(px(7.0)).border_1().border_color(l.ink.opacity(0.12)).bg(l.ink.opacity(0.055)).text_size(px(12.0)).whitespace_nowrap()
+    div().flex_none().child(menu_button(id, name, Edge::Leading, false, cx, entries, div().h(px(28.0)).w(px(WIDE - 29.0)).pl(px(9.0)).pr(px(10.0)).flex().items_center().justify_between().rounded(crate::look::corner::ROW).border_1().border_color(l.ink.opacity(0.12)).bg(l.ink.opacity(0.055)).text_size(px(12.0)).whitespace_nowrap()
         .child(div().min_w_0().truncate().child(words)).child(glyph("chevron.down", 10.0, l.soft).bold(true)))).into_any_element()
 }
 
@@ -137,7 +137,7 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
         return panel(head, parts::draw(room, &of, pick.n, body, cx));
     }
     if let Some(fields) = room.parts.canvas.ui.fields.as_ref().map(|f| f.frame.clone()) {
-        let cell = |i: usize, name: &'static str, said: &'static str| TextField::new(&fields[i], cx).words(12.0).disabled(free.is_empty()).label(said).flex_1().min_w_0().pr(px(4.0)).gap(px(6.0)).h(px(28.0)).rounded(px(7.0)).bg(l.ink.opacity(0.055))
+        let cell = |i: usize, name: &'static str, said: &'static str| TextField::new(&fields[i], cx).words(12.0).disabled(free.is_empty()).label(said).flex_1().min_w_0().pr(px(4.0)).gap(px(6.0)).h(px(28.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055))
             .when(free.is_empty(), |d| d.opacity(0.5))
             .child(div().flex_none().text_size(text::SMALL).text_color(l.soft).child(name))
             .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" {
@@ -150,7 +150,7 @@ pub fn draw(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
         let (place, measure) = (div().flex().gap(px(6.0)).child(cell(0, "X", "X")).child(cell(1, "Y", "Y")), div().flex().gap(px(6.0)).child(cell(2, "W", t!("Ancho"))).child(cell(3, "H", t!("Altura"))));
         if let Some(x) = &one {
             let name = super::header::name_field(room, &x.id, &x.name, 12.0, window, cx);
-            body = body.child(caption(t!("Nombre"), &l).pt(px(0.0))).child(div().h(px(28.0)).flex_none().px(px(9.0)).flex().items_center().overflow_hidden().rounded(px(7.0)).bg(l.ink.opacity(0.055)).child(name));
+            body = body.child(caption(t!("Nombre"), &l).pt(px(0.0))).child(div().h(px(28.0)).flex_none().px(px(9.0)).flex().items_center().overflow_hidden().rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).child(name));
         }
         body = body.child(caption(t!("Posición"), &l)).child(place);
         if let Some(piece) = one.as_ref().filter(|x| x.kind == Kind::Page && !x.empty() && design::Format::of(x.w) != design::Format::Component && x.part.is_none()) {

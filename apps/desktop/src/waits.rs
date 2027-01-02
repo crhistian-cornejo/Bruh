@@ -87,7 +87,7 @@ pub fn chips(item: &Item, cx: &mut Context<Room>) -> Option<Div> {
     Some(div().max_w_full().flex().flex_wrap().gap(px(5.0)).pt(px(2.0)).children(all.into_iter().map(|t| {
         let (id, name) = (t.id.clone(), crate::cards::files::middle(&t.title, 48));
         let key = format!("chip {} {}", item.id, t.id);
-        let pill = tap(SharedString::from(key.clone()), move |p, _, _| div().h(px(24.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(px(7.0)).bg(l.ink.opacity(0.07 + 0.05 * p.light)).text_size(px(12.5)).line_height(px(16.0)).font_weight(FontWeight::MEDIUM)
+        let pill = tap(SharedString::from(key.clone()), move |p, _, _| div().h(px(24.0)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.07 + 0.05 * p.light)).text_size(px(12.5)).line_height(px(16.0)).font_weight(FontWeight::MEDIUM)
             .child(glyph("message-circle", 13.0, l.ink)).child(name.clone())).h(px(24.0)).on_click(cx.listener(move |room, _, window, cx| if room.desk.read(|s| s.chat(&id).is_some()) { room.show(Some(id.clone()), window, cx) }));
         tip(SharedString::from(format!("tip {key}")), t!("Abrir el hilo")).child(pill)
     })))

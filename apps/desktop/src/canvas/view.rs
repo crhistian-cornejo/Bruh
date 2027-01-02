@@ -31,10 +31,10 @@ pub fn hover<E: IntoElement + 'static>(id: impl Into<SharedString>, name: impl I
     let (id, name, ink) = (id.into(), name.into(), Look::of(cx).ink);
     let tapped = tap(id.clone(), move |p, _, _| {
         div().relative().flex().flex_none().items_center().justify_center().child(face(p.scale))
-            .child(div().absolute().inset_0().rounded_full().bg(ink.opacity(if p.held { 0.20 } else { 0.12 * p.light })))
+            .child(div().absolute().inset_0().rounded(crate::look::corner::BUTTON).bg(ink.opacity(if p.held { 0.20 } else { 0.12 * p.light })))
     })
         // The keyboard gets to every one. A press of the pointer leaves it where it was, or the keys of the canvas would go to the button.
-        .rounded_full().focusable().tab_stop(true).aria_label(name.clone()).focus_visible(move |s| s.bg(ink.opacity(0.22)))
+        .rounded(crate::look::corner::BUTTON).focusable().tab_stop(true).aria_label(name.clone()).focus_visible(move |s| s.bg(ink.opacity(0.22)))
         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default());
     Hover { tip: tip(id, name).keys(keys).edge(edge), tap: tapped }
 }
@@ -49,8 +49,8 @@ impl Hover {
 pub fn menu_button(id: impl Into<SharedString>, name: impl Into<SharedString>, edge: Edge, down: bool, cx: &App, entries: impl Fn(&mut Window, &mut App) -> Vec<crate::typing::menu::Entry> + 'static, face: impl IntoElement) -> crate::speech::Tip {
     let id = id.into();
     let ink = Look::of(cx).ink;
-    let face = div().flex().flex_none().rounded_full().child(face);
-    tip(id.clone(), name).edge(edge).child(crate::typing::menu::trigger(id, down, entries, face).rounded_full().cursor_pointer().hover(move |s| s.bg(ink.opacity(0.10))).active(|s| s.opacity(0.82)))
+    let face = div().flex().flex_none().rounded(crate::look::corner::BUTTON).child(face);
+    tip(id.clone(), name).edge(edge).child(crate::typing::menu::trigger(id, down, entries, face).rounded(crate::look::corner::BUTTON).cursor_pointer().hover(move |s| s.bg(ink.opacity(0.10))).active(|s| s.opacity(0.82)))
 }
 /// Comes in as `.opacity.combined(with:.offset(y:))` under `.smooth(0.2)`.
 pub fn come(id: impl Into<ElementId>, from: f32, what: Div, cx: &App) -> AnyElement {

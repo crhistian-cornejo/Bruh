@@ -87,7 +87,7 @@ fn one(key: usize, c: &Card, accent: Hsla, all: &[Card], slots: Slots, l: Look, 
     let soft = |words: String| div().w_full().truncate().text_size(px(11.5)).line_height(px(15.0)).text_color(l.soft).child(words);
     // The room of a line that another card has.
     let gap = |high: f32| div().h(px(high)).flex_none();
-    let badge = |ground: Hsla| c.badge.clone().map(|b| div().max_w_full().px(px(7.0)).h(px(18.0)).flex().items_center().rounded_full().bg(ground).text_color(accent).text_size(px(10.5)).font_weight(FontWeight::SEMIBOLD).child(div().truncate().child(b)));
+    let badge = |ground: Hsla| c.badge.clone().map(|b| div().max_w_full().px(px(7.0)).h(px(18.0)).flex().items_center().rounded(crate::look::corner::SMALL).bg(ground).text_color(accent).text_size(px(10.5)).font_weight(FontWeight::SEMIBOLD).child(div().truncate().child(b)));
     let picture = c.image.as_ref().map(|u| frame::thumb(u, WIDE - 2.0, 112.0, 9.0, "photo", cx).w_full())
         // The others keep the same height, so the titles line up.
         .or_else(|| slots.picture.then(|| div().relative().h(px(112.0)).flex().items_center().justify_center().rounded(px(9.0)).bg(linear_gradient(180.0, linear_color_stop(wash, 0.0), linear_color_stop(accent.opacity(0.03), 1.0))).child(glyph("photo", 20.0, accent.opacity(0.7)))));

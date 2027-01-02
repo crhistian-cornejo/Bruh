@@ -20,13 +20,16 @@ pub(super) fn offered() -> Vec<Value> {
                 "at": {"type": "string", "description": "O a qué hora local: 18:30, o 2027-01-05 09:00"},
                 "note": {"type": "string", "description": "Qué tienes que hacer al despertar, en una o dos frases. El usuario la ve"},
                 "cancel": {"type": "string", "description": "El id de la alarma que quitas"}}, "required": []}}),
-        json!({"name": "pending", "description": "Lo que queda pendiente de un turno a otro, a la vista del usuario. En un grupo la lista es de todos. add apunta algo; update cambia su estado: open si se puede avanzar, waiting si espera a alguien, done si está hecho, dropped si ya no vale. Lo que necesita del usuario va en waiting con on «usuario», y su título dice qué tiene que hacer él. Con every_minutes es un encargo que se repite hasta que el usuario diga otra cosa: solo si él lo pidió. Sin action, enumera la lista.",
+        json!({"name": "pending", "description": "Cola atómica compartida de tareas y pendientes entre turnos y workers de un enjambre. add apunta uno; add_batch encola varios de golpe; claim reclama atómicamente un id o el siguiente libre (si otro worker ya lo tomó, falla nombrando al dueño); complete cierra un ticket con su result; release devuelve un ticket reclamado a open; update cambia estado/notas. Lo que necesita del usuario va en waiting con on «usuario». Con every_minutes es un encargo que se repite hasta que el usuario diga otra cosa. Sin action, enumera la lista.",
             "inputSchema": {"type": "object", "properties": {
-                "action": {"type": "string", "enum": ["list", "add", "update"]},
-                "id": {"type": "string", "description": "Cuál, en update"},
+                "action": {"type": "string", "enum": ["list", "add", "add_batch", "claim", "release", "complete", "update"]},
+                "id": {"type": "string", "description": "Id del pendiente en claim (opcional: sin id toma el siguiente libre), release, complete o update"},
                 "title": {"type": "string", "description": "Qué es, en una línea"},
-                "note": {"type": "string", "description": "Lo que hace falta para seguir: rutas, decisiones, qué es una vuelta entera"},
-                "state": {"type": "string", "enum": ["open", "waiting", "done", "dropped"]},
+                "note": {"type": "string", "description": "Lo que hace falta para seguir: rutas, decisiones, qué es una vuelta entera, o motivo en release"},
+                "items": {"type": "array", "description": "Lista de pendientes para add_batch", "items": {"type": "object", "properties": {"title": {"type": "string"}, "note": {"type": "string"}, "high": {"type": "boolean"}}, "required": ["title"]}},
+                "claimant": {"type": "string", "description": "Quién reclama o completa el ticket (en subagentes Bruh usa tu nombre automáticamente)"},
+                "result": {"type": "string", "description": "Resumen corto o ruta de artefacto al cerrar con complete"},
+                "state": {"type": "string", "enum": ["open", "claimed", "waiting", "done", "dropped"]},
                 "on": {"type": "string", "description": "A quién espera: «usuario», el nombre de un agente o «fuera»"},
                 "agent": {"type": "string", "description": "En un grupo, quién lo lleva"},
                 "high": {"type": "boolean", "description": "true si es urgente"},
@@ -153,9 +156,17 @@ impl Desk {
         who.is_some()
     }
     /// The user takes an alarm away.
-    pub fn drop_alarm(&self, key: &str) { self.pace(|p| p.cancel(key)); }
+    pub fn drop_alarm(self: &Arc<Self>, key: &str) {
+        let Some(who) = self.read(|s| s.pace.wakes.iter().find(|w| w.id == key).map(|w| w.who.clone())) else { return };
+        self.pace(|p| p.cancel(key));
+        // A goal that was only waiting for it goes on: nothing else would ever call it.
+        let free = self.read(|s| !s.live.contains_key(&who) && !s.pace.wakes.iter().any(|w| w.who == who) && s.chat(&who).is_some_and(|c| c.awaits.is_empty() && c.goal.as_ref().is_some_and(|g| g.state == goal::State::Active)));
+        if free { self.start_turn(&who, Extra::new(t!("Sigue con lo que quedó pendiente."), vec![]), true, false); }
+    }
     /// The user closes something pending, or opens it again.
     pub fn settle_duty(&self, list: &str, key: &str, state: Stage) { self.pace(|p| p.touch(list, key, now(), |d| d.state = state)); }
+    /// The user releases a claimed ticket back to `Open`.
+    pub fn release_duty(&self, list: &str, key: &str) { let _ = self.pace(|p| p.release(list, key, "usuario", None, now(), true)); }
     /// The user did what something waited for: it is open again, and who had it goes on now if it is free.
     pub fn resume_duty(self: &Arc<Self>, list: &str, key: &str) {
         self.settle_duty(list, key, Stage::Open);
@@ -166,9 +177,18 @@ impl Desk {
     /// The user writes down something pending himself.
     pub fn note_duty(&self, list: &str, title: &str) -> Done<()> { self.pace(|p| p.add(Duty { list: list.into(), title: title.into(), ..Duty::default() }, now())).map(drop) }
 
-    /// `wake_me`, `pending` and `group`. `who` is who calls: a conversation or an agent at work.
+    /// `wake_me`, `pending` and `group`. `who` is who calls: a conversation, an agent at work, or a helper (only for atomic `pending`).
     pub fn pace_tool(self: &Arc<Self>, who: &str, tool: &str, input: &Value) -> Done<String> {
-        if who.starts_with(helpers::PASS) { return Err("Eso lo lleva la conversación principal. Dilo en tu respuesta.".into()); }
+        if let Some((owner_chat, helper_id)) = helpers::parse_pass(who) {
+            if tool != "pending" {
+                return Err("Eso lo lleva la conversación principal. Dilo en tu respuesta.".into());
+            }
+            let claimant = helper_id
+                .and_then(|hid| self.read(|s| s.crew.helpers.of(owner_chat).iter().find(|h| h.id == hid).map(|h| h.name.clone())))
+                .or_else(|| Some(text(input, "claimant").trim().to_owned()).filter(|s| !s.is_empty()))
+                .unwrap_or_else(|| "subagente".into());
+            return self.pending_helper(owner_chat, &claimant, input);
+        }
         let caller = self.read(|s| helpers::caller(s, who)).ok_or("Esa tarea ya terminó.")?;
         match tool {
             "wake_me" => {
@@ -178,6 +198,37 @@ impl Desk {
             }
             "pending" => self.pending(who, &caller, input),
             _ => self.group(who, &caller, input),
+        }
+    }
+    /// Atomic queue operations permitted to concurrent subagents (`list`, `claim`, `release`, `complete`).
+    fn pending_helper(&self, owner_chat: &str, claimant: &str, input: &Value) -> Done<String> {
+        let list = list_of(owner_chat);
+        let all = || { let all = self.read(|s| s.listed(&list)); if all.is_empty() { "No hay nada pendiente.".to_owned() } else { all } };
+        match text(input, "action") {
+            "" | "list" => Ok(all()),
+            "claim" => {
+                let key = Some(text(input, "id").trim()).filter(|k| !k.is_empty());
+                let one = self.pace(|p| p.claim(&list, key, claimant, now()))?;
+                let note = if one.note.is_empty() { String::new() } else { format!("\nDetalle: {}", one.note) };
+                Ok(format!("Reclamado atómicamente para «{}»: {} (id {}, v{}, intento {}).{note}", one.owner, one.title, one.id, one.version, one.attempts))
+            }
+            "release" => {
+                let key = text(input, "id").trim();
+                let note = Some(text(input, "note")).filter(|n| !n.trim().is_empty());
+                let one = self.pace(|p| p.release(&list, key, claimant, note, now(), false))?;
+                Ok(format!("Liberado «{}» (id {}, v{}): vuelve a estar libre en la cola.", one.title, one.id, one.version))
+            }
+            "complete" => {
+                let key = text(input, "id").trim();
+                let result = Some(text(input, "result")).filter(|r| !r.trim().is_empty()).or_else(|| Some(text(input, "note")).filter(|n| !n.trim().is_empty()));
+                if let Some(checker) = self.checker_of(owner_chat, claimant) {
+                    let one = self.pace(|p| p.hand_in(&list, key, claimant, &checker, result, now()))?;
+                    return Ok(format!("Entregado «{}» (id {}, v{}): se cierra cuando «{checker}» lo apruebe.", one.title, one.id, one.version));
+                }
+                let one = self.pace(|p| p.complete(&list, key, claimant, result, now(), false))?;
+                Ok(format!("Completado «{}» (id {}, v{}).", one.title, one.id, one.version))
+            }
+            other => Err(format!("Como subagente solo puedes usar list, claim, release o complete en pending (no «{other}»).")),
         }
     }
     fn wake_me(&self, who: &str, input: &Value) -> Done<String> {
@@ -201,7 +252,40 @@ impl Desk {
         let all = || { let all = self.read(|s| s.listed(&list)); if all.is_empty() { "No hay nada pendiente.".to_owned() } else { all } };
         let action = text(input, "action");
         if matches!(action, "" | "list") { return Ok(all()); }
-        let state = match text(input, "state") { "" => None, "open" => Some(Stage::Open), "waiting" => Some(Stage::Waiting), "done" => Some(Stage::Done), "dropped" => Some(Stage::Dropped), other => return Err(format!("No conozco el estado «{other}». Son: open, waiting, done, dropped.")) };
+        let claimant = {
+            let raw = text(input, "claimant").trim();
+            if !raw.is_empty() { raw.to_owned() } else { who.strip_prefix(ASKS).map(|p| self.read(|s| s.name_of(owner(p)))).unwrap_or_else(|| "captain".into()) }
+        };
+        match action {
+            "add_batch" => {
+                let items: Vec<(String, String, bool)> = input["items"].as_array().into_iter().flatten().map(|row| {
+                    (text(row, "title").to_owned(), text(row, "note").to_owned(), row["high"] == true)
+                }).collect();
+                let added = self.pace(|p| p.add_batch(&list, items, now()))?;
+                let lines = added.iter().map(|d| format!("- {} (id {})", d.title, d.id)).collect::<Vec<_>>().join("\n");
+                return Ok(format!("Encolados {} tickets en la cola atómica:\n{lines}", added.len()));
+            }
+            "claim" => {
+                let key = Some(text(input, "id").trim()).filter(|k| !k.is_empty());
+                let one = self.pace(|p| p.claim(&list, key, &claimant, now()))?;
+                let note = if one.note.is_empty() { String::new() } else { format!("\nDetalle: {}", one.note) };
+                return Ok(format!("Reclamado atómicamente para «{}»: {} (id {}, v{}, intento {}).{note}", one.owner, one.title, one.id, one.version, one.attempts));
+            }
+            "release" => {
+                let key = text(input, "id").trim();
+                let note = Some(text(input, "note")).filter(|n| !n.trim().is_empty());
+                let one = self.pace(|p| p.release(&list, key, &claimant, note, now(), true))?;
+                return Ok(format!("Liberado «{}» (id {}, v{}).\n{}", one.title, one.id, one.version, all()));
+            }
+            "complete" => {
+                let key = text(input, "id").trim();
+                let result = Some(text(input, "result")).filter(|r| !r.trim().is_empty()).or_else(|| Some(text(input, "note")).filter(|n| !n.trim().is_empty()));
+                let one = self.pace(|p| p.complete(&list, key, &claimant, result, now(), true))?;
+                return Ok(format!("Completado «{}» (id {}, v{}).\n{}", one.title, one.id, one.version, all()));
+            }
+            _ => {}
+        }
+        let state = match text(input, "state") { "" => None, "open" => Some(Stage::Open), "claimed" => Some(Stage::Claimed), "waiting" => Some(Stage::Waiting), "done" => Some(Stage::Done), "dropped" => Some(Stage::Dropped), other => return Err(format!("No conozco el estado «{other}». Son: open, claimed, waiting, done, dropped.")) };
         let on = match text(input, "on").trim() { "" => None, "usuario" | "user" => Some(On::User), "fuera" | "outside" => Some(On::Outside), name => Some(On::Agent(self.named_there(&list, name)?)) };
         // To say whom it waits for is to say that it waits.
         let state = state.or(on.is_some().then_some(Stage::Waiting));
@@ -242,7 +326,7 @@ impl Desk {
                 if one.needs_user() && !self.read(|s| s.occupied(&list)) { self.say(&list, &one.title); }
                 Ok(format!("Cambiado.\n{}", all()))
             }
-            other => Err(format!("No conozco «{other}». Son: list, add, update.")),
+            other => Err(format!("No conozco «{other}». Son: list, add, add_batch, claim, release, complete, update.")),
         }
     }
     fn group(self: &Arc<Self>, who: &str, caller: &helpers::Caller, input: &Value) -> Done<String> {
@@ -312,3 +396,64 @@ impl State {
 }
 /// A round every so often, as it is chosen: one that is not offered takes the next that is.
 pub(crate) fn beat(minutes: u32) -> u32 { BEATS.into_iter().find(|b| *b >= minutes).unwrap_or(BEATS[BEATS.len() - 1]) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::crew::helpers::{Helper, PASS};
+
+    #[test]
+    fn concurrent_helpers_claim_complete_and_conflict_atomically_via_pace_tool() {
+        let home = std::env::temp_dir().join(format!("bruh-pace-atomic-{}", id()));
+        let desk = Desk::open(home.clone(), Default::default());
+        let chat = desk.start(New::default());
+        desk.change(|s| {
+            s.live.insert(chat.clone(), Live::pretend("", vec![]));
+            let mut a = Helper::pretend("Worker A", "A", Default::default());
+            a.id = "h1".into();
+            let mut b = Helper::pretend("Worker B", "B", Default::default());
+            b.id = "h2".into();
+            s.crew.helpers.working.insert(chat.clone(), vec![a, b]);
+        });
+        // Captain enqueues two tickets in one atomic batch.
+        let added = desk.pace_tool(&chat, "pending", &json!({
+            "action": "add_batch",
+            "items": [
+                {"title": "Auditar login", "note": "src/auth.rs", "high": true},
+                {"title": "Auditar pagos", "note": "src/pay.rs"}
+            ]
+        })).unwrap();
+        assert!(added.contains("Encolados 2 tickets"), "{added}");
+        let ids: Vec<String> = desk.read(|s| s.pace.of(&chat).map(|d| d.id.clone()).collect());
+        assert_eq!(ids.len(), 2);
+
+        let pass_a = format!("{PASS}{chat}#h1");
+        let pass_b = format!("{PASS}{chat}#h2");
+
+        // Helpers still cannot use wake_me or group.
+        assert!(desk.pace_tool(&pass_a, "wake_me", &json!({})).is_err());
+        assert!(desk.pace_tool(&pass_a, "group", &json!({})).is_err());
+
+        // Worker A claims ticket 0 atomically (verified identity = "Worker A").
+        let claimed = desk.pace_tool(&pass_a, "pending", &json!({"action": "claim", "id": ids[0]})).unwrap();
+        assert!(claimed.contains("Worker A"), "{claimed}");
+
+        // Worker B racing for the same ticket gets an immediate conflict naming "Worker A".
+        let conflict = desk.pace_tool(&pass_b, "pending", &json!({"action": "claim", "id": ids[0]})).unwrap_err();
+        assert!(conflict.contains("Worker A"), "{conflict}");
+
+        // Worker B pulls the next free ticket without id.
+        let next = desk.pace_tool(&pass_b, "pending", &json!({"action": "claim"})).unwrap();
+        assert!(next.contains("Worker B") && next.contains("Auditar pagos"), "{next}");
+
+        // Worker B cannot complete Worker A's ticket.
+        assert!(desk.pace_tool(&pass_b, "pending", &json!({"action": "complete", "id": ids[0]})).is_err());
+        // Worker A completes its own ticket with a compact result.
+        let done = desk.pace_tool(&pass_a, "pending", &json!({"action": "complete", "id": ids[0], "result": "OK sin fallos"})).unwrap();
+        assert!(done.contains("Completado"), "{done}");
+        assert_eq!(desk.read(|s| s.pace.queue_counts(&chat)), (0, 1, 1));
+
+        desk.close();
+        let _ = std::fs::remove_dir_all(home);
+    }
+}

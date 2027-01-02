@@ -1,6 +1,7 @@
 //! The goodbye of an erased conversation, as `Disintegration.swift`: a picture of its question goes away from right to left as
 //! drifting grains taken from that very picture, and then its room closes. GPUI cannot photograph what it draws, so the card is
 //! drawn once more as SVG, off the thread of the window, while the question is still being asked.
+use bruh_ui::{components::{Coat, Cut, Key}, theme::Look};
 use crate::scenery::dither::bayer;
 use gpui::{prelude::*, *};
 use std::{cell::RefCell, rc::Rc, sync::Arc};
@@ -96,7 +97,7 @@ pub struct Dust { pub image: Arc<RenderImage>, pub w: f32, pub h: f32, cells: Ve
 
 /// What the question looks like: what is needed to draw it again, with the widths of its words as the window measured them.
 #[derive(Clone)]
-pub struct Card { pub w: f32, pub h: f32, pub slim: bool, pub ink: Hsla, pub red: Hsla, pub ask: f32, pub keep: f32, pub erase: f32 }
+pub struct Card { pub w: f32, pub h: f32, pub slim: bool, pub look: Look, pub ask: f32, pub keep: f32, pub erase: f32 }
 pub const ASK: &str = mark!("¿Borrar conversación?");
 pub const ASK_SLIM: &str = mark!("¿Borrar esta conversación?");
 
@@ -106,31 +107,31 @@ fn paint_of(c: Hsla) -> (String, f32) {
 }
 impl Card {
     pub fn svg(&self) -> String {
-        let (w, h) = (self.w, self.h);
-        let (ink, ia) = paint_of(self.ink);
-        let (red, ra) = paint_of(self.red);
-        let text = |x: f32, mid: f32, size: f32, weight: u32, wide: f32, color: &str, alpha: f32, words: &str|
-            format!(r#"<text x="{x}" y="{}" font-family="Helvetica Neue, Segoe UI, Arial, PingFang SC, Microsoft YaHei" font-size="{size}" font-weight="{weight}" fill="{color}" fill-opacity="{alpha}" textLength="{wide}" lengthAdjust="spacingAndGlyphs">{words}</text>"#, mid + size * 0.355);
-        let pill = |x: f32, y: f32, wide: f32, color: &str, alpha: f32| format!(r#"<rect x="{x}" y="{y}" width="{wide}" height="24" rx="12" fill="{color}" fill-opacity="{alpha}"/>"#);
-        let mut all = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="{w}" height="{h}" rx="11" fill="{red}" fill-opacity="{}"/><rect x="0.5" y="0.5" width="{}" height="{}" rx="10.5" fill="none" stroke="{red}" stroke-opacity="{}"/>"#,
-            ra * 0.08, w - 1.0, h - 1.0, ra * 0.22);
-        if self.slim {
-            let half = (w - 16.0 - 6.0) / 2.0;
-            let y = h - 8.0 - 24.0;
-            all += &text(8.0, 15.5, 12.0, 500, self.ask, &ink, ia, bruh_lang::tr(ASK_SLIM));
-            all += &pill(8.0, y, half, &ink, ia * 0.09);
-            all += &pill(14.0 + half, y, half, &red, ra);
-            all += &text(8.0 + (half - self.keep) / 2.0, y + 12.0, 11.5, 500, self.keep, &ink, ia, t!("Cancelar"));
-            all += &text(14.0 + half + (half - self.erase) / 2.0, y + 12.0, 11.5, 600, self.erase, "#ffffff", 1.0, t!("Borrar"));
-        } else {
-            let (mid, y) = (h / 2.0, (h - 24.0) / 2.0);
-            let erase_at = w - 9.0 - (self.erase + 20.0);
-            let keep_at = erase_at - 8.0 - (self.keep + 18.0);
-            all += &text(9.0, mid, 12.5, 500, self.ask, &ink, ia, bruh_lang::tr(ASK));
-            all += &pill(keep_at, y, self.keep + 18.0, &ink, ia * 0.09);
-            all += &pill(erase_at, y, self.erase + 20.0, &red, ra);
-            all += &text(keep_at + 9.0, mid, 11.5, 500, self.keep, &ink, ia, t!("Cancelar"));
-            all += &text(erase_at + 10.0, mid, 11.5, 600, self.erase, "#ffffff", 1.0, t!("Borrar"));
+        let (w, h, l, cut) = (self.w, self.h, &self.look, Cut::SMALL);
+        let coat = Coat::of(l);
+        let text = |x: f32, mid: f32, size: f32, wide: f32, color: Hsla, words: &str| { let (color, alpha) = paint_of(color);
+            format!(r#"<text x="{x}" y="{}" font-family="Helvetica Neue, Segoe UI, Arial, PingFang SC, Microsoft YaHei" font-size="{size}" font-weight="600" fill="{color}" fill-opacity="{alpha}" textLength="{wide}" lengthAdjust="spacingAndGlyphs">{words}</text>"#, mid + size * 0.36) };
+        let plate = |x: f32, y: f32, wide: f32, high: f32, round: f32, color: Hsla| { let (color, alpha) = paint_of(color); format!(r#"<rect x="{x}" y="{y}" width="{wide}" height="{high}" rx="{round}" fill="{color}" fill-opacity="{alpha}"/>"#) };
+        let mut all = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">"#);
+        let ((frame, alpha), (line, thin)) = (paint_of(coat.frame), paint_of(coat.line));
+        for shape in cut.outlines(w, h) {
+            let points = shape.iter().map(|(x, y)| format!("{x:.2},{y:.2}")).collect::<Vec<_>>().join(" ");
+            all += &format!(r#"<polygon points="{points}" fill="{frame}" fill-opacity="{alpha}" stroke="{line}" stroke-opacity="{thin}"/>"#);
+        }
+        let sunk = h - cut.foot - cut.rim;
+        all += &plate(cut.rim, cut.rim, w - 2.0 * cut.rim, sunk, cut.round - cut.rim, coat.sunk);
+        all += &text(cut.air, cut.rim + sunk / 2.0, 12.0, self.ask, l.ink, bruh_lang::tr(if self.slim { ASK_SLIM } else { ASK }));
+        // The bin of its sign, as a few lines.
+        let (red, alpha) = paint_of(l.bad);
+        let (x, y) = (cut.air + cut.sign / 2.0, h - cut.tall() / 2.0);
+        all += &format!(r#"<path d="M{} {}h11M{} {}v-2h4v2M{} {}v8.5h7.6v-8.5" fill="none" stroke="{red}" stroke-opacity="{alpha}" stroke-width="1.2" stroke-linejoin="round"/>"#, x - 5.5, y - 3.5, x - 2.0, y - 3.5, x - 3.8, y - 3.5);
+        let (pad, top, mid) = (cut.key * 0.43, h - (cut.foot + cut.key) / 2.0, h - cut.foot / 2.0);
+        let erase_at = w - cut.rim - 4.0 - (self.erase + 2.0 * pad);
+        let keep_at = erase_at - 5.0 - (self.keep + 2.0 * pad);
+        for (at, kind, wide, words) in [(keep_at, Key::Keep, self.keep, t!("Cancelar")), (erase_at, Key::Loses, self.erase, t!("Borrar"))] {
+            let (ground, ink) = kind.paint(l);
+            all += &plate(at, top, wide + 2.0 * pad, cut.key, cut.key * 0.29, ground);
+            all += &text(at + pad, mid, 11.5, wide, ink, words);
         }
         all + "</svg>"
     }

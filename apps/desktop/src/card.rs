@@ -1,6 +1,6 @@
 //! What the window of the chat draws, as the small card beside him and as the big room: one header, one page at a time and the field.
 //! From `ChatBubble.swift` and `CompanionCard.swift`.
-use crate::{hotkeys::{self, Act}, feel::{Moving, follow, smooth, tap}, look::*, room::Room, sides::{self, geometry::{self, LIGHTS}}, speech::tip::{Edge, tip}, stage::{self, Page, View}, typing::menu::{self, Entry}};
+use crate::{hotkeys::{self, Act}, feel::{Moving, follow, smooth, tap}, look::*, room::Room, sides::{self, geometry}, speech::tip::{Edge, tip}, stage::{self, Page, View}, typing::menu::{self, Entry}};
 use bruh_core::{desk::Status, model::Chat};
 use gpui::{prelude::*, *};
 
@@ -10,8 +10,8 @@ const TUCK: f32 = 5.0;
 /// How far a page comes from. The chat is on the left and what it opens, on the right: going back always looks like going back.
 const AWAY: f32 = 38.0;
 const EMBLEM: &[u8] = include_bytes!("../assets/Emblem.png");
-/// The widest the column gets in the big one.
-const READABLE: f32 = 660.0;
+/// The widest the list of conversations gets in the big one.
+const LIST: f32 = 660.0;
 
 #[derive(Default)]
 pub struct State { pub(crate) menus: menu::Scope, emblem: Option<std::sync::Arc<Image>>, turn: Moving, from: View, to: View,
@@ -25,6 +25,13 @@ fn tool(id: &'static str, name: &str, says: &'static str, keys: &str, edge: Edge
 }
 pub fn new_chat(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { room.parts.stage.browsing = false; room.show(None, window, cx); room.fields.text.update(cx, |f, cx| f.focus(window, cx)); }
 
+/// The chat is there at once, without crossing with the page that leaves.
+pub fn land(room: &mut Room) {
+    let view = room.parts.stage.view();
+    let c = &mut room.parts.card;
+    (c.from, c.to) = (view, view);
+    c.turn.jump(1.0);
+}
 /// Whether the landscape of a chat goes under the column, in the window itself. While pages cross it goes with its own.
 pub fn lift(room: &mut Room, chat: Option<&Chat>, roomy: bool, cx: &App) -> bool {
     let c = &room.parts.card;
@@ -66,6 +73,7 @@ pub fn column(room: &mut Room, chat: Option<&Chat>, roomy: bool, window: &mut Wi
 
 fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     // The music brings its own.
+    if view == View::Threads { return room.threads_page(roomy, window, cx); }
     if view == View::Music { return crate::tunes::page(room, window, cx); }
     if view == View::Agents { return crate::crew::page(room, roomy, window, cx); }
     if view == View::Aside { return crate::aside::page(room, window, cx); }
@@ -119,7 +127,7 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
                 crate::landscape::ground((up > 0.0).then_some(ground), window, cx);
                 let told = |cell: Rc<Cell<f32>>| canvas(move |b: Bounds<Pixels>, window, _| if (cell.replace(b.size.height.into()) - f32::from(b.size.height)).abs() > 0.5 { window.request_animation_frame(); }, |_, _, _, _| {}).absolute().inset_0();
                 let measure = div().absolute().left_0().right_0().bottom_0().top(px(top + 44.0)).child(told(whole));
-                (div().relative().flex_none().child(told(tall)).child(field).into_any_element(), Some((measure, div().flex_none().h(px(lift)))))
+                (div().relative().flex_none().child(told(tall)).child(field).into_any_element(), Some((measure, div().flex_none().h(px(lift)).children((empty && chat.is_none_or(|c| c.band.is_none())).then(|| crate::starts::view(room, lift, window, cx)).flatten()))))
             } else { crate::landscape::ground(None, window, cx); (field, None) };
             let (measure, foot) = foot.unzip();
             frame.relative().children(measure).child(crate::scenery::beam(crate::scenery::Spot::Chat, cx)).children(scenery).children(rivals).child(div().h(px(10.0)).flex_none()).child(talk).child(div().absolute().left_0().right_0().bottom_0().top(px(top + 44.0)).child(crate::scenery::wave(crate::scenery::Spot::Chat))).child(field).children(foot)
@@ -128,10 +136,10 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
         }
         View::List => {
             let list = room.listing(window, cx);
-            frame.child(div().flex_1().min_h_0().flex().flex_col().items_center().px(px(PAD)).pt(px(10.0)).pb(px(PAD)).child(div().w_full().max_w(px(if roomy { READABLE } else { 4000.0 })).flex_1().min_h_0().flex().flex_col().child(list))).into_any_element()
+            frame.child(div().flex_1().min_h_0().flex().flex_col().items_center().px(px(PAD)).pt(px(10.0)).pb(px(PAD)).child(div().w_full().max_w(px(if roomy { LIST } else { 4000.0 })).flex_1().min_h_0().flex().flex_col().child(list))).into_any_element()
         }
         View::Connectors => { let list = crate::links::page(room, roomy, window, cx); frame.child(div().flex_1().min_h_0().pt(px(10.0)).px(px(PAD)).pb(px(PAD)).child(list)).into_any_element() }
-        View::Agents | View::Music | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Usage | View::Aside => frame.child(div().flex_1()).into_any_element(),
+        View::Threads | View::Agents | View::Music | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Usage | View::Aside => frame.child(div().flex_1()).into_any_element(),
     }
 }
 
@@ -139,7 +147,7 @@ fn page(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, window: &
 fn naming(room: &Room, known: Option<&str>, cx: &mut Context<Room>) -> Option<TextField> {
     let s = &room.parts.sides;
     let field = s.rename.clone().filter(|_| s.heading && s.renaming.is_some() && s.renaming.as_deref() == known)?;
-    Some(TextField::new(&field, cx).w(px(320.0)).min_w_0().rounded(px(8.0)).font_weight(FontWeight::SEMIBOLD)
+    Some(TextField::new(&field, cx).w(px(320.0)).min_w_0().rounded(crate::look::corner::ROW).font_weight(FontWeight::SEMIBOLD)
         // The header moves the window: not while a hand is on the field.
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_escape(cx.listener(|room, _, _, cx| { room.parts.sides.renaming = None; cx.stop_propagation(); cx.notify(); })))
@@ -150,7 +158,7 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
     // Divided, the left one is of whoever stands first, which may be the other thread.
     let away = 1.0 - room.parts.sides.rail.value().clamp(0.0, 1.0);
     let corner = !(roomy && view == View::Chat && room.other_first());
-    let (left, right) = if roomy { (if cfg!(target_os = "macos") && corner { LIGHTS * away } else { 0.0 }, room.corner()) } else { (4.0, 0.0) };
+    let (left, right) = if roomy { (if corner { sides::shell::lead(room) } else { 0.0 }, room.corner()) } else { (4.0, 0.0) };
     let line = div().h(px(34.0)).flex_none().w_full().flex().items_center().gap(px(10.0)).pl(px(left)).pr(px(right));
     let line = if roomy { mover(line) } else { line.id("head") };
     let title = |words: &str| div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::SEMIBOLD).child(words.to_owned());
@@ -166,7 +174,7 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
             let size = 27.0 * follow("emblem", goal, smooth(0.5), window, cx);
             let me = cx.weak_entity();
             let of = chat.map(|c| c.id.clone()).unwrap_or_default();
-            let face = tap("title", move |p, _, _| div().h(px(28.0)).max_w_full().px(px(8.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(title_wash(&l, p))
+            let face = tap("title", move |p, _, _| div().h(px(28.0)).max_w_full().px(px(8.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(title_wash(&l, p))
                 .child(div().min_w_0().truncate().text_size(px(13.5)).line_height(px(17.0)).font_weight(FontWeight::SEMIBOLD).child(crate::decode::name(&of, name.clone())))
                 .child(icon("chevron-down").size(px(12.0)).flex_none().text_color(l.soft))).h(px(28.0)).max_w_full();
             line.child(div().size(px(27.0)).flex_none().flex().items_center().justify_center().child(img(emblem).size(px(size))))
@@ -204,8 +212,8 @@ pub fn header(room: &mut Room, view: View, chat: Option<&Chat>, roomy: bool, win
             });
             line.child(back(cx)).children(tools.into_iter().flatten()).into_any_element()
         }
-        View::Music | View::Agents | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Usage | View::Aside => line.pl(px(left.max(0.0))).justify_center().relative()
-            .child(div().absolute().left(px(if roomy { left } else { 0.0 })).child(to_chat(cx))).child(title(if view == View::Music { t!("Música") } else if view == View::Archived { t!("Archivadas") } else if view == View::Usage { t!("Uso") } else { t!("Agentes") })).into_any_element(),
+        View::Threads | View::Music | View::Agents | View::Inbox | View::Archived | View::Automations | View::Pulls | View::Usage | View::Aside => line.pl(px(left.max(0.0))).justify_center().relative()
+            .when(!sides::trail::alone(room), |d| d.child(div().absolute().left(px(if roomy { left } else { 0.0 })).child(to_chat(cx)))).child(title(if view == View::Threads { t!("Hilos") } else if view == View::Music { t!("Música") } else if view == View::Archived { t!("Archivadas") } else if view == View::Usage { t!("Uso") } else { t!("Agentes") })).into_any_element(),
     }
 }
 /// The empty part of a header moves the window, and two clicks widen it, as a title bar does.
@@ -285,7 +293,7 @@ pub(crate) fn elsewhere(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyEl
         (None, all) => (all.len().to_string(), tf!("{n} conversaciones siguen en marcha", n = all.len()), Status::Working, crate::speech::matrix::Shape::Helping),
     };
     let bare = words.is_empty();
-    let face = tap("elsewhere", move |p, _, cx| div().h(px(28.0)).px(px(if bare { 7.0 } else { 8.0 })).flex().items_center().gap(px(5.0)).rounded_full().bg(title_wash(&l, p))
+    let face = tap("elsewhere", move |p, _, cx| div().h(px(28.0)).px(px(if bare { 7.0 } else { 8.0 })).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(title_wash(&l, p))
         .child(sides::state_mark_shape("elsewhere", &state, shape, cx)).when(!bare, |d| d.child(div().text_size(px(12.0)).font_weight(FontWeight::MEDIUM).child(words.clone())))).h(px(28.0));
     let me = cx.weak_entity();
     let rows = move |_: &mut Window, cx: &mut App| me.update(cx, |room, cx| {
@@ -371,17 +379,15 @@ fn middle(whole: f32, tall: f32, up: f32) -> (f32, f32) {
 
 /// Nothing said yet: only the greeting. What else there is to do is already in the bar.
 fn welcome(room: &mut Room, chat: Option<&Chat>, roomy: bool, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
-    let project = chat.map(|c| c.project.clone()).unwrap_or_else(|| room.new.project.clone());
     let hello = crate::hello::Hello::now(room, window, cx);
     let group = chat.and_then(|c| crate::crew::bands::welcome(room, c, roomy, window, cx));
     // In the small chat the cat of the landscape sits on the field: that much stays free under the greeting, so that nothing is written over it.
     const CAT: f32 = 62.0;
-    let eve = crate::typing::scene::eve(roomy, window, cx);
     div().flex_1().min_h_0().flex().flex_col().map(|d| if roomy { d.justify_end() } else { d.justify_center() }).items_center().px(px(PAD)).pb(px(if roomy { GAP } else { CAT }))
-        .child(div().relative().child(crate::landscape::keep(true, window, cx)).children(eve).w_full().max_w(px(if roomy { READABLE } else { 4000.0 })).px(px(7.0)).flex().flex_col().gap(px(14.0)).text_size(px(13.0)).line_height(px(16.0))
+        .child(div().relative().child(crate::landscape::keep(true, window, cx)).w_full().max_w(px(if roomy { crate::dressing::chat_wide() } else { 4000.0 })).px(px(7.0)).flex().flex_col().gap(px(14.0)).text_size(px(13.0)).line_height(px(16.0))
             .map(|d| if let Some(group) = group { d.child(group) } else { match crate::links::welcome_chosen(room, cx) {
                 Some(chosen) => d.child(chosen),
-                None => d.child(div().flex().flex_col().gap(px(4.0)).child(crate::owner::greeting(if roomy { 28.0 } else { 22.0 }, &hello, cx)).children(project.map(|p| crate::room::project_notice(&p, cx)))),
+                None => d.child(crate::owner::greeting(if roomy { 28.0 } else { 22.0 }, &hello, cx)),
             } })).into_any_element()
 }
 /// `TitleStyle`: a pill of ink under the pointer, more of it while held.

@@ -1,12 +1,12 @@
 //! What is attached and is not here yet: a file of another disk, or one that iCloud has to bring. It is copied away from the window,
 //! which goes on; a message sent meanwhile waits for it, and nothing goes without its file.
-use crate::{cards::files, room::Room};
+use crate::{cards::files, room::Room, typing::enter::Does};
 use bruh_core::coming::Coming;
 use gpui::*;
 use std::path::PathBuf;
 
-/// The message that waits: whether it was to go at the end of the task, its conversation and its window.
-pub struct Held { after: bool, chat: Option<String>, window: AnyWindowHandle }
+/// The message that waits: how it was to go with the task at work, its conversation and its window.
+pub struct Held { does: Does, chat: Option<String>, window: AnyWindowHandle }
 
 pub fn bring(room: &mut Room, from: PathBuf, one: Coming, cx: &mut Context<Room>) {
     room.parts.typing.coming.push(one.clone());
@@ -25,9 +25,9 @@ pub fn bring(room: &mut Room, from: PathBuf, one: Coming, cx: &mut Context<Room>
     }).detach();
 }
 /// Whether the message has to wait. It is left as it is, and it goes by itself.
-pub fn waits(room: &mut Room, after: bool, window: &mut Window, cx: &mut Context<Room>) -> bool {
+pub fn waits(room: &mut Room, does: Does, window: &mut Window, cx: &mut Context<Room>) -> bool {
     if room.parts.typing.coming.is_empty() { return false; }
-    room.parts.typing.held = Some(Held { after, chat: room.chat.clone(), window: window.window_handle() });
+    room.parts.typing.held = Some(Held { does, chat: room.chat.clone(), window: window.window_handle() });
     room.notice = Some(t!("Se envía en cuanto llegue el archivo.").into());
     cx.notify();
     true
@@ -38,7 +38,7 @@ pub fn release(room: &mut Room, cx: &mut Context<Room>) {
     // The user went to another conversation: it was not for that one.
     if held.chat != room.chat { return; }
     let me = cx.entity();
-    cx.defer(move |cx| { let _ = held.window.update(cx, |_, window, cx| me.update(cx, |room, cx| room.send_as(held.after, window, cx))); });
+    cx.defer(move |cx| { let _ = held.window.update(cx, |_, window, cx| me.update(cx, |room, cx| room.send_as(held.does, window, cx))); });
 }
 /// The user takes it away before it comes. A message that waited for it waits for them.
 pub fn forget(room: &mut Room, one: &Coming) {

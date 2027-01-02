@@ -1,5 +1,6 @@
 //! What makes of the list of results a place to keep them in order: choosing several, putting them in folders with a name and a
 //! colour, and erasing them. What there is and where is told by `bruh_core::folders`; here is only how it is asked for.
+use bruh_ui::components::{Cut, Key, Question, key};
 use super::{piece::PAD, *};
 use crate::feel::{follow, smooth, snappy};
 use bruh_core::{desk::Fate, folders::{self, COLORS, Folder}, versions::{Notes, Piece, Sort}};
@@ -323,13 +324,10 @@ pub(super) fn question(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement
         if missing > 0 { says.push(if missing == 1 { t!("El archivo de uno ya no está: solo se quita de la lista.").into() } else { tf!("Los archivos de {n} ya no están: solo se quitan de la lista.", n = missing) }); }
     }
     if many > 0 { says.push(if all == 1 { t!("Se borran también sus versiones anteriores.").into() } else if many == 1 { t!("Uno tiene versiones anteriores, que se borran con él.").into() } else { tf!("{n} tienen versiones anteriores, que se borran con ellos.", n = many) }); }
-    let red = crate::sides::red(cx);
-    let card = sheet(&l).w_full().max_w(px(380.0)).occlude().p(px(16.0)).gap(px(6.0))
-        .child(div().text_size(text::LEAD).font_weight(FontWeight::SEMIBOLD).child(title))
-        .children(says.into_iter().map(|words| div().text_size(px(12.5)).line_height(px(18.0)).text_color(l.soft).child(words)))
-        .child(div().pt(px(10.0)).flex().justify_end().gap(px(8.0))
-            .child(button("results-keep", t!("Cancelar"), false, cx).reached(cx).on_click(cx.listener(|room, _, _, cx| { room.parts.outputs.keep.asks = None; cx.notify(); })))
-            .child(Button::new("results-yes", if missing == all { t!("Quitar de la lista") } else { t!("Borrar") }).tone(Tone::Fill(red, white())).reached(cx).on_click(cx.listener(|room, _, _, cx| erase(room, cx)))));
+    let card = says.into_iter().fold(Question::new("trash", title).ink(l.bad), Question::says)
+        .key(key("results-keep", t!("Cancelar"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.outputs.keep.asks = None; cx.notify(); })))
+        .key(key("results-yes", if missing == all { t!("Quitar de la lista") } else { t!("Borrar") }, Key::Loses, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| erase(room, cx))));
+    let card = div().w_full().max_w(px(380.0)).occlude().child(card);
     Some(Dialog::new("results-question", card, cx).middle().on_leave(cx.listener(|room, _, _, cx| { room.parts.outputs.keep.asks = None; cx.notify(); })).into_any_element())
 }
 
