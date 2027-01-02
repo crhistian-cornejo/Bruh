@@ -239,7 +239,8 @@ fn the_skill_of_the_project_goes_before_another_of_its_name() {
     desk.know_skills(vec![Skill { name: "deploy".into(), path: "/otra/deploy/SKILL.md".into(), ..Skill::default() }]);
     let chat = desk.start(New { project: Some(home.join("proyecto").to_string_lossy().into()), ..New::default() });
     let named = desk.named_skills(&chat, "/deploy ya");
-    assert!(named.len() == 1 && named[0].path.starts_with(&*home.to_string_lossy()), "{named:?}");
+    // By what it says: the temporary folder of a Mac is a link, and the path comes back resolved.
+    assert!(named.len() == 1 && named[0].about == "La del proyecto", "{named:?}");
     desk.close();
     let _ = std::fs::remove_dir_all(home);
 }
