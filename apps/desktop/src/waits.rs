@@ -50,6 +50,61 @@ pub fn waiting(room: &Room, chat: &str, window: &mut Window, cx: &mut Context<Ro
     Some(card(l.ink.opacity(0.03), l.ink.opacity(0.11)).children(rows).into_any_element())
 }
 
+/// Ownership cards for adopted threads: when this thread is claimed by a captain (local or remote), offers an immediate
+/// local "Soltar" detach button; when this thread is a captain holding local threads, lists them with quick release.
+pub fn claimed(room: &Room, chat: &str, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let (owner, owned): (Option<bruh_core::model::Claim>, Vec<(String, String)>) = room.desk.read(|s| {
+        let owner = s.chat(chat).and_then(|c| c.claim.clone());
+        let owned = s.claims_of(chat).map(|c| (c.id.clone(), c.title.clone())).collect();
+        (owner, owned)
+    });
+    if owner.is_none() && owned.is_empty() {
+        return None;
+    }
+    let l = Look::of(cx);
+    let mut rows: Vec<AnyElement> = Vec::new();
+    if let Some(cl) = owner {
+        let title = if cl.peer.is_some() {
+            let who = if !cl.peer_name.is_empty() { cl.peer_name.as_str() } else { t!("otro equipo") };
+            let cap = if !cl.captain_title.is_empty() { cl.captain_title.as_str() } else { cl.captain.as_str() };
+            tf!("Dirigido desde «{peer}» · «{cap}»", peer = who, cap = cap)
+        } else {
+            let cap = if !cl.captain_title.is_empty() { cl.captain_title.clone() } else { room.desk.read(|s| s.chat(&cl.captain).map(|c| c.title.clone())).unwrap_or_else(|| cl.captain.clone()) };
+            tf!("Dirigido por «{name}»", name = cap)
+        };
+        let open = (cl.peer.is_none() && room.desk.read(|s| s.chat(&cl.captain).is_some())).then(|| {
+            let cap = cl.captain.clone();
+            act(format!("claim-open {chat} {cap}"), t!("Abrir"), cx, move |room, window, cx| room.show(Some(cap.clone()), window, cx))
+        });
+        let target = chat.to_owned();
+        let detach = act(format!("claim-detach {chat}"), t!("Soltar"), cx, move |room, _, _| {
+            let _ = room.desk.release_thread(&target, None);
+        });
+        rows.push(
+            div().w_full().px(px(12.0)).py(px(9.0)).flex().flex_wrap().items_center().gap_x(px(10.0)).gap_y(px(8.0))
+                .child(div().flex_1().min_w(px(180.0)).flex().items_center().gap(px(10.0)).child(glyph("link", 16.0, l.ink)).child(words(title, None)))
+                .child(div().flex().flex_none().flex_wrap().items_center().gap(px(6.0)).children(open).child(detach))
+                .into_any_element(),
+        );
+    }
+    for (n, (id, name)) in owned.into_iter().enumerate() {
+        let idx = if rows.is_empty() { n } else { n + 1 };
+        let open_id = id.clone();
+        let drop_id = id.clone();
+        let open = act(format!("owned-open {chat} {id}"), t!("Abrir"), cx, move |room, window, cx| room.show(Some(open_id.clone()), window, cx));
+        let drop = act(format!("owned-drop {chat} {id}"), t!("Soltar"), cx, move |room, _, _| {
+            let _ = room.desk.release_thread(&drop_id, None);
+        });
+        rows.push(
+            div().w_full().px(px(12.0)).py(px(9.0)).flex().flex_wrap().items_center().gap_x(px(10.0)).gap_y(px(8.0)).when(idx > 0, |d| d.border_t_1().border_color(l.ink.opacity(0.08)))
+                .child(div().flex_1().min_w(px(180.0)).flex().items_center().gap(px(10.0)).child(glyph("git-branch", 16.0, l.ink)).child(words(tf!("Dirige «{name}»", name = name), None)))
+                .child(div().flex().flex_none().flex_wrap().items_center().gap(px(6.0)).child(open).child(drop))
+                .into_any_element(),
+        );
+    }
+    Some(card(l.ink.opacity(0.03), l.ink.opacity(0.11)).children(rows).into_any_element())
+}
+
 /// In the place of the message that woke it: what each one left.
 pub fn back(room: &Room, item: &Item, cx: &mut Context<Room>) -> Option<AnyElement> {
     let all: Vec<&Linked> = item.threads.iter().filter(|t| t.role == Role::Back).collect();

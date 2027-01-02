@@ -184,6 +184,7 @@ impl Desk {
         self.cancel_quick(chat);
         self.clear_prompts(chat);
         self.drop_versions(chat);
+        self.release_claims_of(chat);
         self.change(|s| { s.touched += 1; s.bump_rev(chat); s.chats.retain(|c| c.id != chat); s.crew.leave(chat); s.queue.remove(chat); s.adding.remove(chat); s.back.remove(chat); s.dirty.remove(chat); s.gone.push(chat.into()); });
         Ok(())
     }
@@ -302,6 +303,7 @@ impl Desk {
         self.drop_jobs(chat);
         self.cancel_quick(chat);
         self.clear_prompts(chat);
+        self.release_claims_of(chat);
         for id in &aside_ids { self.drop_jobs(id); self.cancel_quick(id); self.clear_prompts(id); }
 
         let index = self.change(|s| {

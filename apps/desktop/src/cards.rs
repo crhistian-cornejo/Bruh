@@ -390,6 +390,22 @@ pub fn my_location(remote: &crate::remote::Remote, chat: &str) -> Result<Vec<bru
     Ok(vec![bruh_core::door::Part::Text(all.to_string())])
 }
 
+/// The `request_phone_link` tool: checks whether a paired phone meets the required access and, if not, shows a one-click card on the computer.
+pub fn request_phone_link(remote: &crate::remote::Remote, desk: &bruh_core::desk::Desk, chat: &str, input: &serde_json::Value) -> Result<Vec<bruh_core::door::Part>, String> {
+    let want = match input["access"].as_str().unwrap_or("write") {
+        "view" => bruh_link::Access::View,
+        "all" => bruh_link::Access::All,
+        _ => bruh_link::Access::Write,
+    };
+    let reason = input["reason"].as_str().map(|s| s.chars().filter(|c| !c.is_control()).take(200).collect::<String>()).map(|s| s.trim().to_owned()).filter(|s| !s.is_empty());
+    let alone = chat.starts_with(bruh_core::crew::helpers::PASS) || desk.read(|s| match chat.strip_prefix(bruh_core::crew::ASKS) {
+        Some(agent) => s.crew.live.get(agent).is_some_and(|r| r.may().1),
+        None => s.chat(chat).is_some_and(|c| c.automation.is_some()),
+    });
+    let reply = remote.check_for_agent(want, reason, !alone);
+    Ok(vec![bruh_core::door::Part::Text(reply.to_string())])
+}
+
 /// Notifies only the views that display file thumbnails (main room, open lightbox, open notch tray) instead of refreshing every window globally.
 pub(super) fn notify_thumbs(cx: &mut App) {
     let Some(s) = cx.try_global::<Shelf>() else { return };

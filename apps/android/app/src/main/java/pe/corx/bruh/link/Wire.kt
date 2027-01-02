@@ -30,8 +30,9 @@ import kotlinx.serialization.json.*
 }
 
 /** It carries words of the link or of the computer, or the name of the ones to say here. */
-class Fault(val kind: Kind, message: String? = null, val say: Int = R.string.something_failed) : Exception(message) {
+class Fault(val kind: Kind, message: String? = null, val say: Int = R.string.something_failed, val code: Code? = null, val needed: String? = null) : Exception(message) {
     enum class Kind { AWAY, STRANGER, REFUSED }
+    enum class Code { LINK_MISSING, LINK_EXPIRED, LINK_ACCESS }
     fun words(context: Context) = message ?: context.getString(say)
 }
 
@@ -50,13 +51,19 @@ object Wire {
     private val count = AtomicLong()
 
     private fun kind(text: String?, otherwise: Fault.Kind) = Fault.Kind.entries.find { it.name.equals(text, true) } ?: otherwise
+    private fun code(text: String?) = Fault.Code.entries.find { it.name.equals(text, true) }
 
     private suspend fun call(order: JsonObjectBuilder.() -> Unit): JsonElement = withContext(Dispatchers.IO) {
         val raw = Native.call(buildJsonObject(order).toString())
         val reply = runCatching { Words.parseToJsonElement(raw!!).jsonObject }
             .getOrElse { throw Fault(Fault.Kind.REFUSED, say = R.string.not_understood) }
         if (reply["ok"]?.jsonPrimitive?.booleanOrNull != true)
-            throw Fault(kind(reply["kind"]?.jsonPrimitive?.contentOrNull, Fault.Kind.REFUSED), reply["error"]?.jsonPrimitive?.contentOrNull)
+            throw Fault(
+                kind(reply["kind"]?.jsonPrimitive?.contentOrNull, Fault.Kind.REFUSED),
+                reply["error"]?.jsonPrimitive?.contentOrNull,
+                code = code(reply["code"]?.jsonPrimitive?.contentOrNull),
+                needed = reply["needed"]?.jsonPrimitive?.contentOrNull,
+            )
         reply["value"] ?: JsonNull
     }
 
@@ -145,7 +152,12 @@ object Wire {
             told["link"]?.let { stream.trySend(News.Linked(Words.decodeFromJsonElement(Health.serializer(), it))) }
         }
         told["over"]?.jsonPrimitive?.contentOrNull?.let {
-            stream.trySend(News.Over(Fault(kind(told["kind"]?.jsonPrimitive?.contentOrNull, Fault.Kind.AWAY), it)))
+            stream.trySend(News.Over(Fault(
+                kind(told["kind"]?.jsonPrimitive?.contentOrNull, Fault.Kind.AWAY),
+                it,
+                code = code(told["code"]?.jsonPrimitive?.contentOrNull),
+                needed = told["needed"]?.jsonPrimitive?.contentOrNull,
+            )))
             stream.close()
         }
     }

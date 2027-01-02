@@ -44,7 +44,7 @@ fn engine(client: &str, model: &str, effort: &str) -> Engine {
     Engine { client: client.into(), model: model.into(), effort: effort.into() }
 }
 fn talk(id: &str, title: &str, project: &str, status: Status, line: &str, ago: u64) -> Talk {
-    Talk { id: id.into(), title: title.into(), project: project.into(), model: "Opus 5.6".into(), engine: engine("claude", "opus", "high"), status, line: line.into(), at: now() - ago, changes: None, news: status == Status::Ready, done: false, auto: false, failed: false }
+    Talk { id: id.into(), title: title.into(), project: project.into(), model: "Opus 5.6".into(), engine: engine("claude", "opus", "high"), status, line: line.into(), at: now() - ago, changes: None, news: status == Status::Ready, done: false, auto: false, failed: false, claim: None }
 }
 fn usage(name: &str, span: &str, used: f32, left: u64, plan: &str, minutes: u32) -> Usage {
     Usage { name: name.into(), span: span.into(), used, resets: Some(now() + left), plan: plan.into(), minutes }

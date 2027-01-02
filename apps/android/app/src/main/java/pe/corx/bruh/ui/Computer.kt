@@ -171,6 +171,7 @@ private enum class SettingsPage { MAIN, BACKDROP, SOUNDS }
         }
         Reach.Finding -> stringResource(R.string.searching)
         is Reach.Away -> r.why
+        is Reach.Expired -> r.why
         Reach.Stranger -> stringResource(R.string.stranger_here)
         Reach.Blocked -> stringResource(R.string.network_blocked)
     }

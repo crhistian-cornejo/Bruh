@@ -176,7 +176,7 @@ struct Spinner:View {
     /// Without a line to the computer nobody knows whether it still works: the ring stays where it is.
     private var live:Bool {
         if reduced { return false }
-        switch store?.reach { case .away?, .stranger?: return false; default: return true }
+        switch store?.reach { case .away?, .expired?, .stranger?: return false; default: return true }
     }
     var body:some View { Ring(size:size,live:live).id(live) }
 }

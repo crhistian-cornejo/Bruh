@@ -44,7 +44,7 @@ impl Door {
             });
         });
         let mut tools = tools();
-        if let Some(all) = tools.as_array_mut() { if cfg!(target_os = "macos") { all.push(places()); } all.push(here()); all.extend(crate::phone::tools()); }
+        if let Some(all) = tools.as_array_mut() { if cfg!(target_os = "macos") { all.push(places()); } all.push(here()); all.push(phone_link()); all.push(list_peers()); all.push(remote_thread()); all.extend(crate::phone::tools()); }
         if let (Some(all), Some(more)) = (tools.as_array_mut(), more.as_array()) { all.extend(more.iter().cloned()); }
         Ok(Door { tools, port, folder, passes })
     }
@@ -126,6 +126,33 @@ fn places() -> Value {
 fn here() -> Value {
     json!({"name": "my_location", "description": "Dice dónde está el usuario ahora: lat, lon, precisión en metros y dirección. Si escribe desde su móvil, es la del móvil; si no, la del equipo. Úsala solo cuando pida algo cerca de él, desde donde está o que dependa de su zona. El sistema le pide permiso la primera vez.",
         "inputSchema": {"type": "object", "properties": {}}, "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}})
+}
+/// Checks the phone link status and, if missing/expired/limited, surfaces a one-click recovery card on the computer.
+fn phone_link() -> Value {
+    json!({"name": "request_phone_link", "description": "Comprueba el enlace con el móvil del usuario y, si falta, caducó o tiene menos permiso del necesario, muestra en Bruh una tarjeta de un clic para emparejar, renovar o ampliar el acceso con aviso claro de alcance. Nunca cambia permisos por sí sola.",
+        "inputSchema": {"type": "object", "properties": {
+            "access": {"type": "string", "enum": ["view", "write", "all"], "description": "Nivel necesario (view, write o all). Por defecto write."},
+            "reason": {"type": "string", "description": "Motivo corto que verá el usuario en la tarjeta."}
+        }}, "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}})
+}
+/// Lists linked Bruh peer computers/servers, their health, capabilities and recent conversations.
+fn list_peers() -> Value {
+    json!({"name": "list_peers", "description": "Lista otros ordenadores o servidores enlazados con Bruh (su estado de salud, acceso, capacidades y conversaciones recientes). Bloqueada en turnos llegados por un enlace remoto (linkFence).",
+        "inputSchema": {"type": "object", "properties": {
+            "refresh": {"type": "boolean", "description": "Si es true, consulta en vivo el estado actual de cada equipo."}
+        }}, "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": false}})
+}
+/// Starts, reads, adopts (in place with claim_id fencing), messages, stops or releases a thread on a linked peer computer.
+fn remote_thread() -> Value {
+    json!({"name": "remote_thread", "description": "Dirige conversaciones en otro ordenador enlazado con Bruh sin mover su repo ni su historial: crear un hilo nuevo (new), leerlo (read), adoptarlo en su sitio con claim_id (adopt), enviarle un mensaje (send), detenerlo (stop) o soltarlo (release). Si el enlace caducó o falta permiso, muestra una tarjeta de recuperación en un clic. Bloqueada en turnos llegados por enlace remoto (linkFence).",
+        "inputSchema": {"type": "object", "properties": {
+            "peer": {"type": "string", "description": "Nombre o id del equipo enlazado"},
+            "action": {"type": "string", "enum": ["new", "read", "adopt", "send", "stop", "release"], "description": "Qué hacer en el otro equipo"},
+            "talk": {"type": "string", "description": "Id de la conversación remota (requerido para read, adopt, send, stop, release)"},
+            "text": {"type": "string", "description": "Mensaje a enviar (para new y send)"},
+            "project": {"type": "string", "description": "Id de proyecto remoto opcional (para new)"},
+            "claim_id": {"type": "string", "description": "El claim_id devuelto por adopt (recomendado en send/stop/release para respetar el control local)"}
+        }, "required": ["peer", "action"]}})
 }
 fn tools() -> Value {
     let make = |name: &str, about: &str, fields: Value, need: Value| json!({"name": name, "description": about, "inputSchema": {"type": "object", "properties": fields, "required": need}});

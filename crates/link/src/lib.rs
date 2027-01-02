@@ -8,6 +8,7 @@ pub mod ffi;
 pub mod host;
 pub mod identity;
 pub mod invite;
+pub mod peer;
 pub mod phone;
 pub mod relay;
 #[cfg(test)]
@@ -18,7 +19,8 @@ pub mod words;
 
 pub use host::{Desk, Host, Invitation, Options};
 pub use identity::Identity;
-pub use words::{Ask, Device, Page, State, Update};
+pub use peer::{Peer, PeerPool};
+pub use words::{Access, Ask, Capabilities, ClaimInfo, Device, DeviceKind, Health, Origin, Page, Permit, Reason, State, Update};
 
 pub type Done<T> = Result<T, String>;
 /// Where the computer listens unless told otherwise.

@@ -324,6 +324,8 @@ nonisolated struct Room:Codable, Hashable, Sendable {
     var automations = [Automation]()
     var runs = [AutomationRun]()
     var github:Github?
+    var capabilities = LinkCapabilities()
+    var permit:LinkPermit? = nil
     init(from decoder:Decoder) throws {
         let box = try decoder.container(keyedBy:CodingKeys.self)
         name = try box.or(.name,""); version = try box.or(.version,""); talks = try box.or(.talks,[]); approvals = try box.or(.approvals,[])
@@ -338,6 +340,30 @@ nonisolated struct Room:Codable, Hashable, Sendable {
         automations = try box.or(.automations,[])
         runs = try box.or(.runs,[])
         github = try? box.decodeIfPresent(Github.self,forKey:.github)
+        capabilities = (try? box.decodeIfPresent(LinkCapabilities.self,forKey:.capabilities)) ?? LinkCapabilities()
+        permit = try? box.decodeIfPresent(LinkPermit.self,forKey:.permit)
+    }
+}
+
+nonisolated struct LinkCapabilities:Codable, Hashable, Sendable {
+    var typedErrors = false, accessRequest = false, linkHealth = false
+    private enum CodingKeys:String, CodingKey { case typedErrors = "typed_errors", accessRequest = "access_request", linkHealth = "link_health" }
+    init() {}
+    init(from decoder:Decoder) throws {
+        let box = try decoder.container(keyedBy:CodingKeys.self)
+        typedErrors = try box.or(.typedErrors,false)
+        accessRequest = try box.or(.accessRequest,false)
+        linkHealth = try box.or(.linkHealth,false)
+    }
+}
+nonisolated struct LinkPermit:Codable, Hashable, Sendable {
+    let access:String, until:UInt64?, days:Int, health:String
+    init(from decoder:Decoder) throws {
+        let box = try decoder.container(keyedBy:CodingKeys.self)
+        access = try box.or(.access,"all")
+        until = try? box.decodeIfPresent(UInt64.self,forKey:.until)
+        days = try box.or(.days,0)
+        health = try box.or(.health,"idle")
     }
 }
 
@@ -444,8 +470,10 @@ nonisolated enum Ask:Encodable, Sendable {
     case sight(talk:String,item:String,id:String,side:Int)
     /// Only for a computer of level 10: the icon of a site it looked at in that conversation.
     case site(talk:String,site:String)
+    /// Only for a computer of level 11: asks the computer to show the one-click renewal/elevation card.
+    case requestAccess(access:String,reason:String = "")
 
-    private enum Key:String, CodingKey { case lat, lon, accuracy, refused, op, talk, text, project, approval, yes, choices, reply, item, emoji, client, model, effort, query, id, agent, path, whole, index, force, title, done, name, erase, side, site }
+    private enum Key:String, CodingKey { case lat, lon, accuracy, refused, op, talk, text, project, approval, yes, choices, reply, item, emoji, client, model, effort, query, id, agent, path, whole, index, force, title, done, name, erase, side, site, access, reason }
     func encode(to encoder:Encoder) throws {
         var box = encoder.container(keyedBy:Key.self)
         switch self {
@@ -487,6 +515,9 @@ nonisolated enum Ask:Encodable, Sendable {
         case .sight(let talk,let item,let id,let side):
             try box.encode("sight",forKey:.op); try box.encode(talk,forKey:.talk); try box.encode(item,forKey:.item); try box.encode(id,forKey:.id); try box.encode(side,forKey:.side)
         case .site(let talk,let site): try box.encode("site",forKey:.op); try box.encode(talk,forKey:.talk); try box.encode(site,forKey:.site)
+        case .requestAccess(let access,let reason):
+            try box.encode("request_access",forKey:.op); try box.encode(access,forKey:.access)
+            if !reason.isEmpty { try box.encode(reason,forKey:.reason) }
         case .work(let talk,let item): try box.encode("work",forKey:.op); try box.encode(talk,forKey:.talk); try box.encode(item,forKey:.item)
         case .file(let talk,let item,let index): try box.encode("file",forKey:.op); try box.encode(talk,forKey:.talk); try box.encode(item,forKey:.item); try box.encode(index,forKey:.index)
         case .archived: try box.encode("archived",forKey:.op)

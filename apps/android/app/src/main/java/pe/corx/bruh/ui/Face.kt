@@ -191,6 +191,7 @@ private fun crest(shape: Silhouette, at: Offset, r: Float): Path = Path().apply 
         }
         Reach.Finding -> stringResource(R.string.searching)
         is Reach.Away, Reach.Blocked -> stringResource(R.string.disconnected)
+        is Reach.Expired -> stringResource(R.string.expired_title)
         Reach.Stranger -> stringResource(R.string.stranger_title)
     }
     Surface(

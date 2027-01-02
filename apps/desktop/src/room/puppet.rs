@@ -136,6 +136,7 @@ pub fn act(room: Entity<Room>, script: String, window: &mut Window, cx: &mut App
                     "visit" => room.visit(rest, window, cx),
                     "remote" => { let done = room.remote.turn(rest == "on"); room.say(done, cx); }
                     "invite" => { let done = room.remote.invite(); room.say(done, cx); if let (false, Some(c)) = (rest.is_empty(), &*room.remote.code.lock().unwrap()) { let _ = std::fs::write(rest, &c.code); } }
+                    "link-prompt" => { let _ = room.remote.check_for_agent(bruh_link::words::Access::All, (!rest.is_empty()).then(|| rest.to_owned()), true); }
                     // What «Conectar el simulador» does, waited for off the thread that draws.
                     "simulator" if rest.is_empty() => { let remote = room.remote.clone(); std::thread::spawn(move || eprintln!("simulador {:?}", remote.pair_simulator())); }
                     "diff" => crate::review::open(room, None, None, cx),

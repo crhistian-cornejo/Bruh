@@ -173,6 +173,19 @@ import kotlinx.serialization.json.*
 @Serializable data class Tone(val accent: Long? = null, val ground: Long? = null)
 @Serializable data class RoomTheme(val light: Tone = Tone(), val dark: Tone = Tone())
 
+@Serializable data class LinkCapabilities(
+    @SerialName("typed_errors") val typedErrors: Boolean = false,
+    @SerialName("access_request") val accessRequest: Boolean = false,
+    @SerialName("link_health") val linkHealth: Boolean = false,
+)
+
+@Serializable data class LinkPermit(
+    val access: String = "all",
+    val until: Long? = null,
+    val days: Int = 0,
+    val health: String = "idle",
+)
+
 @Serializable data class Room(
     val name: String = "", val version: String = "", val talks: List<Talk> = emptyList(), val approvals: List<Approval> = emptyList(),
     val usage: List<Usage> = emptyList(), val projects: List<Project> = emptyList(), val addresses: List<String> = emptyList(),
@@ -188,6 +201,8 @@ import kotlinx.serialization.json.*
     /** What plays on the computer. */
     val tune: Tune? = null,
     val automations: List<Automation> = emptyList(),
+    val capabilities: LinkCapabilities = LinkCapabilities(),
+    val permit: LinkPermit? = null,
 )
 
 /** The song of the computer: when its first second was, in seconds since 1970, or the one it stopped at. */
@@ -249,6 +264,9 @@ sealed interface Ask {
     data class Restore(val id: String) : Ask
     /** A question that was answered apart goes into the task after all. */
     data class Promote(val talk: String, val id: String) : Ask
+    // Level 11 asks.
+    /** Asks the computer to show the one-click renewal or elevation card. */
+    data class RequestAccess(val access: String = "all", val reason: String = "") : Ask
 
     fun json(): JsonObject = buildJsonObject {
         when (this@Ask) {
@@ -295,6 +313,7 @@ sealed interface Ask {
             is PutAway -> { put("op", "archive"); put("talk", talk); put("force", force) }
             is Restore -> { put("op", "restore"); put("id", id) }
             is Promote -> { put("op", "promote"); put("talk", talk); put("id", id) }
+            is RequestAccess -> { put("op", "request_access"); put("access", access); if (reason.isNotEmpty()) put("reason", reason) }
             is Here -> { put("op", "here"); put("id", id); put("lat", lat); put("lon", lon); put("accuracy", accuracy); put("refused", refused) }
         }
     }

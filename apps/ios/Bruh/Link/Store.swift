@@ -5,8 +5,9 @@ import UIKit
 /// What the screens look at. The computer is the one that knows: here there is only the last thing it said.
 @Observable final class Store {
     enum Reach:Equatable {
-        case finding, here, away(String), stranger
-        var lost:Bool { switch self { case .away, .stranger: true; case .finding, .here: false } }
+        case finding, here, away(String), expired(String), stranger
+        var lost:Bool { switch self { case .away, .expired, .stranger: true; case .finding, .here: false } }
+        var isExpired:Bool { if case .expired = self { true } else { false } }
     }
     private(set) var pairing = Vault.read()
     /// The welcome is up: the first time, with no computer paired. It stays until a computer is paired.
@@ -22,6 +23,9 @@ import UIKit
     /// The long explanation of why the computer is not found. It is shown the first time it happens and never again: after that
     /// the badge on the face says it.
     private(set) var explaining:String?
+    /// Last access refusal when the computer supports one-click access requests.
+    private(set) var accessPrompt:Wire.Fault?
+    var hasLineCard:Bool { reach == .stranger || reach.isExpired || accessPrompt != nil || explaining != nil }
     /// A code that came in a link, waiting for the user to say yes.
     var invitation:String?
     /// What a new conversation and an agent can be set with, and the skills of the computer; asked for when a screen needs them.
@@ -213,7 +217,8 @@ import UIKit
                     case .over(let why):
                         guard !Task.isCancelled else { return }
                         if why.kind == .stranger { withAnimation(.snap) { self?.link = nil; self?.reach = .stranger }; return }
-                        self?.lost(why.localizedDescription)
+                        if why.code == .linkExpired { withAnimation(.snap) { self?.link = nil; self?.reach = .expired(why.localizedDescription) } }
+                        else { self?.lost(why.localizedDescription) }
                     }
                 }
                 try? await Task.sleep(for:.seconds(wait))
@@ -247,7 +252,7 @@ import UIKit
         let old = room
         let came = reach != .here
         Paint.shared.take(new.theme)
-        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration:0.3)) { room = new; reach = .here; explaining = nil; if talk(held) == nil { held = newest?.id } }
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .smooth(duration:0.3)) { room = new; reach = .here; explaining = nil; if let need = accessPrompt?.needed, let have = new.permit?.access, have == "all" || have == need { accessPrompt = nil }; if talk(held) == nil { held = newest?.id } }
         answered.formIntersection(new.approvals.map(\.id))
         erased.formIntersection(new.talks.map(\.id))
         let events = notices.runs(new,away:away)
@@ -374,9 +379,27 @@ import UIKit
         return await asked.value ?? pages[talk]
     }
     private func failed(_ error:Error) {
-        if (error as? Wire.Fault)?.kind == .stranger { withAnimation(.snap) { reach = .stranger } }
+        if let fault = error as? Wire.Fault {
+            if fault.kind == .stranger { withAnimation(.snap) { reach = .stranger } }
+            else if fault.code == .linkExpired { withAnimation(.snap) { reach = .expired(fault.localizedDescription) } }
+            else if fault.code == .linkAccess && (room?.capabilities.accessRequest == true || (room?.level ?? 0) >= 11) {
+                withAnimation(.snap) { accessPrompt = fault }
+            }
+        }
         notice = error.localizedDescription
     }
+    /// Asks the computer to show the one-click renewal or access-elevation card.
+    func requestAccess(_ access:String,reason:String = "") async {
+        guard let pairing else { return }
+        do {
+            _ = try await Wire.ask(pairing,.requestAccess(access:access,reason:reason))
+            withAnimation(.snap) { accessPrompt = nil }
+            toast = String(localized:"Solicitud enviada al ordenador")
+        } catch {
+            notice = error.localizedDescription
+        }
+    }
+    func dismissAccessPrompt() { withAnimation(.snap) { accessPrompt = nil } }
     func start(_ text:String,in project:String,engine:Engine = Engine()) async -> String? {
         // A computer of level 2 takes a model, but not «auto».
         let asked = !editable || (engine.client == "auto" && !chooses) ? Engine() : engine

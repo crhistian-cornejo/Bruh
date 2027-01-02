@@ -39,7 +39,7 @@ impl Desk {
     pub fn fork(&self, chat: &str, item: &str, apart: bool) -> Done<String> {
         let c = self.read(|s| s.chat(chat).cloned()).ok_or(t!("Esa conversación ya no está."))?;
         let at = c.items.iter().position(|i| i.id == item).ok_or(t!("Ese mensaje ya no está."))?;
-        let mut new = Chat { id: id(), title: tf!("{} (otra vía)", c.title), items: c.items[..=at].to_vec(), parent: Some(c.id.clone()), born: None, created: now(), updated: now(), news: false, group: None, automation: None, goal: None, ship: Ship::default(), wake: None, awaits: vec![], ..c };
+        let mut new = Chat { id: id(), title: tf!("{} (otra vía)", c.title), items: c.items[..=at].to_vec(), parent: Some(c.id.clone()), born: None, created: now(), updated: now(), news: false, group: None, automation: None, goal: None, ship: Ship::default(), wake: None, awaits: vec![], claim: None, ..c };
         // The copy belongs to the first one. This one makes its own from it, or works where the project is.
         if new.copy.is_some() || apart { new.apart = true; new.base = String::new(); }
         new.left.clear();

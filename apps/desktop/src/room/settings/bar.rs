@@ -41,7 +41,8 @@ impl Room {
         rows(light, l.ink.opacity(0.055)).gap(px(12.0)).child(account).children(GROUPS.map(|(title, group)| div().flex().flex_col().gap(px(2.0))
             .child(div().px(px(8.0)).pt(px(4.0)).pb(px(3.0)).text_size(px(11.0)).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(bruh_lang::tr(title)))
             .children(group.iter().map(|&page| {
-            crate::feel::stir(page.title(), entry(light, page.title(), self.page == page, false, cx).child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0)).child(kit::tile(page.symbol(), cx)).child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).child(page.title())))
+            let dot = (page == Page::Phone).then(|| self.remote.health()).flatten().filter(|h| *h != bruh_link::Health::Idle).map(|h| super::automations::phone::health_dot(h, cx));
+            crate::feel::stir(page.title(), entry(light, page.title(), self.page == page, false, cx).child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0)).child(kit::tile(page.symbol(), cx)).child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).child(page.title())).children(dot))
                 .on_click(cx.listener(move |room, _, _, cx| room.open_page(page, cx))))
         }).collect::<Vec<_>>()))).into_any_element()
     }

@@ -15,6 +15,18 @@ pub fn view(room: &mut Room, project: Option<&str>, cx: &mut Context<Room>) -> D
     super::follow_head(room, cx);
     let l = Look::of(cx);
     let me = cx.entity().downgrade();
+    let peers = room.peers.list();
+    let chosen_peer = room.chat.is_none().then(|| room.target_peer.clone()).flatten().and_then(|id| peers.iter().find(|p| p.id == id).cloned());
+    // Capy-style machine selector when starting a new conversation and at least one peer computer is linked.
+    let machine = (room.chat.is_none() && !peers.is_empty()).then(|| {
+        let of = me.clone();
+        let label = chosen_peer.as_ref().map(|p| p.name.clone()).unwrap_or_else(|| places::here().to_owned());
+        let tip = chosen_peer.as_ref().map(|p| tf!("Trabajará en «{name}»", name = p.name)).unwrap_or_else(|| t!("Elegir equipo").to_owned());
+        word("pill-machine", "laptop", label, 180.0, tip, l, move |_, cx| of.upgrade().map(|room| machines(&room, cx)).unwrap_or_default(), cx)
+    });
+    if chosen_peer.is_some() {
+        return div().w_full().h(px(28.0)).mb(px(5.0)).px(px(6.0)).flex().items_center().gap(px(6.0)).children(machine).child(div().flex_1());
+    }
     let now = project.map(str::to_owned);
     let name = now.as_deref().map_or_else(|| t!("Elegir proyecto").to_owned(), |p| crate::remote::name_of(p));
     let of = me.clone();
@@ -29,7 +41,38 @@ pub fn view(room: &mut Room, project: Option<&str>, cx: &mut Context<Room>) -> D
         word("pill-place", "laptop", format!("{} · {}", places::here(), stand.words()), 280.0, tip, l, move |_, cx| of.upgrade().map(|room| places::ways(&room, cx)).unwrap_or_default(), cx)
     });
     let branch = (project.is_some() && !branch.is_empty()).then(|| word("pill-branch", "git-branch", branch.clone(), 170.0, tf!("Rama de git: {}", branch), l, move |_, cx| me.upgrade().map(|room| places::branches(&room, cx)).unwrap_or_default(), cx));
-    div().w_full().h(px(28.0)).mb(px(5.0)).px(px(6.0)).flex().items_center().gap(px(6.0)).child(chooser).children(place).child(div().flex_1()).children(branch)
+    div().w_full().h(px(28.0)).mb(px(5.0)).px(px(6.0)).flex().items_center().gap(px(6.0)).children(machine).child(chooser).children(place).child(div().flex_1()).children(branch)
+}
+
+fn machines(room: &Entity<Room>, cx: &App) -> Vec<Entry> {
+    let weak = room.downgrade();
+    let current = room.read(cx).target_peer.clone();
+    let peers = room.read(cx).peers.list();
+    let mut rows = vec![Entry::header(t!("Dónde trabajar"))];
+    {
+        let weak = weak.clone();
+        rows.push(Entry::row(places::here(), move |_, cx| {
+            let _ = weak.update(cx, |room, cx| { room.target_peer = None; cx.notify(); });
+        }).icon("laptop").on(current.is_none()));
+    }
+    if !peers.is_empty() {
+        rows.push(Entry::line());
+        for p in peers {
+            let weak = weak.clone();
+            let id = p.id.clone();
+            let on = current.as_deref() == Some(id.as_str());
+            let note = match p.health {
+                bruh_link::Health::Online => t!("Conectado"),
+                bruh_link::Health::Expiring => t!("Por caducar"),
+                bruh_link::Health::Expired => t!("Caducado"),
+                bruh_link::Health::Idle => t!("Enlazado"),
+            };
+            rows.push(Entry::row(p.name, move |_, cx| {
+                let _ = weak.update(cx, |room, cx| { room.target_peer = Some(id.clone()); cx.notify(); });
+            }).icon("monitor").note(note).on(on));
+        }
+    }
+    rows
 }
 /// One of them: its icon, what it says and the arrow. It comes to its full ink under the pointer.
 #[allow(clippy::too_many_arguments)]

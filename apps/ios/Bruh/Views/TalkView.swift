@@ -68,7 +68,7 @@ struct TalkView:View {
 
     private var mood:Mood {
         switch store.reach {
-        case .away, .stranger: .deflated
+        case .away, .expired, .stranger: .deflated
         case .finding: .curious
         case .here: cheering ? .delighted : talk?.status == .needs ? .listening : voice != nil ? .listening : writing ? .curious : .calm
         }
@@ -318,7 +318,7 @@ struct TalkView:View {
                 }
             }
             .padding(.horizontal,16)
-            if store.reach == .stranger || store.explaining != nil { LineCard().padding(.horizontal,16) }
+            if store.hasLineCard { LineCard().padding(.horizontal,16) }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1).padding(.top,2).padding(.bottom,6).frame(maxWidth:.infinity)
     }

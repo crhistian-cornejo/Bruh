@@ -41,6 +41,7 @@ mod typing;
 mod usage;
 #[cfg(target_os = "macos")]
 mod dock;
+mod dock_cli;
 mod sides;
 mod shortcuts;
 mod hotkeys;
@@ -62,6 +63,7 @@ mod inbox;
 mod landscape;
 mod life;
 mod look;
+mod peers;
 mod remote;
 mod room;
 mod social;
@@ -121,6 +123,10 @@ fn main() {
         let home = store::home();
         bruh_lang::set(bruh_lang::choose(&bruh_system::prefs::Prefs::at(home.join("sistema.json")).text("language")));
         std::process::exit(bruh_core::door::chat::run(&home, rest));
+    }
+    // Headless peer/phone host for Mac Mini or servers without opening a GPUI window.
+    if let [mode, rest @ ..] = &args[..] && mode == "dock" {
+        std::process::exit(dock_cli::run(rest));
     }
     let Some(mut only) = only::take(&store::home()) else { return };
     let (knock, mut knocks) = futures::channel::mpsc::unbounded();

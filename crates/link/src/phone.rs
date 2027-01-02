@@ -5,7 +5,7 @@ use crate::{
     invite::{Address, Code},
     relay::{self, Room},
     tls, wire,
-    words::{Ask, Letter, News, Page, Reply, Update},
+    words::{Access, Ask, DeviceKind, Letter, News, Page, Reason, Update, WireErr, WireReply},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::Value;
@@ -35,23 +35,45 @@ pub enum Kind {
 pub struct Fault {
     pub kind: Kind,
     pub error: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<Reason>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub needed: Option<Access>,
 }
 impl Fault {
     fn away() -> Self {
-        Self { kind: Kind::Away, error: t!("No encuentro el ordenador. Comprueba que está despierto y que los dos tienen conexión.").into() }
+        Self { kind: Kind::Away, error: t!("No encuentro el ordenador. Comprueba que está despierto y que los dos tienen conexión.").into(), code: None, needed: None }
     }
     fn stranger() -> Self {
-        Self { kind: Kind::Stranger, error: t!("El ordenador ya no reconoce este teléfono. Empareja otra vez.").into() }
+        Self { kind: Kind::Stranger, error: t!("El ordenador ya no reconoce este teléfono. Empareja otra vez.").into(), code: Some(Reason::LinkMissing), needed: None }
     }
 }
 impl From<String> for Fault {
     fn from(error: String) -> Self {
-        Self { kind: Kind::Refused, error }
+        Self { kind: Kind::Refused, error, code: None, needed: None }
+    }
+}
+impl From<WireErr> for Fault {
+    fn from(err: WireErr) -> Self {
+        match err {
+            WireErr::Typed { error, code, needed } => Self {
+                kind: if code == Reason::LinkMissing { Kind::Stranger } else { Kind::Refused },
+                error,
+                code: Some(code),
+                needed,
+            },
+            WireErr::Plain(error) => Self::from(error),
+        }
     }
 }
 
 /// Enrols this phone with what the code says, and forgets the code.
 pub async fn pair(code: &str, name: &str) -> Result<(Identity, Computer), Fault> {
+    pair_as(code, name, DeviceKind::Phone).await
+}
+
+/// Enrols a client (`DeviceKind::Phone` or `DeviceKind::Computer`) with a single-use pairing code.
+pub async fn pair_as(code: &str, name: &str, kind: DeviceKind) -> Result<(Identity, Computer), Fault> {
     let code = Code::read(code)?;
     let old = || Fault::from(String::from(t!("El código ya no sirve. Pide otro en el ordenador.")));
     if code.over() {
@@ -59,7 +81,7 @@ pub async fn pair(code: &str, name: &str) -> Result<(Identity, Computer), Fault>
     }
     let once = Identity::from_secret(&code.secret)?;
     let mine = Identity::new()?;
-    let letter = Letter::Pair { certificate: mine.certificate().into(), proof: mine.proof(&once.fingerprint()?)?, name: name.into() };
+    let letter = Letter::Pair { certificate: mine.certificate().into(), proof: mine.proof(&once.fingerprint()?)?, name: name.into(), kind };
     let (_endpoint, line, _) = connect(&once, &code.pin(), &code.addresses).await?;
     let told: Computer = exchange(&line, &letter).await.map_err(|fault| if fault.kind == Kind::Stranger { old() } else { fault })?;
     line.close(0u32.into(), b"paired");
@@ -142,10 +164,10 @@ async fn exchange<T: DeserializeOwned>(line: &quinn::Connection, letter: &Letter
         let (mut send, mut receive) = line.open_bi().await.map_err(|_| String::new())?;
         wire::write(&mut send, letter, wire::ASK).await?;
         let _ = send.finish();
-        wire::read::<Reply<T>>(&mut receive, wire::REPLY).await
+        wire::read::<WireReply<T>>(&mut receive, wire::REPLY).await
     };
     match timeout(Duration::from_secs(40), talk).await {
-        Ok(Ok(reply)) => Ok(reply?),
+        Ok(Ok(reply)) => reply.map_err(Fault::from),
         Ok(Err(_)) => {
             // The reason of the goodbye may still be on its way.
             let _ = timeout(Duration::from_millis(300), line.closed()).await;
@@ -197,7 +219,7 @@ impl Line {
 
     /// `id` names this request: sent twice with the same one, it is done once.
     pub async fn ask(&self, id: &str, ask: Ask) -> Result<Value, Fault> {
-        let letter = Letter::Ask { id: id.into(), ask };
+        let letter = Letter::Ask { id: id.into(), ask, typed: true };
         let (line, used) = self.line().await?;
         match exchange(&line, &letter).await {
             // One that was open may have died while the phone slept. A new one tells.
@@ -221,12 +243,12 @@ impl Line {
                 fault(line)
             };
             let Ok((mut send, mut receive)) = line.open_bi().await else { return Err(lost(&line).await) };
-            if wire::write(&mut send, &Letter::Watch { talk, notices }, wire::ASK).await.is_err() {
+            if wire::write(&mut send, &Letter::Watch { talk, notices, typed: true }, wire::ASK).await.is_err() {
                 return Err(lost(&line).await);
             }
             let mut page = Page::default();
             loop {
-                match timeout(BEAT * 3, wire::read::<Reply<News>>(&mut receive, wire::REPLY)).await {
+                match timeout(BEAT * 3, wire::read::<WireReply<News>>(&mut receive, wire::REPLY)).await {
                     Ok(Ok(Ok(News::State(state)))) => tell(Update::State(state)),
                     Ok(Ok(Ok(News::Page(patch)))) => {
                         patch.apply(&mut page);

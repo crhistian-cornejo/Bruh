@@ -716,6 +716,7 @@ impl Room {
             let status = if live { t!("Se envía al terminar") } else if dry { t!("Se envía cuando haya un modelo con cuota") } else { t!("En espera: la tarea anterior falló") };
             all.push(held(id, one, Some((n > 0, n + 1 < count)), now, live, status, ack, cx));
         }
+        all.extend(crate::waits::claimed(self, id, cx));
         all.extend(crate::waits::waiting(self, id, window, cx));
         if all.is_empty() { return self.cold_line(id, cx); }
         let all = div().w_full().flex().flex_col().gap(px(10.0)).children(all).into_any_element();

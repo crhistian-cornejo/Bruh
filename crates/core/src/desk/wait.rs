@@ -25,11 +25,12 @@ pub(super) fn read_offered() -> Value {
             "last": {"type": "integer", "description": "Cuántos mensajes, desde el final. 6 si se omite"}}, "required": []}})
 }
 pub(super) fn tell_offered() -> Value {
-    json!({"name": "tell_thread", "description": "Escribe a otra conversación que el usuario enlazó en esta, o a un hilo hijo. Lo lee al acabar lo que hace, o empieza ya si está libre. Con wait, cuando termine se te despierta con su respuesta: cierra tu turno y no la esperes. No hace falta para saber que terminó algo que ya esperas.",
+    json!({"name": "tell_thread", "description": "Escribe a otra conversación que el usuario enlazó en esta, o a un hilo hijo o adoptado. Lo lee al acabar lo que hace, o empieza ya si está libre. Con wait, cuando termine se te despierta con su respuesta: cierra tu turno y no la esperes. Si adoptaste el hilo con adopt_thread, pasa claim_id para respetar el control del usuario.",
         "inputSchema": {"type": "object", "properties": {
             "thread": {"type": "string", "description": "Su nombre o su id"},
             "message": {"type": "string", "description": "Qué necesitas, con lo que tenga que saber"},
-            "wait": {"type": "boolean", "description": "false si no necesitas su respuesta. true si se omite"}}, "required": ["thread", "message"]}})
+            "wait": {"type": "boolean", "description": "false si no necesitas su respuesta. true si se omite"},
+            "claim_id": {"type": "string", "description": "El claim_id si adoptaste el hilo con adopt_thread"}}, "required": ["thread", "message"]}})
 }
 
 /// The ones that go with what is about to be answered: of the last message, and of those before it that nobody got to answer.
@@ -83,7 +84,7 @@ impl State {
             && self.chat(id).and_then(|c| c.items.iter().rev().find(|i| !i.mine && !i.auto)).is_some_and(|i| i.failed && !i.stopped)
     }
     /// Whether `one` waits, itself or through others, for `other`: the other way round neither would end.
-    fn waits_for(&self, one: &str, other: &str) -> bool {
+    pub(super) fn waits_for(&self, one: &str, other: &str) -> bool {
         let (mut next, mut seen) = (vec![one], HashSet::new());
         while let Some(now) = next.pop() {
             if now == other { return true; }
@@ -115,11 +116,12 @@ impl State {
         !self.live.contains_key(&c.id) && self.queue.get(&c.id).is_none_or(Vec::is_empty) && !self.cuts.contains_key(&c.id) && !self.passing.contains_key(&c.id) && c.wake.is_none()
             && !c.items.last().is_some_and(|i| i.cut || i.halted)
     }
-    /// The ones this conversation may read and write to: those the user brought, the ones it waits for and its own threads.
+    /// The ones this conversation may read and write to: those the user brought, the ones it waits for, its own threads and those it claimed.
     fn known(&self, chat: &str) -> Vec<&Chat> {
         let Some(me) = self.chat(chat) else { return vec![] };
         let mut ids: Vec<&str> = me.items.iter().filter(|i| i.mine && !i.auto).flat_map(|i| &i.threads).chain(&me.awaits).map(|t| t.id.as_str()).collect();
         ids.extend(self.threads(chat).map(|c| c.id.as_str()));
+        ids.extend(self.claims_of(chat).map(|c| c.id.as_str()));
         let mut seen = HashSet::new();
         ids.into_iter().filter(|id| *id != chat && seen.insert(*id)).filter_map(|id| self.chat(id)).collect()
     }
@@ -157,7 +159,7 @@ impl State {
     }
 }
 
-fn mine(who: &str) -> Done<()> { if who.starts_with(helpers::PASS) || who.starts_with(ASKS) { Err("Eso lo hace la conversación principal. Dilo en tu respuesta.".into()) } else { Ok(()) } }
+pub(super) fn mine(who: &str) -> Done<()> { if who.starts_with(helpers::PASS) || who.starts_with(ASKS) { Err("Eso lo hace la conversación principal. Dilo en tu respuesta.".into()) } else { Ok(()) } }
 
 impl Desk {
     /// The message about to be sent brings those conversations.
@@ -187,6 +189,7 @@ impl Desk {
     /// each turn, and with the clock for what ends with none.
     pub(super) fn settle_waits(self: &Arc<Self>) {
         if self.closed.load(Ordering::SeqCst) { return; }
+        self.settle_claims();
         let moved = self.read(|s| s.chats.iter().flat_map(|c| c.awaits.iter().map(move |a| (c, a))).filter(|(_, a)| a.end.is_none_or(|e| e == Ended::Stopped))
             .filter_map(|(c, a)| { let end = s.over(&a.id); (end != a.end).then(|| (c.id.clone(), Linked { end, ..s.left(a) })) }).collect::<Vec<_>>());
         for (chat, one) in moved {
@@ -230,7 +233,7 @@ impl Desk {
         if all.is_empty() { "El usuario no enlazó ninguna conversación con esta. Si hace falta, pídele que arrastre una a su mensaje.".into() } else { format!("Conversaciones que puedes leer:\n{}", all.join("\n")) }
     }
     /// One of those it may read, by its id or its name.
-    fn found(&self, who: &str, wanted: &str) -> Done<String> {
+    pub(super) fn found(&self, who: &str, wanted: &str) -> Done<String> {
         let key = crate::crew::key(wanted);
         self.read(|s| {
             let all = s.known(who);
@@ -265,12 +268,20 @@ impl Desk {
     /// `tell_thread`.
     pub fn tell_thread(self: &Arc<Self>, who: &str, input: &Value) -> Done<String> {
         mine(who)?;
-        let (message, wait) = (text(input, "message").trim(), input["wait"] != false);
+        let (message, wait, claim_id) = (text(input, "message").trim(), input["wait"] != false, text(input, "claim_id").trim());
         if message.is_empty() { return Err("Falta qué decirle, en message.".into()); }
         let other = self.found(who, text(input, "thread").trim())?;
         let (from, to) = self.read(|s| {
             let me = s.chat(who).filter(|_| s.live.contains_key(who)).ok_or("Esa tarea ya terminó.")?;
             let to = s.chat(&other).ok_or("Esa conversación ya no está.")?;
+            if !claim_id.is_empty() {
+                s.validate_claim(&other, claim_id).map_err(|e| e.to_string())?;
+            } else if let Some(cl) = &to.claim
+                && !(cl.peer.is_none() && cl.captain == who)
+            {
+                let owner = if !cl.captain_title.is_empty() { cl.captain_title.as_str() } else { cl.captain.as_str() };
+                return Err(format!("«{}» está adoptada por «{owner}». Suéltala primero antes de escribirle.", to.title));
+            }
             if me.access.looks() || s.only_look.contains(who) { return Err("Este chat es de solo lectura: puede leer otra conversación, pero no encargarle trabajo. Dilo en tu respuesta.".to_owned()); }
             if least(me.access, to.access) != to.access { return Err(format!("«{}» puede hacer más que este chat sin preguntar, así que no le escribas tú. Dilo en tu respuesta y el usuario decide.", to.title)); }
             if s.waits_for(&other, who) { return Err(format!("«{}» está esperando a esta conversación: si le escribes, ninguna acabaría. Termina lo tuyo y le llegará.", to.title)); }

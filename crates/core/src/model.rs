@@ -460,6 +460,26 @@ pub struct Chat {
     /// Active `/swarm` orchestration contract and deterministic limits for this conversation.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub swarm: Option<crate::crew::swarm::Swarm>,
+    /// Active takeover ownership by a local or remote orchestrator, fenced by `claim_id`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub claim: Option<Claim>,
+}
+/// Ownership of an existing conversation taken over by an orchestrator ("captain"), local or on a linked peer.
+/// Releasing locally clears `claim` immediately so any subsequent captain call with the old `claim_id` fails with `claim_released`.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Claim {
+    pub captain: String,
+    pub claim_id: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub captain_title: String,
+    /// Fingerprint of the remote peer that adopted this conversation; `None` for a local captain.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub peer: Option<String>,
+    /// Human name of the remote peer, when adopted remotely.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub peer_name: String,
+    pub since: f64,
 }
 /// The agents of a group, by their ids, and how it is seen in the lists.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

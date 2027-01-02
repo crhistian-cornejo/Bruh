@@ -46,6 +46,8 @@ pub struct Fields {
     /// A fact the user writes by hand for the memory.
     pub fact: Entity<InputState>,
     pub address: Entity<InputState>, pub name: Entity<InputState>, pub prompt: Entity<TextareaState>,
+    /// Single-use `bruh:...` pairing code pasted to link another Bruh computer/server.
+    pub peer_code: Entity<InputState>,
 }
 impl Fields {
     /// Puts words in the field and leaves the caret after them. By itself the field leaves it before, and what is typed next would go first.
@@ -71,7 +73,7 @@ impl BackIn for WeakEntity<Room> {
 }
 pub struct Room {
     pub parts: crate::parts::Parts,
-    pub desk: Arc<Desk>, pub remote: Arc<Remote>, pub chat: Option<String>, pub new: New, pub fields: Fields,
+    pub desk: Arc<Desk>, pub remote: Arc<Remote>, pub peers: Arc<crate::peers::Peers>, pub target_peer: Option<String>, pub chat: Option<String>, pub new: New, pub fields: Fields,
     pub(crate) list: ListState, shape: (Option<String>, usize, bool), seen: usize,
     pub side: Option<Side>, /** The page of each one. By itself, the one in front. */ pub web: crate::own::Owned<Web>,
     /// The steps the user opened, the message whose going back is being asked and the text of what went wrong.
@@ -106,6 +108,7 @@ impl Room {
             message: line(t!("Qué cambia"), window, cx), title: line(t!("Título de la pull request"), window, cx), body: cx.new(|cx| TextareaState::new(window, cx).auto_grow(2, 6).placeholder(t!("Descripción"))),
             phonic: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Pega la clave")).masked(true)), gemini: cx.new(|cx| InputState::new(window, cx).placeholder(t!("Pega la clave")).masked(true)), balance: line("$0.00", window, cx), fact: line(t!("Prefiero respuestas cortas"), window, cx),
             address: line("localhost:3000", window, cx), name: line(t!("Ponle un nombre"), window, cx), prompt: cx.new(|cx| TextareaState::new(window, cx).auto_grow(3, 12).placeholder(t!("Por ejemplo: busca las 5 noticias de IA más importantes"))),
+            peer_code: line(t!("Pega el código del otro equipo"), window, cx),
         };
         let subs = vec![
             cx.subscribe_in(&fields.text, window, |room, _, event: &InputEvent, window, cx| match event {
@@ -136,6 +139,7 @@ impl Room {
         ];
         let prefs = desk.read(|s| s.prefs.clone());
         let remote = Remote::new(desk.clone(), computer(), crate::remote::keychain());
+        let peers = crate::peers::Peers::open(desk.clone(), computer());
 
         // The desk rings from any thread. Many rings in a moment are one drawing.
         let (ring, mut rung) = mpsc::unbounded();
@@ -150,9 +154,12 @@ impl Room {
         remote.whole(body.prefs.on("verbose", false));
         let hands = body.clone();
         let phone = Arc::downgrade(&remote);
+        let peer_mesh = Arc::downgrade(&peers);
         let machines = computers.clone();
         let door: bruh_core::door::Page = Arc::new(move |chat, tool, input| {
             if tool == "my_location" { return crate::cards::my_location(&*phone.upgrade().ok_or("Bruh se está cerrando.")?, chat); }
+            if tool == "request_phone_link" { return crate::cards::request_phone_link(&*phone.upgrade().ok_or("Bruh se está cerrando.")?, &hands.desk, chat, input); }
+            if matches!(tool, "list_peers" | "remote_thread") { return peer_mesh.upgrade().ok_or("Bruh se está cerrando.")?.agent_tool(chat, tool, input); }
             #[cfg(target_os = "macos")]
             if tool == "places_search" { return crate::cards::search_places(input); }
             if tool == crate::computer::NAME { return machines.act(&hands, chat, input).map(parts); }
@@ -218,7 +225,7 @@ impl Room {
             room.show(Some(chat), window, cx); crate::stage::open(room, crate::stage::Page::Chat, window, cx) }); }); });
         let mut room = Room {
             parts: crate::parts::Parts { computer: crate::computer::State::new(computers), ..Default::default() },
-            new: fresh(&prefs), desk, remote, chat: None, fields, list: ListState::new(0, ListAlignment::Bottom, px(600.0)), shape: (None, 0, false), seen: 0, side: None, web,
+            new: fresh(&prefs), desk, remote, peers, target_peer: None, chat: None, fields, list: ListState::new(0, ListAlignment::Bottom, px(600.0)), shape: (None, 0, false), seen: 0, side: None, web,
             open: HashSet::new(), back: None, notice: opened.err(), goal: false, dig: false, compare: vec![], comparing: false, chosen: HashMap::new(), risky: None, proposing: false, risky_archive: false, files: vec![], foreseen: None, body, glass: Glass::new(), page: settings::Page::General, music: None, dictated: None, line: CallLine::default(), ear: (false, String::new()), reading: None, looking: String::new(), before: vec![], found: Default::default(), front: Default::default(), split: Default::default(), draft_files: HashMap::new(), drafts: HashMap::new(), _tasks: tasks, _subs: subs,
         };
         room.fields.text.update(cx, |f, cx| f.focus(window, cx));
@@ -233,7 +240,7 @@ impl Room {
         self.fields.language = bruh_lang::now();
         let f = &self.fields;
         for (field, words) in [(&f.aim, t!("Qué tiene que ser verdad al terminar")), (&f.check, t!("Orden que lo comprueba, como «cargo test» (opcional)")), (&f.message, t!("Qué cambia")),
-            (&f.title, t!("Título de la pull request")), (&f.phonic, t!("Pega la clave")), (&f.gemini, t!("Pega la clave")), (&f.name, t!("Noticias de IA"))] {
+            (&f.title, t!("Título de la pull request")), (&f.phonic, t!("Pega la clave")), (&f.gemini, t!("Pega la clave")), (&f.name, t!("Noticias de IA")), (&f.peer_code, t!("Pega el código del otro equipo"))] {
             field.update(cx, |f, cx| f.set_placeholder(words, window, cx));
         }
         for (field, words) in [(&f.text, t!("Escribe a Bruh")), (&f.body, t!("Descripción")), (&f.prompt, t!("Por ejemplo: busca las 5 noticias de IA más importantes"))] {
@@ -473,6 +480,33 @@ impl Room {
                 Ok(all) => { self.clean(window, cx); self.show(all.into_iter().next(), window, cx); }
                 Err(why) => { self.notice = Some(why); cx.notify(); }
             }
+            return;
+        }
+        if self.chat.is_none() && let Some(peer_id) = self.target_peer.clone() {
+            let peer_name = self.peers.find(&peer_id).map(|p| p.name).unwrap_or_else(|| peer_id.clone());
+            let peers = self.peers.clone();
+            let text_out = words.clone();
+            self.clean(window, cx);
+            self.notice = Some(tf!("Enviando a «{name}»…", name = peer_name));
+            let sent = cx.background_executor().spawn(async move {
+                peers.new_talk(&peer_id, "", &text_out, "", "", "", true)
+            });
+            cx.spawn_in(window, async move |room, cx| {
+                let result = sent.await;
+                let _ = room.update_in(cx, |room, _, cx| {
+                    match result {
+                        Ok(_talk_id) => {
+                            room.body.chimes.play(Chime::Allow);
+                            room.notice = Some(tf!("Iniciado en «{name}».", name = peer_name));
+                        }
+                        Err(fault) => {
+                            room.notice = Some(fault.error);
+                        }
+                    }
+                    cx.notify();
+                });
+            }).detach();
+            cx.notify();
             return;
         }
         let id = match &self.chat {

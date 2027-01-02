@@ -4,7 +4,7 @@ mod calendar;
 mod editor;
 mod form;
 pub mod page;
-mod phone;
+pub(super) mod phone;
 mod places;
 mod schedule;
 mod wheel;

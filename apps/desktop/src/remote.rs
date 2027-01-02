@@ -76,6 +76,8 @@ pub struct Remote { desk: Arc<Desk>, kept: Mutex<KeptState>, /// Serializes writ
     pub joined: AtomicBool,
     /// The last one paired, until the user says whether it may approve.
     fresh: Mutex<Option<String>>,
+    /// A pending one-click link recovery, renewal or elevation prompt surfaced over the composer and in Settings.
+    prompt: Mutex<Option<LinkPrompt>>,
     /// Where the key is kept, if not in the file.
     secrets: Option<Arc<dyn Secrets>>,
     /// Turning it on may wait for the keychain, and so for the user: one at a time, and the last thing that was wanted.
@@ -112,6 +114,17 @@ pub fn tune_of(view: &bruh_system::music::View, tempo: f32) -> Option<words::Tun
         duration: song.duration, tempo: tempo.round() as u32, colors: [hex(tones.vivid), hex(tones.average)],
     })
 }
+/// A pending one-click action for the user's phone link, shown over the composer and in Settings → Acceso remoto.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum LinkPrompt {
+    /// Remote access is off or no phone is paired yet.
+    Enable { reason: Option<String> },
+    /// A paired phone's lease expired and can be renewed in one click without re-pairing.
+    Renew { id: String, name: String, days: u32, reason: Option<String> },
+    /// A paired phone (newly paired, asked from the phone, or asked by an agent) requests higher access.
+    Elevate { id: String, name: String, want: words::Access, reason: Option<String> },
+}
+
 /// What the phone did with a conversation. Opening it counts as using it, as opening it here does.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Deed { Used(String), Closed(String, bool), Gone(String) }
@@ -144,7 +157,7 @@ impl Remote {
     fn asleep(desk: Arc<Desk>, name: String, secrets: Option<Arc<dyn Secrets>>) -> Arc<Remote> {
         let kept: Kept = store::load(&desk.home.join("movil.json")).unwrap_or_default();
         let on = kept.on;
-        let me = Arc::new(Remote { desk: desk.clone(), kept: Mutex::new(KeptState { data: kept, ..KeptState::default() }), saving: Mutex::default(), host: Mutex::default(), rung: Arc::default(), code: Mutex::default(), name, plans: Mutex::default(), joined: AtomicBool::default(), fresh: Mutex::default(), secrets, turning: Mutex::default(), wished: AtomicBool::new(on), trouble: Mutex::default(), untold: AtomicBool::default(), whole: AtomicBool::default(), said: Mutex::default(), place: Whereabouts::default(), marks: Mutex::new(Marks::read(&desk.home.join("barra.json"))), theme: Mutex::default(), tune: Mutex::default(), round: Mutex::default(), github: github::Feed::default(), deeds: Mutex::default(), simulator: Simulator::default() });
+        let me = Arc::new(Remote { desk: desk.clone(), kept: Mutex::new(KeptState { data: kept, ..KeptState::default() }), saving: Mutex::default(), host: Mutex::default(), rung: Arc::default(), code: Mutex::default(), name, plans: Mutex::default(), joined: AtomicBool::default(), fresh: Mutex::default(), prompt: Mutex::default(), secrets, turning: Mutex::default(), wished: AtomicBool::new(on), trouble: Mutex::default(), untold: AtomicBool::default(), whole: AtomicBool::default(), said: Mutex::default(), place: Whereabouts::default(), marks: Mutex::new(Marks::read(&desk.home.join("barra.json"))), theme: Mutex::default(), tune: Mutex::default(), round: Mutex::default(), github: github::Feed::default(), deeds: Mutex::default(), simulator: Simulator::default() });
         let weak = Arc::downgrade(&me);
         desk.listen(move || if let Some(me) = weak.upgrade() { me.rung.ring() });
         let weak = Arc::downgrade(&me);
@@ -174,6 +187,37 @@ impl Remote {
         let _one = self.turning.lock().unwrap();
         self.wish(on);
         self.flip(on).inspect_err(|_| self.wish(self.on()))
+    }
+    /// Starts the host explicitly on `port` (0 for default) and optional `relay` without reading process env vars.
+    /// Used by headless `bruh-native dock` and isolated multi-machine tests.
+    pub fn turn_at(self: &Arc<Self>, port: u16, relay: Option<String>) -> Result<(), String> {
+        let _one = self.turning.lock().unwrap();
+        self.wish(true);
+        let old = self.host.lock().unwrap().take();
+        if let Some(old) = old { old.stop(); }
+        *self.code.lock().unwrap() = None;
+        let generation = {
+            let mut state = self.kept.lock().unwrap();
+            state.generation += 1;
+            state.revision = 0;
+            if let Some(ref r) = relay {
+                state.data.relay = r.clone();
+            }
+            state.generation
+        };
+        let identity = self.identity().inspect_err(|_| self.wish(false))?;
+        let devices = self.kept.lock().unwrap().data.devices.clone();
+        let effective_relay = relay.or_else(|| Some(self.relay()).filter(|r| !r.is_empty()));
+        let host = Host::start(identity, devices, Options { name: self.name.clone(), port, relay: effective_relay, ..Options::default() }, Arc::new(Behind { remote: Arc::downgrade(self), generation })).inspect_err(|_| self.wish(false))?;
+        *self.host.lock().unwrap() = Some(host);
+        self.rung.ring();
+        let guard = self.saving.lock().unwrap();
+        let snapshot = {
+            let mut state = self.kept.lock().unwrap();
+            state.data.on = true;
+            state.data.clone()
+        };
+        self.save_locked(&guard, &snapshot)
     }
     fn flip(self: &Arc<Self>, on: bool) -> Result<(), String> {
         // Stopped apart: the host may be waiting for an answer of this same desk.
@@ -321,6 +365,157 @@ impl Remote {
         self.fresh.lock().unwrap().take_if(|known| known == id);
         Ok(())
     }
+    /// Overall traffic-light health across paired devices when remote access is on.
+    pub fn health(&self) -> Option<words::Health> {
+        if !self.on() { return None; }
+        let now = bruh_link::now();
+        let all: Vec<_> = self.devices().into_iter().map(|(d, here)| d.health(here, now)).collect();
+        if all.is_empty() { return None; }
+        for worst in [words::Health::Expired, words::Health::Expiring, words::Health::Online] {
+            if all.contains(&worst) { return Some(worst); }
+        }
+        Some(words::Health::Idle)
+    }
+    /// Renews a device's lease in one click, reusing its configured window (or 7 days if it was permanent).
+    pub fn renew(&self, id: &str, fallback_days: u32) -> Result<(), String> {
+        self.limit(id, |d| {
+            let days = if d.days > 0 { d.days } else if fallback_days > 0 { fallback_days } else { 7 };
+            d.lend(days);
+        })
+    }
+    /// Pending one-click prompt for the phone link (explicit recovery/elevation/pairing request, or a phone just paired).
+    pub fn prompt(&self) -> Option<LinkPrompt> {
+        let now = bruh_link::now();
+        let devices = self.devices();
+        let current = self.prompt.lock().unwrap().clone();
+        if let Some(prompt) = current {
+            let still_valid = match &prompt {
+                LinkPrompt::Enable { .. } => !self.on() || devices.is_empty(),
+                LinkPrompt::Renew { id, .. } => devices.iter().any(|(d, _)| d.id == *id && d.over(now)),
+                LinkPrompt::Elevate { id, want, .. } => devices.iter().any(|(d, _)| d.id == *id && !d.over(now) && d.access < *want),
+            };
+            if still_valid { return Some(prompt); }
+            *self.prompt.lock().unwrap() = None;
+        }
+        self.offered().map(|d| LinkPrompt::Elevate { id: d.id, name: d.name, want: words::Access::All, reason: None })
+    }
+    /// Applies or dismisses the current `LinkPrompt`. Returns `Ok(true)` when Settings → Acceso remoto should open (pairing).
+    pub fn answer_prompt(self: &Arc<Self>, yes: bool) -> Result<bool, String> {
+        let Some(prompt) = self.prompt() else { return Ok(false) };
+        if !yes {
+            *self.prompt.lock().unwrap() = None;
+            if let LinkPrompt::Elevate { id, .. } = prompt {
+                self.fresh.lock().unwrap().take_if(|known| known == &id);
+            }
+            return Ok(false);
+        }
+        match prompt {
+            LinkPrompt::Enable { .. } => {
+                if !self.on() { self.turn(true)?; }
+                self.invite()?;
+                *self.prompt.lock().unwrap() = None;
+                Ok(true)
+            }
+            LinkPrompt::Renew { id, days, .. } => {
+                self.renew(&id, days)?;
+                *self.prompt.lock().unwrap() = None;
+                Ok(false)
+            }
+            LinkPrompt::Elevate { id, want, .. } => {
+                self.limit(&id, |d| d.access = want)?;
+                *self.prompt.lock().unwrap() = None;
+                self.fresh.lock().unwrap().take_if(|known| known == &id);
+                Ok(false)
+            }
+        }
+    }
+    /// Records a paired phone's request to renew an expired lease or raise its access level, never granting automatically.
+    pub(super) fn request_from_phone(&self, device: &Device, want: words::Access, reason: &str) {
+        let reason = (!reason.trim().is_empty()).then(|| reason.trim().to_owned());
+        let next = if device.over(bruh_link::now()) {
+            Some(LinkPrompt::Renew { id: device.id.clone(), name: device.name.clone(), days: device.days, reason })
+        } else if device.access < want {
+            Some(LinkPrompt::Elevate { id: device.id.clone(), name: device.name.clone(), want, reason })
+        } else {
+            None
+        };
+        if let Some(prompt) = next {
+            *self.prompt.lock().unwrap() = Some(prompt);
+            self.desk.prefer(|_| {});
+        }
+    }
+    /// Evaluates the phone link for an agent tool (`request_phone_link`) and optionally surfaces a one-click recovery card.
+    pub fn check_for_agent(&self, want: words::Access, reason: Option<String>, show_card: bool) -> Value {
+        let now = bruh_link::now();
+        let devices = self.devices();
+        let on = self.on();
+        if !on || devices.is_empty() {
+            if show_card {
+                *self.prompt.lock().unwrap() = Some(LinkPrompt::Enable { reason });
+                self.desk.prefer(|_| {});
+            }
+            return json!({
+                "status": "link_missing",
+                "on": on,
+                "devices": devices.len(),
+                "card_shown": show_card,
+                "message": if show_card {
+                    "No hay un teléfono vinculado activo. El usuario ya ve una tarjeta de un clic para activar el acceso remoto y mostrar el código."
+                } else {
+                    "No hay un teléfono vinculado activo."
+                }
+            });
+        }
+        let valid: Vec<_> = devices.iter().filter(|(d, _)| !d.over(now)).collect();
+        let enough: Vec<_> = valid.iter().filter(|(d, _)| d.access >= want).collect();
+        if !enough.is_empty() {
+            let connected = enough.iter().any(|(_, here)| *here);
+            let list: Vec<_> = enough.iter().map(|(d, here)| json!({
+                "name": d.name,
+                "access": d.access.key(),
+                "health": d.health(*here, now),
+                "connected": here,
+            })).collect();
+            return json!({
+                "status": "ok",
+                "connected": connected,
+                "devices": list,
+            });
+        }
+        if let Some((best, _)) = valid.iter().max_by_key(|(d, here)| (*here, d.access, d.seen)) {
+            if show_card {
+                *self.prompt.lock().unwrap() = Some(LinkPrompt::Elevate { id: best.id.clone(), name: best.name.clone(), want, reason });
+                self.desk.prefer(|_| {});
+            }
+            return json!({
+                "status": "link_access",
+                "device": best.name,
+                "current": best.access.key(),
+                "needed": want.key(),
+                "card_shown": show_card,
+                "message": if show_card {
+                    "El teléfono está vinculado pero necesita un nivel de acceso mayor. El usuario ya ve una tarjeta de un clic con el aviso de alcance para decidir."
+                } else {
+                    "El teléfono está vinculado pero no tiene el nivel de acceso necesario."
+                }
+            });
+        }
+        let (best, _) = devices.iter().max_by_key(|(d, _)| d.seen).expect("non-empty devices");
+        if show_card {
+            *self.prompt.lock().unwrap() = Some(LinkPrompt::Renew { id: best.id.clone(), name: best.name.clone(), days: best.days, reason });
+            self.desk.prefer(|_| {});
+        }
+        json!({
+            "status": "link_expired",
+            "device": best.name,
+            "card_shown": show_card,
+            "message": if show_card {
+                "El acceso del teléfono caducó. El usuario ya ve una tarjeta de un clic para renovarlo sin volver a emparejar."
+            } else {
+                "El acceso del teléfono caducó."
+            }
+        })
+    }
     pub fn remove(&self, id: &str) -> Result<(), String> {
         let host = self.host.lock().unwrap();
         if let Some(h) = &*host { return h.remove(id); }
@@ -387,6 +582,13 @@ impl Remote {
                     failed: status == Status::Failed,
                     status: match status { Status::Working => words::Status::Working, Status::Waiting => words::Status::Needs, Status::Ready | Status::Failed => words::Status::Ready, Status::Idle => words::Status::Idle },
                     changes: last.and_then(|i| i.changes.as_ref()).map(sum), news: c.news, auto: c.automation.is_some(),
+                    claim: c.claim.as_ref().map(|cl| words::ClaimInfo {
+                        captain: cl.captain.clone(),
+                        claim_id: cl.claim_id.clone(),
+                        captain_title: cl.captain_title.clone(),
+                        peer: cl.peer.clone(),
+                        peer_name: cl.peer_name.clone(),
+                    }),
                 }
             }).collect(),
             // A key is written in this computer and never goes by the net.

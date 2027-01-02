@@ -42,6 +42,7 @@ sealed interface Reach {
     data object Finding : Reach
     data object Here : Reach
     data class Away(val why: String) : Reach
+    data class Expired(val why: String) : Reach
     data object Stranger : Reach
     /** Away, and Android has not let the app into the network. */
     data object Blocked : Reach
@@ -324,6 +325,7 @@ class Store(private val context: Context) {
                         is News.Over -> {
                             link = null
                             if (news.why.kind == Fault.Kind.STRANGER) { reach = Reach.Stranger; stranger = true }
+                            else if (news.why.code == Fault.Code.LINK_EXPIRED) reach = Reach.Expired(news.why.words(context))
                             else reach = if (Network.allowed(context)) Reach.Away(news.why.words(context)) else Reach.Blocked
                         }
                     }
@@ -406,8 +408,19 @@ class Store(private val context: Context) {
         return try { Wire.ask(who, ask).orEmpty().also { if (ask is Ask.New) whereabouts.wrote(it, ask.text, agents) } } catch (fault: Fault) {
             if (ask is Ask.Send) whereabouts.unsaid(ask.text)
             if (fault.kind == Fault.Kind.STRANGER) reach = Reach.Stranger
+            else if (fault.code == Fault.Code.LINK_EXPIRED) reach = Reach.Expired(fault.words(context))
             notice = fault.words(context)
             null
+        }
+    }
+
+    /** Asks the computer to show the one-click renewal or access elevation card. */
+    fun requestAccess(access: String = "write", reason: String = "") {
+        val who = pairing ?: return
+        scope.launch {
+            runCatching { Wire.ask(who, Ask.RequestAccess(access, reason)) }
+                .onSuccess { notice = context.getString(R.string.access_requested) }
+                .onFailure { notice = (it as? Fault)?.words(context) ?: context.getString(R.string.something_failed) }
         }
     }
 
@@ -428,6 +441,7 @@ class Store(private val context: Context) {
         return try { Wire.get(who, ask, serializer) } catch (fault: Fault) {
             if (!quiet) {
                 if (fault.kind == Fault.Kind.STRANGER) reach = Reach.Stranger
+                else if (fault.code == Fault.Code.LINK_EXPIRED) reach = Reach.Expired(fault.words(context))
                 notice = fault.words(context)
             }
             null

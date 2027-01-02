@@ -66,6 +66,9 @@
     <string name="one_moment">One moment</string>
     <string name="bringing_stuff">Bringing your things.</string>
     <string name="stranger_title">Unpaired</string>
+    <string name="expired_title">Access expired</string>
+    <string name="request_renewal">Request renewal</string>
+    <string name="access_requested">Request sent to computer</string>
     <string name="version_label">Version</string>
     <string name="on_computer">On the computer</string>
     <string name="about">About</string>

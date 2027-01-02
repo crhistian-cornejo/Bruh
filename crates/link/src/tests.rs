@@ -1,10 +1,10 @@
 //! Both ends, talking for real over the loopback.
 use crate::{
-    Ask, Desk, Host, Identity, Options, Page, State, Update,
+    Ask, Desk, Host, Identity, Options, Origin, Page, Peer, State, Update,
     host::Invitation,
     invite::Code,
     phone::{self, Computer, Kind, Line},
-    words::{Access, Approval, Device, Item, Letter, Project, Question, Reply, Sheet},
+    words::{Access, Approval, Capabilities, Device, DeviceKind, Health, Item, Letter, Project, Question, Reason, Reply, Sheet},
 };
 use serde_json::{Value, json};
 use std::{
@@ -19,6 +19,7 @@ use tokio::{net::UdpSocket, sync::mpsc, time::{sleep, timeout}};
 struct Table {
     done: Mutex<Vec<Value>>,
     kept: Mutex<Vec<Device>>,
+    requested: Mutex<Vec<(String, Access, String)>>,
 }
 fn approval(id: &str, delicate: bool) -> Approval {
     Approval { id: id.into(), talk: "t".into(), title: "Ejecutar".into(), who: String::new(), detail: "ls".into(), delicate, questions: vec![], app: String::new(), yes: String::new() }
@@ -49,6 +50,9 @@ impl Desk for Table {
     fn devices(&self, devices: &[Device]) {
         *self.kept.lock().unwrap() = devices.to_vec();
     }
+    fn access_requested(&self, device: &Device, access: Access, reason: &str) {
+        self.requested.lock().unwrap().push((device.id.clone(), access, reason.to_owned()));
+    }
 }
 
 fn host() -> (Arc<Table>, Host) {
@@ -68,7 +72,7 @@ fn new(project: &str, text: &str) -> Ask {
     Ask::New { project: project.into(), text: text.into(), client: String::new(), model: String::new(), effort: String::new() }
 }
 fn send(text: &str) -> Ask {
-    Ask::Send { talk: "t".into(), text: text.into(), reply: String::new() }
+    Ask::Send { talk: "t".into(), text: text.into(), reply: String::new(), claim_id: String::new() }
 }
 
 #[tokio::test]
@@ -197,15 +201,18 @@ fn each() -> Vec<(Ask, Access)> {
         (Ask::File { talk: talk(), item: item(), index: 0 }, View),
         (Ask::Sight { talk: talk(), item: item(), id: id(), side: 0 }, View),
         (Ask::Site { talk: talk(), site: "web.dev".into() }, View),
+        (Ask::RequestAccess { access: All, reason: "aprobar".into() }, View),
         (Ask::Archived, View),
         (send("hola"), Write),
         (new("p", "hola"), Write),
-        (Ask::Stop { talk: talk() }, Write),
+        (Ask::Stop { talk: talk(), claim_id: String::new() }, Write),
         (Ask::React { talk: talk(), item: item(), emoji: "👍".into() }, Write),
         (Ask::Here { id: id(), lat: 1.0, lon: 1.0, accuracy: 1.0, refused: false }, Write),
         (Ask::Skills, Write),
         (Ask::Files { talk: talk(), project: "p".into(), query: String::new() }, Write),
         (Ask::Promote { talk: talk(), id: id() }, Write),
+        (Ask::Claim { talk: talk(), captain: "cap".into(), captain_title: "Capitán".into(), claim_id: "c1".into() }, Write),
+        (Ask::Release { talk: talk(), claim_id: "c1".into() }, Write),
         (Ask::Answer { approval: "easy".into(), yes: true, choices: vec![] }, All),
         (Ask::Engine { talk: talk(), client: String::new(), model: String::new(), effort: String::new() }, All),
         (Ask::Save { agent: Sheet { name: "Eva".into(), ..Sheet::default() } }, All),
@@ -216,16 +223,18 @@ fn each() -> Vec<(Ask, Access)> {
         (Ask::Unlink { project: "p".into(), name: "Uno".into(), erase: false, force: false }, All),
         (Ask::Archive { talk: talk(), force: false }, All),
         (Ask::Restore { id: id() }, All),
+        (Ask::MintInvite { kind: DeviceKind::Computer, from_agent: false }, All),
     ];
     let mut places: Vec<usize> = all.iter().map(|(ask, _)| match ask {
         Ask::State => 0, Ask::Page { .. } => 1, Ask::Seen { .. } => 2, Ask::Setup => 3, Ask::Sheet { .. } => 4, Ask::Changes { .. } => 5, Ask::Diff { .. } => 6, Ask::Picture { .. } => 7, Ask::Work { .. } => 8, Ask::File { .. } => 9,
         Ask::Send { .. } => 10, Ask::New { .. } => 11, Ask::Stop { .. } => 12, Ask::React { .. } => 13, Ask::Here { .. } => 14, Ask::Skills => 15, Ask::Files { .. } => 16,
         Ask::Answer { .. } => 17, Ask::Engine { .. } => 18, Ask::Save { .. } => 19, Ask::Remove { .. } => 20, Ask::Erase { .. } => 21, Ask::Rename { .. } => 22, Ask::Close { .. } => 23, Ask::Unlink { .. } => 24,
-        Ask::Archived => 25, Ask::Promote { .. } => 26, Ask::Archive { .. } => 27, Ask::Restore { .. } => 28, Ask::Sight { .. } => 29, Ask::Site { .. } => 30,
+        Ask::Archived => 25, Ask::Promote { .. } => 26, Ask::Archive { .. } => 27, Ask::Restore { .. } => 28, Ask::Sight { .. } => 29, Ask::Site { .. } => 30, Ask::RequestAccess { .. } => 31,
+        Ask::Claim { .. } => 32, Ask::Release { .. } => 33, Ask::MintInvite { .. } => 34,
     }).collect();
     places.sort();
     places.dedup();
-    assert_eq!(places.len(), 31);
+    assert_eq!(places.len(), 35);
     all
 }
 
@@ -243,10 +252,16 @@ async fn each_access_does_its_own_and_nothing_more() {
             let before = table.done.lock().unwrap().len();
             let told = line.ask(&format!("{}-{n}", access.key()), ask.clone()).await;
             if needs <= access {
-                told.unwrap_or_else(|why| panic!("{access:?} {ask:?}: {}", why.error));
+                if matches!(ask, Ask::MintInvite { .. }) {
+                    // Phones are never allowed to mint pairing codes even with Access::All.
+                    let why = told.expect_err("phone cannot mint invite");
+                    assert_eq!((why.kind, why.code), (Kind::Refused, Some(Reason::CapabilityDenied)));
+                } else {
+                    told.unwrap_or_else(|why| panic!("{access:?} {ask:?}: {}", why.error));
+                }
             } else {
                 let why = told.expect_err("refused");
-                assert_eq!(why.kind, Kind::Refused, "{access:?} {ask:?}");
+                assert_eq!((why.kind, why.code, why.needed), (Kind::Refused, Some(Reason::LinkAccess), Some(needs)), "{access:?} {ask:?}");
                 assert!(why.error.contains(if access == Access::View { "solo puede ver" } else { "no puede aprobar" }), "{}", why.error);
                 assert_eq!(table.done.lock().unwrap().len(), before, "{access:?} {ask:?} reached the desk");
             }
@@ -306,17 +321,24 @@ async fn one_that_runs_out_with_its_line_open_is_told_why_and_comes_back_when_re
         host.push(Update::Page(self::page("secreto")));
     };
     let (list, page, ()) = timeout(Duration::from_secs(5), async { tokio::join!(looking, reading, ending) }).await.expect("both end by themselves");
-    for over in [list, page] { assert_eq!((over.kind, over.error.contains("caducó")), (Kind::Refused, true), "{}", over.error); }
+    for over in [list, page] { assert_eq!((over.kind, over.code, over.error.contains("caducó")), (Kind::Refused, Some(Reason::LinkExpired), true), "{}", over.error); }
     assert!(pages.try_recv().is_err() && news.try_recv().is_err(), "nothing was told after it ran out");
     // The line is still open and the phone is still known, but nothing is done for it, not even looking.
     assert!(host.connected(&id) && line.health().await.is_some());
     let done = table.done.lock().unwrap().len();
     for (n, (ask, _)) in each().into_iter().enumerate() {
+        if matches!(ask, Ask::RequestAccess { .. }) {
+            // An expired paired phone may still ask the computer to show the one-click renewal card.
+            assert_eq!(line.ask(&format!("over-{n}"), ask).await.unwrap(), Value::Null);
+            continue;
+        }
         let why = line.ask(&format!("over-{n}"), ask).await.unwrap_err();
-        assert_eq!((why.kind, why.error.contains("caducó")), (Kind::Refused, true), "{}", why.error);
+        assert_eq!((why.kind, why.code, why.error.contains("caducó")), (Kind::Refused, Some(Reason::LinkExpired), true), "{}", why.error);
     }
-    assert_eq!(line.watch(None, |_| panic!("news")).await.kind, Kind::Refused);
+    let watch_over = line.watch(None, |_| panic!("news")).await;
+    assert_eq!((watch_over.kind, watch_over.code), (Kind::Refused, Some(Reason::LinkExpired)));
     assert_eq!(table.done.lock().unwrap().len(), done);
+    assert!(host.devices()[0].over(crate::now()), "requesting access never renews on its own");
     // Lent again, it goes on without pairing.
     host.limit(&id, |phone| phone.lend(7)).unwrap();
     line.ask("2", send("hola")).await.unwrap();
@@ -351,9 +373,9 @@ fn what_is_in_no_list_is_refused_to_all_and_each_order_is_in_one() {
     }
     for (ask, needs) in each() {
         assert_eq!(ask.needs(), Some(needs), "{ask:?}");
-        assert_eq!(Letter::Ask { id: "1".into(), ask }.needs(), Some(needs));
+        assert_eq!(Letter::Ask { id: "1".into(), ask, typed: false }.needs(), Some(needs));
     }
-    assert_eq!(Letter::Watch { talk: None, notices: None }.needs(), Some(Access::View));
+    assert_eq!(Letter::Watch { talk: None, notices: None, typed: false }.needs(), Some(Access::View));
 }
 
 #[test]
@@ -787,4 +809,125 @@ async fn device_revisions_are_monotonic_and_persistence_errors_propagate() {
     desk.fail.store(true, Ordering::SeqCst);
     assert!(host.limit(&id2, |d| d.access = Access::View).is_err());
     assert!(host.remove(&id2).is_err());
+}
+
+#[tokio::test]
+async fn state_reports_capabilities_and_permit_health_and_legacy_clients_still_get_plain_errors() {
+    let (table, host) = host();
+    let (identity, computer) = phone::pair(&host.invite().unwrap().code, "iPhone").await.unwrap();
+    let id = host.devices()[0].id.clone();
+    let line = Line::new(identity.clone(), computer.clone());
+
+    let seen: State = serde_json::from_value(line.ask("s1", Ask::State).await.unwrap()).unwrap();
+    assert_eq!(seen.capabilities, Capabilities::CURRENT);
+    let permit = seen.permit.expect("permit filled for connected device");
+    assert_eq!((permit.access, permit.until, permit.days, permit.health), (Access::Write, None, 0, Health::Online));
+
+    // Near expiry switches health to Expiring; expired switches to Expired.
+    let soon = crate::now() + 3600;
+    host.limit(&id, |d| { d.days = 7; d.until = Some(soon); }).unwrap();
+    let seen: State = serde_json::from_value(line.ask("s2", Ask::State).await.unwrap()).unwrap();
+    assert_eq!(seen.permit.unwrap().health, Health::Expiring);
+    assert_eq!(host.devices()[0].health(false, crate::now()), Health::Expiring);
+
+    // Asking for access notifies the desk with sanitized text without mutating permissions.
+    line.ask("req", Ask::RequestAccess { access: Access::All, reason: " aprobar\npermiso ".into() }).await.unwrap();
+    assert_eq!(table.requested.lock().unwrap().as_slice(), [(id.clone(), Access::All, "aprobarpermiso".to_owned())]);
+    assert_eq!(host.devices()[0].access, Access::Write);
+
+    // A legacy client that does not set `typed: true` still receives a plain `Result<T, String>` error.
+    host.limit(&id, |d| d.access = Access::View).unwrap();
+    let mut endpoint = quinn::Endpoint::client("127.0.0.1:0".parse().unwrap()).unwrap();
+    endpoint.set_default_client_config(crate::tls::client(&identity, &computer.pin).unwrap());
+    let raw = endpoint.connect(format!("127.0.0.1:{}", host.port()).parse().unwrap(), crate::NAME).unwrap().await.unwrap();
+    let (mut send, mut receive) = raw.open_bi().await.unwrap();
+    crate::wire::write(&mut send, &json!({"ask": {"id": "old", "ask": {"op": "send", "talk": "t", "text": "x"}}}), crate::wire::ASK).await.unwrap();
+    let _ = send.finish();
+    let plain: Reply<Value> = crate::wire::read(&mut receive, crate::wire::REPLY).await.unwrap();
+    assert!(plain.unwrap_err().contains("solo puede ver"));
+
+    // Revoking maps to `Kind::Stranger` + `Reason::LinkMissing`.
+    host.remove(&id).unwrap();
+    let gone = line.ask("s3", Ask::State).await.unwrap_err();
+    assert_eq!((gone.kind, gone.code), (Kind::Stranger, Some(Reason::LinkMissing)));
+}
+
+#[tokio::test]
+async fn peer_computer_pairs_mints_invites_and_enforces_fencing() {
+    #[derive(Default)]
+    struct FencedDesk {
+        origins: Mutex<Vec<Origin>>,
+        active_claim: Mutex<Option<String>>,
+    }
+    impl Desk for FencedDesk {
+        fn answer(&self, _ask: Value) -> Result<Value, String> {
+            Ok(json!(state()))
+        }
+        fn answer_from(&self, origin: &Origin, ask: Value) -> Result<Value, String> {
+            self.origins.lock().unwrap().push(origin.clone());
+            match ask["op"].as_str().unwrap_or("") {
+                "state" => Ok(json!(state())),
+                "claim" => {
+                    let cid = ask["claim_id"].as_str().unwrap().to_owned();
+                    *self.active_claim.lock().unwrap() = Some(cid.clone());
+                    Ok(json!({"claim_id": cid}))
+                }
+                "send" | "stop" => {
+                    let cid = ask["claim_id"].as_str().unwrap_or("");
+                    if !cid.is_empty() && self.active_claim.lock().unwrap().as_deref() != Some(cid) {
+                        return Err("claim_released: El hilo ya fue soltado.".into());
+                    }
+                    Ok(Value::Null)
+                }
+                "release" => {
+                    let cid = ask["claim_id"].as_str().unwrap_or("");
+                    let mut cur = self.active_claim.lock().unwrap();
+                    if cur.as_deref() != Some(cid) {
+                        return Err("claim_released: El hilo ya fue soltado.".into());
+                    }
+                    *cur = None;
+                    Ok(Value::Null)
+                }
+                _ => Ok(Value::Null),
+            }
+        }
+    }
+
+    let desk = Arc::new(FencedDesk::default());
+    let host = host_of(desk.clone());
+    let (id_a, comp_a) = Peer::pair(&host.invite().unwrap().code, "Mac Studio").await.unwrap();
+    let dev = host.devices()[0].clone();
+    assert_eq!((dev.kind, dev.name.as_str(), dev.access), (DeviceKind::Computer, "Mac Studio", Access::Write));
+    let peer = Peer::new(id_a, comp_a);
+
+    // Capabilities advertise peer_link, captain_claims, link_fence and mint_invite.
+    let s = peer.state().await.unwrap();
+    assert!(s.capabilities.peer_link && s.capabilities.captain_claims && s.capabilities.link_fence && s.capabilities.mint_invite);
+
+    // Desk receives a fenced Origin matching the peer device.
+    let seen_origin = desk.origins.lock().unwrap().last().unwrap().clone();
+    assert_eq!((seen_origin.kind, seen_origin.access, seen_origin.fenced), (DeviceKind::Computer, Access::Write, true));
+
+    // Write access cannot mint a 1-click pairing invite (`link_access`).
+    let err = peer.mint_invite(DeviceKind::Computer, false).await.unwrap_err();
+    assert_eq!((err.code, err.needed), (Some(Reason::LinkAccess), Some(Access::All)));
+
+    // Elevating to Access::All allows user-initiated 1-click mint_invite, but blocks agent-initiated (`capability_denied`).
+    host.limit(&dev.id, |d| d.access = Access::All).unwrap();
+    let err = peer.mint_invite(DeviceKind::Computer, true).await.unwrap_err();
+    assert_eq!(err.code, Some(Reason::CapabilityDenied));
+
+    let (minted_code, _until) = peer.mint_invite(DeviceKind::Computer, false).await.unwrap();
+    let (_id_b, comp_b) = Peer::pair(&minted_code, "Mac Mini").await.unwrap();
+    assert_eq!(comp_b.name, "Mac de prueba");
+    assert_eq!(host.devices().len(), 2);
+
+    // Remote claim + fenced send + local detach -> stale claim_id fails with Reason::ClaimReleased.
+    peer.claim("t", "cap-1", "Capitán", "clm-99").await.unwrap();
+    peer.send("t", "avanza", "clm-99").await.unwrap();
+    *desk.active_claim.lock().unwrap() = None; // Simulate user clicking "Soltar" locally
+    let send_err = peer.send("t", "otra cosa", "clm-99").await.unwrap_err();
+    assert_eq!(send_err.code, Some(Reason::ClaimReleased));
+    let stop_err = peer.stop("t", "clm-99").await.unwrap_err();
+    assert_eq!(stop_err.code, Some(Reason::ClaimReleased));
 }

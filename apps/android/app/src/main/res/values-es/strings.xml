@@ -65,6 +65,9 @@
     <string name="one_moment">Un momento</string>
     <string name="bringing_stuff">Trayendo tus cosas.</string>
     <string name="stranger_title">Sin emparejar</string>
+    <string name="expired_title">Acceso caducado</string>
+    <string name="request_renewal">Pedir renovación</string>
+    <string name="access_requested">Solicitud enviada al ordenador</string>
     <string name="version_label">Versión</string>
     <string name="on_computer">En el ordenador</string>
     <string name="about">Acerca de</string>

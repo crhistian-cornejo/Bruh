@@ -37,7 +37,12 @@ pub unsafe extern "C" fn bruh_link(ask: *const c_char) -> *mut c_char {
     let done = std::panic::catch_unwind(move || answer(&ask)).unwrap_or_else(|_| Err(String::from(t!("El enlace falló.")).into()));
     let reply = match done {
         Ok(value) => json!({"ok": true, "value": value}),
-        Err(fault) => json!({"ok": false, "error": fault.error, "kind": fault.kind}),
+        Err(fault) => {
+            let mut out = json!({"ok": false, "error": fault.error, "kind": fault.kind});
+            if let Some(code) = fault.code { out["code"] = json!(code); }
+            if let Some(needed) = fault.needed { out["needed"] = json!(needed); }
+            out
+        }
     };
     CString::new(reply.to_string()).unwrap_or_default().into_raw()
 }
@@ -131,7 +136,10 @@ fn answer(ask: &str) -> Result<Value, Fault> {
                     _ = health => return,
                 };
                 if WATCHES.lock().unwrap().remove(&number).is_some() {
-                    tell(json!({"watch": number, "over": over.error, "kind": over.kind}));
+                    let mut out = json!({"watch": number, "over": over.error, "kind": over.kind});
+                    if let Some(code) = over.code { out["code"] = json!(code); }
+                    if let Some(needed) = over.needed { out["needed"] = json!(needed); }
+                    tell(out);
                 }
             });
             watches.insert(number, task.abort_handle());
@@ -164,7 +172,7 @@ fn answer(ask: &str) -> Result<Value, Fault> {
             None => spans(&bruh_code::ink(ask["text"].as_str().unwrap_or(""), ask["language"].as_str().unwrap_or(""), 12_000)),
         }),
         "diagram" => Ok(bruh_diagram::read(ask["text"].as_str().unwrap_or("")).and_then(|d| serde_json::to_value(d).ok()).unwrap_or(Value::Null)),
-        _ => Err(Fault { kind: Kind::Refused, error: t!("No conozco esa operación.").into() }),
+        _ => Err(Fault { kind: Kind::Refused, error: t!("No conozco esa operación.").into(), code: None, needed: None }),
     }
 }
 fn spans(all: &[(std::ops::Range<usize>, bruh_code::Tone)]) -> Value {

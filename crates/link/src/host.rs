@@ -5,7 +5,7 @@ use crate::{
     identity::{Gate, Identity, fingerprint, proven},
     invite::{self, Address, Code, Qr},
     now, relay, wire,
-    words::{Access, Ask, Device, LEVEL, Letter, News, Page, Patch, Reply, State, Update},
+    words::{Access, Ask, Capabilities, Denied, Device, DeviceKind, LEVEL, Letter, News, Origin, Page, Patch, Reason, Reply, State, Update, WireErr, WireReply},
 };
 use serde_json::{Value, json};
 use std::{
@@ -23,6 +23,10 @@ use tokio::{
 pub trait Desk: Send + Sync + 'static {
     /// Answers an `Ask`, given as JSON.
     fn answer(&self, ask: Value) -> Result<Value, String>;
+    /// Answers an `Ask` with the authenticated remote `Origin` so the host can enforce `linkFence` and access ceilings.
+    fn answer_from(&self, _origin: &Origin, ask: Value) -> Result<Value, String> {
+        self.answer(ask)
+    }
     /// The list of phones changed and is to be kept.
     fn devices(&self, _devices: &[Device]) {}
     /// The list of phones changed at a strictly increasing `revision` and is to be persisted.
@@ -30,6 +34,8 @@ pub trait Desk: Send + Sync + 'static {
         self.devices(devices);
         Ok(())
     }
+    /// A paired phone asked to raise its access level or renew an expired lease. Never grants access automatically.
+    fn access_requested(&self, _device: &Device, _access: Access, _reason: &str) {}
 }
 
 #[derive(Clone, Debug, Default)]
@@ -153,21 +159,7 @@ impl Host {
         self.coded(seconds, None)
     }
     fn coded(&self, seconds: u64, first: Option<Address>) -> Done<Invitation> {
-        let once = Identity::new()?;
-        let until = now() + seconds;
-        let code = Code {
-            secret: once.secret()?,
-            pin: self.inner.pin,
-            until: until as u32,
-            addresses: first.iter().cloned().chain(self.inner.places().into_iter().filter(|a| Some(a) != first.as_ref())).take(8).collect(),
-        };
-        if code.addresses.is_empty() {
-            return Err(t!("Este ordenador no está en ninguna red.").into());
-        }
-        self.inner.gate.uninvite();
-        self.inner.gate.allow(once.fingerprint()?, Some(until));
-        let code = code.write();
-        Ok(Invitation { qr: Qr::of(&code)?, code, until })
+        self.inner.coded(seconds, first)
     }
     pub fn uninvite(&self) {
         self.inner.gate.uninvite();
@@ -208,7 +200,7 @@ impl Host {
         self.inner.devices.lock().unwrap().list.clone()
     }
     pub fn connected(&self, device: &str) -> bool {
-        self.inner.lines.lock().unwrap().iter().any(|(key, line)| key == device && line.close_reason().is_none())
+        self.inner.connected(device)
     }
     /// Takes the phone out and cuts what it had open.
     pub fn remove(&self, device: &str) -> Result<(), String> {
@@ -268,6 +260,23 @@ impl Drop for Host {
 }
 
 impl Inner {
+    fn coded(&self, seconds: u64, first: Option<Address>) -> Done<Invitation> {
+        let once = Identity::new()?;
+        let until = now() + seconds;
+        let code = Code {
+            secret: once.secret()?,
+            pin: self.pin,
+            until: until as u32,
+            addresses: first.iter().cloned().chain(self.places().into_iter().filter(|a| Some(a) != first.as_ref())).take(8).collect(),
+        };
+        if code.addresses.is_empty() {
+            return Err(t!("Este ordenador no está en ninguna red.").into());
+        }
+        self.gate.uninvite();
+        self.gate.allow(once.fingerprint()?, Some(until));
+        let code = code.write();
+        Ok(Invitation { qr: Qr::of(&code)?, code, until })
+    }
     fn addresses(&self) -> Vec<String> {
         self.places().iter().map(Address::to_string).collect()
     }
@@ -275,10 +284,21 @@ impl Inner {
     fn places(&self) -> Vec<Address> {
         invite::addresses(self.port, self.extra.as_ref()).into_iter().chain(self.place.as_ref().map(|place| place.room.address())).collect()
     }
-    fn dressed(&self, mut state: State) -> State {
+    fn connected(&self, device: &str) -> bool {
+        self.lines.lock().unwrap().iter().any(|(key, line)| key == device && line.close_reason().is_none())
+    }
+    fn dressed(&self, state: State) -> State {
+        self.dressed_for(state, None)
+    }
+    fn dressed_for(&self, mut state: State, key: Option<&str>) -> State {
         state.name.clone_from(&self.name);
         state.addresses = self.addresses();
         state.level = LEVEL;
+        state.capabilities = Capabilities::CURRENT;
+        if let Some(key) = key {
+            let connected = self.connected(key);
+            state.permit = self.devices.lock().unwrap().list.iter().find(|d| d.id == key).map(|d| d.permit(connected, now()));
+        }
         state
     }
     fn keep_if(&self, change: impl FnOnce(&mut Vec<Device>) -> bool) -> Result<(), String> {
@@ -365,28 +385,38 @@ impl Inner {
         let letter = timeout(Duration::from_secs(60), wire::read::<Letter>(&mut receive, wire::ASK))
             .await
             .unwrap_or_else(|_| Err(t!("El mensaje no llegó entero.").into()));
+        let typed = letter.as_ref().is_ok_and(Letter::typed);
         // The one door of everything a paired phone asks for. Here and not when it connects, because a line stays open for days; once
         // the letter is whole, because it may take a minute; and before `once`, so that nothing answered earlier is told again.
-        let letter = letter.and_then(|letter| match invited || matches!(letter, Letter::Pair { .. }) {
-            true => Ok(letter),
-            false => self.may(&key, letter.needs()).map(|()| letter),
-        });
-        let reply: Reply<Value> = match letter {
-            Ok(Letter::Pair { certificate, proof, name }) if invited => self.pair(&key, &certificate, &proof, &name),
-            Ok(Letter::Pair { .. }) => Err(t!("Este teléfono ya está emparejado.").into()),
-            Ok(_) if invited => Err(t!("Este código solo sirve para emparejar.").into()),
-            Ok(Letter::Watch { talk, notices }) => {
-                if talk.is_none() && let Err(why) = self.keep_if(|devices| {
-                    let Some(device) = devices.iter_mut().find(|d| d.id == key && d.notices != notices) else { return false };
-                    device.notices = notices;
-                    true
-                }) {
-                    eprintln!("bruh-link: no pude guardar el estado de los avisos: {why}");
-                }
-                return self.watch(&key, talk, send, receive).await;
+        let reply: WireReply<Value> = match letter {
+            Ok(Letter::Pair { certificate, proof, name, kind }) if invited => self.pair(&key, &certificate, &proof, &name, kind).map_err(WireErr::Plain),
+            Ok(Letter::Pair { .. }) => Err(WireErr::Plain(t!("Este teléfono ya está emparejado.").into())),
+            Ok(_) if invited => Err(WireErr::Plain(t!("Este código solo sirve para emparejar.").into())),
+            Ok(Letter::Ask { ask: Ask::RequestAccess { access, reason }, .. }) => {
+                // Even an expired paired phone may ask the computer to show the one-click renewal/elevation card.
+                self.request_access(&key, access, &reason).await.map_err(|d| d.into_wire(typed))
             }
-            Ok(Letter::Ask { id, ask }) => self.once(format!("{key}/{id}"), ask).await,
-            Err(why) => Err(why),
+            Ok(letter) => match self.check(&key, letter.needs()) {
+                Err(denied) => Err(denied.into_wire(typed)),
+                Ok(()) => match letter {
+                    Letter::Watch { talk, notices, typed } => {
+                        if talk.is_none() && let Err(why) = self.keep_if(|devices| {
+                            let Some(device) = devices.iter_mut().find(|d| d.id == key && d.notices != notices) else { return false };
+                            device.notices = notices;
+                            true
+                        }) {
+                            eprintln!("bruh-link: no pude guardar el estado de los avisos: {why}");
+                        }
+                        return self.watch(&key, talk, typed, send, receive).await;
+                    }
+                    Letter::Ask { ask: Ask::MintInvite { kind, from_agent }, .. } => {
+                        self.mint_invite(&key, kind, from_agent).map_err(|d| d.into_wire(typed))
+                    }
+                    Letter::Ask { id, ask, .. } => self.once(&key, format!("{key}/{id}"), ask).await.map_err(|why| wire_err(why, typed)),
+                    Letter::Pair { .. } => unreachable!(),
+                },
+            },
+            Err(why) => Err(WireErr::Plain(why)),
         };
         if timeout(Duration::from_secs(20), wire::write(&mut send, &reply, wire::REPLY)).await.is_ok_and(|sent| sent.is_ok()) {
             let _ = send.finish();
@@ -394,27 +424,51 @@ impl Inner {
     }
 
     /// By the list of the computer, whatever the phone believes of itself.
-    fn may(&self, key: &str, needs: Option<Access>) -> Done<()> {
+    fn check(&self, key: &str, needs: Option<Access>) -> Result<(), Denied> {
         match self.devices.lock().unwrap().list.iter().find(|device| device.id == key) {
-            Some(device) => device.may(needs, now()),
-            None => Err(t!("Este teléfono no puede pedir eso.").into()),
+            Some(device) => device.check(needs, now()),
+            None => Err(Denied::missing()),
         }
     }
 
-    fn pair(&self, invitation: &str, certificate: &str, proof: &str, name: &str) -> Reply<Value> {
+    async fn request_access(&self, key: &str, access: Access, reason: &str) -> Result<Value, Denied> {
+        let device = self.devices.lock().unwrap().list.iter().find(|d| d.id == key).cloned().ok_or_else(Denied::missing)?;
+        let clean: String = reason.chars().filter(|c| !c.is_control()).take(200).collect();
+        let clean = clean.trim().to_string();
+        let desk = self.desk.clone();
+        let _ = tokio::task::spawn_blocking(move || desk.access_requested(&device, access, &clean)).await;
+        Ok(Value::Null)
+    }
+
+    fn mint_invite(&self, key: &str, _kind: DeviceKind, from_agent: bool) -> Result<Value, Denied> {
+        let device = self.devices.lock().unwrap().list.iter().find(|d| d.id == key).cloned().ok_or_else(Denied::missing)?;
+        // Anti-escalation (`linkFence`): only a user-initiated `Access::All` peer computer may mint a 1-click pairing code.
+        if from_agent || device.kind != DeviceKind::Computer || device.access < Access::All {
+            return Err(Denied {
+                code: Reason::CapabilityDenied,
+                error: t!("Este enlace no puede emitir códigos de emparejamiento.").into(),
+                needed: (device.access < Access::All).then_some(Access::All),
+            });
+        }
+        let inv = self.coded(INVITED, None).map_err(|error| Denied { code: Reason::CapabilityDenied, error, needed: None })?;
+        Ok(json!({"code": inv.code, "until": inv.until}))
+    }
+
+    fn pair(&self, invitation: &str, certificate: &str, proof: &str, name: &str, kind: DeviceKind) -> Reply<Value> {
         let id = proven(certificate, invitation, proof)?;
         if !self.gate.take(invitation) {
             return Err(t!("El código ya no sirve. Pide otro en el ordenador.").into());
         }
         let name: String = name.chars().filter(|c| !c.is_control()).take(40).collect();
-        let name = if name.trim().is_empty() { t!("Teléfono").into() } else { name.trim().to_string() };
+        let fallback = if kind == DeviceKind::Computer { t!("Ordenador") } else { t!("Teléfono") };
+        let name = if name.trim().is_empty() { fallback.into() } else { name.trim().to_string() };
         self.gate.allow(id.clone(), None);
         if let Err(why) = self.keep(|devices| {
             // To approve is for the user to give, on the computer: a code that somebody else read is not enough. One that was
             // already here keeps what it had.
             let access = devices.iter().find(|device| device.id == id).map_or(Access::Write, |device| device.access);
             devices.retain(|device| device.id != id);
-            devices.push(Device { id: id.clone(), name, since: now(), seen: now(), access, ..Device::default() });
+            devices.push(Device { id: id.clone(), name, kind, since: now(), seen: now(), access, ..Device::default() });
         }) {
             self.gate.take(&id);
             self.devices.lock().unwrap().list.retain(|device| device.id != id);
@@ -424,9 +478,9 @@ impl Inner {
     }
 
     /// The same letter twice, because the first answer got lost on the way, is done once.
-    async fn once(self: &Arc<Self>, id: String, ask: Ask) -> Reply<Value> {
+    async fn once(self: &Arc<Self>, key: &str, id: String, ask: Ask) -> Reply<Value> {
         if ask.heavy() {
-            return self.clone().ask(ask).await;
+            return self.clone().ask(Some(key.into()), ask).await;
         }
         let cell = {
             let mut heard = self.heard.lock().unwrap();
@@ -442,15 +496,33 @@ impl Inner {
                 }
             }
         };
-        cell.get_or_init(|| self.clone().ask(ask)).await.clone()
+        cell.get_or_init(|| self.clone().ask(Some(key.into()), ask)).await.clone()
     }
 
-    async fn ask(self: Arc<Self>, ask: Ask) -> Reply<Value> {
+    async fn ask(self: Arc<Self>, key: Option<String>, ask: Ask) -> Reply<Value> {
         tokio::task::spawn_blocking(move || {
             self.allowed(&ask)?;
             let state = ask == Ask::State;
-            let value = self.desk.answer(serde_json::to_value(ask).map_err(|_| t!("No se entiende la petición."))?)?;
-            if state { serde_json::to_value(self.dressed(serde_json::from_value(value).map_err(|_| bruh_lang::tr(BROKEN))?)).map_err(|_| bruh_lang::tr(BROKEN).into()) } else { Ok(value) }
+            let payload = serde_json::to_value(ask).map_err(|_| t!("No se entiende la petición."))?;
+            let origin = key.as_deref().and_then(|id| {
+                self.devices.lock().unwrap().list.iter().find(|d| d.id == id).map(|d| Origin {
+                    device_id: d.id.clone(),
+                    device_name: d.name.clone(),
+                    kind: d.kind,
+                    access: d.access,
+                    fenced: true,
+                })
+            });
+            let value = match origin {
+                Some(ref origin) => self.desk.answer_from(origin, payload)?,
+                None => self.desk.answer(payload)?,
+            };
+            if state {
+                serde_json::to_value(self.dressed_for(serde_json::from_value(value).map_err(|_| bruh_lang::tr(BROKEN))?, key.as_deref()))
+                    .map_err(|_| bruh_lang::tr(BROKEN).into())
+            } else {
+                Ok(value)
+            }
         })
         .await
         .unwrap_or_else(|_| Err(bruh_lang::tr(BROKEN).into()))
@@ -541,11 +613,26 @@ impl Inner {
                 true => Ok(()),
                 false => Err(t!("Ese proyecto ya no está en el ordenador.").into()),
             },
-            Ask::Erase { .. } | Ask::Close { .. } | Ask::Archived | Ask::Archive { .. } | Ask::Restore { .. } | Ask::Promote { .. } | Ask::State | Ask::Page { .. } | Ask::Seen { .. } | Ask::Stop { .. } | Ask::Setup | Ask::Skills | Ask::Sheet { .. } | Ask::Remove { .. } => Ok(()),
+            Ask::Claim { talk, captain, captain_title, claim_id } => {
+                if talk.trim().is_empty() || captain.trim().is_empty() || claim_id.trim().is_empty() {
+                    return Err(t!("Faltan datos para adoptar la conversación.").into());
+                }
+                if talk.len() > 200 || captain.len() > 200 || captain_title.len() > 200 || claim_id.len() > 200 {
+                    return Err(t!("Esa conversación ya no está.").into());
+                }
+                Ok(())
+            }
+            Ask::Release { talk, claim_id } => {
+                if talk.trim().is_empty() || claim_id.trim().is_empty() || talk.len() > 200 || claim_id.len() > 200 {
+                    return Err(t!("Faltan datos para soltar la conversación.").into());
+                }
+                Ok(())
+            }
+            Ask::MintInvite { .. } | Ask::Erase { .. } | Ask::Close { .. } | Ask::Archived | Ask::Archive { .. } | Ask::Restore { .. } | Ask::Promote { .. } | Ask::State | Ask::Page { .. } | Ask::Seen { .. } | Ask::Stop { .. } | Ask::Setup | Ask::Skills | Ask::Sheet { .. } | Ask::Remove { .. } | Ask::RequestAccess { .. } => Ok(()),
         }
     }
 
-    async fn watch(self: Arc<Self>, key: &str, talk: Option<String>, mut send: quinn::SendStream, mut receive: quinn::RecvStream) {
+    async fn watch(self: Arc<Self>, key: &str, talk: Option<String>, typed: bool, mut send: quinn::SendStream, mut receive: quinn::RecvStream) {
         // The phone closes its side to stop looking.
         let left = async { while receive.read_chunk(256, true).await.is_ok_and(|chunk| chunk.is_some()) {} };
         let told = async {
@@ -553,14 +640,14 @@ impl Inner {
                 None => {
                     let mut news = self.state.subscribe();
                     news.mark_unchanged();
-                    let first = self.clone().ask(Ask::State).await.and_then(|value| serde_json::from_value::<State>(value).map_err(|_| bruh_lang::tr(BROKEN).into()));
-                    self.tell(key, &mut send, first, &mut news, |state, _| News::State(state.clone())).await;
+                    let first = self.clone().ask(Some(key.into()), Ask::State).await.and_then(|value| serde_json::from_value::<State>(value).map_err(|_| bruh_lang::tr(BROKEN).into()));
+                    self.tell(key, typed, &mut send, first, &mut news, |state, _| News::State(self.dressed_for(state.clone(), Some(key)))).await;
                 }
                 Some(talk) => {
                     let mut news = self.pages.lock().unwrap().entry(talk.clone()).or_insert_with(|| watch::channel(None).0).subscribe();
                     news.mark_unchanged();
-                    let first = self.clone().ask(Ask::Page { talk }).await.and_then(|value| serde_json::from_value::<Page>(value).map_err(|_| bruh_lang::tr(BROKEN).into()));
-                    self.tell(key, &mut send, first, &mut news, |page, old| News::Page(Patch::between(old, page))).await;
+                    let first = self.clone().ask(Some(key.into()), Ask::Page { talk }).await.and_then(|value| serde_json::from_value::<Page>(value).map_err(|_| bruh_lang::tr(BROKEN).into()));
+                    self.tell(key, typed, &mut send, first, &mut news, |page, old| News::Page(Patch::between(old, page))).await;
                 }
             }
             let _ = send.finish();
@@ -569,11 +656,11 @@ impl Inner {
     }
 
     /// The first picture and then each change, never faster than `PACE` and always the last one.
-    async fn tell<T: Clone>(&self, key: &str, send: &mut quinn::SendStream, first: Reply<T>, news: &mut watch::Receiver<Option<T>>, words: impl Fn(&T, Option<&T>) -> News) {
+    async fn tell<T: Clone>(&self, key: &str, typed: bool, send: &mut quinn::SendStream, first: Reply<T>, news: &mut watch::Receiver<Option<T>>, words: impl Fn(&T, Option<&T>) -> News) {
         let mut old: Option<T> = None;
-        let mut next = first.map(Some);
+        let mut next: WireReply<Option<T>> = first.map(Some).map_err(WireErr::Plain);
         loop {
-            let frame: Reply<News> = match &next {
+            let frame: WireReply<News> = match &next {
                 Ok(Some(value)) => Ok(words(value, old.as_ref())),
                 Ok(None) => Ok(News::Beat),
                 Err(why) => Err(why.clone()),
@@ -595,14 +682,28 @@ impl Inner {
                 return;
             }
             // It ran out while it looked: it is told why in place of the news, and that ends it.
-            if let Err(why) = self.may(key, Some(Access::View)) {
-                next = Err(why);
+            if let Err(denied) = self.check(key, Some(Access::View)) {
+                next = Err(denied.into_wire(typed));
             }
         }
     }
 }
 
 const BROKEN: &str = mark!("Bruh no pudo responder.");
+
+/// Converts known machine-readable error prefixes from `Desk` into structured `WireErr::Typed` when the client opted in.
+fn wire_err(error: String, typed: bool) -> WireErr {
+    if !typed {
+        return WireErr::Plain(error);
+    }
+    if let Some(rest) = error.strip_prefix("claim_released:") {
+        return WireErr::Typed { error: rest.trim().to_owned(), code: Reason::ClaimReleased, needed: None };
+    }
+    if let Some(rest) = error.strip_prefix("capability_denied:") {
+        return WireErr::Typed { error: rest.trim().to_owned(), code: Reason::CapabilityDenied, needed: None };
+    }
+    WireErr::Plain(error)
+}
 
 impl Host {
     pub fn identity(&self) -> &Identity {

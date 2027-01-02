@@ -54,6 +54,19 @@ struct SettingsView:View {
         .onChange(of:store.notices.level) { Sounds.shared.play(.pick) }
     }
 
+    private var linkDot:Color {
+        switch store.reach {
+        case .expired: return .bad
+        case .here:
+            switch store.room?.permit?.health {
+            case "expired": return .bad
+            case "expiring": return Color(.systemOrange)
+            default: return Color(.systemGreen)
+            }
+        default: return .ink3
+        }
+    }
+
     /// Who is on the other side, first of all: he sleeps when there is no line.
     private var computer:some View {
         card {
@@ -63,7 +76,7 @@ struct SettingsView:View {
                     VStack(alignment:.leading,spacing:3) {
                         Text(store.pairing?.computer.name ?? "").font(.headline).lineLimit(1)
                         HStack(spacing:6) {
-                            Circle().fill(store.reach == .here ? Color(.systemGreen) : .ink3).frame(width:8,height:8)
+                            Circle().fill(linkDot).frame(width:8,height:8)
                             Text(LineBadge.words(store)).font(.subheadline).foregroundStyle(Color.ink2).contentTransition(.opacity)
                         }
                     }

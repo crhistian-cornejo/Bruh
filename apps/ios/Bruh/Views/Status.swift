@@ -7,7 +7,7 @@ struct LineBadge:View {
     private var symbol:String {
         switch store.reach {
         case .here,.finding: "cellularbars"
-        case .away,.stranger: "xmark"
+        case .away,.expired,.stranger: "xmark"
         }
     }
     var body:some View {
@@ -29,6 +29,7 @@ struct LineBadge:View {
         case .here: String(localized:"Conectado")+(store.link.map { " · "+way($0.via) } ?? "")
         case .finding: String(localized:"Buscando…")
         case .away: String(localized:"Sin conexión")
+        case .expired: String(localized:"Acceso caducado")
         case .stranger: String(localized:"Sin emparejar")
         }
     }
@@ -52,6 +53,10 @@ struct LineCard:View {
         Group {
             if store.reach == .stranger {
                 card("qrcode.viewfinder","Sin emparejar",String(localized:"Tu ordenador ya no conoce este teléfono."),action:"Emparejar") { pairing = true }
+            } else if case .expired(let why) = store.reach {
+                card("clock.badge.exclamationmark","Acceso caducado",why,action:"Pedir renovación") { Task { await store.requestAccess("write",reason:String(localized:"Renovar acceso")) } }
+            } else if let prompt = store.accessPrompt {
+                card("lock.shield","Permiso insuficiente",prompt.localizedDescription,action:"Pedir permiso") { Task { await store.requestAccess(prompt.needed ?? "all") } }
             } else if let why = store.explaining {
                 card("wifi.slash","Sin conexión",why,action:"Entendido") { store.understood() }
             }

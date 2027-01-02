@@ -90,7 +90,7 @@ struct Screen<Top:View,Content:View>:View {
     var body:some View {
         ScrollView {
             VStack(alignment:.leading,spacing:Space.section) {
-                if store.room != nil && (store.reach == .stranger || store.explaining != nil) { LineCard() }
+                if store.room != nil && store.hasLineCard { LineCard() }
                 content
             }
             .padding(.horizontal,Space.edge-6).padding(.top,8).padding(.bottom,24).frame(maxWidth:640).frame(maxWidth:.infinity)
@@ -146,6 +146,7 @@ struct Waiting:View {
             case .finding: Empty(mood:.curious,title:String(localized:"Buscando"),text:store.pairing?.computer.name ?? "")
             // The long explanation, only the first time.
             case .away: Empty(mood:.deflated,title:String(localized:"Sin conexión"),text:store.explaining ?? "") { Button("Reintentar") { store.look() }.buttonStyle(Pill(filled:true)) }
+            case .expired(let why): Empty(mood:.unsure,title:String(localized:"Acceso caducado"),text:why) { Button("Pedir renovación") { Task { await store.requestAccess("write",reason:String(localized:"Renovar acceso")) } }.buttonStyle(Pill(filled:true)) }
             case .stranger: Empty(mood:.unsure,title:String(localized:"Sin emparejar"),text:String(localized:"Tu ordenador ya no conoce este teléfono.")) { Button("Emparejar") { pairing = true }.buttonStyle(Pill(filled:true)) }
             case .here: Empty(title:String(localized:"Un momento"),text:String(localized:"Trayendo tus cosas."))
             }

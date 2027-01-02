@@ -8,7 +8,9 @@ use std::collections::BTreeMap;
 /// pictures of a message. 5: where the phone is, when a task of its user needs it. 6: erasing, naming and closing a conversation, and
 /// taking a project off the list. 7: what was run and read to answer, with its output, and the files it made. 8: the conversations put away, putting one
 /// away and bringing it back, and passing to the task a question that was answered apart. 9: what an agent saw while it worked.
-pub const LEVEL: u32 = 10;
+/// 10: the icon of a site. 11: typed link errors, capabilities, per-device health/permit in `State` and requesting access or renewal.
+/// 12: computer-to-computer peer links, in-place thread claims with `claim_id` fencing, `linkOrigin`/`linkFence` anti-escalation and 1-click `mint_invite`.
+pub const LEVEL: u32 = 12;
 /// The conversation of an agent goes by this and its id: it is read, written to, stopped and approved as any other.
 pub const AGENT: &str = "agente:";
 
@@ -157,6 +159,23 @@ pub struct Talk {
     /// It ended badly and nobody has looked. Its status is still `Ready`, which is what a phone of before knows of.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub failed: bool,
+    /// Active takeover ownership on this conversation, when adopted by a local or remote captain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub claim: Option<ClaimInfo>,
+}
+
+/// Active ownership of a conversation, advertised in `State` so linked peers can display and fence claims.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClaimInfo {
+    pub captain: String,
+    pub claim_id: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub captain_title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub peer: Option<String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub peer_name: String,
 }
 
 /// A task that starts by itself. Only to look at: what it is told to do does not travel, and it is changed on the computer.
@@ -546,6 +565,123 @@ pub struct State {
     /// Who is at work, as the notch of the computer tells it; none when nobody is, and from a computer of before.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub round: Option<Round>,
+    /// What this host supports beyond the numbered protocol level; empty from a computer of before.
+    #[serde(default, skip_serializing_if = "Capabilities::is_empty")]
+    pub capabilities: Capabilities,
+    /// This phone's current access, expiry and health on the computer; none from a computer of before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub permit: Option<Permit>,
+}
+
+/// Machine-readable reason why a link operation cannot proceed, used for one-click recovery UI and fencing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reason {
+    /// No pairing exists or this device was revoked on the computer.
+    LinkMissing,
+    /// The pairing window ran out and must be renewed on the computer.
+    LinkExpired,
+    /// The device is paired, but its access level is lower than what the action requires.
+    LinkAccess,
+    /// Blocked by anti-escalation (`linkFence`) or missing peer capability.
+    CapabilityDenied,
+    /// The target thread was detached locally or holds a different `claim_id`.
+    ClaimReleased,
+}
+
+/// Whether a paired endpoint is a mobile device or another Bruh computer/server.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DeviceKind {
+    #[default]
+    Phone,
+    Computer,
+}
+impl DeviceKind {
+    pub fn is_phone(&self) -> bool {
+        matches!(self, Self::Phone)
+    }
+}
+
+/// Authenticated caller context passed to `Desk::answer_from` to enforce `linkOrigin` / `linkFence` and access ceilings.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Origin {
+    pub device_id: String,
+    pub device_name: String,
+    pub kind: DeviceKind,
+    pub access: Access,
+    /// Always true for requests arriving over a remote link: prevents pivoting into outbound links on this machine.
+    pub fenced: bool,
+}
+
+/// Traffic-light health of a paired device's access.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Health {
+    /// Connected now and not close to expiring.
+    Online,
+    /// Valid access, not connected right now.
+    #[default]
+    Idle,
+    /// Valid for now, but close to expiring and worth renewing.
+    Expiring,
+    /// Expired and refused until renewed on the computer.
+    Expired,
+}
+
+/// Feature flags advertised by the host in `State` so clients can gate recovery and multi-machine UX cleanly.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Capabilities {
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub typed_errors: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub access_request: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub link_health: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub peer_link: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub captain_claims: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub link_fence: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub mint_invite: bool,
+}
+impl Capabilities {
+    pub const CURRENT: Self = Self {
+        typed_errors: true,
+        access_request: true,
+        link_health: true,
+        peer_link: true,
+        captain_claims: true,
+        link_fence: true,
+        mint_invite: true,
+    };
+    pub fn is_empty(&self) -> bool {
+        !self.typed_errors
+            && !self.access_request
+            && !self.link_health
+            && !self.peer_link
+            && !self.captain_claims
+            && !self.link_fence
+            && !self.mint_invite
+    }
+}
+
+/// A paired device's own access, expiry and health as told in `State`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Permit {
+    pub access: Access,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub until: Option<u64>,
+    #[serde(skip_serializing_if = "is_zero")]
+    pub days: u32,
+    pub health: Health,
+}
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// The conversations, agents and helpers at work, from the first that began until the last one ends. Who ends stays in its place.
@@ -773,11 +909,14 @@ pub enum Ask {
     /// The user has seen how it ended.
     Seen { talk: String },
     /// `reply` is the id of the message being answered. It is left out when there is none, as an older computer expects.
+    /// `claim_id` optionally fences remote captain sends so a locally detached thread is never interrupted.
     Send {
         talk: String,
         text: String,
         #[serde(default, skip_serializing_if = "String::is_empty")]
         reply: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        claim_id: String,
     },
     /// Answered with `{"talk": id}`. Without a project it starts with no folder, and without a client with what the computer
     /// has chosen. What is left empty is not said, as an older computer expects.
@@ -792,7 +931,11 @@ pub enum Ask {
         #[serde(default, skip_serializing_if = "String::is_empty")]
         effort: String,
     },
-    Stop { talk: String },
+    Stop {
+        talk: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        claim_id: String,
+    },
     /// Who answers from now on in a conversation, or an agent always; all empty gives the choice back. Level 3.
     Engine {
         talk: String,
@@ -930,20 +1073,52 @@ pub enum Ask {
     // From here on, only a computer of level 10 understands.
     /// The icon of a site named in a `Stride` of that conversation: `{"data": base64}`, empty when it has none.
     Site { talk: String, site: String },
+    // From here on, only a computer of level 11 understands.
+    /// Asks the computer to raise this phone's access or renew an expired lease. Never grants access on its own.
+    #[serde(rename = "request_access")]
+    RequestAccess {
+        #[serde(default)]
+        access: Access,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        reason: String,
+    },
+    // From here on, only a computer of level 12 understands.
+    /// Adopts an existing conversation in place under `claim_id` on behalf of a captain on a linked peer.
+    Claim {
+        talk: String,
+        captain: String,
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        captain_title: String,
+        claim_id: String,
+    },
+    /// Releases a previously claimed conversation, fenced by `claim_id`.
+    Release {
+        talk: String,
+        claim_id: String,
+    },
+    /// Mints a single-use pairing code on this host from an already-authenticated `Access::All` computer peer (1-click linking).
+    /// Refused with `capability_denied` if requested by a phone, lower-privilege link, or from a fenced agent turn.
+    #[serde(rename = "mint_invite")]
+    MintInvite {
+        #[serde(default)]
+        kind: DeviceKind,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        from_agent: bool,
+    },
 }
 impl Ask {
     /// The access it takes. Whatever is not in one of these lists is refused to every phone, so a new `Ask` does nothing until
     /// somebody decides who may ask for it; the tests complain of one that was forgotten.
     pub fn needs(&self) -> Option<Access> {
         // `Seen` is what looking does: every phone says it by itself a moment after a conversation is opened.
-        if matches!(self, Self::State | Self::Page { .. } | Self::Seen { .. } | Self::Setup | Self::Sheet { .. } | Self::Changes { .. } | Self::Diff { .. } | Self::Picture { .. } | Self::Work { .. } | Self::File { .. } | Self::Sight { .. } | Self::Site { .. } | Self::Archived) {
+        if matches!(self, Self::State | Self::Page { .. } | Self::Seen { .. } | Self::Setup | Self::Sheet { .. } | Self::Changes { .. } | Self::Diff { .. } | Self::Picture { .. } | Self::Work { .. } | Self::File { .. } | Self::Sight { .. } | Self::Site { .. } | Self::Archived | Self::RequestAccess { .. }) {
             return Some(Access::View);
         }
         // `Skills` and `Files` only read, but they are for writing: one looks through a whole project, not through what was said.
-        if matches!(self, Self::Send { .. } | Self::New { .. } | Self::Stop { .. } | Self::React { .. } | Self::Here { .. } | Self::Skills | Self::Files { .. } | Self::Promote { .. }) {
+        if matches!(self, Self::Send { .. } | Self::New { .. } | Self::Stop { .. } | Self::React { .. } | Self::Here { .. } | Self::Skills | Self::Files { .. } | Self::Promote { .. } | Self::Claim { .. } | Self::Release { .. }) {
             return Some(Access::Write);
         }
-        if matches!(self, Self::Answer { .. } | Self::Engine { .. } | Self::Save { .. } | Self::Remove { .. } | Self::Erase { .. } | Self::Rename { .. } | Self::Close { .. } | Self::Unlink { .. } | Self::Archive { .. } | Self::Restore { .. }) {
+        if matches!(self, Self::Answer { .. } | Self::Engine { .. } | Self::Save { .. } | Self::Remove { .. } | Self::Erase { .. } | Self::Rename { .. } | Self::Close { .. } | Self::Unlink { .. } | Self::Archive { .. } | Self::Restore { .. } | Self::MintInvite { .. }) {
             return Some(Access::All);
         }
         None
@@ -991,13 +1166,16 @@ impl From<String> for Access {
     }
 }
 
-/// A phone that can come in.
+/// A phone or peer computer that can come in.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Device {
     /// The fingerprint of its key.
     pub id: String,
     pub name: String,
+    /// Phone by default for backward compatibility with saved `movil.json` files.
+    #[serde(skip_serializing_if = "DeviceKind::is_phone")]
+    pub kind: DeviceKind,
     pub since: u64,
     pub seen: u64,
     /// Last reported by the phone. Earlier versions do not report it.
@@ -1008,7 +1186,31 @@ pub struct Device {
     /// The days it was lent for, which is what was chosen; zero is always.
     pub days: u32,
 }
+/// Why a paired device was refused on the host, with both the human message and the typed recovery code.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Denied {
+    pub code: Reason,
+    pub error: String,
+    pub needed: Option<Access>,
+}
+impl Denied {
+    pub fn missing() -> Self {
+        Self { code: Reason::LinkMissing, error: t!("Este teléfono no puede pedir eso.").into(), needed: None }
+    }
+    pub fn into_wire(self, typed: bool) -> WireErr {
+        if typed {
+            WireErr::Typed { error: self.error, code: self.code, needed: self.needed }
+        } else {
+            WireErr::Plain(self.error)
+        }
+    }
+}
+
 impl Device {
+    /// Warn a day before a multi-day lease ends, or six hours before a one-day lease ends.
+    pub const SOON: u64 = 24 * 60 * 60;
+    pub const SOON_DAY: u64 = 6 * 60 * 60;
+
     /// Good for these days from now, or for always with zero.
     pub fn lend(&mut self, days: u32) {
         self.days = days;
@@ -1017,17 +1219,65 @@ impl Device {
     pub fn over(&self, now: u64) -> bool {
         self.until.is_some_and(|until| until <= now)
     }
-    /// Whether it may do what takes this access, or why not in words for the phone. `None` is something nobody may ask for.
-    pub(crate) fn may(&self, needs: Option<Access>, now: u64) -> Result<(), String> {
+    /// Still valid, but close enough to expiry that the UI should highlight renewal.
+    pub fn expiring(&self, now: u64) -> bool {
+        let Some(until) = self.until else { return false };
+        if until <= now {
+            return false;
+        }
+        let window = if self.days == 1 { Self::SOON_DAY } else { Self::SOON };
+        until - now <= window
+    }
+    /// Seconds remaining until expiry, `Some(0)` if expired, or `None` when permanent.
+    pub fn remaining(&self, now: u64) -> Option<u64> {
+        self.until.map(|until| until.saturating_sub(now))
+    }
+    pub fn health(&self, connected: bool, now: u64) -> Health {
         if self.over(now) {
-            return Err(t!("El acceso de este teléfono caducó. Renuévalo en los ajustes del ordenador.").into());
+            Health::Expired
+        } else if self.expiring(now) {
+            Health::Expiring
+        } else if connected {
+            Health::Online
+        } else {
+            Health::Idle
+        }
+    }
+    pub fn permit(&self, connected: bool, now: u64) -> Permit {
+        Permit { access: self.access, until: self.until, days: self.days, health: self.health(connected, now) }
+    }
+    /// Whether it may do what takes this access, or why not with a typed recovery reason. `None` is something nobody may ask for.
+    pub(crate) fn check(&self, needs: Option<Access>, now: u64) -> Result<(), Denied> {
+        if self.over(now) {
+            return Err(Denied {
+                code: Reason::LinkExpired,
+                error: t!("El acceso de este teléfono caducó. Renuévalo en los ajustes del ordenador.").into(),
+                needed: needs,
+            });
         }
         match needs {
             Some(needs) if needs <= self.access => Ok(()),
-            Some(_) if self.access == Access::View => Err(t!("Este teléfono solo puede ver. Se cambia en los ajustes del ordenador.").into()),
-            Some(_) => Err(t!("Este teléfono no puede aprobar ni cambiar ajustes. Se cambia en los ajustes del ordenador.").into()),
-            None => Err(t!("Este teléfono no puede pedir eso.").into()),
+            Some(needs) if self.access == Access::View => Err(Denied {
+                code: Reason::LinkAccess,
+                error: t!("Este teléfono solo puede ver. Se cambia en los ajustes del ordenador.").into(),
+                needed: Some(needs),
+            }),
+            Some(needs) => Err(Denied {
+                code: Reason::LinkAccess,
+                error: t!("Este teléfono no puede aprobar ni cambiar ajustes. Se cambia en los ajustes del ordenador.").into(),
+                needed: Some(needs),
+            }),
+            None => Err(Denied {
+                code: Reason::LinkAccess,
+                error: t!("Este teléfono no puede pedir eso.").into(),
+                needed: None,
+            }),
         }
+    }
+    /// Whether it may do what takes this access, or why not in words for the phone.
+    #[allow(dead_code)]
+    pub(crate) fn may(&self, needs: Option<Access>, now: u64) -> Result<(), String> {
+        self.check(needs, now).map_err(|denied| denied.error)
     }
 }
 
@@ -1069,11 +1319,28 @@ impl Patch {
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Letter {
     /// Only with the key of a code, and only this.
-    Pair { certificate: String, proof: String, name: String },
+    Pair {
+        certificate: String,
+        proof: String,
+        name: String,
+        #[serde(default, skip_serializing_if = "DeviceKind::is_phone")]
+        kind: DeviceKind,
+    },
     /// `id` is the same if it has to be sent again, so nothing is done twice.
-    Ask { id: String, ask: Ask },
+    Ask {
+        id: String,
+        ask: Ask,
+        /// Opts in to structured link errors (`WireErr::Typed`); older phones omit this and receive plain strings.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        typed: bool,
+    },
     /// Stays open and tells what changes: the list or, with a conversation, its page.
-    Watch { talk: Option<String>, notices: Option<bool> },
+    Watch {
+        talk: Option<String>,
+        notices: Option<bool>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        typed: bool,
+    },
 }
 impl Letter {
     /// The access it takes, as `Ask::needs`.
@@ -1082,6 +1349,12 @@ impl Letter {
             Self::Ask { ask, .. } => ask.needs(),
             Self::Watch { .. } => Some(Access::View),
             Self::Pair { .. } => None,
+        }
+    }
+    pub fn typed(&self) -> bool {
+        match self {
+            Self::Ask { typed, .. } | Self::Watch { typed, .. } => *typed,
+            Self::Pair { .. } => false,
         }
     }
 }
@@ -1093,7 +1366,25 @@ pub(crate) enum News {
     /// Still here.
     Beat,
 }
+/// Error on the wire: either a plain string (compatible with older phones) or a typed link error when the client opted in.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum WireErr {
+    Typed {
+        error: String,
+        code: Reason,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        needed: Option<Access>,
+    },
+    Plain(String),
+}
+impl From<String> for WireErr {
+    fn from(error: String) -> Self {
+        Self::Plain(error)
+    }
+}
 pub(crate) type Reply<T> = Result<T, String>;
+pub(crate) type WireReply<T> = Result<T, WireErr>;
 
 #[cfg(test)]
 mod tests {
@@ -1128,7 +1419,7 @@ mod tests {
         assert!(page.items[0].reply.is_none() && page.items[0].reactions.is_empty());
         // What a phone from before asks is understood, and what a new one asks without a reply is word for word the same, which
         // matters because an older computer refuses anything it does not know.
-        let send = Ask::Send { talk: "t".into(), text: "x".into(), reply: String::new() };
+        let send = Ask::Send { talk: "t".into(), text: "x".into(), reply: String::new(), claim_id: String::new() };
         assert_eq!(serde_json::from_str::<Ask>(r#"{"op":"send","talk":"t","text":"x"}"#).unwrap(), send);
         assert_eq!(serde_json::to_value(&send).unwrap(), serde_json::json!({"op": "send", "talk": "t", "text": "x"}));
         let new = Ask::New { project: String::new(), text: "x".into(), client: String::new(), model: String::new(), effort: String::new() };

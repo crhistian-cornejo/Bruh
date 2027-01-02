@@ -65,6 +65,9 @@
     <string name="one_moment">请稍候</string>
     <string name="bringing_stuff">正在同步你的内容。</string>
     <string name="stranger_title">未配对</string>
+    <string name="expired_title">访问已过期</string>
+    <string name="request_renewal">请求续期</string>
+    <string name="access_requested">已向电脑发送请求</string>
     <string name="version_label">版本</string>
     <string name="on_computer">电脑端</string>
     <string name="about">关于</string>

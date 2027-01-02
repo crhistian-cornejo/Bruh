@@ -157,6 +157,7 @@ val Small = RoundedCornerShape(14.dp)
         Reach.Here -> return
         Reach.Finding -> Icons.Rounded.Sensors to stringResource(R.string.finding_named, store.pairing?.computer?.name ?: stringResource(R.string.the_computer))
         is Reach.Away -> Icons.Rounded.WifiOff to reach.why
+        is Reach.Expired -> Icons.Rounded.Schedule to reach.why
         Reach.Stranger -> Icons.Rounded.PhonelinkErase to stringResource(R.string.stranger_line)
         Reach.Blocked -> Icons.Rounded.WifiOff to stringResource(R.string.network_blocked)
     }
@@ -166,6 +167,7 @@ val Small = RoundedCornerShape(14.dp)
             Text(text, style = MaterialTheme.typography.bodySmall, color = inks.soft)
         }
         if (store.reach == Reach.Blocked) AllowNetwork(store)
+        if (store.reach is Reach.Expired) Pill(stringResource(R.string.request_renewal), { store.requestAccess("write", "") }, filled = true)
     }
 }
 
@@ -261,6 +263,12 @@ fun copy(context: android.content.Context, text: String) =
             mood = Mood.DEFLATED
             title = stringResource(R.string.disconnected)
             text = stringResource(R.string.network_blocked)
+        }
+        is Reach.Expired -> {
+            mood = Mood.UNSURE
+            title = stringResource(R.string.expired_title)
+            text = r.why
+            action = stringResource(R.string.request_renewal) to { store.requestAccess("write", "") }
         }
         Reach.Stranger -> {
             mood = Mood.UNSURE

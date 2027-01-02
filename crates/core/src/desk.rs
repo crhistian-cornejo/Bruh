@@ -10,6 +10,7 @@ mod autofix;
 pub(crate) mod automate;
 pub(crate) mod brief;
 mod canvas;
+pub mod claims;
 mod company;
 mod copies;
 pub(crate) mod craft;
@@ -171,6 +172,8 @@ pub struct State {
     pub(crate) autos: Autos,
     /// Conversations whose next turn only looks, whatever their access.
     only_look: HashSet<String>,
+    /// Conversations driven by a remote peer link (`linkFence`): blocked from pivoting into outbound peer links.
+    fenced: HashSet<String>,
     /// Conversations whose next turn was said aloud in a call, and its answer is read back.
     said: HashMap<String, String>,
     /// The list of steps of each conversation, while it works and a moment after it ends.
@@ -550,6 +553,8 @@ impl Desk {
         more.push(threads::merge_offered());
         more.push(wait::read_offered());
         more.push(wait::tell_offered());
+        more.push(claims::adopt_offered());
+        more.push(claims::release_offered());
         more.push(automate::offered());
         more.extend(pace::offered());
         // Putting others to work is of the engine; the rest, of the window. A helper asks in the name of its conversation.
@@ -569,6 +574,8 @@ impl Desk {
             if tool == "merge_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.merge_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "read_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.read_thread(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "tell_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.tell_thread(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == "adopt_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.adopt_thread_tool(who, input).map(|said| vec![Part::Text(said)]); }
+            if tool == "release_thread" { return me.upgrade().ok_or("Bruh se está cerrando.")?.release_thread_tool(who, input).map(|said| vec![Part::Text(said)]); }
             if tool == "automations" { return me.upgrade().ok_or("Bruh se está cerrando.")?.automations(who, input).map(|said| vec![Part::Text(said)]); }
             if pace::TOOLS.contains(&tool) { return me.upgrade().ok_or("Bruh se está cerrando.")?.pace_tool(who, tool, input).map(|said| vec![Part::Text(said)]); }
             if tool == "run_agents" { return me.upgrade().ok_or("Bruh se está cerrando.")?.run_agents(who, input).map(|said| vec![Part::Text(said)]); }
@@ -613,6 +620,18 @@ impl Desk {
             Some(i) => i.text = text.into(),
             None => { let mut item = if mine { Item::mine(text) } else { Item::note(text, false) }; item.id = id.into(); if !mine { item.model = VOICE.into(); } if c.title.is_empty() && mine { c.title = title(text); } c.items.push(item); }
         });
+    }
+
+    /// Marks a conversation as driven via a remote peer link (`linkFence`) so it cannot pivot through outbound links.
+    pub fn fence(&self, chat: &str) {
+        self.change(|s| { s.fenced.insert(chat.into()); });
+    }
+    /// Whether this conversation arrived via a remote peer link and must not access outbound peer links.
+    pub fn is_fenced(&self, chat: &str) -> bool {
+        self.read(|s| {
+            s.fenced.contains(chat)
+                || s.chat(chat).is_some_and(|c| c.claim.as_ref().is_some_and(|cl| cl.peer.is_some()))
+        })
     }
 
     pub fn save(&self) {

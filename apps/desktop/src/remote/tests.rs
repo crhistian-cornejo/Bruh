@@ -779,3 +779,64 @@ fn a_yes_whose_answer_is_lost_reaches_the_client_once() {
     assert_eq!(told.lines().filter(|line| line.contains("\"behavior\"")).count(), 1, "{told}");
     let _ = std::fs::remove_dir_all(home);
 }
+#[test]
+fn link_prompts_handle_missing_expired_limited_and_renewal_without_repairing() {
+    use words::{Access, Health};
+    let (home, _) = before("prompts");
+    let remote = Remote::asleep(quiet(&home), "Mac".into(), pretend());
+    // Off -> agent sees link_missing and surfaces Enable prompt only when allowed to show cards.
+    let quiet_reply = remote.check_for_agent(Access::Write, Some("seguir tarea".into()), false);
+    assert_eq!((&quiet_reply["status"], &quiet_reply["card_shown"]), (&json!("link_missing"), &json!(false)));
+    assert!(remote.prompt().is_none());
+
+    let shown = remote.check_for_agent(Access::Write, Some("seguir tarea".into()), true);
+    assert_eq!((&shown["status"], &shown["card_shown"]), (&json!("link_missing"), &json!(true)));
+    assert_eq!(remote.prompt(), Some(LinkPrompt::Enable { reason: Some("seguir tarea".into()) }));
+    assert_eq!(remote.answer_prompt(false).unwrap(), false);
+    assert!(remote.prompt().is_none());
+
+    // Turn host on on an ephemeral port and test limited access -> Elevate -> Permitir.
+    let port = std::net::UdpSocket::bind("[::]:0").unwrap().local_addr().unwrap().port();
+    let identity = remote.kept.lock().unwrap().data.identity.clone().unwrap();
+    let devices = vec![Device { id: "p1".into(), name: "iPhone".into(), access: Access::View, ..Device::default() }];
+    let host = Host::start(identity, devices.clone(), Options { name: "Mac".into(), port, address: Some("127.0.0.1".into()), relay: None }, Arc::new(Behind { remote: Arc::downgrade(&remote), generation: 0 })).unwrap();
+    *remote.host.lock().unwrap() = Some(host);
+    assert_eq!(remote.health(), Some(Health::Idle));
+
+    let limited = remote.check_for_agent(Access::All, Some("aprobar despliegue".into()), true);
+    assert_eq!((&limited["status"], &limited["current"], &limited["needed"]), (&json!("link_access"), &json!("view"), &json!("all")));
+    assert_eq!(remote.prompt(), Some(LinkPrompt::Elevate { id: "p1".into(), name: "iPhone".into(), want: Access::All, reason: Some("aprobar despliegue".into()) }));
+    assert_eq!(remote.answer_prompt(true).unwrap(), false);
+    assert_eq!(remote.devices()[0].0.access, Access::All);
+    assert!(remote.prompt().is_none());
+    assert_eq!(remote.check_for_agent(Access::All, None, true)["status"], json!("ok"));
+
+    // Expiring soon -> amber health; expired -> red health + link_expired + one-click renew.
+    let soon = bruh_link::now() + 3600;
+    remote.limit("p1", |d| { d.days = 7; d.until = Some(soon); }).unwrap();
+    assert_eq!(remote.health(), Some(Health::Expiring));
+
+    let past = bruh_link::now().saturating_sub(10);
+    remote.limit("p1", |d| { d.days = 7; d.until = Some(past); }).unwrap();
+    assert_eq!(remote.health(), Some(Health::Expired));
+
+    let expired = remote.check_for_agent(Access::View, None, true);
+    assert_eq!((&expired["status"], &expired["device"]), (&json!("link_expired"), &json!("iPhone")));
+    assert!(matches!(remote.prompt(), Some(LinkPrompt::Renew { ref id, days: 7, .. }) if id == "p1"));
+    assert_eq!(remote.answer_prompt(true).unwrap(), false);
+    assert!(!remote.devices()[0].0.over(bruh_link::now()));
+    assert_eq!(remote.health(), Some(Health::Idle));
+
+    // Phone-originated request_access surfaces the same card without mutating access on its own.
+    remote.limit("p1", |d| d.access = Access::Write).unwrap();
+    let phone_dev = remote.devices()[0].0.clone();
+    remote.request_from_phone(&phone_dev, Access::All, "aprobar cambio");
+    assert_eq!(remote.devices()[0].0.access, Access::Write);
+    assert_eq!(remote.prompt(), Some(LinkPrompt::Elevate { id: "p1".into(), name: "iPhone".into(), want: Access::All, reason: Some("aprobar cambio".into()) }));
+    // Raising access directly from the device row automatically clears the pending prompt.
+    remote.limit("p1", |d| d.access = Access::All).unwrap();
+    assert!(remote.prompt().is_none());
+
+    let _ = remote.host.lock().unwrap().take();
+    let _ = std::fs::remove_dir_all(home);
+}

@@ -326,7 +326,7 @@ import pe.corx.bruh.scenery.observeSceneryTouch
     val writing = WindowInsets.isImeVisible
     var voice by remember(id) { mutableStateOf<Meter?>(null) }
     val faceMood = when (store.reach) {
-        is Reach.Away, Reach.Stranger, Reach.Blocked -> Mood.DEFLATED
+        is Reach.Away, is Reach.Expired, Reach.Stranger, Reach.Blocked -> Mood.DEFLATED
         Reach.Finding -> Mood.CURIOUS
         Reach.Here -> when {
             cheering -> Mood.DELIGHTED

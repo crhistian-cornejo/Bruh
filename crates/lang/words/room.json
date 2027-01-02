@@ -5634,5 +5634,257 @@
   "Archivada": [
     "Archived",
     "已归档"
+  ],
+  "Renovar": [
+    "Renew",
+    "续期"
+  ],
+  "Enlazar el teléfono": [
+    "Link phone",
+    "连接手机"
+  ],
+  "Enciende el acceso remoto y muestra el código para emparejar.": [
+    "Turns on remote access and shows the pairing code.",
+    "开启远程访问并显示配对码。"
+  ],
+  "El acceso de «{name}» caducó": [
+    "Access for “{name}” expired",
+    "“{name}”的访问已过期"
+  ],
+  "Renuévalo en un clic sin volver a emparejar.": [
+    "Renew it in one click without pairing again.",
+    "一键续期，无需重新配对。"
+  ],
+  "Con acceso total podrá aprobar permisos, cambiar ajustes y dirigir agentes como si estuvieras aquí.": [
+    "With full access it can approve permissions, change settings and direct agents as if you were at this computer.",
+    "拥有完全访问权限后，该手机可以批准权限、更改设置并指挥智能体，如同你在电脑前一样。"
+  ],
+  "¿Dar acceso total a «{name}»?": [
+    "Give “{name}” full access?",
+    "要向“{name}”授予完全访问权限吗？"
+  ],
+  "¿Permitir escribir a «{name}»?": [
+    "Allow “{name}” to write?",
+    "要允许“{name}”输入吗？"
+  ],
+  "Podrá enviar mensajes, iniciar conversaciones y detener tareas.": [
+    "It will be able to send messages, start conversations and stop tasks.",
+    "它将可以发送消息、开始对话并停止任务。"
+  ],
+  "¿Permitir ver a «{name}»?": [
+    "Allow “{name}” to view?",
+    "要允许“{name}”查看吗？"
+  ],
+  "Podrá ver las conversaciones y sus cambios.": [
+    "It will be able to view conversations and their changes.",
+    "它将可以查看对话及其更改。"
+  ],
+  "Caducado": [
+    "Expired",
+    "已过期"
+  ],
+  "{place} · Por caducar ({date}, {time})": [
+    "{place} · Expiring soon ({date}, {time})",
+    "{place} · 即将过期（{date} {time}）"
+  ],
+  "Ese equipo no está enlazado.": [
+    "That computer is not linked.",
+    "该电脑尚未关联。"
+  ],
+  "Este turno llegó por un enlace remoto y no puede usar los enlaces propios de este equipo.": [
+    "This turn arrived through a remote link and cannot use this computer’s own links.",
+    "此回合来自远程关联，不能使用本机自己的关联。"
+  ],
+  "Pega el código del otro equipo.": [
+    "Paste the code from the other computer.",
+    "请粘贴另一台电脑的配对码。"
+  ],
+  "Pega el código del otro equipo": [
+    "Paste the code from the other computer",
+    "粘贴另一台电脑的配对码"
+  ],
+  "Enviando a «{name}»…": [
+    "Sending to “{name}”…",
+    "正在发送到“{name}”…"
+  ],
+  "Iniciado en «{name}».": [
+    "Started on “{name}”.",
+    "已在“{name}”启动。"
+  ],
+  "Abre Acceso remoto para volver a emparejar este equipo.": [
+    "Open Remote Access to pair this computer again.",
+    "打开“远程访问”以重新配对此电脑。"
+  ],
+  "Abrir ajustes": [
+    "Open settings",
+    "打开设置"
+  ],
+  "Caducó el acceso en «{name}»": [
+    "Access expired on “{name}”",
+    "“{name}”上的访问已过期"
+  ],
+  "Enlazado": [
+    "Linked",
+    "已关联"
+  ],
+  "Enlazar otro ordenador": [
+    "Link another computer",
+    "关联另一台电脑"
+  ],
+  "Enlazar": [
+    "Link",
+    "关联"
+  ],
+  "Falta permiso en «{name}»": [
+    "Missing permission on “{name}”",
+    "在“{name}”上缺少权限"
+  ],
+  "Otros ordenadores": [
+    "Other computers",
+    "其他电脑"
+  ],
+  "Pedir acceso total permite a los agentes de este equipo actuar como tú en el otro.": [
+    "Requesting full access lets agents on this computer act as you on the other one.",
+    "请求完全访问权限后，本机上的智能体将能在另一台电脑上代你操作。"
+  ],
+  "Pedir acceso": [
+    "Request access",
+    "请求访问"
+  ],
+  "Pedir permiso": [
+    "Request permission",
+    "请求权限"
+  ],
+  "Pedir renovación": [
+    "Request renewal",
+    "请求续期"
+  ],
+  "Pega un código de Bruh Desktop o de «bruh-native dock».": [
+    "Paste a code from Bruh Desktop or “bruh-native dock”.",
+    "粘贴来自 Bruh Desktop 或“bruh-native dock”的配对码。"
+  ],
+  "Pide a ese equipo que muestre la tarjeta de renovación en un clic.": [
+    "Ask that computer to show the one-click renewal card.",
+    "请求该电脑显示一键续期卡片。"
+  ],
+  "Por caducar": [
+    "Expiring soon",
+    "即将过期"
+  ],
+  "«{name}» ya no está enlazado": [
+    "“{name}” is no longer linked",
+    "“{name}”已取消关联"
+  ],
+  "Dónde trabajar": [
+    "Where to work",
+    "工作位置"
+  ],
+  "Elegir equipo": [
+    "Choose computer",
+    "选择电脑"
+  ],
+  "Trabajará en «{name}»": [
+    "Will work on “{name}”",
+    "将在“{name}”上工作"
+  ],
+  "Dirige «{name}»": [
+    "Directing “{name}”",
+    "正在指挥“{name}”"
+  ],
+  "Dirigido desde «{peer}» · «{cap}»": [
+    "Directed from “{peer}” · “{cap}”",
+    "由“{peer}”·“{cap}”指挥"
+  ],
+  "Dirigido por «{name}»": [
+    "Directed by “{name}”",
+    "由“{name}”指挥"
+  ],
+  "otro equipo": [
+    "another computer",
+    "另一台电脑"
+  ],
+  "El enlace remoto es de solo lectura.": [
+    "The remote link is read-only.",
+    "远程关联为只读权限。"
+  ],
+  "El hilo ya fue soltado y no pertenece a este capitán.": [
+    "The thread was already released and no longer belongs to this captain.",
+    "该对话已被释放，不再归属此指挥对话。"
+  ],
+  "Esa conversación ya está adoptada por «{owner}».": [
+    "That conversation is already adopted by “{owner}”.",
+    "该对话已被“{owner}”接管。"
+  ],
+  "Este chat es de solo lectura: no puede adoptar otra conversación.": [
+    "This chat is read-only and cannot adopt another conversation.",
+    "此对话为只读模式，无法接管其他对话。"
+  ],
+  "Este hilo no está adoptado por esta conversación.": [
+    "This thread is not adopted by this conversation.",
+    "此对话尚未接管该线程。"
+  ],
+  "Faltan el capitán o el claim_id para adoptar el hilo.": [
+    "Missing captain or claim_id to adopt the thread.",
+    "缺少接管线程所需的 captain 或 claim_id。"
+  ],
+  "La conversación principal ya no está.": [
+    "The main conversation is gone.",
+    "主对话已不存在。"
+  ],
+  "No se puede adoptar una pregunta al margen.": [
+    "An aside question cannot be adopted.",
+    "无法接管旁路提问。"
+  ],
+  "Una conversación no puede adoptarse a sí misma.": [
+    "A conversation cannot adopt itself.",
+    "对话不能接管自身。"
+  ],
+  "«{name}» puede hacer más que este chat sin preguntar, así que no puede adoptarlo.": [
+    "“{name}” can do more without asking than this chat, so it cannot be adopted.",
+    "“{name}”无需询问即可执行比当前对话更多的操作，因此无法接管。"
+  ],
+  "«{name}» tiene más permiso del que permite el enlace remoto.": [
+    "“{name}” has more permission than the remote link allows.",
+    "“{name}”的权限高于远程关联所允许的范围。"
+  ],
+  "«{name}» ya depende de esta conversación: adoptarla crearía un ciclo.": [
+    "“{name}” already depends on this conversation: adopting it would create a cycle.",
+    "“{name}”已依赖当前对话：接管它将形成循环。"
+  ],
+  "Este enlace no puede emitir códigos de emparejamiento.": [
+    "This link cannot mint pairing codes.",
+    "此关联无权签发配对码。"
+  ],
+  "Faltan datos para adoptar la conversación.": [
+    "Missing data to adopt the conversation.",
+    "缺少接管对话所需的数据。"
+  ],
+  "Faltan datos para soltar la conversación.": [
+    "Missing data to release the conversation.",
+    "缺少释放对话所需的数据。"
+  ],
+  "El otro equipo no devolvió la conversación.": [
+    "The other computer did not return the conversation.",
+    "另一台电脑未返回对话。"
+  ],
+  "El otro equipo no devolvió ningún código.": [
+    "The other computer did not return a pairing code.",
+    "另一台电脑未返回配对码。"
+  ],
+  "No se pudo abrir el enlace de pares.": [
+    "Could not start the peer link.",
+    "无法启动对等关联。"
+  ],
+  "{} hilos": [
+    "{} threads",
+    "{} 个对话"
+  ],
+  "Nuevo código": [
+    "New code",
+    "新配对码"
+  ],
+  "Código copiado.": [
+    "Code copied.",
+    "已复制配对码。"
   ]
 }
