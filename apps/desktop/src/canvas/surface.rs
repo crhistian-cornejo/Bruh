@@ -226,7 +226,7 @@ fn play(view: View, piece: &Piece, seen: bool, me: &WeakEntity<Room>) -> Div {
 /// The head of the design that is chosen: a band as wide as it, with what it is, its name, the screen it is made for and how to open it.
 fn head(room: &Room, piece: &Piece, at: Area, light: f32, p: Paint, still: bool, cx: &mut Context<Room>) -> Div {
     let (x, y, w, _) = at;
-    let mut row = div().absolute().left(px(x)).top(px(y - 32.0)).w(px(w)).h(px(28.0)).pl(px(4.0)).pr(px(4.0)).flex().items_center().gap(px(7.0)).overflow_hidden().rounded(px(7.0)).bg(p.accent.opacity(0.17)).text_size(px(12.0)).whitespace_nowrap()
+    let mut row = div().absolute().left(px(x)).top(px(y - 32.0)).w(px(w)).h(px(28.0)).pl(px(4.0)).pr(px(4.0)).flex().items_center().gap(px(7.0)).overflow_hidden().rounded(crate::look::corner::ROW).bg(p.accent.opacity(0.17)).text_size(px(12.0)).whitespace_nowrap()
         .child(div().size(px(20.0)).flex_none().flex().items_center().justify_center().rounded(px(5.0)).bg(p.accent).child(glyph("app-window", 13.0, white())))
         .child(div().min_w_0().truncate().font_weight(FontWeight::MEDIUM).text_color(p.accent).child(piece.name.clone()));
     if light > 0.01 && w > 190.0 { row = row.child(glow::matrix(light, still)); }
@@ -292,7 +292,7 @@ fn pill(lists: &bruh_core::catalog::Lists, piece: &Piece, work: &super::studio::
     if work.engine.is_none() && work.makes { face = face.child(bruh_core::board::make::Maker::Flow.name()); }
     let id = piece.id.clone();
     face = face.child(div().map(|d| if work.bad { d.min_w_0().flex_1() } else { d.max_w(px(260.0)).truncate() }).text_color(if work.bad { bad } else { p.soft }).child(work.status.clone()))
-        .child(crate::feel::stir(SharedString::from(format!("canvas-stop-{}", piece.id)), div().id(SharedString::from(format!("canvas-stop-{}", piece.id))).size(px(20.0)).flex().items_center().justify_center().rounded_full().cursor_pointer().hover(move |s| s.bg(p.line))
+        .child(crate::feel::stir(SharedString::from(format!("canvas-stop-{}", piece.id)), div().id(SharedString::from(format!("canvas-stop-{}", piece.id))).size(px(20.0)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).cursor_pointer().hover(move |s| s.bg(p.line))
             .child(glyph("xmark", 12.0, ink).bold(true))
             .says(if work.bad { t!("Quitar el aviso") } else { t!("Detener") }, "")
             .on_click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.stop(&id); } cx.notify(); }))));
@@ -397,7 +397,7 @@ pub fn draw(room: &mut Room, size: (f32, f32), window: &mut Window, cx: &mut Con
         if let (Some(a), Some(b), None) = (by(&from), by(&to), &ui.drag) {
             let m = along(&wire(view, &pieces, a, b), 0.5);
             let soft = Look::of(cx);
-            all = all.child(crate::feel::stir("canvas-cut", div().id("canvas-cut").group("cut").absolute().left(px(m.0 - 11.0)).top(px(m.1 - 11.0)).size(px(22.0)).flex().items_center().justify_center().rounded_full().bg(p.card).cursor_pointer().occlude()
+            all = all.child(crate::feel::stir("canvas-cut", div().id("canvas-cut").group("cut").absolute().left(px(m.0 - 11.0)).top(px(m.1 - 11.0)).size(px(22.0)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(p.card).cursor_pointer().occlude()
                 .shadow(vec![BoxShadow { color: p.line, offset: point(px(0.0), px(0.0)), blur_radius: px(0.0), spread_radius: px(1.0), inset: false }, BoxShadow { color: black().opacity(0.2), offset: point(px(0.0), px(2.0)), blur_radius: px(8.0), spread_radius: px(0.0), inset: false }])
                 .hover(|s| s.bg(rgb(0xdd3333)).text_color(white())).text_color(soft.ink)
                 .child(icon("xmark").size(px(12.0)).bold(true))

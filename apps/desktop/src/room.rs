@@ -1,7 +1,7 @@
 //! The window: the conversations on the left, the one in hand in the middle and, on the right, what it touches. It keeps nothing
 //! of its own that matters: it draws what the desk has, and asks the desk for what the user wants.
 mod bond;
-mod divide;
+pub(crate) mod divide;
 pub(crate) mod field;
 pub(crate) use field::rim;
 pub(crate) mod guide;
@@ -10,16 +10,16 @@ pub(crate) mod panel;
 pub mod settings;
 #[cfg(feature = "puppet")]
 pub mod puppet;
-mod rail;
+pub(crate) mod rail;
 pub use rail::state_mark_shape;
-pub(crate) use rail::Carried;
+pub(crate) use rail::{Carried, bruh_face, footer_icon};
 pub(crate) use panel::lantern::Lantern;
 #[cfg(feature = "puppet")]
 pub use rail::hold_slide;
 mod talk;
-pub(crate) use talk::{attached, byline, code_changes, is_code_path, project_notice, who};
+pub(crate) use talk::{attached, byline, code_changes, is_code_path, who};
 
-use crate::{pane, NewChat, StopTask, TogglePanel, body::{Body, News}, glass::Glass, look::*, remote::{Remote, name_of}, web::Web};
+use crate::{typing::enter::{self, Does}, pane, NewChat, StopTask, TogglePanel, body::{Body, News}, glass::Glass, look::*, remote::{Remote, name_of}, web::Web};
 use bruh_core::{desk::{Desk, New, Prefs, Status}, door::Part, hand::Extra, model::*};
 use bruh_figure::Talk;
 use bruh_hands::Content;
@@ -32,7 +32,7 @@ use serde_json::Value;
 use std::{collections::{HashMap, HashSet}, rc::Rc, sync::{Arc, Mutex}, time::Duration};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Side { Changes, Web, Routines, Settings, Home, Canvas, Terminal, Simulator, Computer, File, /** The files of the project. */ Files, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull }
+pub enum Side { Changes, Web, Routines, Settings, Home, Canvas, Terminal, Simulator, Computer, File, /** The files of the project. */ Files, /** The documents of the project. */ Library, Aside, Tasks, /** The conversations of the agent in front, or the threads of the one in front. */ Threads, Pulls, /** The pull request of what is in front. */ Pull, /** Live or historical subagent opened inside a right-sidebar tab. */ Subagent }
 /// What a tool gave, as the door sends it.
 fn parts(all: Vec<Content>) -> Vec<Part> { all.into_iter().map(|c| match c { Content::Text(t) => Part::Text(t), c => Part::Jpeg(c.json()["data"].as_str().unwrap_or("").into()) }).collect() }
 /// What the tools of the agents ask of the window, from their own threads.
@@ -110,7 +110,7 @@ impl Room {
         let subs = vec![
             cx.subscribe_in(&fields.text, window, |room, _, event: &InputEvent, window, cx| match event {
                 // With ⌘, or Ctrl in Windows, it waits for the end instead of going into the task.
-                InputEvent::PressEnter { shift: false, secondary } => room.send_as(*secondary, window, cx),
+                InputEvent::PressEnter { shift: false, secondary } => { let does = enter::does(room, if *secondary { enter::With::Main } else { enter::With::Nothing }); room.send_as(does, window, cx) }
                 InputEvent::Change => {
                     let (text, cursor) = {
                         let f = room.fields.text.read(cx);
@@ -323,7 +323,8 @@ impl Room {
             live.sort();
             if let Some(id) = &self.chat {
                 for t in s.todos.get(id).into_iter().flatten() { (&t.text, t.state as u8).hash(&mut all); }
-                if let Some(c) = s.chat(id) { format!("{:?} {:?} {:?}", c.engine, c.access, c.goal).hash(&mut all); }
+                if let Some(c) = s.chat(id) { format!("{:?} {:?} {:?} {:?}", c.engine, c.access, c.goal, c.swarm).hash(&mut all); }
+                s.pace.queue_counts(&bruh_core::pace::list_of(id)).hash(&mut all);
                 (s.adding.get(id).map(Vec::len), s.quick.get(id).map(|all| (all.len(), all.iter().filter(|q| q.pending).count())), s.prompts.get(id).map(|p| (p.rev, p.loading, p.dismissed, p.text.is_some())), s.handed.get(id).map(Vec::len), s.coming.get(id).map(Vec::len), s.status(id) as u8).hash(&mut all);
             }
             // The ones at work for it are in the environment, over the field and as a number in the bar.
@@ -381,7 +382,7 @@ impl Room {
         self.turn_own();
         self.parts.crew.inside = None;
         crate::stage::talks(self, cx);
-        (self.back, self.notice, self.risky, self.risky_archive, self.goal, self.comparing, self.dig) = (None, None, None, false, false, false, false);
+        (self.back, self.notice, self.risky, self.risky_archive, self.goal, self.comparing, self.dig, self.parts.swarm.active) = (None, None, None, false, false, false, false, false);
         self.parts.sides.unread = None;
         if let Some(id) = &self.chat { self.desk.seen(id); self.desk.look(id); } else { self.new = fresh(&self.desk.read(|s| s.prefs.clone())); }
         self.parts.typing.rage.reset(text.text());
@@ -400,7 +401,7 @@ impl Room {
     pub fn used(&mut self, id: &str) {
         if self.entries("").iter().any(|e| e.id == id && e.done.is_none()) { self.parts.sides.touch(id); }
     }
-    pub fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) { self.send_as(false, window, cx) }
+    pub fn send(&mut self, window: &mut Window, cx: &mut Context<Self>) { self.send_as(Does::Add, window, cx) }
     /// The one that will answer gets ready while the message is written. Now and then, not with each letter, and out of the window's thread.
     fn foresee(&mut self, words: String, cx: &mut Context<Self>) {
         const EVERY: std::time::Duration = std::time::Duration::from_secs(2);
@@ -409,17 +410,17 @@ impl Room {
         let (desk, chat, new, files) = (self.desk.clone(), self.chat.clone(), self.new.clone(), self.files.clone());
         cx.background_executor().spawn(async move { match chat { Some(id) => desk.foresee(&id, &words, &files), None => desk.foresee_new(&new, &words, &files) }; }).detach();
     }
-    /// `after` leaves it for when the task ends.
-    pub fn send_as(&mut self, after: bool, window: &mut Window, cx: &mut Context<Self>) {
+    /// `does` says how it goes with the task at work, if there is one.
+    pub fn send_as(&mut self, does: Does, window: &mut Window, cx: &mut Context<Self>) {
         let words = self.fields.text.read(cx).value().trim().to_string();
         let words = crate::pulls::field::told(self, words, cx);
         let aim = if self.goal { self.fields.aim.read(cx).value().trim().to_string() } else { String::new() };
         if words.is_empty() && aim.is_empty() && self.files.is_empty() && self.parts.typing.coming.is_empty() && !self.parts.social.has_pending() && !crate::speech::holds(self) && crate::canvas::pointed(self).is_none() { return; }
         if crate::typing::dig::held(self, cx) { return; }
         // Read in the middle of a task it would be told to none: it is a task of its own.
-        let after = after || self.dig;
+        let does = if self.dig && does == Does::Add { Does::Queue } else { does };
         // It goes with what is still being copied, as soon as it is here.
-        if crate::typing::coming::waits(self, after, window, cx) { return; }
+        if crate::typing::coming::waits(self, does, window, cx) { return; }
         // With a place of the canvas to fill, the words are what goes in it.
         if aim.is_empty() && crate::canvas::told(self, &words, window, cx) { return self.body.chimes.play(Chime::Send); }
         if !self.dig && (crate::float::told(self, &words, cx) || crate::life::told(self, &words, window, cx)) { self.clean(window, cx); return; }
@@ -434,6 +435,16 @@ impl Room {
             let words = crate::speech::quoted(self, words.to_owned());
             self.clean(window, cx);
             return crate::threads::ask(self, &words, cx);
+        }
+        if aim.is_empty() && let Some(parsed) = crate::swarm::told(&words) {
+            let files = std::mem::take(&mut self.files);
+            let words = crate::speech::quoted(self, words);
+            return crate::swarm::launch(self, Some(parsed), words, files, window, cx);
+        }
+        if aim.is_empty() && self.parts.swarm.active {
+            let files = std::mem::take(&mut self.files);
+            let words = crate::speech::quoted(self, words);
+            return crate::swarm::launch(self, None, words, files, window, cx);
         }
         // Extract any social post URLs written directly in the prompt and merge with pasted post cards.
         let mut posts = std::mem::take(&mut self.parts.social.pending);
@@ -487,7 +498,9 @@ impl Room {
             crate::typing::linked::sent(self, &id, &words);
             crate::outputs::sent(self, &id, &words, &files);
             crate::typing::dig::sent(self, &id, &words);
-            self.desk.send_posts(&id, &words, files, posts, source, after);
+            let turn = self.desk.read(|s| s.live.get(&id).map(|l| l.turn.clone()));
+            self.desk.send_posts(&id, &words, files, posts, source, matches!(does, Does::Queue | Does::Cut));
+            if let Some(turn) = turn.filter(|_| does == Does::Cut) { self.desk.cut_in(&id, &turn); }
             for post in newly_inline {
                 crate::social::resolve_async(self, post, Some(id.clone()), cx);
             }
@@ -789,6 +802,7 @@ impl Room {
             pane::Kind::Field => self.composer(chat.as_deref(), window, cx).into_any_element(),
             pane::Kind::Place => self.surroundings(window, cx),
             pane::Kind::Dock => crate::crew::dock::body(self, window, cx),
+            pane::Kind::List => self.threads_page(true, window, cx),
             pane::Kind::Panel => match self.parts.sides.drawn { Some(side) => { let wide = if self.panel_under(window) { self.half_width() } else { self.parts.sides.width.value() }; self.panel(side, chat.as_deref(), wide, window, cx) } None => Empty.into_any_element() },
         }
     }
@@ -839,19 +853,43 @@ impl Render for Room {
         if !self.parts.sides.shows_web() || lay.is_some() || crate::parts::covered(self, cx) { self.web.hide(); }
         if lay.is_some() { crate::simulator::hide(self); }
         // The settings have the whole window, and what is under them would show through.
-        let body = (!self.parts.sides.hides_room()).then(|| {
+        let hides_room = self.parts.sides.hides_room();
+        let hosted = !hides_room && crate::canvas::hosts(self);
+        let embedded = !hides_room && !hosted;
+        // The classic one has no frame: the page is the window.
+        let framed = embedded && crate::interface::new();
+        let body = (!hides_room).then(|| {
             pane::begin(self, window);
             let reading = !crate::card::bare(self, chat.as_deref());
             let land = crate::card::lift(self, chat.as_deref(), roomy, cx).then(|| crate::landscape::behind(self, reading, window, cx)).flatten();
             let rail = self.rail(cx);
             // Over the whole canvas the chat is drawn by it.
-            let hosted = crate::canvas::hosts(self);
             self.parts.panes.hosted = hosted;
             let what = if hosted { div().size_full().into_any_element() } else { self.workspace(pane::of(self, pane::Kind::Column, cx), window, cx) };
             let dock = crate::crew::dock::slot(self, window, cx);
+            let expanded = self.panel_expanded();
             let place = self.place_slot(cx);
             let panel = self.panel_slot(window, cx);
-            div().size_full().flex().child(rail).child(div().flex_1().min_w_0().h_full().overflow_hidden().relative().children(land).child(what).children(dock)).children(place).child(panel)
+            let main = (!expanded).then(|| div().flex_1().min_w_0().h_full().overflow_hidden().relative().children(land).child(what).children(dock));
+            let workspace: AnyElement = if !framed {
+                let list = (embedded && !expanded).then(|| self.threads_slot(cx)).flatten();
+                div().flex_1().min_w_0().h_full().flex().children(list).children(main).children(place).child(panel).into_any_element()
+            } else {
+                // The backdrop is painted inside the page, and the frame over them all: its curve is what rounds it.
+                let backdrop = crate::scenery::behind(self, window, cx);
+                let inset = px(crate::sides::geometry::SHELL_INSET);
+                let list = (!expanded).then(|| self.threads_slot(cx)).flatten();
+                let left = crate::sides::shell::starts(self) - if self.parts.sides.floating { 0.0 } else { crate::sides::geometry::BAR * self.parts.sides.rail.value() };
+                div().flex_1().min_w_0().h_full().relative()
+                    .child(div().absolute().top(inset).bottom(inset).right(inset).left(px(left)).overflow_hidden().when_some(crate::scenery::page_ground(true, cx), |d, ground| d.bg(ground))
+                        .child(backdrop)
+                        // What it holds leaves the line of the frame free.
+                        .child(div().size_full().p(px(1.0)).flex().children(list).children(main).children(place).child(panel))
+                        .child(crate::sides::shell::frame(self, cx)))
+                    .into_any_element()
+            };
+            let tools = embedded.then(|| crate::sides::shell::tools(self, cx)).flatten();
+            div().size_full().relative().flex().when(framed, |d| d.bg(crate::scenery::shell_chrome(cx))).child(rail).child(workspace).children(tools)
         });
         // While the window goes over it, it is as big as it will be, in the middle and against the top, so nothing in it moves.
         let view = window.viewport_size();
@@ -866,6 +904,11 @@ impl Render for Room {
         // the modal overlay so they never overlap the onboarding card's top-left corner.
         let mut layer = div().absolute().top_0().left((view.width - size.width) / 2.0).w(size.width).h(size.height).opacity(glow).children(body);
         layer = if onboarding_open { layer.child(lights).children(over) } else { layer.children(over).child(lights) };
-        frame.child(crate::scenery::behind(self, window, cx)).child(div().absolute().inset_0().bg(crate::scenery::ground(cx))).child(layer)
+        // The settings bring their own page, inside of the same frame.
+        if framed || hides_room && crate::interface::new() {
+            frame.bg(crate::scenery::shell_chrome(cx)).child(layer)
+        } else {
+            frame.when_some(crate::scenery::page_ground(false, cx), |d, ground| d.bg(ground)).child(crate::scenery::behind(self, window, cx)).child(div().absolute().inset_0().bg(crate::scenery::ground(cx))).child(layer)
+        }
     }
 }

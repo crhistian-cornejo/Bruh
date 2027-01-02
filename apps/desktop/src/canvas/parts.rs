@@ -199,7 +199,7 @@ pub fn review(room: &mut Room, piece: &Piece, mut body: Stateful<Div>, cx: &mut 
             }));
         if !issue.fix.is_empty() {
             let (id, fix) = (piece.id.clone(), issue.fix.clone());
-            row = row.child(div().id(("review-fix", i)).flex_none().h(px(20.0)).px(px(8.0)).flex().items_center().rounded_full().bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).text_size(text::SMALL).font_weight(FontWeight::MEDIUM).child(t!("Arreglar"))
+            row = row.child(div().id(("review-fix", i)).flex_none().h(px(20.0)).px(px(8.0)).flex().items_center().rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.08)).hover(|s| s.bg(l.ink.opacity(0.14))).text_size(text::SMALL).font_weight(FontWeight::MEDIUM).child(t!("Arreglar"))
                 .on_click(cx.listener(move |room, _, _, cx| {
                     cx.stop_propagation();
                     let Some(s) = &mut room.parts.canvas.studio else { return };

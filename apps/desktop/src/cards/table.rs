@@ -183,7 +183,7 @@ pub fn copy_rows(rows: &[Vec<String>], cx: &mut App) { crate::shortcuts::copy(ta
 fn face(id: impl Into<ElementId>, icon: &'static str, tip: &'static str, cx: &App) -> crate::feel::Tap {
     let l = Look::of(cx);
     tap(id, move |p, _, _| {
-        div().w(px(24.0 * p.scale)).h(px(22.0 * p.scale)).flex().items_center().justify_center().rounded(px(7.0)).relative().child(crate::frost::frosted(7.0, 0.0, l.paper.l < 0.5, Vec::new()))
+        div().w(px(24.0 * p.scale)).h(px(22.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).relative().child(crate::frost::frosted(7.0, 0.0, l.paper.l < 0.5, Vec::new()))
             .child(glyph(icon, 14.0 * p.scale, tint(l.soft, l.ink, p.light)))
     }).w(px(24.0)).h(px(22.0)).says(tip, "").aria_label(tip)
 }

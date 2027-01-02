@@ -248,6 +248,21 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
                 use bruh_core::todo::Stage;
                 match t.state { Stage::Done => t.took = [1_300, 42_000, 125_000][n % 3], Stage::Doing if broken => t.state = Stage::Broken, Stage::Doing => t.began = (bruh_core::model::now() * 1000.0) as u64 - 7_000, _ => {} }
             }); }
+            // Half way, with what was done for each: what the pill and its card say comes from there. `work over`, once it ended.
+            "work" | "work over" => if let Some(chat) = room.chat.clone() {
+                use bruh_core::todo::{Stage, Todo};
+                let (from, over) = (now() - 74.0, rest.ends_with("over"));
+                let at = |began: f64, long: f64, s: Step| Step { began: from + began, ended: if long > 0.0 { from + began + long } else { 0.0 }, running: long == 0.0, ..s };
+                let tool = |title: &str, tool: &str| Step { tool: tool.into(), ..step(Kind::Tool, title, "", "") };
+                let steps = vec![
+                    at(1.0, 2.0, Step { brought: 128, ..tool("Leyó informe.md", "read") }),
+                    at(6.0, 3.0, Step { added: 48, removed: 6, ..step(Kind::Edit, "Editó tema.css", "", "") }), at(10.0, 2.0, Step { added: 9, ..step(Kind::Edit, "Editó botones.css", "", "") }),
+                    at(21.0, if over { 50.0 } else { 0.0 }, Step { tool: "bash".into(), ..step(Kind::Command, "Ejecutó las pruebas", "cargo test --workspace", "") }),
+                ];
+                let task = |id, text: &str, state, began: f64, took: u64| Todo { id, text: text.into(), state: if over { Stage::Done } else { state }, began: if began < 0.0 { 0 } else { ((from + began) * 1000.0) as u64 }, took: if over && took == 0 { 4_000 } else { took } };
+                let list = vec![task(1, "Leer el informe", Stage::Done, 0.5, 4_500), task(2, "Cambiar los colores", Stage::Done, 5.5, 14_000), task(3, "Pasar las pruebas", Stage::Doing, 20.0, 0), task(4, "Abrir la pull request", Stage::Waiting, -1.0, 0), task(5, "Avisar al equipo", Stage::Waiting, -1.0, 0)];
+                room.desk.stand(move |s| { if !over { let mut live = bruh_core::desk::Live::pretend("", steps); live.started = from; s.live.insert(chat.clone(), live); } else { s.live.remove(&chat); } s.todos.insert(chat, list); });
+            }
             _ => if let Some(chat) = room.chat.clone() { let list = bruh_core::todo::parse(&rest.replace("\\n", "\n")); room.desk.stand(move |s| { if list.is_empty() { s.todos.remove(&chat); } else { s.todos.insert(chat, list); } }); }
         }
         // What an agent sees as it works: `vistas a.png b.png …`, each in a step of its own; `vistas hechas …`, already answered.

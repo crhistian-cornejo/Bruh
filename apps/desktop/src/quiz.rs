@@ -53,7 +53,7 @@ pub fn row(id: impl Into<ElementId>, at: usize, label: &str, about: &str, on: bo
     let (words, more) = (label.to_owned(), about.to_owned());
     tap(id, move |p, _, _| {
         let light = if under { 1.0 } else { p.light };
-        div().w_full().flex().items_start().gap(px(10.0)).px(px(8.0)).py(px(7.0)).rounded(px(10.0)).bg(l.ink.opacity(if on { 0.085 } else { 0.05 * light }))
+        div().w_full().flex().items_start().gap(px(10.0)).px(px(8.0)).py(px(7.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(if on { 0.085 } else { 0.05 * light }))
             .child(number(at + 1, on, many, light, l))
             .child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0)).child(div().text_size(px(13.0)).line_height(px(20.0)).font_weight(FontWeight::MEDIUM).text_color(l.ink).child(words))
                 .when(!more.is_empty(), |d| d.child(div().text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft).child(more))))
@@ -61,7 +61,7 @@ pub fn row(id: impl Into<ElementId>, at: usize, label: &str, about: &str, on: bo
 }
 /// The last row, to answer something else.
 pub fn other(at: usize, field: &Entity<InputState>, on: bool, many: bool, l: Look) -> Div {
-    div().w_full().flex().items_center().gap(px(10.0)).px(px(8.0)).py(px(5.0)).rounded(px(10.0)).when(on, |d| d.bg(l.ink.opacity(0.085)))
+    div().w_full().flex().items_center().gap(px(10.0)).px(px(8.0)).py(px(5.0)).rounded(crate::look::corner::ROW).when(on, |d| d.bg(l.ink.opacity(0.085)))
         .child(number(at + 1, on, many, 0.0, l)).child(div().flex_1().min_w_0().ml(px(-8.0)).text_size(px(13.0)).child(plain_input(field).small()))
 }
 /// The question, with what it is about over it when there is something to say, and how many are left.

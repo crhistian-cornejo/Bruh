@@ -22,7 +22,7 @@ pub(super) fn calendar(days: &[u32], window: &mut Window, cx: &mut Context<Room>
         .child(div().flex_1().text_size(text::LEAD).font_weight(FontWeight::SEMIBOLD).child(title));
     for (next, icon, label) in [(false, "chevron-left", t!("Mes anterior")), (true, "chevron-right", t!("Mes siguiente"))] {
         let month = month.clone();
-        heading = heading.child(div().id(("routine-month-arrow", next as usize)).size(px(32.0)).rounded_full()
+        heading = heading.child(div().id(("routine-month-arrow", next as usize)).size(px(32.0)).rounded(crate::look::corner::BUTTON)
             .flex().items_center().justify_center().cursor_pointer().focusable().tab_stop(true).aria_label(label)
             .hover(|s| s.bg(l.ink.opacity(0.06))).focus_visible(|s| s.border_1().border_color(l.ink))
             .child(glyph(icon, 15.0, l.ink)).on_click(cx.listener(move |_, _, _, cx| {

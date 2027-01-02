@@ -5,6 +5,7 @@ pub mod bands;
 pub mod deep;
 pub mod gifs;
 pub mod helpers;
+pub mod swarm;
 mod pursuit;
 mod run;
 use crate::{Done, connectors, desk::Desk, model::*, skills::{self, Skill}, store};

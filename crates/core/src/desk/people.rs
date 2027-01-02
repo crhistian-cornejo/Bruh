@@ -27,6 +27,17 @@ impl Desk {
     }
     /// The one that answers from now on: nothing for the usual one. A turn at work ends with the one it began.
     pub fn choose_account(&self, client: Client, account: &str) {
+        if self.read(|s| s.prefs.lent.contains_key(&client)) { self.prefer(|p| { p.lent.remove(&client); }); }
+        self.move_account(client, account);
+    }
+    /// The account that only took its turn gives it back once the one the user chose has quota again. Never under a turn at work.
+    pub(super) fn give_accounts_back(&self, time: f64) {
+        let due: Vec<(Client, String)> = self.read(|s| if !s.crew.live.is_empty() { vec![] } else {
+            s.prefs.lent.iter().filter(|(c, (_, at))| *at <= time && !s.live.values().any(|l| l.engine.client == **c)).map(|(c, (id, _))| (*c, id.clone())).collect()
+        });
+        for (client, account) in due { self.choose_account(client, &account); }
+    }
+    fn move_account(&self, client: Client, account: &str) {
         let before = self.account_now(client);
         if before == account { return; }
         self.prefer(|p| for a in p.people.iter_mut().filter(|a| a.client == client) { a.on = a.id == account; });
@@ -58,7 +69,10 @@ impl Desk {
         let next = { let a = self.accounts.lock().unwrap(); others.into_iter().find(|o| a.out_of.get(&(client, o.clone())).is_none_or(|b| *b <= now())) };
         self.accounts.lock().unwrap().out.insert(client, back);
         let Some(next) = next else { return false };
-        self.choose_account(client, &next);
+        // The one the user chose comes back when it has quota again.
+        // Not at once, though its hour be wrong: it would go from one to the other.
+        self.prefer(|p| { p.lent.entry(client).or_insert((now_, back.max(now() + 300.0))); });
+        self.move_account(client, &next);
         true
     }
 }

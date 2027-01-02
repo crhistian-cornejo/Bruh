@@ -57,7 +57,7 @@ fn framed(at: impl Into<ElementId>, code: &Code, side: Div, under: Vec<AnyElemen
     let l = Look::of(cx);
     let name = if code.language.is_empty() { t!("Texto").to_owned() } else { code.language.clone() };
     let wraps = wraps() && !drawn(&code.text) || prose(&code.language, &code.text);
-    let inner = div().px(px(9.0)).py(px(7.0)).font_family(mono()).text_size(px(12.0)).line_height(px(17.0)).child(coloured(code.text.clone(), &code.spans, cx));
+    let inner = div().px(px(9.0)).py(px(7.0)).font_family(mono()).text_size(px(crate::coding::sized(12.0))).line_height(px(crate::coding::sized(17.0))).child(coloured(code.text.clone(), &code.spans, cx));
     let body = if wraps { inner.w_full().min_w_0().into_any_element() }
         else { div().id(at).w_full().flex().overflow_x_scroll().restrict_scroll_to_axis().child(inner.flex_none().whitespace_nowrap()).into_any_element() };
     div().w_full().min_w_0().flex().flex_col().rounded(px(12.0)).bg(l.ink.opacity(TINT)).border_1().border_color(l.ink.opacity(0.11)).overflow_hidden()

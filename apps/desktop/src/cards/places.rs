@@ -102,7 +102,7 @@ pub fn card(at: usize, state: &mut State, window: &mut Window, cx: &mut Context<
         let top = (!state.at.is_empty()).then(|| view(at, state, width, if width >= WIDE { 230.0 } else { 200.0 }, window, cx));
         let more = (count > FEW).then(|| {
             let words = if state.all { t!("Ver menos").to_owned() } else { tf!("Ver los {count} sitios", count = count) };
-            tap(("places-more", at), move |p, _, _| div().w_full().h(px(28.0)).flex().items_center().justify_center().rounded(px(9.0)).bg(l.ink.opacity(0.05 * p.light)).text_size(px(11.5 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(words.clone()))
+            tap(("places-more", at), move |p, _, _| div().w_full().h(px(28.0)).flex().items_center().justify_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.05 * p.light)).text_size(px(11.5 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(words.clone()))
                 .w_full().h(px(28.0)).on_click(cx.listener(move |a, _, _, cx| { if let Some(s) = of(a, at) { s.all = !s.all; cx.notify(); } }))
         });
         div().flex().flex_col().gap(px(6.0)).children(top).child(div().flex().flex_col().gap(px(2.0)).children(list)).children(more)
@@ -150,7 +150,7 @@ fn row(at: usize, i: usize, place: &Place, alone: bool, room: f32, state: &State
     let light = crate::feel::follow(("place-light", key), if on { 0.05 } else { 0.0 }, smooth(0.18), window, cx);
     let tone = crate::feel::follow(("place-tone", key), if chosen { 1.0 } else { 0.0 }, smooth(0.22), window, cx);
     let ground = if pinned { map::accent(i).opacity(if l.paper.l < 0.5 { 0.16 } else { 0.1 }) } else { l.ink.opacity(0.08) };
-    div().id(("place", key)).role(Role::Button).aria_label(place.name.clone()).aria_selected(chosen).w_full().flex().flex_col().px(px(6.0)).py(px(7.0)).rounded(px(9.0)).cursor_pointer()
+    div().id(("place", key)).role(Role::Button).aria_label(place.name.clone()).aria_selected(chosen).w_full().flex().flex_col().px(px(6.0)).py(px(7.0)).rounded(crate::look::corner::ROW).cursor_pointer()
         .bg(tint(l.ink.opacity(light), ground, tone))
         .on_hover(point_at(at, i, cx))
         .on_click(cx.listener(move |a, _, _, cx| focus(a, at, Some(i), false, cx)))
@@ -310,15 +310,15 @@ fn view(at: usize, state: &mut State, wide: f32, high: f32, window: &mut Window,
         Some(div().absolute().left(px(x - 7.0)).top(px(y - 7.0)).size(px(14.0)).rounded_full().bg(white()).border(px(4.0)).border_color(trail).shadow(vec![shadow(0.3, 3.0, 1.0)])
             .child(div().absolute().left(px(left - x + 3.0)).top(px(top - y + 3.0)).w(px(width)).flex()
                 .map(|d| if left > x { d } else if left + width < x { d.justify_end() } else { d.justify_center() })
-                .child(div().min_w_0().h(px(18.0)).px(px(6.0)).flex().items_center().rounded_full().bg(l.paper.opacity(0.92)).text_size(px(10.5)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
+                .child(div().min_w_0().h(px(18.0)).px(px(6.0)).flex().items_center().rounded(crate::look::corner::SMALL).bg(l.paper.opacity(0.92)).text_size(px(10.5)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap()
                     .child(div().truncate().child(f.0.clone())))))
     });
     let told = road.map(|road| {
         let walk = state.walk;
         let words = match road { map::Road::Found { meters, seconds, .. } => map::told(meters, seconds), map::Road::Coming => t!("Buscando la ruta…").into(), map::Road::None => t!("Sin ruta").into() };
-        let way = |on: bool, id: &'static str, icon: &'static str, says: &'static str| tap((id, at), move |p, _, _| div().size_full().flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(if on { 0.14 } else { 0.08 * p.light })).child(glyph(icon, 14.0 * p.scale, if on { l.ink } else { l.soft })))
+        let way = |on: bool, id: &'static str, icon: &'static str, says: &'static str| tap((id, at), move |p, _, _| div().size_full().flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if on { 0.14 } else { 0.08 * p.light })).child(glyph(icon, 14.0 * p.scale, if on { l.ink } else { l.soft })))
             .size(px(24.0)).says(says, "").aria_label(says);
-        map::plate(l).on_mouse_down(MouseButton::Left, hold).absolute().left(px(6.0)).map(|d| if low { d.bottom(px(6.0)) } else { d.top(px(6.0)) }).h(px(30.0)).pl(px(2.0)).pr(px(11.0)).gap(px(2.0)).rounded_full()
+        map::plate(l).on_mouse_down(MouseButton::Left, hold).absolute().left(px(6.0)).map(|d| if low { d.bottom(px(6.0)) } else { d.top(px(6.0)) }).h(px(30.0)).pl(px(2.0)).pr(px(11.0)).gap(px(2.0)).rounded(crate::look::corner::TILE)
             .child(way(!walk, "by-car", "car", t!("En coche")).on_click(cx.listener(move |a, _, _, cx| if let Some(s) = of(a, at) { s.walk = false; cx.notify() })))
             .child(way(walk, "on-foot", "footprints", t!("A pie")).on_click(cx.listener(move |a, _, _, cx| if let Some(s) = of(a, at) { s.walk = true; cx.notify() })))
             .child(div().pl(px(5.0)).text_size(px(12.0)).font_weight(FontWeight::SEMIBOLD).font_features(frame::tabular()).child(words))
@@ -339,13 +339,13 @@ fn view(at: usize, state: &mut State, wide: f32, high: f32, window: &mut Window,
             .on_click(cx.listener(move |a, _, _, cx| focus(a, at, Some(i), true, cx)))
     }).collect::<Vec<_>>();
     let app = chart_of(from.as_ref().map(|f| f.1), state.focus.or(from.is_some().then(|| state.of.first().copied()).flatten()).or((state.of.len() == 1).then(|| state.of[0])).and_then(|i| Some((state.data.places[i].at?, state.data.places[i].name.as_str()))), state.walk, region, cfg!(windows));
-    let corner = |id: &'static str, icon: &'static str, says: &'static str| tap((id, at), move |p, _, _| map::plate(l).size(px(26.0 * p.scale)).justify_center().rounded_full()
+    let corner = |id: &'static str, icon: &'static str, says: &'static str| tap((id, at), move |p, _, _| map::plate(l).size(px(26.0 * p.scale)).justify_center().rounded(crate::look::corner::BUTTON)
         .child(glyph(icon, 14.0 * p.scale, tint(l.soft, l.ink, p.light)))).size(px(26.0)).says(says, "").aria_label(says);
     let corners = div().absolute().top(px(6.0)).right(px(6.0)).flex().gap(px(4.0)).on_mouse_down(MouseButton::Left, hold);
     let leave = [corner("places-app", "external-link", super::atlas::maps()).on_click(move |_, _, cx| cx.open_url(&app)), corner("places-large", "maximize-2", t!("Agrandar el mapa")).on_click(cx.listener(move |a, _, window, cx| enlarge(a, at, window, cx)))];
     let back = state.focus.is_some().then(|| {
         div().child(tap(("places-all", at), move |p, _, _| {
-            map::plate(l).h(px(26.0 * p.scale)).px(px(9.0 * p.scale)).gap(px(4.0)).rounded_full().text_size(px(11.0 * p.scale)).font_weight(FontWeight::SEMIBOLD)
+            map::plate(l).h(px(26.0 * p.scale)).px(px(9.0 * p.scale)).gap(px(4.0)).rounded(crate::look::corner::BUTTON).text_size(px(11.0 * p.scale)).font_weight(FontWeight::SEMIBOLD)
                 .child(glyph("arrow.down.right.and.arrow.up.left", 12.0, l.ink)).child(t!("Ver todos"))
         }).h(px(26.0)).on_click(cx.listener(move |a, _, _, cx| focus(a, at, None, false, cx))))
     });

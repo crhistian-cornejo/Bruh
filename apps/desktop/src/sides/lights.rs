@@ -14,7 +14,7 @@ pub fn lights(window: &Window, cx: &mut Context<Room>) -> AnyElement {
             .border_1().border_color(black().opacity(0.12))
             .child(div().opacity(0.0).group_hover("lights", |s| s.opacity(1.0)).child(crate::look::glyph(sign, 12.0, black().opacity(0.6))))
     };
-    div().absolute().top(px(super::geometry::TOP)).left(px(14.0)).h(px(super::geometry::LINE)).flex().items_center().gap(px(6.0)).group("lights")
+    div().absolute().top(px(super::geometry::line_top())).left(px(14.0)).h(px(super::geometry::LINE)).flex().items_center().gap(px(6.0)).group("lights")
         .child(button("light-close", 0xff5f57, "x").says(t!("Cerrar"), crate::speech::tip::hot("⌘W")).on_click(cx.listener(|room, _, window, cx| stage::away(room, window, cx))))
         .child(button("light-small", 0xfebc2e, "minus").says(t!("Chat pequeño"), crate::speech::tip::hot("")).on_click(cx.listener(|room, _, window, cx| stage::shrink(room, true, window, cx))))
         .child(button("light-zoom", 0x28c840, "plus").says(t!("Ampliar"), crate::speech::tip::hot("")).on_click(|_, window, _| window.zoom_window()))

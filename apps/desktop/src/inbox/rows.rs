@@ -55,7 +55,7 @@ fn face(item: &Item, unread: bool, checked: bool, can_choose: bool, l: &Look, cx
 
 /// A round button that only shows while the pointer is on its line.
 pub fn on_hover(id: SharedString, icon: &str, words: &'static str, l: &Look, run: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static) -> AnyElement {
-    let button = crate::feel::stir(id.clone(), div().id(id.clone()).size(px(22.0)).flex_none().rounded_full().flex().items_center().justify_center().cursor_pointer().bg(ground(l)).border_1().border_color(l.ink.opacity(0.1))
+    let button = crate::feel::stir(id.clone(), div().id(id.clone()).size(px(22.0)).flex_none().rounded(crate::look::corner::BUTTON).flex().items_center().justify_center().cursor_pointer().bg(ground(l)).border_1().border_color(l.ink.opacity(0.1))
         .hover(|d| d.border_color(l.ink.opacity(0.35))).on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .child(glyph(icon, 14.0, l.ink)).on_click(move |e, window, cx| { cx.stop_propagation(); run(e, window, cx) }));
     div().invisible().group_hover("fila", |s| s.visible()).child(tip(SharedString::from(format!("tip {id}")), words).child(button)).into_any_element()

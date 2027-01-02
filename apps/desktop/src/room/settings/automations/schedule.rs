@@ -46,13 +46,13 @@ pub(super) fn rows(form: &Form, window: &mut Window, cx: &mut Context<Room>) -> 
         };
         let ink = if panel == Time && clock.is_err() { l.bad } else if open { l.hue } else { l.ink };
         let control = if open && panel == Time {
-            div().id("routine-typed-time").rounded(px(9.0)).w(px(78.0)).bg(l.ink.opacity(0.075)).text_color(ink)
+            div().id("routine-typed-time").rounded(crate::look::corner::ROW).w(px(78.0)).bg(l.ink.opacity(0.075)).text_color(ink)
                 .on_click(|_, _, cx| cx.stop_propagation())
                 .child(Input::new(&form.time).appearance(false).bordered(false).px_0().h(px(30.0)).text_align(TextAlign::Center).text_size(text::TITLE)).into_any_element()
         } else if open && panel == Week {
             days_choice(&form.days, cx)
         } else {
-            div().min_w_0().flex().items_center().justify_center().h(px(30.0)).rounded(px(9.0)).text_color(ink)
+            div().min_w_0().flex().items_center().justify_center().h(px(30.0)).rounded(crate::look::corner::ROW).text_color(ink)
                 .when(matches!(panel, Time | Until), |d| d.min_w(px(78.0)).bg(l.ink.opacity(0.06)).text_size(text::TITLE))
                 .child(div().min_w_0().truncate().child(value.clone())).into_any_element()
         };

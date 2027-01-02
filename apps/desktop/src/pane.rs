@@ -11,8 +11,8 @@ use gpui_component::input::{EditorState, InputState, TextareaState};
 use std::{cell::{Cell, RefCell}, rc::Rc, time::{Duration, Instant}};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Kind { Rail, Column, Place, Panel, /** Of the conversation in the column. */ Head, Talk, Field, /** The agents at the edge of the chat while the bar is away. */ Dock }
-const KINDS: [Kind; 8] = [Kind::Rail, Kind::Column, Kind::Place, Kind::Panel, Kind::Head, Kind::Talk, Kind::Field, Kind::Dock];
+pub enum Kind { Rail, Column, Place, Panel, /** Of the conversation in the column. */ Head, Talk, Field, /** The agents at the edge of the chat while the bar is away. */ Dock, /** The list of threads beside one of them. */ List }
+pub const KINDS: [Kind; 9] = [Kind::Rail, Kind::Column, Kind::Place, Kind::Panel, Kind::Head, Kind::Talk, Kind::Field, Kind::Dock, Kind::List];
 /// How long after the last movement of the hand everything is still drawn each time.
 const TOUCHED: f64 = 1.5;
 /// The longest a column is given back without looking.
@@ -40,7 +40,7 @@ pub fn watch(cx: &mut App) {
 
 // How many times each has been made, for the script that measures.
 #[cfg(feature = "puppet")]
-thread_local!(pub static DRAWN: Cell<[usize; 8]> = const { Cell::new([0; 8]) });
+thread_local!(pub static DRAWN: Cell<[usize; 9]> = const { Cell::new([0; 9]) });
 
 pub struct Pane { room: WeakEntity<Room>, kind: Kind, _told: [Subscription; 2],
     /// Something was said to it since it was last laid out by its contents, and how tall it was then.
@@ -72,12 +72,9 @@ pub struct State { panes: Vec<Entity<Pane>>, whole: Option<Instant>, keeps: bool
     /// The whole window is drawn a moment after the last news that were only told to the conversation.
     late: Option<Task<()>> }
 impl State {
-    /// The column that holds the others, as a small thing in it would tell it.
+    /// One column alone, as a small thing in it would tell it: the caret of the message, or the light of a row of the bar.
     #[cfg(feature = "puppet")]
-    pub fn nudge(&self, cx: &mut App) { let id = self.panes.get(Kind::Column as usize).map(Entity::entity_id); if let Some(id) = id { cx.notify(id); } }
-    /// The bar at the left alone, as the light of one of its rows does.
-    #[cfg(feature = "puppet")]
-    pub fn nudge_bar(&self, cx: &mut App) { let id = self.panes.get(Kind::Rail as usize).map(Entity::entity_id); if let Some(id) = id { cx.notify(id); } }
+    pub fn nudge(&self, kind: Kind, cx: &mut App) { let id = self.panes.get(kind as usize).map(Entity::entity_id); if let Some(id) = id { cx.notify(id); } }
     /// How many things turn over each column.
     #[cfg(feature = "puppet")]
     pub fn sparks(&self, cx: &App) -> Vec<usize> { self.panes.iter().map(|p| p.read(cx).over.as_ref().map_or(0, |o| spark::count(o, cx))).collect() }

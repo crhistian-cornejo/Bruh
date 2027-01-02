@@ -92,11 +92,3 @@ fn the_corn_lands_on_the_edge_or_goes_and_it_ends() {
         assert!(all.iter().all(|p| p.at(0.0).is_none() && p.at(corn::LASTS).is_none()));
     }
 }
-#[test]
-fn every_year_can_be_written() {
-    for year in [2027, 2031, 2045, 2068, 2139] {
-        let all = eve::written(year);
-        assert_eq!(all.len(), 4);
-        for line in &all { assert!(line.len() > 25 && line.iter().all(|p| p.0.abs() < 130.0 && (-1.0..76.0).contains(&p.1)), "{year}"); }
-    }
-}

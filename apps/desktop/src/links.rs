@@ -1,12 +1,10 @@
-//! The connectors in the window (`Sources/Connectors`): their page, the tray under the field and the one chosen for the next message.
+//! The connectors in the window (`Sources/Connectors`): their page and the one chosen for the next message.
 mod chat;
 mod apps;
-mod dock;
 mod logo;
 mod page;
 pub use chat::{answered, welcome_chosen};
-pub use dock::tray;
-pub use logo::{bare, brought, logo, mark};
+pub use logo::{bare, brought, loose, logo, mark};
 pub use apps::{installed as app_icon, picture};
 pub use page::{page, refresh_tool};
 

@@ -119,7 +119,7 @@ pub fn chips(records: &[Record], cx: &mut Context<Room>) -> Div {
         let key = SharedString::from(format!("chip-{id}"));
         let chip = tap(key.clone(), move |p, _, cx| {
             let dark = avatar::dark(cx);
-            div().h(px(25.0)).pl(px(7.0)).pr(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(l.ink.opacity(0.055 + 0.055 * p.light)).text_size(px(11.5 * p.scale)).line_height(px(14.0))
+            div().h(px(25.0)).pl(px(7.0)).pr(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.055 + 0.055 * p.light)).text_size(px(11.5 * p.scale)).line_height(px(14.0))
                 .child(brand::logo(Some(client), 13.0)).child(div().font_weight(FontWeight::MEDIUM).child(name.clone()))
                 .when(state != Work::Done, |d| d.child(glyph(if state == Work::Failed { "circle-alert" } else { "circle-stop" }, 12.0, if state == Work::Failed { rgb(if dark { 0xff9f0a } else { 0xff9500 }).into() } else { l.faint })))
                 .child(div().text_color(l.faint).child(time.clone()))
@@ -166,7 +166,7 @@ fn capsules(room: &mut Room, all: Vec<Busy>, go: fn(&mut Room, String, &mut Wind
             let id = id.clone();
             crate::sides::action(SharedString::from(format!("agent-progress-stop-{id}")), "circle-stop", t!("Detener"), false, cx).on_click(cx.listener(move |room, _, _, cx| { cx.stop_propagation(); room.desk.cancel_agent(&id); cx.notify(); }))
         });
-        let capsule = tap(SharedString::from(format!("agent-progress-{id}")), move |p, _, _| div().w_full().px(px(11.0)).py(px(8.0 * p.scale)).flex().items_center().gap(px(8.0)).rounded_full().bg(l.ink.opacity(0.06)).text_size(px(12.0)).line_height(px(15.0))
+        let capsule = tap(SharedString::from(format!("agent-progress-{id}")), move |p, _, _| div().w_full().px(px(11.0)).py(px(8.0 * p.scale)).flex().items_center().gap(px(8.0)).rounded(crate::look::corner::TILE).bg(l.ink.opacity(0.06)).text_size(px(12.0)).line_height(px(15.0))
             .child(picture).child(div().min_w_0().truncate().font_weight(FontWeight::SEMIBOLD).child(name.clone()))
             .child(div().flex_none().flex().overflow_hidden().child(shimmer(status))).child(div().flex_none().text_color(l.faint).child(bits::elapsed(started)))
             .child(div().flex_1()).child(Spinner::new(ring).sized(12.5, 1.6).track(l.ink.opacity(0.13))).child(glyph("chevron-right", 12.0, l.faint)))

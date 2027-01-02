@@ -4,7 +4,7 @@ use super::Family;
 #[cfg(target_os = "macos")]
 use super::work;
 use crate::room::Room;
-use bruh_core::{crew::{ASKS, helpers::PASS}, door::Part, phone::{self, Act, Screen}, simulator::{Device, State as Power}};
+use bruh_core::{crew::ASKS, door::Part, phone::{self, Act, Screen}, simulator::{Device, State as Power}};
 use futures::{StreamExt, channel::{mpsc, oneshot}};
 use gpui::*;
 use serde_json::Value;
@@ -61,7 +61,7 @@ pub fn start(cx: &mut Context<Room>) {
 }
 
 /// The subagents of a conversation work for it, and use its phone.
-pub fn owner(chat: &str) -> &str { chat.strip_prefix(PASS).unwrap_or(chat) }
+pub fn owner(chat: &str) -> &str { bruh_core::crew::helpers::owner_of(chat) }
 /// Whether that conversation or agent is at work now.
 fn at_work(room: &Room, who: &str) -> bool { room.desk.read(|s| match who.strip_prefix(ASKS) { Some(agent) => s.crew.live.contains_key(agent), None => s.live.contains_key(who) }) }
 pub fn devices(room: &Room, family: Family) -> Vec<Device> {

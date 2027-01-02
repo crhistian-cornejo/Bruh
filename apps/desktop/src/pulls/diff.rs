@@ -1,7 +1,7 @@
 //! The lines of a pull request: each file in its card, with the colours and the letter of the review of changes, and what was
 //! said of a line under it.
 use super::{*, overview::card};
-use crate::{cards::code::{Tone, column, language}, review::{counts, list::{Ink, LINE, START, paint}}, speech::brand};
+use crate::{cards::code::{Tone, column, language}, review::{counts, list::{Columns, Ink, START, line_tall, paint}}, speech::brand};
 use bruh_core::{pulls::Line, review};
 use std::{collections::HashSet, ops::Range};
 
@@ -9,7 +9,7 @@ const EDGE_CARD: Pixels = px(10.0);
 /// The page of the lines: which are in sight and what was folded.
 #[derive(Default)]
 pub struct Diff {
-    list: Option<ListState>, rows: Rc<Vec<Line>>, patch: Option<Arc<Patch>>, folded: HashSet<String>, one: bool, width: f32, stale: bool,
+    list: Option<ListState>, rows: Rc<Vec<Line>>, patch: Option<Arc<Patch>>, of: Option<At>, folded: HashSet<String>, one: bool, width: f32, stale: bool,
     colours: HashMap<(usize, bool), Rc<Vec<Vec<(Range<usize>, Tone)>>>>,
 }
 impl Diff {
@@ -18,13 +18,13 @@ impl Diff {
 }
 /// The air at the sides of a card and the hair around it.
 const AIR: f32 = 12.0;
-/// Under this width half of it cuts almost every line of code.
-const TWO: f32 = 620.0;
 
 /// Brings the list of lines up to date, keeping the place where it was.
-fn settle(diff: &mut Diff, patch: &Arc<Patch>, width: f32) {
+fn settle(diff: &mut Diff, at: &At, patch: &Arc<Patch>, width: f32, columns: Columns, folds: &[crate::coding::Sort]) {
     let other = diff.patch.as_ref().is_none_or(|p| !Arc::ptr_eq(p, patch));
-    let one = width < TWO;
+    let one = columns.single(width);
+    // Another one, and not the same brought again: what was opened of it stays so.
+    if diff.of.as_ref() != Some(at) { diff.of = Some(at.clone()); diff.folded.extend(patch.files.iter().filter(|f| crate::coding::folds(folds, &f.file.path)).map(|f| f.file.path.clone())); }
     if other { (diff.patch, diff.list, diff.rows) = (Some(patch.clone()), None, Rc::default()); diff.colours.clear(); }
     let resized = (diff.width - width).abs() > 0.5;
     diff.width = width;
@@ -51,8 +51,9 @@ pub(super) fn changes(room: &mut Room, at: &At, width: f32, cx: &mut Context<Roo
         };
     };
     if patch.files.is_empty() && !patch.cut { return blank("git-pull-request", t!("No cambia ningún archivo"), "", None, cx); }
+    let (columns, folds) = (Columns::named(&room.body.prefs.text("reviewColumns")), crate::coding::folded(room));
     let diff = &mut room.parts.pulls.diff;
-    settle(diff, &patch, width - 2.0 * AIR - 2.0);
+    settle(diff, at, &patch, width - 2.0 * AIR - 2.0, columns, &folds);
     let Some(state) = diff.list.clone() else { return div().into_any_element() };
     gpui::list(state, cx.processor(|room, at, window, cx| {
         // Each row draws its piece of the frame of its card: the list only makes the ones in sight.
@@ -124,15 +125,15 @@ fn code(diff: &mut Diff, patch: &Patch, f: usize, i: usize, only: Option<bool>, 
     let columns = ((((if only.is_some() { diff.width } else { (diff.width - 1.0) / 2.0 } - START - 10.0).max(40.0) + 0.01) / ink.advance).floor() as usize).max(1);
     let half = |diff: &mut Diff, old: bool| {
         let base = div().flex_1().min_w_0().relative().overflow_hidden().pl(px(START)).py(px(1.5)).flex().flex_col()
-            .font(ink.mono.clone()).text_size(px(12.0)).line_height(px(LINE)).whitespace_nowrap().min_h(px(LINE + 3.0));
+            .font(ink.mono.clone()).text_size(px(crate::coding::points() as f32)).line_height(px(line_tall())).whitespace_nowrap().min_h(px(line_tall() + 3.0));
         let Some(line) = (if old { &pair.left } else { &pair.right }) else { return base.bg(ink.l.ink.opacity(0.035)) };
-        let tint = match line.kind { review::Kind::Added => Some(ink.l.good), review::Kind::Removed => Some(ink.l.bad), _ => None };
+        let tint = match line.kind { review::Kind::Added => Some(ink.more), review::Kind::Removed => Some(ink.less), _ => None };
         let spans = diff.colours.entry((f, old)).or_insert_with(|| Rc::new(column(&file.pairs, old, &tongue))).clone();
         let spans = spans.get(i).map(Vec::as_slice).unwrap_or_default();
         base.when_some(tint, |d, t| d.bg(t.opacity(0.11)).child(div().absolute().left_0().top_0().bottom_0().w(px(3.0)).bg(t.opacity(0.8))))
-            .children(review::wrap(&line.shown, columns, words).into_iter().map(|cut| div().h(px(LINE)).flex_none()
+            .children(review::wrap(&line.shown, columns, words).into_iter().map(|cut| div().h(px(line_tall())).flex_none()
                 .child(StyledText::new(line.shown[cut.0..cut.1].to_owned()).with_highlights(paint(cut, spans, line.mark, tint, ink)))))
-            .child(div().absolute().top(px(1.5)).left_0().w(px(START - 12.0)).h(px(LINE)).flex().items_center().justify_end().text_size(px(10.5))
+            .child(div().absolute().top(px(1.5)).left_0().w(px(START - 12.0)).h(px(line_tall())).flex().items_center().justify_end().text_size(px(10.5))
                 .text_color(tint.unwrap_or(ink.l.faint)).children(if old { line.old } else { line.new }.map(|n| n.to_string())))
     };
     let all = div().w_full().flex();

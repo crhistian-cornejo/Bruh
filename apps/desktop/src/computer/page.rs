@@ -66,7 +66,7 @@ pub fn header(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
     names.sort_by_key(|n| n != SHARED);
     let several = names.len() > 1;
     let me = cx.weak_entity();
-    let title = tap("pc-whose", move |p, _, _| div().h(px(26.0)).min_w_0().flex().items_center().gap(px(5.0)).px(px(8.0)).rounded_full().bg(l.ink.opacity(if several { 0.09 * p.light } else { 0.0 }))
+    let title = tap("pc-whose", move |p, _, _| div().h(px(26.0)).min_w_0().flex().items_center().gap(px(5.0)).px(px(8.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if several { 0.09 * p.light } else { 0.0 }))
         .child(div().min_w_0().truncate().text_size(px(12.5)).font_weight(FontWeight::SEMIBOLD).child(who.clone())).when(several, |d| d.child(glyph("chevron-down", 12.0, l.soft).bold(true)))).min_w_0().h(px(26.0)).ml(px(-4.0))
         .when(several, |d| d.says(t!("Elegir otra computadora"), "")).on_click(cx.listener(move |room, e: &ClickEvent, window, cx| {
             if !several { return; }

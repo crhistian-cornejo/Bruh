@@ -47,7 +47,7 @@ pub(super) fn page(room: &mut Room, name: Option<&str>, now: &Now, p: &Paint, at
     // While one of theirs plays, the button stops it.
     let theirs = now.song.as_ref().is_some_and(|s| fold(&lead(&s.artist)) == fold(&shown));
     let playing = theirs && now.playing();
-    let (solid, on_solid) = if p.dark { (white(), black().opacity(0.86)) } else { (p.ink, white()) };
+    let (solid, on_solid) = p.main;
     let ready = theirs || !known.songs.is_empty();
     let busy = known.songs.first().is_some_and(|s| starting.as_deref() == Some(&s.id()));
     let says = if playing { t!("Pausar") } else { t!("Reproducir") };

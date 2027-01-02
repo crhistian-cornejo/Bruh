@@ -142,7 +142,7 @@ fn found(room: &Room, text: &str) -> Vec<Found> {
 }
 /// The ones that go with those words, each once. None go with what is not a message for the one that answers here.
 pub fn all(room: &Room, text: &str) -> Vec<Linked> {
-    if room.goal || room.comparing || crate::aside::told(text).is_some() || crate::threads::told(text).is_some() { return vec![]; }
+    if room.goal || room.comparing || room.parts.swarm.active || crate::aside::told(text).is_some() || crate::threads::told(text).is_some() || crate::swarm::told(text).is_some() { return vec![]; }
     let found = found(room, text);
     if found.is_empty() || room.desk.read(|s| !s.crew.mentioned(text).is_empty()) { return vec![]; }
     let mut all: Vec<Linked> = vec![];

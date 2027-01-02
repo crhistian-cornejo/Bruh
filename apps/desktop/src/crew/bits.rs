@@ -27,12 +27,6 @@ pub fn accent(cx: &App) -> Hsla {
     let chosen = cx.try_global::<crate::scenery::Kept>().and_then(|k| k.choice.backdrop.accent(k.dark));
     rgb(chosen.unwrap_or(if Look::of(cx).ink.l > 0.5 { 0x0A84FF } else { 0x007AFF })).into()
 }
-/// What a `.borderedProminent` button is filled with and written in: that colour in the window that has the keys, and as
-/// any other button in one that does not.
-pub fn filled(window: &Window, cx: &App) -> (Hsla, f32, Hsla) {
-    let l = Look::of(cx);
-    if window.is_window_active() { (accent(cx), 1.0, white()) } else { (l.ink, 0.08, l.ink) }
-}
 pub fn prominent(id: impl Into<ElementId>, words: impl Into<SharedString>, window: &Window, cx: &App) -> Button {
     Button::new(id, words).frame(Frame::SMALL).tone(if window.is_window_active() { Tone::Fill(accent(cx), white()) } else { Tone::Grey })
 }
@@ -40,7 +34,7 @@ pub fn prominent(id: impl Into<ElementId>, words: impl Into<SharedString>, windo
 /// A choice of the form: its picture, its name and the two arrows. It opens a menu under it.
 pub fn menu_field(id: &'static str, title: String, picture: Option<AnyElement>, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static, cx: &App) -> Stateful<Div> {
     let l = Look::of(cx);
-    let face = div().h(px(24.0)).max_w(px(240.0)).px(px(10.0)).flex().items_center().gap(px(6.0)).rounded_full().bg(l.ink.opacity(0.08))
+    let face = div().h(px(24.0)).max_w(px(240.0)).px(px(10.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08))
         .children(picture).child(div().min_w_0().truncate().text_size(px(12.5)).line_height(px(16.0)).child(title))
         .child(glyph("chevrons-up-down", 12.0, l.soft));
     menu::trigger(id, true, entries, face)

@@ -131,11 +131,13 @@ pub fn label(window: &mut Window, cx: &mut App) -> Option<AnyElement> {
 
 struct Rest { rect: Bounds<Pixels>, at: Point<Pixels>, from: Instant }
 #[derive(IntoElement)]
-struct Says { words: SharedString, keys: SharedString }
+struct Says { words: SharedString, keys: SharedString, aside: bool }
 /// `.says("Copiar", "⌘C")` on anything with an id: its name over its middle, never over its neighbours nor out of the window, and
 /// under it when there is no room above. In every window, with nothing to put in it.
 pub trait Named: ParentElement + Sized {
-    fn says(self, words: impl Into<SharedString>, keys: impl Into<SharedString>) -> Self { self.child(Says { words: words.into(), keys: keys.into() }) }
+    fn says(self, words: impl Into<SharedString>, keys: impl Into<SharedString>) -> Self { self.child(Says { words: words.into(), keys: keys.into(), aside: false }) }
+    /// At its left and level with it, for a whole row of a column at the right: over its middle it would hide the row above.
+    fn says_aside(self, words: impl Into<SharedString>) -> Self { self.child(Says { words: words.into(), keys: "".into(), aside: true }) }
 }
 impl<E: ParentElement> Named for E {}
 
@@ -153,7 +155,7 @@ impl RenderOnce for Says {
             let t = if cx.reduce_motion() { 1.0 } else { ease_out((since.as_secs_f32() / 0.12).min(1.0)) };
             if t < 1.0 { window.request_animation_frame(); }
             let margin = 4.0 + frame(cx);
-            let (spot, corner) = beside(rect, at, margin);
+            let (spot, corner) = if self.aside { (point(rect.left() - px(18.0), rect.center().y), Anchor::RightCenter) } else { beside(rect, at, margin) };
             let l = Look::of(cx);
             deferred(anchored().anchor(corner).position(spot).snap_to_window_with_margin(px(margin)).child(face(&l, &self.words, &self.keys).opacity(t))).with_priority(3)
         });

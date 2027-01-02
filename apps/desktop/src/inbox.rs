@@ -814,6 +814,9 @@ pub fn link(item: &Item) -> Option<String> {
     }
 }
 
+/// Whether what is read has the place of the list.
+pub fn reading(room: &Room) -> bool { let s = &room.parts.inbox; s.detail.is_some() && !s.view.wide() }
+pub fn up(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) { detail::close(room, window, cx); }
 /// Escape inside the page: the sheet of «Limpiar», the field, the chosen ones, the cards. False when there was nothing of it to close.
 pub fn back(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> bool {
     if room.parts.stage.page != Page::Inbox { return false; }
@@ -841,8 +844,8 @@ pub fn rail_button(room: &Room, cx: &mut Context<Room>) -> AnyElement {
     let on = room.parts.stage.page == Page::Inbox;
     let count = waiting(room);
     let name = if count > 0 { format!("{} · {count}", t!("Bandeja")) } else { t!("Bandeja").to_owned() };
-    let button = crate::sides::action("rail-inbox", "inbox", crate::speech::tip::named(&name, &hotkeys::label(Act::Inbox)), on, cx)
-        .on_click(cx.listener(move |room, _, window, cx| stage::open(room, if on { Page::Chat } else { Page::Inbox }, window, cx)));
+    let button = crate::room::footer_icon("rail-inbox", "inbox", crate::speech::tip::named(&name, &hotkeys::label(Act::Inbox)), on,
+        cx.listener(move |room, _, window, cx| stage::open(room, if on { Page::Chat } else { Page::Inbox }, window, cx)), cx);
     div().relative().flex_none().child(button)
         .when(count > 0, |d| d.child(div().absolute().top(px(-3.0)).right(px(-4.0)).min_w(px(14.0)).h(px(14.0)).px(px(3.0)).rounded_full().bg(l.ink).border(px(1.5)).border_color(l.paper)
             .flex().items_center().justify_center().text_size(text::TINY).line_height(px(11.0)).font_weight(FontWeight::BOLD).text_color(l.paper)

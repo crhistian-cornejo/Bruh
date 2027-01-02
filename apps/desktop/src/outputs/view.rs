@@ -106,35 +106,68 @@ pub fn maybe_prune_cache(cache: &Path) {
     }
 }
 
-pub fn header(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
-    let Some(path) = room.parts.outputs.shown() else { return div().flex_1().into_any_element() };
-    let at = path.clone();
-    let more = crate::sides::action("file-more", "ellipsis", t!("Más opciones"), false, cx)
-        .on_click(cx.listener(move |_, e: &ClickEvent, window, cx| {
-            let (open, reveal, copy) = (at.clone(), at.clone(), at.clone());
-            let mut entries = vec![
-                Entry::row(t!("Abrir en su app"), move |_, cx| files::open(&open, cx)).icon("external-link"),
-                Entry::row(files::folder_tip(), move |_, cx| cx.reveal_path(&reveal)).icon("folder-open"),
-                Entry::row(if cfg!(target_os = "macos") { t!("Copiar") } else { t!("Copiar ruta") }, move |_, cx| copy_file(&copy, cx)).icon("copy"),
-            ];
-            if live::is(&at) {
-                let (page, code) = (at.clone(), at.clone());
-                entries.push(Entry::row(t!("Abrir en el navegador"), move |_, cx| live::in_browser(&page, cx)).icon("globe"));
-                entries.push(Entry::row(t!("Copiar el código"), move |_, cx| live::copy(&code, cx)).icon("code"));
-            }
-            if document::readable(&at) || find::paged(&at) {
-                let (me, about) = (cx.weak_entity(), at.clone());
-                entries.push(Entry::line());
-                entries.push(Entry::row(t!("Preguntar sobre este documento"), move |window, cx| { let _ = me.update(cx, |room, cx| ask(room, &about, window, cx)); }).icon("message-circle-question-mark"));
-            }
-            menu::open(entries, Bounds::new(point(e.position().x - px(13.0), e.position().y - px(13.0)), size(px(26.0), px(26.0))), true, window, cx);
-        }));
-    // Its name is in its tab. The lines of code may go on past the edge, for who wants them whole.
+/// Compact inline actions for an open file, hosted directly in `pane_header` (exact 28×28 Capy symmetry, tooltips below).
+pub fn header_tools(room: &mut Room, cx: &mut Context<Room>) -> Vec<AnyElement> {
+    if room.parts.outputs.open.is_some() { return Vec::new(); }
+    let Some(path) = room.parts.outputs.shown() else { return Vec::new() };
+    let mut tools: Vec<AnyElement> = Vec::new();
+    if !room.parts.outputs.pieces.is_empty() {
+        tools.push(
+            crate::room::panel::header_icon(
+                "file-all-results",
+                "layout-grid",
+                t!("Todos"),
+                false,
+                cx.listener(|room, _, _, cx| list(room, cx)),
+                cx,
+            ),
+        );
+    }
     let page = matches!(room.parts.outputs.viewer, Viewer::Live(_));
     let lines = crate::cards::code::language(&path).is_some() && !(page && room.parts.outputs.way == live::Way::Page);
-    div().flex_1().min_w_0().flex().items_center().justify_end().gap(px(4.0))
-        .when(lines, |d| { let on = crate::cards::code::wraps(); d.child(crate::sides::action("file-wrap", "text-wrap", if on { t!("No ajustar las líneas") } else { t!("Ajustar las líneas") }, on, cx).on_click(cx.listener(|room, _, _, cx| crate::cards::code::turn_wrap(room, cx)))) })
-        .child(more).into_any_element()
+    if lines {
+        let on = crate::cards::code::wraps();
+        tools.push(
+            crate::room::panel::header_icon(
+                "file-wrap",
+                "text-wrap",
+                if on { t!("No ajustar las líneas") } else { t!("Ajustar las líneas") },
+                on,
+                cx.listener(|room, _, _, cx| crate::cards::code::turn_wrap(room, cx)),
+                cx,
+            ),
+        );
+    }
+    let at = path.clone();
+    tools.push(
+        crate::room::panel::header_icon(
+            "file-more",
+            "ellipsis",
+            t!("Más opciones"),
+            false,
+            cx.listener(move |_, e: &ClickEvent, window, cx| {
+                let (open, reveal, copy) = (at.clone(), at.clone(), at.clone());
+                let mut entries = vec![
+                    Entry::row(t!("Abrir en su app"), move |_, cx| files::open(&open, cx)).icon("external-link"),
+                    Entry::row(files::folder_tip(), move |_, cx| cx.reveal_path(&reveal)).icon("folder-open"),
+                    Entry::row(if cfg!(target_os = "macos") { t!("Copiar") } else { t!("Copiar ruta") }, move |_, cx| copy_file(&copy, cx)).icon("copy"),
+                ];
+                if live::is(&at) {
+                    let (page, code) = (at.clone(), at.clone());
+                    entries.push(Entry::row(t!("Abrir en el navegador"), move |_, cx| live::in_browser(&page, cx)).icon("globe"));
+                    entries.push(Entry::row(t!("Copiar el código"), move |_, cx| live::copy(&code, cx)).icon("code"));
+                }
+                if document::readable(&at) || find::paged(&at) {
+                    let (me, about) = (cx.weak_entity(), at.clone());
+                    entries.push(Entry::line());
+                    entries.push(Entry::row(t!("Preguntar sobre este documento"), move |window, cx| { let _ = me.update(cx, |room, cx| ask(room, &about, window, cx)); }).icon("message-circle-question-mark"));
+                }
+                menu::open(entries, Bounds::new(point(e.position().x - px(14.0), e.position().y - px(14.0)), size(px(28.0), px(28.0))), true, window, cx);
+            }),
+            cx,
+        ),
+    );
+    tools
 }
 /// The document goes to the message, to ask about it in the conversation.
 pub(super) fn ask(room: &mut Room, path: &Path, window: &mut Window, cx: &mut Context<Room>) {
@@ -218,10 +251,9 @@ pub(crate) fn missing(icon: &'static str, title: &'static str, detail: String, l
         .child(glyph(icon, 40.0, l.soft)).child(div().text_size(px(17.0)).font_weight(FontWeight::BOLD).child(title))
         .when(!detail.is_empty(), |d| d.child(div().text_size(px(13.0)).text_color(l.soft).child(detail))).into_any_element()
 }
-pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
-    let width = room.side_width(Side::File, window);
-    let Some((own, tree)) = crate::explorer::column(room, width, window, cx) else { return alone(room, width, window, cx) };
-    let file = alone(room, width - own, window, cx);
+pub fn page(room: &mut Room, wide: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
+    let Some((own, tree)) = crate::explorer::column(room, wide, window, cx) else { return alone(room, wide, window, cx) };
+    let file = alone(room, wide - own, window, cx);
     div().size_full().flex().child(div().flex_1().min_w_0().h_full().child(file)).child(tree).into_any_element()
 }
 fn alone(room: &mut Room, width: f32, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
@@ -237,11 +269,11 @@ fn document(room: &mut Room, width: f32, window: &mut Window, cx: &mut Context<R
     if matches!(room.parts.outputs.viewer, Viewer::Live(_)) { return live::page(room, width, window, cx); }
     let s = &room.parts.outputs;
     let Some(path) = s.shown() else { return div().into_any_element() };
-    let line = || div().flex_1().min_h_0().flex().flex_col().border_t_1().border_color(l.ink.opacity(0.06));
+    let line = || div().flex_1().min_h_0().flex().flex_col();
     match &s.viewer {
         Viewer::Loading | Viewer::Live(_) => div().into_any_element(),
         Viewer::Missing => missing("questionmark.folder", t!("Ya no está donde estaba"), path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), l),
-        Viewer::Document(reader) => div().size_full().flex().flex_col().px(px(8.0)).child(reader.clone()).into_any_element(),
+        Viewer::Document(reader) => div().size_full().flex().flex_col().pt(px(8.0)).child(reader.clone()).into_any_element(),
         Viewer::Paper(paper) => paper.clone().into_any_element(),
         Viewer::Book(book) => book.clone().into_any_element(),
         Viewer::Broken(why) => missing("questionmark.folder", t!("No se puede leer aquí"), why.clone(), l),

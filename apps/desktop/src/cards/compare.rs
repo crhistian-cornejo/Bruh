@@ -334,12 +334,12 @@ impl Compare {
 fn strip(id: &'static str, all: Vec<(Option<&'static str>, &'static str)>, chosen: usize, leads: bool, window: &mut Window, cx: &mut App, pick: impl Fn(usize, &mut App) + Clone + 'static) -> Div {
     let l = Look::of(cx);
     let (fill, on_fill) = if leads { crate::scenery::main_colours(cx) } else { (l.ink.opacity(0.13), l.ink) };
-    div().flex_none().h(px(26.0)).p(px(2.0)).flex().items_center().rounded_full().bg(l.ink.opacity(0.06)).children(all.into_iter().enumerate().map(|(n, (icon, name))| {
+    div().flex_none().h(px(26.0)).p(px(2.0)).flex().items_center().rounded(crate::look::corner::TILE).bg(l.ink.opacity(0.06)).children(all.into_iter().enumerate().map(|(n, (icon, name))| {
         let on = n == chosen;
         let t = crate::feel::follow((id, n), if on { 1.0 } else { 0.0 }, smooth(0.24), window, cx);
         let ink = crate::feel::tint(l.soft, on_fill, t);
         let pick = pick.clone();
-        let face = div().id((id, n)).h(px(22.0)).px(px(if icon.is_some() { 7.0 } else { 8.0 })).flex().items_center().rounded_full().cursor_pointer().bg(fill.opacity(fill.a * t)).text_size(px(11.0)).font_weight(FontWeight::MEDIUM).text_color(ink).whitespace_nowrap()
+        let face = div().id((id, n)).h(px(22.0)).px(px(if icon.is_some() { 7.0 } else { 8.0 })).flex().items_center().rounded(crate::look::corner::BUTTON).cursor_pointer().bg(fill.opacity(fill.a * t)).text_size(px(11.0)).font_weight(FontWeight::MEDIUM).text_color(ink).whitespace_nowrap()
             .aria_label(name).when(!on, |d| d.hover(|s| s.bg(l.ink.opacity(0.07)))).on_click(move |_, _, cx| pick(n, cx));
         match icon {
             None => face.child(name).into_any_element(),

@@ -448,12 +448,18 @@ pub struct Chat {
     /// What was held behind an answer that failed, only on disk: open, it is in the queue of the desk.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub held: Vec<crate::hand::Extra>,
+    /// The files that what was taken back had changed and that stayed as they are: its model hears of it, once.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub stayed: Vec<String>,
     /// The user closed the line that says it is long and cold (`compact::cold`): it is not told again.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub hushed: bool,
     /// It is a group: what is said in it goes to these agents and not to the model of the conversation. `group` was already taken.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub band: Option<Band>,
+    /// Active `/swarm` orchestration contract and deterministic limits for this conversation.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub swarm: Option<crate::crew::swarm::Swarm>,
 }
 /// The agents of a group, by their ids, and how it is seen in the lists.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

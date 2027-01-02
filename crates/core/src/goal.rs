@@ -8,6 +8,8 @@ use std::path::Path;
 
 const MARK: &str = "OBJETIVO:";
 pub const LIMIT: u32 = 12;
+/// How many answers in a row may end asking before the goal waits for the user.
+const ASKED: u32 = 3;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -23,6 +25,8 @@ pub struct Goal {
     /// Turns Bruh sent by himself, and the most he may send.
     pub rounds: u32,
     pub limit: u32,
+    /// Answers in a row that ended asking the user something nobody answered.
+    pub asked: u32,
     /// Why it stopped, for the user.
     pub note: String,
     /// When its quota comes back, in seconds since 1970.
@@ -47,6 +51,15 @@ pub fn clean(answer: &str) -> String {
     let mut rows: Vec<&str> = answer.trim_end().lines().collect();
     if rows.last().is_some_and(|l| l.trim().trim_matches(['`', '*', '_', '#', ' ']).get(..MARK.len()).is_some_and(|h| h.eq_ignore_ascii_case(MARK))) { rows.pop(); }
     rows.join("\n").trim_end().to_owned()
+}
+/// Whether an answer ends with a question to the user.
+fn asks(answer: &str) -> bool { clean(answer).trim_end_matches(['`', '*', '_', ')', '»', '"', ' ', '\n']).ends_with(['?', '？']) }
+impl Goal {
+    /// The user wrote, or said to go on: it counts from zero again.
+    pub fn revive(&mut self) {
+        (self.state, self.rounds, self.asked, self.until) = (State::Active, 0, 0, None);
+        self.note.clear();
+    }
 }
 /// Told with every message of a conversation with a goal.
 pub fn hint(goal: &Goal) -> String {
@@ -77,6 +90,12 @@ pub fn step(goal: &mut Goal, ask: &Value, stop: &dyn Fn() -> bool) -> Option<Str
             Err(problem) => { (goal.state, goal.note) = (State::Paused, problem); return None; }
         },
         Said::Going => {}
+    }
+    // Sending round after round over a question only piles up guesses.
+    goal.asked = if why.is_empty() && asks(text(ask, "answer")) { goal.asked + 1 } else { 0 };
+    if goal.asked >= ASKED {
+        (goal.state, goal.note) = (State::Paused, tf!("Te pregunté {n} veces y no contestaste. Sigo cuando me digas.", n = ASKED));
+        return None;
     }
     if goal.rounds >= limit {
         (goal.state, goal.note) = (State::Paused, tf!("Llevo {limit} vueltas sin cumplirlo. ¿Sigo?", limit = limit));
@@ -128,6 +147,16 @@ mod tests {
         goal.check = "exit 0".into();
         assert_eq!(end(&mut goal, "Ya\nOBJETIVO: cumplido"), None);
         assert_eq!(goal.state, State::Done);
+    }
+    #[test]
+    fn waits_for_an_answer() {
+        let mut goal = Goal { aim: "x".into(), ..Goal::default() };
+        assert!(end(&mut goal, "¿Uso **Postgres**?\nOBJETIVO: sigue").is_some() && end(&mut goal, "¿Cuál uso?").is_some());
+        assert!(end(&mut goal, "Avancé con las tablas.").is_some() && goal.asked == 0);
+        for left in [true, true, false] { assert_eq!(end(&mut goal, "Hay dos.\n\n¿Cuál uso?\n\nOBJETIVO: sigue").is_some(), left); }
+        assert_eq!(goal.state, State::Paused);
+        goal.revive();
+        assert!(goal.state == State::Active && goal.asked == 0 && goal.note.is_empty());
     }
     #[test]
     fn stops_by_itself() {

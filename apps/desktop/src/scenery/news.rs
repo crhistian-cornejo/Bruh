@@ -194,7 +194,7 @@ fn card(state: State, spot: Spot, window: &mut Window, cx: &mut Context<Room>) -
         div().w(relative(press.scale)).h(px(34.0 * press.scale)).flex().items_center().justify_center()
             .rounded(px(9.0)).bg(tint(l.ink, l.paper, 0.08 * press.light)).text_color(l.paper)
             .text_size(text::BODY).font_weight(FontWeight::SEMIBOLD).child(bruh_lang::tr(what.act))
-    }).h(px(34.0)).w_full().tab_index(1).rounded(px(9.0)).focus_visible(|s| s.border_1().border_color(l.hue))
+    }).h(px(34.0)).w_full().tab_index(1).rounded(crate::look::corner::ROW).focus_visible(|s| s.border_1().border_color(l.hue))
         .aria_label(bruh_lang::tr(what.act)).on_click(cx.listener(move |room, _, window, cx| {
             room.parts.scenery.news.phase = Phase::Closed;
             cx.stop_propagation();

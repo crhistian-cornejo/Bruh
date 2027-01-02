@@ -117,7 +117,7 @@ pub fn line(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let names = |of: &[Client]| match of { [one] => one.name().to_owned(), many => tf!("{n} programas", n = many.len()) };
     let (going, waiting, bad) = (step(|s| *s == Step::Updating), step(|s| *s == Step::Waiting), step(|s| matches!(s, Step::Failed(_))));
     let idle: Vec<Client> = told.iter().copied().filter(|c| !fresh.steps.contains_key(c)).collect();
-    let small = |id: &'static str, words: &'static str| div().id(id).flex_none().h(px(22.0)).px(px(9.0)).flex().items_center().rounded_full().cursor_pointer().bg(l.ink.opacity(0.09)).hover(|d| d.bg(l.ink.opacity(0.15))).text_size(px(11.0)).font_weight(FontWeight::MEDIUM).text_color(l.ink).child(words);
+    let small = |id: &'static str, words: &'static str| div().id(id).flex_none().h(px(22.0)).px(px(9.0)).flex().items_center().rounded(crate::look::corner::BUTTON).cursor_pointer().bg(l.ink.opacity(0.09)).hover(|d| d.bg(l.ink.opacity(0.15))).text_size(px(11.0)).font_weight(FontWeight::MEDIUM).text_color(l.ink).child(words);
     let spin = || bruh_ui::components::Spinner::new(l.soft).sized(12.0, 1.6).into_any_element();
     let (words, tip, end) = if !going.is_empty() { (tf!("Actualizando {name}…", name = names(&going)), String::new(), spin()) }
         else if !waiting.is_empty() { (tf!("{name}, al terminar", name = names(&waiting)), t!("Se actualiza cuando acabe la respuesta en curso").to_owned(), spin()) }
@@ -133,9 +133,9 @@ pub fn line(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let said = div().flex_1().min_w_0().truncate().text_size(px(11.5)).text_color(l.ink).child(words);
     let said = if tip.is_empty() { said.into_any_element() } else { crate::speech::tip("fresh-tip", tip).child(said).into_any_element() };
     let still = !fresh.busy() && (!idle.is_empty() || !bad.is_empty());
-    Some(div().id("fresh-line").flex_none().mt(px(6.0)).h(px(ROW - 6.0)).pl(px(9.0)).pr(px(if still { 4.0 } else { 10.0 })).flex().items_center().gap(px(7.0)).rounded(px(10.0)).bg(l.ink.opacity(0.05))
+    Some(div().id("fresh-line").flex_none().mt(px(6.0)).h(px(ROW - 6.0)).pl(px(9.0)).pr(px(if still { 4.0 } else { 10.0 })).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.05))
         .child(logos).child(div().flex_1().min_w_0().child(said)).child(end)
-        .when(still, |d| d.child(crate::speech::tip("fresh-later", t!("Ahora no")).child(crate::feel::stir("fresh-off", div().id("fresh-off").size(px(18.0)).flex().items_center().justify_center().rounded_full().cursor_pointer().hover(|d| d.bg(l.ink.opacity(0.09))).child(glyph("x", 12.0, l.faint)).on_click(cx.listener(|room, _, _, cx| skip(room, cx)))))))
+        .when(still, |d| d.child(crate::speech::tip("fresh-later", t!("Ahora no")).child(crate::feel::stir("fresh-off", div().id("fresh-off").size(px(18.0)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).cursor_pointer().hover(|d| d.bg(l.ink.opacity(0.09))).child(glyph("x", 12.0, l.faint)).on_click(cx.listener(|room, _, _, cx| skip(room, cx)))))))
         .into_any_element())
 }
 

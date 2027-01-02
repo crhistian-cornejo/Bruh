@@ -98,6 +98,10 @@ pub fn fade_sides(content: impl IntoElement, scroll: ScrollHandle) -> Div {
         (px(left), px(right))
     })
 }
+/// Fixed subtle fade along the left and/or right edges (used for non-wrapping code panes that extend sideways).
+pub fn fade_horizontal(content: impl IntoElement, left: f32, right: f32) -> Div {
+    fading(content, FADE_ASIDE, move |_| (px(left), px(right)))
+}
 /// Goes in the box of a `fade_sides`, after it: brings the item that `wants` names out from under the faded sides, once. Its
 /// place is not known until the row is laid out, so it moves on the next frame.
 pub fn reveal(scroll: ScrollHandle, wants: std::rc::Rc<std::cell::Cell<Option<usize>>>) -> impl IntoElement {

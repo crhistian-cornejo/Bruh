@@ -13,7 +13,7 @@ pub fn empty(symbol: &'static str, title: &'static str, note: &'static str, _: &
 /// Takes one thing out of a list. Nothing around it until the pointer comes: a column of filled buttons weighs more than the list.
 pub fn remove(id: impl Into<ElementId>, symbol: &'static str, cx: &App) -> Tap {
     let l = Look::of(cx);
-    tap(id, move |p, _, _| div().size_full().flex().items_center().justify_center().rounded(px(8.0)).bg(l.ink.opacity(if p.held { 0.14 } else { 0.08 * p.light }))
+    tap(id, move |p, _, _| div().size_full().flex().items_center().justify_center().rounded(crate::look::corner::ROW).bg(l.ink.opacity(if p.held { 0.14 } else { 0.08 * p.light }))
         .child(glyph(symbol, 16.0 * p.scale, crate::feel::tint(l.soft, l.ink, p.light)))).size(px(28.0)).mr(px(-6.0)).flex_none()
 }
 

@@ -119,7 +119,7 @@ pub fn render(room: &mut Room, items: &[Item], width: f32, beside: bool, window:
     let cards: Vec<Item> = showing(&room.parts.inbox, items, time).into_iter().cloned().collect();
     let frame = |d: Div| if beside { d.rounded(px(18.0)).border_1().border_color(l.ink.opacity(0.09)).bg(if l.paper.l < 0.5 { l.ink.opacity(0.018) } else { l.ink.opacity(0.012) }) } else { d };
     let s = &room.parts.inbox;
-    let Some(d) = s.detail.as_ref().filter(|_| !cards.is_empty()) else { return idle(room, width, frame, &l, window, cx) };
+    let Some(d) = s.detail.as_ref().filter(|_| !cards.is_empty()) else { return idle(frame, &l, window) };
     let turn = d.turn.value(&s.clock);
     let kind = d.kind;
     let tab = s.tab;
@@ -186,12 +186,9 @@ fn closed_words(why: bruh_core::inbox::Why, age: String) -> String {
     }
 }
 
-/// Nothing picked: the weave and a word on what to do.
-fn idle(room: &mut Room, width: f32, frame: impl Fn(Div) -> Div, l: &Look, window: &mut Window, cx: &mut App) -> AnyElement {
-    let strength = if l.paper.l < 0.5 { 0.2 } else { 0.16 };
-    let weave = paint::wash(&mut room.parts.inbox.view.pictures, width - 40.0, 180.0, l.ink, strength, window, cx);
+/// Nothing picked: a word on what to do.
+fn idle(frame: impl Fn(Div) -> Div, l: &Look, window: &Window) -> AnyElement {
     frame(div().flex_1().min_h_0().w_full().relative().overflow_hidden().flex().flex_col().items_center().justify_center().gap(px(10.0)))
-        .child(div().absolute().bottom_0().left_0().right_0().flex().justify_center().child(weave))
         .child(crate::scenery::Illustration::Inbox.on_silk(crate::scenery::cloth::low(window), l.ink))
         .child(div().text_size(text::BODY).line_height(px(16.0)).text_color(l.soft).child(t!("Elige algo para leerlo.")))
         .into_any_element()
@@ -214,7 +211,7 @@ fn head(cards: &[Item], kind: Option<Kind>, chosen: bool, ids: &[String], tab: T
     let deeds = (!ids.is_empty() && !cards.iter().any(|i| i.running)).then(|| compose::deeds("leido", ids, tab, more, l, cx));
     let open = link.map(|(url, app)| {
         let words = if app == Source::Mail { t!("Abrir en Gmail").to_owned() } else { tf!("Abrir en {app}", app = bruh_lang::tr(app.name())) };
-        let button = crate::feel::stir("bandeja-abrir", div().id("bandeja-abrir").size(px(30.0)).flex_none().rounded_full().flex().items_center().justify_center().cursor_pointer().hover(|d| d.bg(l.ink.opacity(0.08)))
+        let button = crate::feel::stir("bandeja-abrir", div().id("bandeja-abrir").size(px(30.0)).flex_none().rounded(crate::look::corner::BUTTON).flex().items_center().justify_center().cursor_pointer().hover(|d| d.bg(l.ink.opacity(0.08)))
             .child(glyph("arrow-up-right", 16.0, l.soft)).on_click(cx.listener(move |_, _, _, cx| cx.open_url(&url))));
         tip("tip bandeja-abrir", words).below().child(button).into_any_element()
     });

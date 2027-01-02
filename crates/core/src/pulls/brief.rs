@@ -28,13 +28,24 @@ fn hands(mate: Option<&str>, branch: &str) -> String {
         None => format!("Arréglalo tú en la rama `{branch}`, prueba y súbela. Si la carpeta está en otra rama o tiene cambios sin guardar, usa una copia aparte con `git worktree`. Después revisa lo nuevo"),
     }
 }
+/// What another review already said and somebody settled: fixed, or turned down with a reason. It is not for saying it again.
+fn settled(d: &Detail) -> String {
+    let rows: Vec<String> = d.settled.iter().rev().take(30).filter_map(|t| {
+        let (first, last) = (t.said.first()?, t.said.last()?);
+        let place = match t.line { Some(line) => format!("{}:{line}", one_line(&t.path, 200)), None => one_line(&t.path, 200) };
+        let end = if t.said.len() > 1 { format!(" → {}: {}", one_line(&last.author, 60), one_line(&last.body, 240)) } else { String::new() };
+        Some(format!("> {place} · {}: {}{end}", one_line(&first.author, 60), one_line(&first.body, 240)))
+    }).collect();
+    if rows.is_empty() { return String::new(); }
+    format!("<ya_resuelto>\nHallazgos que alguien ya cerró en esta pull request, arreglados o descartados. No los repitas: solo vuelven si un cambio posterior los provoca de nuevo, y entonces di cuál.\n{}\n</ya_resuelto>\n\n", rows.join("\n"))
+}
 /// What it does with what it found: it ends in GitHub, not in a report that waits for somebody.
 fn verdict(repo: &Repo, d: &Detail, mate: Option<&str>) -> String {
     let (n, r) = (d.pull.number, repo.named());
     format!("<decision>
 Decide tú y hazlo en GitHub: el usuario te da permiso para comentar, revisar, fusionar o cerrar esta pull request, y solo esta. No la dejes en espera ni preguntes qué hacer.
 - Está bien: deja el veredicto con `gh pr review {n} -R {r} --approve` y fusiónala con `gh pr merge {n} -R {r} --match-head-commit <último commit revisado>` y el método que admita el repositorio.
-- Tiene arreglo: publica los hallazgos con `gh pr review {n} -R {r} --request-changes`. {} y decide otra vez. Como mucho, tres vueltas.
+- Tiene arreglo: publica los hallazgos con `gh pr review {n} -R {r} --request-changes`, y cada uno en su línea con `gh api repos/{r}/pulls/{n}/comments` para que se pueda cerrar: así la próxima revisión sabe cuáles ya están resueltos. {} y decide otra vez. Como mucho, tres vueltas.
 - No procede (duplicada, obsoleta o mal planteada): explica por qué en un comentario y ciérrala con `gh pr close {n} -R {r}`.
 - GitHub no deja aprobar ni pedir cambios en una pull request de la propia cuenta: usa `gh pr review {n} -R {r} --comment` y sigue.
 - Si las comprobaciones de GitHub fallan por algo ajeno al código (cuota, facturación, red), ejecuta aquí las equivalentes y di en el comentario cuáles pasaron.
@@ -70,9 +81,10 @@ pub fn review(repo: &Repo, d: &Detail, mate: Option<&str>) -> String {
 - Errores, riesgos y pruebas que falten.
 - Comprueba cada hallazgo en el código antes de contarlo: descarta sospechas sin escenario concreto de fallo.
 - Omite estilo y gustos.
+- Lo que ya se contestó o se descartó con motivo en la conversación de la pull request no se vuelve a pedir.
 </que_buscar>
 
-{}", heading(repo, d), verdict(repo, d, mate))
+{}{}", heading(repo, d), settled(d), verdict(repo, d, mate))
 }
 
 /// To repair what keeps one from being merged, with what stands in its way today, and settle it.

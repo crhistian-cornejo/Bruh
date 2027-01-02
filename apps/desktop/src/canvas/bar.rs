@@ -13,7 +13,7 @@ fn refocus(room: &Room, window: &mut Window, cx: &mut Context<Room>) { if let So
 fn held(room: &Room, id: &'static str, icon_name: &'static str, name: &'static str, keys: &'static str, tool: Tool, cx: &mut Context<Room>) -> AnyElement {
     let p = paint(cx);
     let on = room.parts.canvas.ui.tool == tool;
-    let button = hover(id, name, keys, Edge::Center, cx, move |s| icon(icon_name, p.primary, s, true).rounded_full().when(on, |d| d.bg(p.primary.opacity(0.11))));
+    let button = hover(id, name, keys, Edge::Center, cx, move |s| icon(icon_name, p.primary, s, true).rounded(crate::look::corner::BUTTON).when(on, |d| d.bg(p.primary.opacity(0.11))));
     button.click(cx.listener(move |room, _, window, cx| { room.parts.canvas.ui.tool = tool; refocus(room, window, cx); cx.notify(); })).done().into_any_element()
 }
 /// One of the things that can be put on it.

@@ -206,7 +206,7 @@ impl Render for BookView {
         let tabs = (self.names.len() > 1).then(|| div().id("tabs").flex_none().h(px(38.0)).px(px(8.0)).flex().items_center().gap(px(3.0)).border_t_1().border_color(l.ink.opacity(0.08)).overflow_x_scroll().track_scroll(&self.strip)
             .children(self.names.iter().enumerate().map(|(n, name)| {
                 let on = n == self.at;
-                div().id(("tab", n)).flex_none().max_w(px(180.0)).h(px(26.0)).px(px(10.0)).flex().items_center().rounded(px(8.0)).cursor_pointer().text_size(px(12.0)).text_color(if on { l.ink } else { l.soft }).when(on, |d| d.bg(l.ink.opacity(0.09)).font_weight(FontWeight::MEDIUM)).hover(|s| s.bg(l.ink.opacity(0.12)))
+                div().id(("tab", n)).flex_none().max_w(px(180.0)).h(px(26.0)).px(px(10.0)).flex().items_center().rounded(crate::look::corner::ROW).cursor_pointer().text_size(px(12.0)).text_color(if on { l.ink } else { l.soft }).when(on, |d| d.bg(l.ink.opacity(0.09)).font_weight(FontWeight::MEDIUM)).hover(|s| s.bg(l.ink.opacity(0.12)))
                     .child(div().min_w_0().truncate().child(name.clone())).when(moved[n], |d| d.gap(px(6.0)).child(div().flex_none().size(px(5.0)).rounded_full().bg(l.good)))
                     .on_click(cx.listener(move |v, _, _, cx| v.turn_to(n, cx)))
             })));

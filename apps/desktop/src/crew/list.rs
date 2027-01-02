@@ -32,22 +32,22 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
         .child(crate::scenery::Illustration::Agents.on_silk(board.is_some() || crate::scenery::cloth::low(window), l.ink))
         .child(div().text_size(text::BODY).line_height(px(16.0)).font_weight(FontWeight::BOLD).child(t!("Crea tu primer agente")))
         .child(div().max_w(px(310.0)).text_size(text::NOTE).line_height(px(17.0)).text_color(l.soft).child(t!("Elige su modelo, su esfuerzo y su carpeta. Después llámalo en el chat con @ y su nombre."))));
-    let (fill, rest, color) = bits::filled(window, cx);
-    let new = tap("agent-new", move |p, _, _| div().h(px(24.0)).px(px(11.0)).flex().items_center().gap(px(7.0)).rounded(corner::SMALL).bg(fill.opacity(if rest < 1.0 { rest + 0.05 * p.light } else { 1.0 - 0.14 * p.light }))
-        .text_size(text::BODY).line_height(px(16.0)).text_color(color).child(glyph("plus", 14.0, color)).child(t!("Nuevo agente"))).h(px(24.0))
+    // The three of the foot are one kind of button.
+    let foot = |id: &'static str, words: &'static str| Button::new(id, words).frame(Frame::ROW).tone(bruh_ui::components::Tone::Soft);
+    let new = foot("agent-new", t!("Nuevo agente")).icon("plus")
         .on_click(cx.listener(|room, _, window, cx| super::edit(room, Profile::default(), window, cx)));
     let busy = room.live();
     let groups = super::bands::list(room, window, cx);
     // With one agent there is no group to make.
-    let group = room.desk.read(|s| s.crew.members.len() >= bruh_core::crew::bands::LEAST).then(|| bits::button("band-new", t!("Nuevo grupo"), l.ink, cx).on_click(cx.listener(|room, _, window, cx| super::bands::create(room, window, cx))));
+    let group = room.desk.read(|s| s.crew.members.len() >= bruh_core::crew::bands::LEAST).then(|| foot("band-new", t!("Nuevo grupo")).icon("users").on_click(cx.listener(|room, _, window, cx| super::bands::create(room, window, cx))));
     div().flex_1().min_h_0().flex().flex_col().gap(px(10.0))
         .child(tabs)
         .child(bits::faded("agents-list-scroll", div().id("agents-list").flex().flex_col().gap(px(8.0)).children(board).children(nothing).children(rows).children(groups), window, cx))
         .child(div().flex_none().flex().items_center().gap(px(8.0))
-            .child(speech::tip::tip("tip agent-new", t!("Nuevo agente")).child(new)).children(group)
+            .child(new).children(group)
             .child(div().flex_1())
             .when(busy, |d| d.child(speech::tip::tip("tip agent-halt", t!("Parar solo a Bruh"))
-                .child(bits::button("agent-halt", t!("Detener a Bruh"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.stop(cx); room.body.chimes.play(bruh_system::chime::Chime::Stop); }))))))
+                .child(foot("agent-halt", t!("Detener a Bruh")).on_click(cx.listener(|room, _, _, cx| { room.stop(cx); room.body.chimes.play(bruh_system::chime::Chime::Stop); }))))))
         .into_any_element()
 }
 
@@ -68,7 +68,7 @@ fn card(room: &mut Room, c: Card, window: &mut Window, cx: &mut Context<Room>) -
             .child(div().font_weight(FontWeight::MEDIUM).child(shimmer(bruh_lang::tr(*doing))))
             .when(c.waiting > 0, |d| d.child(tf!("+{} en espera", c.waiting)))),
         // What needs you is the one thing here that looks like a button; the whole row opens it.
-        (None, Some(true)) => Some(div().flex_none().h(px(26.0)).px(px(12.0)).flex().items_center().rounded_full().bg(fill).child(div().text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(on_fill).child(t!("Revisar")))),
+        (None, Some(true)) => Some(div().flex_none().h(px(26.0)).px(px(12.0)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(fill).child(div().text_size(text::NOTE).font_weight(FontWeight::MEDIUM).text_color(on_fill).child(t!("Revisar")))),
         (None, Some(false)) => Some(div().flex_none().flex().items_center().gap(px(6.0))
             .child(glyph("check", 12.0, l.soft)).child(if bruh_lang::now() == bruh_lang::Lang::Es { "Listo" } else { t!("Terminado") })),
         (None, None) => None,

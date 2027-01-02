@@ -48,7 +48,7 @@ fn name(room: &Room, which: Family, chosen: bool, cx: &mut Context<Room>) -> Any
     let l = Look::of(cx);
     let (tint, on_tint) = { let t = gpui_component::Theme::global(cx); (t.primary, t.primary_foreground) };
     let words = named(&room.parts.simulator, which).map(|d| SharedString::from(d.name.clone())).unwrap_or_else(|| if which == Family::Ios { "iPhone" } else { "Android" }.into());
-    tap(("sim-name", which as usize), move |p, _, _| div().h(px(22.0)).max_w_full().flex().items_center().px(px(9.0)).rounded_full()
+    tap(("sim-name", which as usize), move |p, _, _| div().h(px(22.0)).max_w_full().flex().items_center().px(px(9.0)).rounded(crate::look::corner::BUTTON)
         .map(|d| if chosen { d.bg(tint).text_color(on_tint) } else { d.bg(l.ink.opacity(0.09 * p.light)).text_color(l.soft) })
         .child(div().min_w_0().truncate().text_size(px(11.5 * p.scale)).font_weight(FontWeight::SEMIBOLD).child(words.clone()))).max_w_full().h(px(22.0))
         .on_click(cx.listener(move |room, _, _, cx| { turn_to(room, which); cx.notify(); })).into_any_element()
@@ -233,7 +233,7 @@ fn failure(which: Family, Failure { title, lines }: &Failure, cx: &mut Context<R
     let key = which as usize;
     let l = Look::of(cx);
     let said = tf!("Al probar la app en el simulador: {title}.\n\n```\n{log}\n```\n", title = title, log = lines.iter().take(20).cloned().collect::<Vec<_>>().join("\n"));
-    let close = tap(SharedString::from(format!("sim-close-{key}")), move |p, _, _| div().size(px(22.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.1 * p.light)).child(glyph("x", 12.0, l.soft))).size(px(22.0))
+    let close = tap(SharedString::from(format!("sim-close-{key}")), move |p, _, _| div().size(px(22.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.1 * p.light)).child(glyph("x", 12.0, l.soft))).size(px(22.0))
         .says(t!("Cerrar"), "").aria_label(t!("Cerrar")).on_click(cx.listener(move |room, _, _, cx| { forget(room, which); cx.notify(); }));
     div().flex_none().px(px(12.0)).pb(px(8.0)).child(div().flex().flex_col().items_start().gap(px(7.0)).p(px(11.0)).rounded(px(12.0)).bg(l.ink.opacity(0.055))
         .child(div().w_full().flex().items_center().gap(px(7.0)).text_size(px(12.5)).child(glyph("triangle-alert", 16.0, l.ink)).child(div().flex_1().min_w_0().line_clamp(2).font_weight(FontWeight::SEMIBOLD).child(title.to_owned())).child(close))
@@ -308,7 +308,7 @@ fn also(s: &State, cx: &mut Context<Room>) -> AnyElement {
     };
     let (tint, on_tint) = { let t = gpui_component::Theme::global(cx); (t.primary, t.primary_foreground) };
     let ink = if on { on_tint } else { l.ink };
-    tap("sim-also", move |p, _, _| div().h(px(24.0 * p.scale)).flex().items_center().gap(px(5.0)).pl(px(8.0)).pr(px(10.0)).rounded_full()
+    tap("sim-also", move |p, _, _| div().h(px(24.0 * p.scale)).flex().items_center().gap(px(5.0)).pl(px(8.0)).pr(px(10.0)).rounded(crate::look::corner::BUTTON)
         .bg(if on { tint } else { l.ink.opacity(0.07 + 0.06 * if there { p.light } else { 0.0 }) }).text_color(ink).text_size(px(11.5)).font_weight(FontWeight::MEDIUM)
         .child(glyph(if on { "check" } else { "plus" }, 12.0, ink)).child(words)).h(px(24.0)).when(!there, |d| d.opacity(0.4)).says(tip, "").aria_label(tip)
         .on_click(cx.listener(move |room, _, _, cx| if there { join(room, !on, cx); })).into_any_element()
@@ -324,7 +324,7 @@ pub fn header(room: &mut Room, cx: &mut Context<Room>) -> AnyElement {
     let me = cx.weak_entity();
     // Without room for a name beside the buttons, only the phone: it is said over it and in the list.
     let short = both || s.wide > 0.0 && s.wide < 410.0;
-    let device = tap("sim-device", { let name = name.clone(); move |p, _, _| div().h(px(26.0)).w_full().min_w_0().overflow_hidden().flex().items_center().gap(px(5.0)).px(px(8.0)).rounded_full().bg(l.ink.opacity(0.09 * p.light))
+    let device = tap("sim-device", { let name = name.clone(); move |p, _, _| div().h(px(26.0)).w_full().min_w_0().overflow_hidden().flex().items_center().gap(px(5.0)).px(px(8.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.09 * p.light))
         // With the two in sight, their names are over them.
         .map(|d| if short { d.child(glyph("smartphone", 16.0, l.ink)) } else { d.child(div().min_w_0().truncate().text_size(px(12.5 * p.scale)).font_weight(FontWeight::SEMIBOLD).child(name.clone())) }).child(glyph("chevron-down", 12.0, l.soft).bold(true)) })
         .min_w_0().h(px(26.0)).ml(px(-4.0)).says(tf!("{name}: elegir otro dispositivo", name = name), "").aria_label(tf!("Dispositivo: {name}", name = name))

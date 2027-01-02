@@ -1,8 +1,7 @@
-//! What «#» and «/» offer over the field while they are typed: the projects and the skills (`SuggestionList`). One light goes
-//! from row to row, the arrows move it and Tab or Return takes the one lit. «@» is apart, with the agents.
-use crate::feel::{Moving, glide};
-use crate::look::{Look, glyph, sheet};
-use crate::room::Room;
+//! What «#» and «/» offer by the word while they are typed: the projects, and the orders of Bruh and the skills. `offer` draws it, and
+//! «@» is apart, with the agents.
+use super::offer::{self, Light};
+use crate::{look::Look, room::Room};
 use bruh_core::skills::Skill;
 use gpui::{prelude::*, *};
 use std::path::PathBuf;
@@ -20,13 +19,13 @@ pub fn token(text: &str) -> Option<(char, &str)> {
 pub fn without(text: &str) -> &str { &text[..text.len() - text.rsplit(char::is_whitespace).next().map_or(0, str::len)] }
 
 #[derive(Clone, PartialEq)]
-pub enum Entry { Project(PathBuf), Skill(Skill), /** A question beside the conversation. */ Aside, /** Another one that comes out of it. */ Thread }
+pub enum Entry { Project(PathBuf), Skill(Skill), /** A question beside the conversation. */ Aside, /** Another one that comes out of it. */ Thread, /** Multi-agent swarm with deterministic limits and atomic queue. */ Swarm }
 impl Entry {
     pub fn name(&self) -> String {
-        match self { Entry::Project(path) => path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), Entry::Skill(s) => s.short().into(), Entry::Aside => "side".into(), Entry::Thread => "hilo".into() }
+        match self { Entry::Project(path) => path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), Entry::Skill(s) => s.short().into(), Entry::Aside => "side".into(), Entry::Thread => "hilo".into(), Entry::Swarm => "swarm".into() }
     }
     fn detail(&self) -> String {
-        match self { Entry::Project(path) => path.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), Entry::Skill(s) => s.detail().into(), Entry::Aside => t!("Pregunta al margen").into(), Entry::Thread => t!("Hilo aparte, con lo hablado aquí").into() }
+        match self { Entry::Project(path) => path.parent().map(|p| super::git::shortened(p, &bruh_core::process::home())).unwrap_or_default(), Entry::Skill(s) => s.about.lines().next().map(str::trim).filter(|a| !a.is_empty()).unwrap_or(s.detail()).into(), Entry::Aside => t!("Pregunta al margen").into(), Entry::Thread => t!("Hilo aparte, con lo hablado aquí").into(), Entry::Swarm => t!("Enjambre con límites y cola atómica").into() }
     }
 }
 /// The best matches first. Names that only resemble what was typed appear when nothing else does (`CatalogEntry.search`).
@@ -54,37 +53,27 @@ fn near(text: &str, name: &str) -> bool {
     rest(i + 1, i + 1) || rest(i + 1, i) || rest(i, i + 1) || (i + 1 < a.len() && i + 1 < b.len() && a[i] == b[i + 1] && a[i + 1] == b[i] && rest(i + 2, i + 2))
 }
 
-pub struct Suggest { pub mark: char, pub items: Vec<Entry>, pub at: usize, spot: Moving, scroll: ScrollHandle }
-impl Default for Suggest { fn default() -> Self { Suggest { mark: '#', items: vec![], at: 0, spot: Moving::new(0.0), scroll: ScrollHandle::new() } } }
+#[derive(Default)]
+pub struct Suggest { pub mark: Option<char>, pub items: Vec<Entry>, pub light: Light }
 
-impl Suggest {
-    pub fn step(&mut self, by: i32) { if !self.items.is_empty() { self.at = (self.at as i32 + by).rem_euclid(self.items.len() as i32) as usize; self.scroll.scroll_to_item(self.at + 1); } }
-    pub fn view(&mut self, loading: bool, window: &mut Window, cx: &mut Context<Room>) -> Div {
-        let l = Look::of(cx);
-        let place = self.at as f32 * 34.0;
-        if cx.reduce_motion() { self.spot.jump(place) } else { self.spot.to(place, glide()) }
-        if self.spot.moving() { window.request_animation_frame(); }
-        let rows = self.items.iter().enumerate().map(|(i, entry)| {
-            crate::feel::stir(("suggestion", i), div().id(("suggestion", i)).h(px(32.0)).px(px(8.0)).flex().flex_none().items_center().gap(px(8.0)).cursor_pointer()
-                .child(div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(glyph(match entry { Entry::Project(_) => "folder", Entry::Skill(_) => "toolbox", Entry::Aside => "messages-square", Entry::Thread => "git-fork" }, 18.0, l.ink)))
-                .child(div().flex_1().min_w_0().truncate().text_size(px(13.0)).child(entry.name()))
-                .child(div().flex_none().max_w(px(180.0)).truncate().text_size(px(10.0)).text_color(l.soft).child(entry.detail()))
-                .on_mouse_move(cx.listener(move |room, _, _, cx| if room.parts.typing.suggest.at != i { room.parts.typing.suggest.at = i; cx.notify(); }))
-                .on_click(cx.listener(move |room, _, window, cx| { room.parts.typing.suggest.at = i; super::take_suggestion(room, window, cx) })))
-        }).collect::<Vec<_>>();
-        let (count, empty) = (rows.len(), rows.is_empty());
-        let head = div().px(px(6.0)).flex().items_center().gap(px(8.0))
-            .child(div().flex_1().text_size(px(13.0)).font_weight(FontWeight::SEMIBOLD).child(if self.mark == '#' { t!("Proyectos") } else { "Skills" }))
-            .when(loading && self.mark == '/', |d| d.child(bruh_ui::components::Spinner::new(l.soft)))
-            .child(div().text_size(px(10.0)).text_color(l.soft).child(t!("↑ ↓  Elegir    ⇥  Añadir")));
-        // The light is the first child, so the rows are one further on.
-        let list = div().id("suggestions").relative().h(px((count as f32 * 34.0).min(186.0))).overflow_y_scroll().track_scroll(&self.scroll).flex().flex_col().gap(px(2.0))
-            .child(div().absolute().left_0().w_full().top(px(self.spot.value())).h(px(32.0)).rounded(px(9.0)).bg(l.ink.opacity(0.1)))
-            .children(rows);
-        sheet(&l)
-            .child(head)
-            .map(|d| if empty { d.child(div().py(px(8.0)).flex().justify_center().text_size(px(13.0)).text_color(l.soft).child(if self.mark == '#' { t!("Sin proyectos. Revisa la raíz en Ajustes.") } else { t!("Sin coincidencias") })) } else { d.child(list) })
-    }
+/// The list by the word, `from` where it begins.
+pub fn view(room: &mut Room, from: usize, loading: bool, window: &mut Window, cx: &mut Context<Room>) -> Div {
+    let l = Look::of(cx);
+    let s = &mut room.parts.typing.suggest;
+    let (mark, items) = (s.mark, s.items.clone());
+    let mut light = std::mem::take(&mut s.light);
+    let title = if mark == Some('#') { t!("Proyectos") } else { "Skills" };
+    let skill = |e: &Entry| matches!(e, Entry::Skill(_));
+    // The orders of Bruh go apart from the skills.
+    let heads = (0..items.len()).map(|i| if mark == Some('#') || skill(&items[i]) { (i == 0 || mark == Some('/') && !skill(&items[i - 1])).then(|| title.into()) } else { (i == 0 || skill(&items[i - 1])).then(|| t!("Comandos").into()) }).collect();
+    let empty = if mark == Some('#') { t!("Sin proyectos. Revisa la raíz en Ajustes.") } else if loading { t!("Buscando…") } else { t!("Sin coincidencias") };
+    let card = offer::card(room, from, title.into(), empty.into(), heads, &mut light, None, |_, i, _, _| {
+        let entry = &items[i];
+        let icon = match entry { Entry::Project(_) => "folder", Entry::Skill(_) => "sparkles", Entry::Aside => "messages-square", Entry::Thread => "git-fork", Entry::Swarm => "layers" };
+        offer::Face { id: format!("suggestion-{i}").into(), picture: offer::sign(icon, &l), name: entry.name().into(), detail: entry.detail().into() }
+    }, |room, i| std::mem::replace(&mut room.parts.typing.suggest.light.at, i) != i, |room, i, window, cx| { room.parts.typing.suggest.light.at = i; super::take_suggestion(room, window, cx) }, window, cx);
+    room.parts.typing.suggest.light = light;
+    card
 }
 
 #[cfg(test)]

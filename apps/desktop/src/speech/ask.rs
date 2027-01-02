@@ -1,5 +1,5 @@
 //! A permission or a question (`ApprovalCards.swift`). The exact text is always whole: one decides on what it says.
-use super::words::MONO;
+use bruh_ui::components::{Cut, Key, Question, key};
 use crate::{feel::tap, look::*, quiz::{self, Act, Turn}, room::Room};
 use bruh_core::model::{Answer, Approval};
 use gpui::{prelude::*, *};
@@ -83,16 +83,12 @@ impl Room {
         let (no, always, yes) = (a.id.clone(), a.id.clone(), a.id.clone());
         let word = if a.yes.is_empty() || a.yes == mark!("Permitir") { t!("Permitir").to_owned() } else { a.yes.clone() };
         let sign = sign(&a.title);
-        let detail = (!a.detail.is_empty()).then(|| div().id(SharedString::from(format!("detail {}", a.id))).max_h(px(130.0)).overflow_y_scroll().p(px(8.0)).rounded(px(9.0)).bg(black().opacity(0.16))
-            .font_family(MONO).text_size(px(11.5)).line_height(px(16.0)).child(a.detail.clone()));
-        let buttons = div().flex().items_center().gap(px(7.0)).justify_end()
-            .child(small(SharedString::from(format!("no {}", a.id)), t!("No permitir"), false, true, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&no, Answer::Deny, cx))))
-            .when(a.lasting, |d| d.child(crate::speech::tip(format!("always {}", a.id), t!("No volver a preguntar")).child(small(SharedString::from(format!("always {}", a.id)), t!("Siempre"), false, true, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&always, Answer::Always, cx))))))
-            .child(small(SharedString::from(format!("yes {}", a.id)), word, true, true, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&yes, Answer::Allow, cx))));
-        asking(&l, false)
-            .child(div().flex().items_start().gap(px(7.0)).child(div().h(px(18.0)).flex().items_center().child(glyph(sign, 18.0, orange(&l)))).child(div().flex_1().min_w_0().text_size(px(13.0)).line_height(px(18.0)).font_weight(FontWeight::SEMIBOLD).child(asked(&a.title))))
-            .when(!a.reason.is_empty(), |d| d.child(div().text_size(px(12.0)).line_height(px(17.0)).text_color(l.soft).child(a.reason.clone())))
-            .children(detail).child(buttons).into_any_element()
+        let named = |what: &str| SharedString::from(format!("{what} {}", a.id));
+        Question::new(sign, asked(&a.title)).ink(orange(&l)).says(a.reason.clone())
+            .when(!a.detail.is_empty(), |q| q.with(crate::question::code_box(named("detail"), a.detail.clone(), &l)))
+            .key(key(named("no"), t!("No permitir"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&no, Answer::Deny, cx))))
+            .when(a.lasting, |q| q.key(crate::speech::tip(format!("always {}", a.id), t!("No volver a preguntar")).child(key(named("always"), t!("Siempre"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&always, Answer::Always, cx))))))
+            .key(key(named("yes"), word, Key::Yes, Cut::FULL, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&yes, Answer::Allow, cx)))).into_any_element()
     }
 
     /// The questions of a client, one at a time. Omitting says nothing was answered.
@@ -103,9 +99,9 @@ impl Room {
         let page = turn.page.min(count - 1);
         let ((light, away), under, focus) = (turn.place(window, cx), turn.cursor, turn.focus.clone());
         let q = &a.questions[page];
-        let key = (a.id.clone(), q.id.clone());
-        let picked = self.chosen.get(&key).cloned().unwrap_or_default();
-        let field = self.parts.speech.others.get(&key).map(|f| f.0.clone());
+        let spot = (a.id.clone(), q.id.clone());
+        let picked = self.chosen.get(&spot).cloned().unwrap_or_default();
+        let field = self.parts.speech.others.get(&spot).map(|f| f.0.clone());
         let written = field.as_ref().is_some_and(|f| !f.read(cx).value().trim().is_empty());
         let rows = q.options.iter().enumerate().map(|(n, (label, about))| {
             let (id, last) = (a.id.clone(), count);
@@ -131,9 +127,8 @@ impl Room {
                     None => div().child(line.to_owned()),
                 })))
             .when(!a.reason.is_empty(), |d| d.child(div().text_size(px(12.0)).line_height(px(17.0)).text_color(l.soft).child(a.reason.clone()))));
-        let buttons = div().w_full().flex().items_center().gap(px(7.0)).justify_end().px(px(4.0))
-            .child(small(SharedString::from(format!("no {}", a.id)), if whole_card { t!("Cancelar") } else { t!("Omitir") }, false, true, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&no, Answer::Deny, cx))))
-            .child(small(SharedString::from(format!("yes {}", a.id)), if last { done } else { t!("Siguiente").to_owned() }, true, ready, cx).on_click(cx.listener(move |room, _, _, cx| room.onward(&send, page, count, cx))));
+        let (left, sent) = (key(SharedString::from(format!("no {}", a.id)), if whole_card { t!("Cancelar") } else { t!("Omitir") }, Key::Keep, Cut::FULL, cx).on_click(cx.listener(move |room, _, _, cx| room.decide(&no, Answer::Deny, cx))),
+            key(SharedString::from(format!("yes {}", a.id)), if last { done } else { t!("Siguiente").to_owned() }, Key::Yes, Cut::FULL, cx).when(!ready, |d| d.opacity(0.45)).on_click(cx.listener(move |room, _, _, cx| room.onward(&send, page, count, cx))));
         div().id(SharedString::from(format!("quiz {}", a.id))).w_full().track_focus(&focus)
             .on_key_down(cx.listener(move |room, e: &KeyDownEvent, window, cx| {
                 let Some(t) = room.parts.speech.turns.get_mut(&keys.id) else { return };
@@ -153,10 +148,10 @@ impl Room {
                 cx.notify();
             }))
             .on_mouse_up(MouseButton::Left, move |_, window, cx| if !grab.contains_focused(window, cx) { grab.focus(window, cx) })
-            .child(asking(&l, true).p(px(8.0)).gap(px(6.0)).overflow_hidden().children(about).child(quiz::head(over, &q.text, page, count, Some(back), Some(on), l))
+            .child(Question::new("message-square", "").with(div().w_full().flex().flex_col().gap(px(6.0)).overflow_hidden().children(about).child(quiz::head(over, &q.text, page, count, Some(back), Some(on), l))
                 .child(div().w_full().relative().left(px(away)).opacity(light).flex().flex_col().gap(px(2.0)).children(rows)
-                    .children(field.map(|f| quiz::other(q.options.len(), &f, written || under == Some(q.options.len()), q.many, l))))
-                .child(buttons)).into_any_element()
+                    .children(field.map(|f| quiz::other(q.options.len(), &f, written || under == Some(q.options.len()), q.many, l)))))
+                .key(left).key(sent)).into_any_element()
     }
     /// Chooses or takes back an option. With only one to choose, the next question comes by itself.
     fn pick(&mut self, id: &str, page: usize, n: usize, count: usize, window: &mut Window, cx: &mut Context<Self>) {

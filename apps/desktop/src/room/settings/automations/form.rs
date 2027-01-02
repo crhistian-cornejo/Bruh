@@ -7,17 +7,24 @@ use gpui_component::input::InputState;
 /// What GitHub may start one with, instead of an hour. Only here.
 pub(super) const EVENTS: [(&str, &str); 3] = [("check", mark!("Falla una comprobación")), ("pull", mark!("Llega una pull request")), ("issue", mark!("Llega una incidencia"))];
 pub(super) const EVERY: [(u32, &str); 6] = [(0, mark!("Una vez al día")), (1, mark!("Cada hora")), (2, mark!("Cada 2 horas")), (3, mark!("Cada 3 horas")), (4, mark!("Cada 4 horas")), (6, mark!("Cada 6 horas"))];
-/// What one may be about, for whoever has none yet.
-pub struct Idea { pub symbol: &'static str, pub name: &'static str, prompt: &'static str }
-pub const IDEAS: [Idea; 3] = [
-    Idea { symbol: "newspaper", name: mark!("Noticias de IA"), prompt: mark!("Busca las 5 noticias más importantes de inteligencia artificial y resume cada una en una línea.") },
-    Idea { symbol: "calendar", name: mark!("La semana que viene"), prompt: mark!("Mira mi calendario de la semana que viene y dime lo importante de cada día.") },
-    Idea { symbol: "git-pull-request", name: mark!("Fallos en GitHub"), prompt: mark!("Mira por qué falló la comprobación y dime cómo se arregla.") },
+/// What one may be about, for whoever has none yet. `logo` is the app it works with.
+pub struct Idea { pub symbol: &'static str, pub logo: &'static str, pub name: &'static str, pub prompt: &'static str }
+pub const IDEAS: [Idea; 7] = [
+    Idea { symbol: "newspaper", logo: "", name: mark!("Noticias de IA"), prompt: mark!("Busca las 5 noticias más importantes de inteligencia artificial y resume cada una en una línea.") },
+    Idea { symbol: "calendar", logo: "", name: mark!("La semana que viene"), prompt: mark!("Mira mi calendario de la semana que viene y dime lo importante de cada día.") },
+    Idea { symbol: "git-pull-request", logo: "GitHub", name: mark!("Fallos en GitHub"), prompt: mark!("Mira por qué falló la comprobación y dime cómo se arregla.") },
+    Idea { symbol: "git-pull-request", logo: "GitHub", name: mark!("Revisar cada pull request"), prompt: mark!("Lee la pull request que acaba de llegar y dime qué cambia, qué puede romper y qué probarías antes de unirla.") },
+    Idea { symbol: "circle-dot", logo: "GitHub", name: mark!("De la incidencia al arreglo"), prompt: mark!("Lee la incidencia que acaba de llegar, busca la causa en el código y propón cómo arreglarla.") },
+    Idea { symbol: "mail", logo: "", name: mark!("El correo de la mañana"), prompt: mark!("Mira los correos sin leer y dime cuáles piden respuesta hoy y qué contestarías a cada uno.") },
+    Idea { symbol: "layers", logo: "", name: mark!("Dependencias al día"), prompt: mark!("Mira qué dependencias del proyecto tienen versión nueva y prepara las actualizaciones pequeñas y seguras.") },
 ];
+/// The ones the classic list has always had.
+pub const FIRST: usize = 3;
 /// The one of an idea, still without who does it.
 pub fn idea(n: usize) -> Routine {
     let one = &IDEAS[n.min(IDEAS.len() - 1)];
-    let when = match n { 0 => When::Daily { hour: 8, minute: 0, days: vec![] }, 1 => When::Daily { hour: 18, minute: 0, days: vec![4] }, _ => When::Event { kind: "check".into() } };
+    let at = |hour, minute, days| When::Daily { hour, minute, days };
+    let when = match n { 0 => at(8, 0, vec![]), 1 => at(18, 0, vec![4]), 2 => When::Event { kind: "check".into() }, 3 => When::Event { kind: "pull".into() }, 4 => When::Event { kind: "issue".into() }, 5 => at(8, 30, vec![0, 1, 2, 3, 4]), _ => at(9, 0, vec![0]) };
     Routine { name: bruh_lang::tr(one.name).into(), prompt: bruh_lang::tr(one.prompt).into(), when, ..Routine::default() }
 }
 /// iMessage only goes out of a Mac.

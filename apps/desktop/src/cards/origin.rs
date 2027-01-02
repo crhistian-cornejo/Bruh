@@ -110,7 +110,7 @@ pub fn foot(at: usize, chart: &Chart, origin: &Origin, cx: &mut Context<Answer>)
             inside = inside.child(line(t!("Versiones"), div().flex().flex_wrap().gap(px(4.0)).children(record.versions.iter().enumerate().map(|(n, v)| {
                 let (on, words) = (n == shown, SharedString::from(format!("{} · {}", n + 1, bruh_core::routine::at_day(v.at))));
                 let tip = words.clone();
-                tap(("origin-v", at * 100 + n), move |p, _, _| div().h(px(20.0)).px(px(8.0)).flex().items_center().rounded_full().bg(if on { l.ink } else { l.ink.opacity(0.06 + 0.05 * p.light) }).text_color(if on { l.paper } else { l.ink }).child(words))
+                tap(("origin-v", at * 100 + n), move |p, _, _| div().h(px(20.0)).px(px(8.0)).flex().items_center().rounded(crate::look::corner::SMALL).bg(if on { l.ink } else { l.ink.opacity(0.06 + 0.05 * p.light) }).text_color(if on { l.paper } else { l.ink }).child(words))
                     .h(px(20.0)).aria_label(tip).on_click(cx.listener(move |a, _, _, cx| { if let Some(c) = super::origin::chart(a, at) { c.trace.said = None; show(c, n); } cx.notify(); }))
             })).into_any_element()));
         }

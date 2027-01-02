@@ -181,7 +181,7 @@ pub fn live(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Div
         .child(div().flex().items_center().gap(px(7.0))
             .child(round("live-mute", mic, 18.0, soft, l.ink, tip, "", cx).on_click(cx.listener(move |room, _, _, cx| { if let Some((_, c)) = &*room.body.call.lock().unwrap() { c.mute(!muted); } cx.notify(); })))
             .child(wave(bars, dark, cx.reduce_motion()))
-            .when(!provider.is_empty(), |d| d.child(div().px(px(7.0)).py(px(3.0)).rounded_full().bg(l.ink.opacity(0.07)).text_size(px(10.5)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(provider)))
+            .when(!provider.is_empty(), |d| d.child(div().px(px(7.0)).py(px(3.0)).rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.07)).text_size(px(10.5)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(provider)))
             .child(round("live-hang", "x", 18.0, rgb(0xFF453A).into(), white(), t!("Terminar la charla"), "", cx).on_click(cx.listener(|room, _, _, cx| { room.body.hang(); room.line = CallLine::default(); cx.notify(); }))))
 }
 

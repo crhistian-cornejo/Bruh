@@ -3138,5 +3138,37 @@
   "Usó la computadora de InstaBox": [
     "Used the InstaBox computer",
     "使用了 InstaBox 电脑"
+  ],
+  "Enjambre detenido por el usuario.": [
+    "Swarm stopped by the user.",
+    "用户已停止蜂群。"
+  ],
+  "Lanzar enjambre": [
+    "Launch swarm",
+    "启动蜂群"
+  ],
+  "Oleada de {n} subagentes · máx {conc} a la vez · tope {budget}": [
+    "Wave of {n} subagents · max {conc} at once · cap {budget}",
+    "{n} 个子智能体波次 · 最多同时 {conc} 个 · 上限 {budget}"
+  ],
+  "Verificar {}": [
+    "Verify {}",
+    "验证 {}"
+  ],
+  "tope de gasto alcanzado": [
+    "spend cap reached",
+    "已达消耗上限"
+  ],
+  "¿Lanzar el enjambre con estos límites?": [
+    "Launch the swarm with these limits?",
+    "按这些限制启动蜂群吗？"
+  ],
+  "Te pregunté {n} veces y no contestaste. Sigo cuando me digas.": [
+    "I asked you {n} times and got no answer. I'll go on when you tell me.",
+    "我问了你 {n} 次都没有回复。你说一声，我就继续。"
+  ],
+  "Se acabó la cuota de esta cuenta. Sigo con la otra.": [
+    "This account ran out of quota. I'm going on with the other one.",
+    "此账户的额度已用完。我用另一个账户继续。"
   ]
 }

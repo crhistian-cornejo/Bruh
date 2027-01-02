@@ -7,10 +7,12 @@ pub(crate) use screen::accents;
 mod session;
 mod tabs;
 
+pub(crate) use page::add_button;
 pub use page::stage;
 pub use runs::{button as run_button, under as run_under};
 
-use crate::{feel::Moving, own::Owned, room::{Room, Side}, stage as window_stage};
+use crate::question::{self, Asked};
+use crate::{own::Owned, room::{Room, Side}, stage as window_stage};
 use bruh_system::{chime::Chime, shell::{Heard, Shell}};
 use futures::{SinkExt, StreamExt, channel::mpsc, executor::block_on};
 use gpui::*;
@@ -33,13 +35,6 @@ pub struct State {
     dragging: bool,
     metrics: Option<screen::Metrics>,
     accent: Option<(bool, (Hsla, Hsla))>,
-    /// The tabs: the one under the pointer and the row going to the chosen one.
-    hot: Option<u64>,
-    scroll: ScrollHandle,
-    reveal: Option<u64>,
-    /// How wide the row was: with less room, the chosen one stays in sight.
-    wide: Pixels,
-    slide: Option<Moving>,
 }
 
 impl State {
@@ -50,8 +45,7 @@ impl State {
 pub fn turn(room: &mut Room, who: &str) {
     let state = &mut room.parts.terminal;
     state.tabs.turn(who, |_| tabs::Tabs::default());
-    (state.wanted, state.dragging, state.hot, state.slide) = (false, false, None, None);
-    state.reveal = Some(state.tabs.now().id);
+    (state.wanted, state.dragging) = (false, false);
 }
 /// Closes the ones out of sight that nobody will come back to. `stays` is told whose they are and whether something runs in them.
 pub fn drop(room: &mut Room, stays: impl Fn(&str, bool) -> bool) {
@@ -78,7 +72,7 @@ pub fn start(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if !mac { cx.bind_keys(["ctrl-b", "ctrl-w", "ctrl-n", "ctrl-q", "ctrl-,", "ctrl-."].map(|k| KeyBinding::new(k, gpui::NoAction {}, inside))); }
     let (me_toggle, main) = (me.clone(), window.window_handle());
     App::on_action(cx, move |_: &Toggle, cx| { let me = me_toggle.clone(); cx.defer(move |cx| { let _ = main.update(cx, |_, window, cx| me.update(cx, |room, cx| toggle(room, window, cx))); }); });
-    App::on_action(cx, move |_: &NewTab, cx| { let _ = me.update(cx, |room, cx| { add(room); cx.notify(); }); });
+    App::on_action(cx, move |_: &NewTab, cx| { let _ = me.update(cx, |room, cx| { add_in_focused_pane(room, cx); }); });
     // Closing Bruh tells every shell and what it runs to leave.
     cx.on_app_quit(|room, _| { for tabs in room.parts.terminal.tabs.all_mut() { for one in &mut tabs.all { one.close(); } } async {} }).detach();
 }
@@ -109,6 +103,72 @@ fn place(room: &Room) -> PathBuf {
 /// Whether a command is running in the terminals in front.
 pub fn working(room: &Room) -> bool { room.parts.terminal.tabs.busy() }
 
+/// Active terminal session id for the current conversation/agent.
+pub(crate) fn current_id(room: &Room) -> u64 { room.parts.terminal.tabs.now().id }
+/// Tab title for a terminal session in `pane_header` (folder name + index when duplicated, e.g. `dev-sandbox 2`).
+pub(crate) fn tab_title(room: &Room, id: Option<u64>) -> String {
+    let tabs = &room.parts.terminal.tabs;
+    let id = id.unwrap_or_else(|| tabs.now().id);
+    let name = tabs.name(id);
+    if !name.is_empty() && name != t!("Terminal") {
+        return name;
+    }
+    place(room)
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| t!("Terminal").into())
+}
+/// Whether a specific terminal session is currently running a command.
+pub(crate) fn tab_busy(room: &Room, id: Option<u64>) -> bool {
+    let tabs = &room.parts.terminal.tabs;
+    let id = id.unwrap_or_else(|| tabs.now().id);
+    tabs.all.iter().find(|t| t.id == id).is_some_and(|t| t.working || t.busy())
+}
+/// Short folder path tooltip for a terminal tab.
+pub(crate) fn tab_folder_tip(room: &Room, id: Option<u64>) -> Option<String> {
+    let tabs = &room.parts.terminal.tabs;
+    let id = id.unwrap_or_else(|| tabs.now().id);
+    let folder = tabs.all.iter().find(|t| t.id == id)?.folder.as_deref()?;
+    Some(match folder.strip_prefix(bruh_core::process::home()) {
+        Ok(rest) if rest.as_os_str().is_empty() => "~".into(),
+        Ok(rest) => Path::new("~").join(rest).display().to_string(),
+        Err(_) => folder.display().to_string(),
+    })
+}
+/// Select a specific terminal session when its top-level tab pill is clicked.
+pub(crate) fn select_session(room: &mut Room, id: Option<u64>, cx: &mut Context<Room>) {
+    if let Some(id) = id {
+        if room.parts.terminal.tabs.all.iter().any(|t| t.id == id) {
+            pick(room, id);
+        }
+    }
+    show(room, cx);
+}
+/// Create a new shell session and open it directly as a top-level tab in `pane_idx` (zero nested sub-tabs).
+pub(crate) fn add_in_panel(room: &mut Room, pane_idx: usize, cx: &mut Context<Room>) {
+    let Some(id) = room.parts.terminal.tabs.add() else { return };
+    room.parts.terminal.wanted = true;
+    let place = place(room);
+    open(room, id, &place, cx);
+    let who = room.whose();
+    room.parts.sides.deck.of_mut(&who).open_tab(pane_idx, crate::room::panel::deck::Tab::Terminal(Some(id)));
+    room.side = Some(Side::Terminal);
+    cx.notify();
+}
+/// Create a new shell session inside whichever pane is focused (`⌘T`).
+pub(crate) fn add_in_focused_pane(room: &mut Room, cx: &mut Context<Room>) {
+    let who = room.whose();
+    let pane = room.parts.sides.deck.of(&who).map_or(0, |w| w.focused_pane());
+    add_in_panel(room, pane, cx);
+}
+/// Close the underlying shell session when its top-level terminal tab is closed (asks first if a command is running).
+pub(crate) fn close_session(room: &mut Room, id: u64, window: &mut Window, cx: &mut Context<Room>) {
+    if room.parts.terminal.tabs.all.len() > 1 {
+        ask_close(room, id, window, cx);
+    }
+}
+
 /// Shows the panel of the terminal and gives it the keyboard.
 pub fn show(room: &mut Room, cx: &mut Context<Room>) {
     if room.side != Some(Side::Terminal) {
@@ -118,6 +178,8 @@ pub fn show(room: &mut Room, cx: &mut Context<Room>) {
     // The shell starts now, without waiting for the panel to be drawn.
     let (id, place) = (room.parts.terminal.tabs.now().id, place(room));
     open(room, id, &place, cx);
+    let who = room.whose();
+    room.parts.sides.deck.of_mut(&who).sync_side(Side::Terminal, None, None, None, Some(id));
     room.parts.terminal.wanted = true;
     cx.notify();
 }
@@ -127,27 +189,23 @@ pub fn toggle(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if !room.parts.stage.roomy() { window_stage::grow(room, window, cx); }
     show(room, cx);
 }
-fn add(room: &mut Room) {
-    let state = &mut room.parts.terminal;
-    if let Some(id) = state.tabs.add() { (state.wanted, state.reveal) = (true, Some(id)); }
-}
 fn pick(room: &mut Room, id: u64) {
     let state = &mut room.parts.terminal;
     state.tabs.pick(id);
-    (state.wanted, state.reveal) = (true, Some(id));
+    state.wanted = true;
 }
 /// With something running in it, it asks first.
 fn ask_close(room: &mut Room, id: u64, window: &mut Window, cx: &mut Context<Room>) {
     if !room.parts.terminal.one(id).is_some_and(|t| t.at_work()) { return close(room, id, cx); }
-    let answer = window.prompt(PromptLevel::Warning, t!("¿Cerrar esta terminal?"), Some(t!("Lo que está en marcha en ella se detendrá.")), &[PromptButton::ok(t!("Cerrar y detener")), PromptButton::cancel(t!("Cancelar"))], cx);
-    cx.spawn(async move |room, cx| { if answer.await == Ok(0) { let _ = room.update(cx, |room, cx| close(room, id, cx)); } }).detach();
+    let asked = Asked::new("terminal", t!("¿Cerrar esta terminal?"), t!("Cerrar y detener"), move |room, _, cx| close(room, id, cx)).says(t!("Lo que está en marcha en ella se detendrá.")).loses();
+    question::ask(room, asked, window, cx);
 }
 fn close(room: &mut Room, id: u64, cx: &mut Context<Room>) {
     let state = &mut room.parts.terminal;
     // The question may have been answered with another conversation in front.
     let Some(tabs) = state.tabs.all_mut().find(|tabs| tabs.all.iter().any(|t| t.id == id)) else { return };
     let ended = tabs.close(id);
-    (state.wanted, state.reveal) = (true, Some(state.tabs.now().id));
+    state.wanted = true;
     ran(room, ended, cx);
     cx.notify();
 }
@@ -249,7 +307,6 @@ pub fn play(room: &mut Room, command: &str, mark: &str, window: &mut Window, cx:
     cx.default_global::<runs::Runs>().start(mark);
     if !room.parts.stage.roomy() { window_stage::grow(room, window, cx); }
     show(room, cx);
-    room.parts.terminal.reveal = Some(id);
     open(room, id, &place, cx);
     if !room.parts.terminal.one(id).is_some_and(|t| t.alive()) { begin(room, id, &place, cx); }
     let Some(one) = room.parts.terminal.one(id) else { return true };
@@ -304,7 +361,7 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         "feed" => { let one = room.parts.terminal.tabs.now_mut(); if one.alive() { let folder = one.folder.clone().unwrap_or_default(); one.close(); one.folder = Some(folder); one.stays = true; one.grid.feed(b"\x1bc"); } one.grid.feed(unescaped(more).as_bytes()); }
         "type" => write(room, &unescaped(more), cx),
         "key" => { if let Some(text) = screen::sequence(more, Modifiers::default(), false) { write(room, &text, cx) } }
-        "new" => add(room),
+        "new" => add_in_focused_pane(room, cx),
         "close" => close(room, id, cx),
         "ask-close" => ask_close(room, id, window, cx),
         "pick" => { if let Some(id) = more.parse::<usize>().ok().and_then(|n| room.parts.terminal.tabs.all.get(n)).map(|t| t.id) { pick(room, id) } }

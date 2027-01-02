@@ -165,11 +165,11 @@ pub(super) fn toolbar(at: usize, table: &Table, copy: AnyElement, cx: &mut Conte
         }).collect(), title).max_w_full().cursor_pointer().into_any_element()
     } else { title.into_any_element() };
     let modes = [(None, "table", t!("Ver la tabla")), (Some(Kind::Bar), "chart-column", t!("Gráfica de barras")), (Some(Kind::Line), "chart-line", t!("Gráfica de líneas"))];
-    let mut strip = div().flex().flex_none().items_center().rounded_full().p(px(2.0)).bg(l.ink.opacity(0.035));
+    let mut strip = div().flex().flex_none().items_center().rounded(crate::look::corner::TILE).p(px(2.0)).bg(l.ink.opacity(0.035));
     for (i, (kind, icon, tip)) in modes.into_iter().enumerate() {
         let on = current == kind;
         strip = strip.child(tap(("table-view", at * 3 + i), move |p, _, _| {
-            div().size(px(26.0 * p.scale)).flex().items_center().justify_center().rounded_full()
+            div().size(px(26.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON)
                 .bg(if on { if l.paper.l < 0.5 { l.ink.opacity(0.14) } else { white().opacity(0.8) } } else { l.ink.opacity(p.light * 0.07) })
                 .child(glyph(icon, 15.0 * p.scale, if on { l.ink } else { l.soft }))
         }).size(px(26.0)).aria_label(tip).aria_selected(on).says(tip, "")

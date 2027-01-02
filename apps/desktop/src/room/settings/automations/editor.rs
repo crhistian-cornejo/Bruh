@@ -13,7 +13,7 @@ const SIDE: f32 = 12.0;
 /// Something to choose inside a sentence: a quiet ground says it can be pressed.
 fn choice(id: &'static str, art: Option<AnyElement>, words: impl Into<SharedString>, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static, cx: &App) -> AnyElement {
     let l = Look::of(cx);
-    let face = div().id(SharedString::from(format!("{id}-face"))).h(px(30.0)).max_w_full().px(px(10.0)).flex().items_center().gap(px(7.0)).rounded(px(8.0)).bg(l.ink.opacity(0.055)).hover(|s| s.bg(l.ink.opacity(0.09))).active(|s| s.bg(l.ink.opacity(0.12)))
+    let face = div().id(SharedString::from(format!("{id}-face"))).h(px(30.0)).max_w_full().px(px(10.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).hover(|s| s.bg(l.ink.opacity(0.09))).active(|s| s.bg(l.ink.opacity(0.12)))
         .children(art).child(div().min_w_0().truncate().text_size(text::BODY).child(words.into())).child(glyph("chevron-down", 12.0, l.soft));
     menu::trigger(id, true, entries, face).into_any_element()
 }
@@ -31,9 +31,10 @@ impl Room {
     pub(super) fn routine_form(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(form) = &self.parts.sides.nav.auto.form else { return vec![] };
         let (item, existing) = (form.preview(cx), form.existing);
-        let timed = form.event.is_none();
+        // An event done by a conversation has it there; an agent tells it, as with the ones of an hour.
+        let tells = form.event.is_none() || !item.agent.is_empty();
         let mut out = vec![self.what_card(&item, existing, window, cx), self.when_card(&item, window, cx)];
-        if timed { out.push(self.tell_card(&item, window, cx)); }
+        if tells { out.push(self.tell_card(&item, window, cx)); }
         out
     }
 
@@ -46,7 +47,7 @@ impl Room {
             let id = item.id.clone();
             let agent = self.desk.read(|s| s.crew.member(&item.agent).is_some());
             let entries = super::actions(item, false, agent, true, cx.entity().downgrade());
-            let dots = div().size(px(28.0)).flex().items_center().justify_center().rounded(px(7.0)).hover(|s| s.bg(l.ink.opacity(0.08))).child(glyph("ellipsis", 18.0, l.soft));
+            let dots = div().size(px(28.0)).flex().items_center().justify_center().rounded(crate::look::corner::ROW).hover(|s| s.bg(l.ink.opacity(0.08))).child(glyph("ellipsis", 18.0, l.soft));
             head = head.child(menu::trigger(SharedString::from(format!("routine-more-{id}")), true, move |_, _| entries.clone(), dots))
                 .child(tip("tip routine-on", if item.on { t!("Pausar") } else { t!("Activar") }).edge(Edge::Trailing)
                     .child(kit::switch("routine-on", item.on, window, cx, |room, on, _, _| if let Some(f) = &mut room.parts.sides.nav.auto.form { f.item.on = on; })));
@@ -136,7 +137,7 @@ impl Room {
         let l = Look::of(cx);
         Some(div().w_full().flex().flex_wrap().gap(px(6.0)).children(IDEAS.iter().enumerate().map(|(n, idea)| {
             let (symbol, name) = (idea.symbol, bruh_lang::tr(idea.name));
-            crate::feel::tap(("idea-chip", n), move |p, _, _| div().h_full().px(px(10.0)).flex().items_center().gap(px(7.0)).rounded(px(8.0)).bg(l.ink.opacity(0.055 + 0.035 * p.light))
+            crate::feel::tap(("idea-chip", n), move |p, _, _| div().h_full().px(px(10.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055 + 0.035 * p.light))
                 .child(glyph(symbol, 16.0, l.ink)).child(div().text_size(px(13.0 * p.scale)).whitespace_nowrap().child(name))).h(px(30.0)).flex_none()
                 .on_click(cx.listener(move |room, _, window, cx| {
                     let agent = room.parts.sides.nav.auto.form.as_ref().map(|f| f.item.agent.clone());

@@ -194,6 +194,57 @@ fn stale_async_event_poll_does_not_launch_disabled_deleted_or_edited_routine() {
     let _ = std::fs::remove_dir_all(home);
 }
 #[test]
+fn a_notice_that_did_not_start_is_new_again() {
+    let home = std::env::temp_dir().join(format!("bruh-aviso-{}", id()));
+    let desk = Desk::open(home.clone(), Default::default());
+    let one = Routine { id: "r".into(), name: "PR".into(), prompt: "Revisa".into(), project: home.to_string_lossy().into(), when: When::Event { kind: "pull".into() }, on: true, primed: true, ..Routine::default() };
+    desk.routine(one);
+    let rev = desk.read(|s| s.autos.revision("r"));
+    // That folder has no git: the branch of the notice cannot be brought.
+    let event = json!({"id": "pull-7", "kind": "pull", "title": "Arreglo", "branch": "arreglo", "number": 7});
+    desk.finish_event_poll("r", rev, Ok(json!({"new": [event], "seen": ["pull-7", "pull-6"]})), 100.0);
+    let kept = desk.found_routine("r").unwrap();
+    assert!(desk.read(|s| s.chats.is_empty()) && !kept.problem.is_empty());
+    assert_eq!(kept.seen, ["pull-6"]);
+    desk.close();
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn put_away_it_rests_and_keeps_what_was_not_sent() {
+    let home = std::env::temp_dir().join(format!("bruh-guardada-{}", id()));
+    let desk = Desk::open(home.clone(), Default::default());
+    let chat = desk.start(New::default());
+    desk.edit(&chat, |c| {
+        c.items = vec![Item::mine("Hazlo"), Item::note("Listo", false)];
+        c.goal = Some(goal::Goal { state: goal::State::Waiting, until: Some(1.0), ..Default::default() });
+        c.wake = Some(1.0);
+    });
+    desk.change(|s| { s.queue.insert(chat.clone(), vec![Extra::new("y luego esto", vec![])]); s.pace.set_alarm(&chat, now() + 900.0, "mirar", 0.0).unwrap(); });
+    desk.archive(&chat, true).unwrap();
+    assert!(desk.read(|s| s.pace.wakes.is_empty() && !s.queue.contains_key(&chat)));
+    desk.unarchive(&chat).unwrap();
+    let c = desk.read(|s| s.chat(&chat).cloned()).unwrap();
+    assert!(c.wake.is_none() && c.held.is_empty() && c.goal.unwrap().state == goal::State::Paused);
+    assert_eq!(desk.take_back(&chat).iter().map(|e| e.text.as_str()).collect::<Vec<_>>(), ["y luego esto"]);
+    desk.close();
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn the_skill_of_the_project_goes_before_another_of_its_name() {
+    let home = std::env::temp_dir().join(format!("bruh-habilidad-{}", id()));
+    let place = home.join("proyecto/.claude/skills/deploy");
+    std::fs::create_dir_all(&place).unwrap();
+    std::fs::write(place.join("SKILL.md"), "---\nname: deploy\ndescription: La del proyecto\n---\nPasos").unwrap();
+    let desk = Desk::open(home.clone(), Default::default());
+    desk.know_skills(vec![Skill { name: "deploy".into(), path: "/otra/deploy/SKILL.md".into(), ..Skill::default() }]);
+    let chat = desk.start(New { project: Some(home.join("proyecto").to_string_lossy().into()), ..New::default() });
+    let named = desk.named_skills(&chat, "/deploy ya");
+    // By what it says: the temporary folder of a Mac is a link, and the path comes back resolved.
+    assert!(named.len() == 1 && named[0].about == "La del proyecto", "{named:?}");
+    desk.close();
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
 fn what_a_turn_counts_does_not_write_the_conversation_again() {
     let home = std::env::temp_dir().join(format!("bruh-cuentas-{}", id()));
     let desk = Desk::open(home.clone(), Default::default());
@@ -223,5 +274,39 @@ fn what_a_turn_counts_does_not_write_the_conversation_again() {
     count(20);
     desk.close();
     assert_eq!(kept(), Some(20));
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn an_event_that_failed_is_tried_again_with_what_set_it_off() {
+    let home = std::env::temp_dir().join(format!("bruh-reintento-{}", id()));
+    let desk = Desk::open(home.clone(), Client::ALL.into_iter().map(|c| (c, PathBuf::from("/usr/bin/false"))).collect());
+    let who = desk.change(|s| { let m = crate::crew::Member { profile: crate::crew::Profile { id: "ana".into(), name: "Ana".into(), ..Default::default() }, ..Default::default() }; s.crew.members.push(m); "ana".to_owned() });
+    let one = Routine { id: "r".into(), name: "Issues".into(), prompt: "Revisa".into(), agent: who, when: When::Event { kind: "issue".into() }, on: true, primed: true, quiet: true, ..Routine::default() };
+    desk.routine(one.clone());
+    assert!(one.hint().contains("GitHub") && one.hint().contains(crate::routine::NOTHING));
+    let event = json!({"id": "i7", "kind": "issue", "title": "Se cae al pagar", "url": "https://example.com/7"});
+    desk.launch(&one, Some(&event), 100.0, false);
+    let about = |desk: &Desk| desk.read(|s| s.autos.reason("r").map(|e| text(&e, "title").to_owned()));
+    assert_eq!(about(&desk).as_deref(), Some("Se cae al pagar"));
+    // By hand there is nothing that set it off.
+    for _ in 0..200 { if !desk.running("r") { break; } std::thread::sleep(std::time::Duration::from_millis(20)); }
+    desk.launch(&one, None, 200.0, false);
+    assert_eq!(about(&desk), None);
+    desk.close();
+    let _ = std::fs::remove_dir_all(home);
+}
+#[test]
+fn what_went_back_without_its_files_is_told_once() {
+    let home = std::env::temp_dir().join(format!("bruh-atras-{}", id()));
+    let desk = Desk::open(home.clone(), Default::default());
+    let chat = desk.start(New::default());
+    let change = |path: &str| Some(Changes { files: vec![crate::model::Changed { path: path.into(), ..Default::default() }], ..Changes::default() });
+    desk.edit(&chat, |c| c.items = vec![Item::mine("uno"), Item { changes: change("a.rs"), ..Item::note("hecho", false) }, Item::mine("dos"), Item { changes: change("b.rs"), ..Item::note("hecho", false) }]);
+    let (first, second) = desk.read(|s| { let i = &s.chat(&chat).unwrap().items; (i[0].id.clone(), i[2].id.clone()) });
+    desk.rewind(&chat, &second, false).unwrap();
+    desk.rewind(&chat, &first, false).unwrap();
+    let told = desk.left_behind(&chat).unwrap();
+    assert!(told.contains("a.rs, b.rs") && desk.left_behind(&chat).is_none(), "{told}");
+    desk.close();
     let _ = std::fs::remove_dir_all(home);
 }

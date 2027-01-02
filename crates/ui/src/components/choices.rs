@@ -50,7 +50,7 @@ fn dress(one: Stateful<Div>, manner: Manner, air: Option<f32>, on: bool, l: &Loo
     match manner {
         Manner::Bare | Manner::Framed => {
             let framed = manner == Manner::Framed;
-            let one = if framed { size(one, 28.0, 11.0, px(12.5)).rounded(px(8.0)).border_1().border_color(ink(0.11)) } else { size(one, 24.0, 8.0, text::NOTE).rounded(corner::SMALL) };
+            let one = if framed { size(one, 28.0, 11.0, px(12.5)).rounded(crate::theme::corner::ROW).border_1().border_color(ink(0.11)) } else { size(one, 24.0, 8.0, text::NOTE).rounded(corner::SMALL) };
             let (line, over, ring) = (ink(0.2), ink(0.05), ink(0.18));
             one.whitespace_nowrap().font_weight(FontWeight::MEDIUM).map(|d| match (on, framed) {
                 (true, _) => d.bg(ink(if night { 0.17 } else { 0.08 })).text_color(l.ink),
@@ -63,15 +63,15 @@ fn dress(one: Stateful<Div>, manner: Manner, air: Option<f32>, on: bool, l: &Loo
             let ring = ink(0.09);
             one.pb(px(7.0)).border_b_2().border_color(ink(if on { 1.0 } else { 0.0 })).text_size(text::BODY).font_weight(FontWeight::SEMIBOLD).text_color(if on { l.ink } else { l.soft }).focus_visible(move |s| s.bg(ring))
         }
-        Manner::Filled => one.px(px(air.unwrap_or(10.0))).py(px(5.0)).rounded_full().text_size(text::NOTE).text_color(if on { l.paper } else { l.ink }).bg(ink(if on { 1.0 } else { 0.05 })).focus_visible(move |s| s.opacity(0.7)),
+        Manner::Filled => one.px(px(air.unwrap_or(10.0))).py(px(5.0)).rounded(crate::theme::corner::BUTTON).text_size(text::NOTE).text_color(if on { l.paper } else { l.ink }).bg(ink(if on { 1.0 } else { 0.05 })).focus_visible(move |s| s.opacity(0.7)),
         Manner::Patched => {
             let (over, ring, lit) = (ink(0.05), ink(0.15), l.ink);
-            size(one, 32.0, 12.0, text::BODY).rounded(px(8.0)).font_weight(FontWeight::MEDIUM).text_color(if on { l.ink } else { l.soft })
+            size(one, 32.0, 12.0, text::BODY).rounded(crate::theme::corner::ROW).font_weight(FontWeight::MEDIUM).text_color(if on { l.ink } else { l.soft })
                 .map(|d| if on { d.bg(ink(0.09)) } else { d.hover(move |s| s.bg(over).text_color(lit)) }).focus_visible(move |s| s.bg(ring))
         }
         Manner::Round => {
             let (over, ring) = (ink(0.035), ink(0.15));
-            size(one, 32.0, 14.0, text::BODY).gap(px(5.0)).rounded_full().text_color(if on { l.ink } else { l.soft })
+            size(one, 32.0, 14.0, text::BODY).gap(px(5.0)).rounded(crate::theme::corner::BUTTON).text_color(if on { l.ink } else { l.soft })
                 .map(|d| if on { d.bg(ink(0.07)).font_weight(FontWeight::SEMIBOLD) } else { d.hover(move |s| s.bg(over)) }).focus_visible(move |s| s.bg(ring))
         }
     }

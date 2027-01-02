@@ -242,7 +242,7 @@ pub(super) fn colours(room: &Room, piece: &Piece, me: &WeakEntity<Room>, prop: &
 
 pub(super) fn cell(field: &Entity<InputState>, name: &'static str, off: bool, cx: &mut Context<Room>) -> impl IntoElement + use<> {
     let l = Look::of(cx);
-    TextField::new(field, cx).words(12.0).disabled(off).label(name).flex_1().min_w_0().pr(px(4.0)).gap(px(6.0)).h(px(28.0)).rounded(px(7.0)).bg(l.ink.opacity(0.055)).when(off, |d| d.opacity(0.5))
+    TextField::new(field, cx).words(12.0).disabled(off).label(name).flex_1().min_w_0().pr(px(4.0)).gap(px(6.0)).h(px(28.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).when(off, |d| d.opacity(0.5))
         .child(div().flex_none().text_size(text::SMALL).text_color(l.soft).child(name))
         .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" {
             cx.stop_propagation();
@@ -323,7 +323,7 @@ pub fn element(room: &mut Room, pick: &Pick, mut body: Stateful<Div>, window: &m
         let mut sides = div().flex().gap(px(1.0));
         for (to, icon, name) in [("left", "text-align-start", t!("Alinear a la izquierda")), ("center", "text-align-center", t!("Centrar")), ("right", "text-align-end", t!("Alinear a la derecha"))] {
             let on = side == to || to == "left" && side == "start" || to == "right" && side == "end";
-            sides = sides.child(hover(SharedString::from(format!("hand-{to}")), name, "", Edge::Trailing, cx, move |s| div().size(px(26.0)).flex().items_center().justify_center().rounded_full().when(on, |d| d.bg(ink.opacity(0.13))).child(glyph(icon, 14.0 * s, ink)))
+            sides = sides.child(hover(SharedString::from(format!("hand-{to}")), name, "", Edge::Trailing, cx, move |s| div().size(px(26.0)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).when(on, |d| d.bg(ink.opacity(0.13))).child(glyph(icon, 14.0 * s, ink)))
                 .click(cx.listener(move |room, _, _, cx| style(room, "text-align", to, cx))).done());
         }
         body = body.child(choice("hand-family", t!("Tipografía"), now, cx, faces))

@@ -4,15 +4,29 @@ use super::super::*;
 use crate::{pulls::kit, sides::{list::{ago, place}, state_mark_shape}, speech::matrix::Shape};
 use bruh_core::{desk::{State, Status}, model::now};
 
-struct Line { id: String, title: String, status: Status, shape: Shape, under: String, when: String }
+pub(super) struct Line { pub(super) id: String, pub(super) title: String, pub(super) status: Status, pub(super) shape: Shape, pub(super) under: String, pub(super) when: String }
 
 fn all<'a>(s: &'a State, agent: Option<&str>, chat: Option<&'a str>) -> Vec<&'a Chat> {
     match (agent, chat) { (Some(agent), _) => s.talks_of(agent), (None, Some(chat)) => s.threads(chat).collect(), _ => vec![] }
 }
-pub(super) fn count(room: &Room) -> usize { room.desk.read(|s| all(s, room.parts.sides.agent.as_deref(), room.chat.as_deref()).len()) }
 /// Whether they have a tab: an agent always does, and a conversation once something came out of it.
 pub(super) fn any(room: &Room) -> bool {
     room.parts.sides.agent.is_some() || room.chat.as_ref().is_some_and(|chat| room.desk.read(|s| s.threads(chat).next().is_some()))
+}
+/// Grouped thread entries for both the `Hilos` view and the `+ New tab` launcher (`[needs, working, done]`).
+pub(super) fn grouped(room: &Room) -> [Vec<Line>; 3] {
+    let agent = room.parts.sides.agent.as_deref();
+    let time = now();
+    let mut groups: [Vec<Line>; 3] = Default::default();
+    room.desk.read(|s| for c in all(s, agent, room.chat.as_deref()) {
+        let status = s.status_of(c);
+        let shape = if status == Status::Working { Shape::from_chat(s, &c.id) } else { Shape::Thinking };
+        let mut under = if agent.is_some() { vec![place(c.project.as_deref())] } else { vec![] };
+        under.push(c.engine.name());
+        under.extend(c.ship.pull["number"].as_u64().map(|n| format!("#{n}")));
+        groups[group(&status)].push(Line { id: c.id.clone(), title: c.title.clone(), status, shape, under: under.join(" · "), when: ago(c.updated, time) });
+    });
+    groups
 }
 fn group(status: &Status) -> usize { match status { Status::Waiting | Status::Failed => 0, Status::Working => 1, Status::Ready | Status::Idle => 2 } }
 

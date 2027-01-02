@@ -1,4 +1,5 @@
 //! Creating an agent and editing it (`AgentForm.swift`).
+use bruh_ui::components::{Cut, Key, Question, key};
 use super::{At, avatar::{self, SKINS}, bits::{self, hairline, inset}, face, go};
 use crate::{feel::{Tap, tap}, look::*, room::{Room, settings}, speech::tip::tip, typing::{catalog, menu::Entry}};
 use bruh_core::{crew::{self, Profile}, model::Client};
@@ -195,15 +196,15 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let mut foot = div().flex_none().w_full().flex().items_center().gap(px(8.0));
     if room.parts.crew.removing {
         let id = p.id.clone();
-        foot = foot.child(div().text_size(px(12.0)).line_height(px(15.0)).child(t!("¿Eliminar el agente y su chat?"))).child(div().flex_1())
-            .child(bits::button("agent-no", t!("No"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = false; cx.notify(); })))
-            .child(destructive("agent-gone", t!("Eliminar")).on_click(cx.listener(move |room, _, window, cx| {
+        foot = foot.child(Question::new("trash", t!("¿Eliminar el agente y su chat?")).ink(l.bad).says(t!("No se puede deshacer."))
+            .key(key("agent-no", t!("Cancelar"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = false; cx.notify(); })))
+            .key(key("agent-gone", t!("Eliminar"), Key::Loses, Cut::FULL, cx).on_click(cx.listener(move |room, _, window, cx| {
                 // Its automations have nobody to do them.
                 let gone: Vec<String> = room.desk.read(|s| s.routines.iter().filter(|r| r.agent == id).map(|r| r.id.clone()).collect());
                 for r in gone { room.desk.drop_routine(&r); }
                 room.desk.remove_agent(&id);
                 go(room, At::List, window, cx);
-            })));
+            }))));
     } else {
         if existing {
             foot = foot.child(tip("agent-remove-tip", t!("Elimina también su chat")).child(bits::button("agent-remove", t!("Eliminar…"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = true; cx.notify(); }))));

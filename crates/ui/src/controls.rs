@@ -10,7 +10,7 @@ pub fn glyph(name: &str, size: f32, color: Hsla) -> Symbol { icon(name).size(px(
 pub fn round(id: impl Into<ElementId>, name: &str, tip: &'static str, cx: &App) -> Tap {
     let (l, name) = (Look::of(cx), name.to_owned());
     tap(id, move |p, _, _| {
-        div().size(relative(p.scale)).flex().items_center().justify_center().rounded_full().bg(l.lift.opacity(p.light)).text_color(tint(l.soft, l.ink, p.light))
+        div().size(relative(p.scale)).flex().items_center().justify_center().rounded(crate::theme::corner::BUTTON).bg(l.lift.opacity(p.light)).text_color(tint(l.soft, l.ink, p.light))
             .child(icon(&name).size(px(18.0 * p.scale)))
     })
         .size(px(28.0)).says(tip, "").aria_label(tip)
@@ -21,7 +21,7 @@ pub fn button(id: impl Into<ElementId>, words: impl Into<SharedString>, strong: 
 pub fn chip(id: impl Into<ElementId>, name: &str, words: impl Into<SharedString>, on: bool, cx: &App) -> Tap {
     let (l, name, words) = (Look::of(cx), name.to_owned(), words.into());
     tap(id, move |p, _, _| {
-        div().h(px(26.0 * p.scale)).px(px(9.0 * p.scale)).flex().items_center().gap(px(5.0)).rounded_full().text_size(px(12.5 * p.scale)).text_color(tint(l.soft, l.ink, p.light)).bg(l.lift.opacity(p.light))
+        div().h(px(26.0 * p.scale)).px(px(9.0 * p.scale)).flex().items_center().gap(px(5.0)).rounded(crate::theme::corner::BUTTON).text_size(px(12.5 * p.scale)).text_color(tint(l.soft, l.ink, p.light)).bg(l.lift.opacity(p.light))
             .child(icon(&name).size(px(16.0 * p.scale))).child(words)
     }).lit(on).h(px(26.0))
 }

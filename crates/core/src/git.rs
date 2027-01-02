@@ -7,6 +7,8 @@ pub mod next;
 pub mod server;
 pub mod words;
 
+/// Where the code of a pull request is left: it may be of anybody.
+pub(crate) const PULLS: &str = "refs/bruh/pull/";
 const COAUTHOR: &str = "Co-authored-by: Bruh <bruh@localhost.invalid>";
 const THREAD: &str = "bruh://thread/";
 
@@ -250,7 +252,7 @@ pub fn answer(op: &str, ask: &Value) -> Done<Value> {
         "fetch" => {
             let root = root(folder)?;
             let (from, to) = match ask["number"].as_u64() {
-                Some(n) => (format!("refs/pull/{n}/head"), format!("refs/bruh/pull/{n}")),
+                Some(n) => (format!("refs/pull/{n}/head"), format!("{PULLS}{n}")),
                 None => (format!("refs/heads/{}", text(ask, "branch")), format!("refs/remotes/origin/{}", text(ask, "branch"))),
             };
             say(&root, &["check-ref-format", &from]).map_err(|_| t!("Ese nombre de rama no sirve."))?;

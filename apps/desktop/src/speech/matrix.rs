@@ -188,12 +188,17 @@ fn wave(turn: Option<f32>, diagonal: usize) -> f32 {
 }
 
 /// The matrix, beside words in `ink`. It goes from one form to the next under the same `id`.
-pub fn dots(id: impl Into<ElementId>, ink: Hsla, shape: Shape) -> Matrix { Matrix { id: id.into(), dark: ink.l > 0.5, shape } }
+pub fn dots(id: impl Into<ElementId>, ink: Hsla, shape: Shape) -> Matrix { Matrix { id: id.into(), dark: ink.l > 0.5, shape, scale: 1.0 } }
 #[derive(IntoElement)]
-pub struct Matrix { id: ElementId, dark: bool, shape: Shape }
+pub struct Matrix { id: ElementId, dark: bool, shape: Shape, scale: f32 }
+impl Matrix {
+    /// On a ground of its own, with no words beside it to be as tall as.
+    pub fn scaled(mut self, scale: f32) -> Matrix { self.scale = scale; self }
+}
 impl RenderOnce for Matrix {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Matrix { id, dark, shape } = self;
+        let Matrix { id, dark, shape, scale } = self;
+        let (side, dot) = (SIDE * scale, DOT * scale);
         let kept = window.use_keyed_state(id, cx, |_, _| Dots::new(shape));
         let still = cx.reduce_motion();
         kept.update(cx, |d, _| d.to(shape, Instant::now(), dark, still));
@@ -206,13 +211,13 @@ impl RenderOnce for Matrix {
                 if there < 0.01 { continue; }
                 let full = wave(t, row + col);
                 // A dot grows as it comes, instead of only getting lighter.
-                let size_of = DOT * mix(0.4, 1.0, there);
-                let middle = b.origin + point(px((col as f32 + 0.5) * SIDE), px((row as f32 + 0.5) * SIDE));
+                let size_of = dot * mix(0.4, 1.0, there);
+                let middle = b.origin + point(px((col as f32 + 0.5) * side), px((row as f32 + 0.5) * side));
                 let spot = Bounds::centered_at(middle, size(px(size_of), px(size_of)));
                 window.paint_quad(fill(spot, tint(hues[1], hues[0], full).opacity(there * mix(PALE, 1.0, full))).corner_radii(px(size_of / 2.0)));
             } }
             if moving { window.request_animation_frame(); } else { pace(30, window, cx); }
-        })).size(px(SIDE * 5.0)).flex_none()
+        })).size(px(side * 5.0)).flex_none()
     }
 }
 

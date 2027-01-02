@@ -27,6 +27,36 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 0
 debug = false
+# What lays out and paints: unoptimised, a frame of the big window takes a tenth of a second and the app to try feels broken.
+# They are built once; changing Bruh's own code takes as long as before.
+[profile.dev.package.gpui]
+opt-level = 3
+[profile.dev.package.gpui_platform]
+opt-level = 3
+[profile.dev.package.gpui_platform_apple]
+opt-level = 3
+[profile.dev.package.gpui_platform_macos]
+opt-level = 3
+[profile.dev.package.gpui_platform_windows]
+opt-level = 3
+[profile.dev.package.gpui_renderer_d3d11]
+opt-level = 3
+[profile.dev.package.gpui_sum_tree]
+opt-level = 3
+[profile.dev.package.gpui-component]
+opt-level = 3
+[profile.dev.package.gpui-base]
+opt-level = 3
+[profile.dev.package.taffy]
+opt-level = 3
+[profile.dev.package.markdown]
+opt-level = 3
+[profile.dev.package.core-text]
+opt-level = 3
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.regex-automata]
+opt-level = 3
 [profile.dev.package.resvg]
 opt-level = 2
 [profile.dev.package.usvg]
@@ -116,3 +146,11 @@ inherits = "release"
 opt-level = "z"
 lto = "fat"
 codegen-units = 1
+
+# An app to try at its real speed (`scripts/build.sh try`): as fast as the published one, and quick to build again after a change.
+[profile.try]
+inherits = "release"
+incremental = true
+codegen-units = 256
+strip = false
+debug = "line-tables-only"

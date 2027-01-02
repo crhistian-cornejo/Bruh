@@ -84,6 +84,8 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
         // Seconds into every movement that starts from now on; alone, the clock runs again.
         "freeze" => bruh_ui::beat::FROZEN.store(rest.parse::<f32>().map_or(u32::MAX, f32::to_bits), Ordering::Relaxed),
         "picker" => super::picker::toggle(room, window, cx),
+        // Keeps at hand the one that answers: `favourite claude opus high`, or takes it out.
+        "favourite" => { let n: Vec<&str> = rest.split(' ').collect(); if let [client, model, effort] = n[..] && let Some(client) = bruh_core::model::Client::PICKER.into_iter().find(|c| c.command() == client) { super::favourites::flip(room, &bruh_core::model::Engine::new(client, model, effort)); cx.notify(); } }
         "effort" => room.set(cx, |e, _, _| e.effort = if rest == "auto" { String::new() } else { rest.into() }),
         // A letter as the keyboard sends it, through the system and not straight to GPUI; says who had the keyboard.
         #[cfg(target_os = "macos")]
@@ -166,12 +168,10 @@ pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &
             cx.notify();
         },
         "launch" => room.parts.typing.send.sent = Some(std::time::Instant::now()),
-        // `scene glass` sets one, `scene glass send` starts its great moment without sending anything, `scene none` puts it away and
-        // `scene eve` writes the year again.
+        // `scene glass` sets one, `scene glass send` starts its great moment without sending anything, `scene none` puts it away.
         "scene" => {
             use crate::typing::scene::{self, Kind};
             let (name, more) = rest.split_once(' ').unwrap_or((rest, ""));
-            if name == "eve" { scene::again(); return true; }
             let kind = scene::KINDS.into_iter().find(|k| format!("{k:?}").to_lowercase() == name);
             let words = match kind { Some(Kind::Fire) => "feliz año", Some(Kind::Water) => "investiga a fondo el mar", Some(Kind::Glass) => "hazlo sin errores", Some(Kind::Corn) => "noche de pelis con palomitas", None => "" };
             if more != "send" { room.fields.text.update(cx, |f, cx| { f.set_value(words, window, cx); f.focus(window, cx); }); room.parts.typing.scene.reset(words); room.parts.typing.scene.force(kind); }

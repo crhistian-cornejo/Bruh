@@ -12,7 +12,7 @@ type Then = Rc<dyn Fn(&mut Window, &mut App)>;
 pub struct SearchField { base: Div, field: Entity<InputState>, sign: f32, ink: Option<Hsla>, words: f32, label: Option<SharedString>, clear: Option<ElementId>, escapes: bool, then: Option<Then>, after: Vec<AnyElement> }
 impl SearchField {
     pub fn new(field: &Entity<InputState>, cx: &App) -> SearchField {
-        let base = div().flex().items_center().h(px(32.0)).px(px(10.0)).gap(px(7.0)).rounded_full().bg(Look::of(cx).ink.opacity(0.06));
+        let base = div().flex().items_center().h(px(32.0)).px(px(10.0)).gap(px(7.0)).rounded(crate::theme::corner::BUTTON).bg(Look::of(cx).ink.opacity(0.06));
         SearchField { base, field: field.clone(), sign: 14.0, ink: None, words: 13.0, label: None, clear: None, escapes: false, then: None, after: vec![] }
     }
     /// How large its magnifying glass is.

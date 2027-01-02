@@ -12,15 +12,11 @@ use gpui::{prelude::*, *};
 use std::{cell::RefCell, rc::Rc, time::{Duration, Instant}};
 
 mod corn;
-mod eve;
 mod fire;
 mod glass;
 mod water;
 #[cfg(test)]
 mod tests;
-pub use eve::eve;
-#[cfg(feature = "puppet")]
-pub use eve::again;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind { Fire, Water, Glass, Corn }

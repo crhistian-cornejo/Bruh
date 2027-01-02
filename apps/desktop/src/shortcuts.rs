@@ -40,6 +40,8 @@ pub fn install(room: &Entity<Room>, window: &mut Window, cx: &mut App) {
     crate::recent::install(cx);
     crate::palette::install(cx);
     cx.on_action(|_: &TogglePanel, cx| ask(cx, |room, _, cx| if room.parts.stage.roomy() && room.side != Some(Side::Settings) { crate::outputs::toggle(room, cx) }));
+    cx.on_action(|_: &sides::trail::Back, cx| ask(cx, |room, window, cx| sides::trail::go(room, sides::trail::Way::Back, window, cx)));
+    cx.on_action(|_: &sides::trail::Ahead, cx| ask(cx, |room, window, cx| sides::trail::go(room, sides::trail::Way::Ahead, window, cx)));
     cx.on_action(|_: &Minimize, cx| ask(cx, |_, window, _| window.minimize_window()));
     cx.on_action(|_: &Zoom, cx| ask(cx, |_, window, _| window.zoom_window()));
     crate::hotkeys::load(&room.read(cx).body.prefs);

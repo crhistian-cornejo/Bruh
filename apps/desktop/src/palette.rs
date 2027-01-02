@@ -1,112 +1,77 @@
-//! `⌘ K`: one field for everything. What is written finds conversations, by their name or by what was said in them, projects, files
-//! of the open conversation, pages of the settings and what Bruh can do, each with its keys. With nothing written, the last ones.
-use crate::{feel::{Moving, glide}, hotkeys::{self, Act, INSIDE}, look::*, room::{Room, settings}, sides::list};
-use bruh_core::{desk::Status, model::now};
+//! `⌘ K`: one field for everything. What is written finds agents, conversations by their name or by what was said in them, pull
+//! requests, automations, files of the project, pages of the settings and what Bruh can do. The arrows at the sides go through its
+//! pages; with nothing written, what is at hand.
+mod rows;
+
+use crate::{crew::mention::Files, feel::{Moving, glide}, look::*, room::{Room, divide::Edge, settings::automations}};
+use bruh_core::desk::Status;
+use bruh_figure::Mood;
+use bruh_ui::components::fading;
 use gpui::{prelude::*, *};
-use gpui_component::input::{InputEvent, InputState};
-use std::path::PathBuf;
+use gpui_component::{Sizable as _, input::{Input, InputEvent, InputState}};
+use rows::{Go, Here, Row, Tab, heading};
 
 actions!(palette, [Open]);
 
-/// How tall each row is, with its gap; how many are drawn and how many of them are conversations before anything is written.
-const TALL: f32 = 34.0;
-/// The line over each group.
-const HEAD: f32 = 26.0;
-const MOST: usize = 30;
-const LAST: usize = 6;
+const WIDE: f32 = 720.0;
+/// How tall each row is, the line over each group, the field, the pages and the foot.
+const TALL: f32 = 40.0;
+const HEAD: f32 = 32.0;
+const FIELD: f32 = 46.0;
+const TABS: f32 = 46.0;
+const FOOT: f32 = 41.0;
+/// The list keeps its height whatever is found: the card does not jump from a page to another.
+const LIST: f32 = 390.0;
+/// Narrower, the foot only says how to open and how to close.
+const TIGHT: f32 = 600.0;
 
 #[derive(Default)]
 pub struct State { open: Option<Sheet> }
-impl State { pub fn shown(&self) -> bool { self.open.is_some() } }
-struct Sheet { field: Entity<InputState>, rows: Vec<Row>, /** Nothing is written: the last conversations and what can be done go apart. What is found goes by how well it answers. */ grouped: bool, at: usize, spot: Moving, list: ScrollHandle }
-#[derive(Clone, Debug, PartialEq)]
-enum Go { Chat(String), Do(Act), Page(settings::Page), Part(settings::Page, &'static str), Project(String), File(PathBuf), Wrap, Archived, ArchiveCurrent, Automations, Pulls, Usage }
-#[derive(Clone, Debug, PartialEq)]
-struct Row { go: Go, icon: &'static str, words: String, note: String, keys: String }
+impl State {
+    pub fn shown(&self) -> bool { self.open.is_some() }
+    fn files(&mut self) -> Option<&mut Files> { self.open.as_mut().map(|s| &mut s.files) }
+}
+struct Sheet { field: Entity<InputState>, rows: Vec<Row>, tab: Tab, /** Nothing is written, and the groups say their names. What is found goes by how well it answers. */ grouped: bool, at: usize, spot: Moving, list: ScrollHandle, tabs: ScrollHandle,
+    files: Files, /** What had come of files and pull requests when its rows were made: they are read apart and arrive later. */ had: (usize, usize) }
 
-/// How well a name answers to what was written: it begins so, one of its words does, it has it inside.
-fn rank(wanted: &str, name: &str) -> Option<u8> {
-    let name = list::fold(name);
-    if wanted.is_empty() || name.starts_with(wanted) { return Some(0); }
-    if name.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with(wanted)) { return Some(1); }
-    name.contains(wanted).then_some(2)
-}
-/// What is named so goes before what only says it, and each group keeps its order.
-fn found(wanted: &str, named: Vec<Row>, said: Vec<Row>) -> Vec<Row> {
-    let mut all: Vec<(u8, Row)> = named.into_iter().filter_map(|r| rank(wanted, &r.words).map(|n| (n, r))).collect();
-    all.sort_by_key(|(n, _)| *n);
-    let mut all: Vec<Row> = all.into_iter().map(|(_, r)| r).collect();
-    for row in said { if !all.iter().any(|r| r.go == row.go) { all.push(row); } }
-    all.truncate(MOST);
-    all
-}
-fn rows(room: &Room, query: &str) -> Vec<Row> {
-    let wanted = list::fold(query.trim());
-    let time = now();
-    let mut chats = room.entries(query);
-    chats.sort_by(|a, b| b.updated.total_cmp(&a.updated));
-    let chats: Vec<Row> = chats.into_iter().map(|e| Row {
-        icon: "message-circle",
-        note: [e.project.as_deref().map(crate::remote::name_of).unwrap_or_default(), list::ago(e.updated, time)].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(" · "),
-        words: e.title, go: Go::Chat(e.id), keys: String::new(),
-    }).collect();
-    let acts = INSIDE.iter().filter(|a| !matches!(a, Act::Search | Act::Recent) && (**a != Act::Stop || room.live())).map(|&act| Row { go: Go::Do(act), icon: symbol(act), words: act.name().into(), note: String::new(), keys: hotkeys::of(act).map(|k| k.caps()).unwrap_or_default() });
-    let archived_count = room.desk.read(|s| s.archived.len());
-    let archived_row = Row {
-        go: Go::Archived,
-        icon: "archive",
-        words: t!("Archivadas").into(),
-        note: if archived_count == 0 { String::new() } else if archived_count == 1 { t!("1 conversación").into() } else { tf!("{n} conversaciones", n = archived_count) },
-        keys: String::new(),
-    };
-    let automations_row = Row { go: Go::Automations, icon: "calendar-clock", words: t!("Automatizaciones").into(), note: String::new(), keys: String::new() };
-    let pulls_row = Row { go: Go::Pulls, icon: "git-pull-request", words: t!("Pull requests").into(), note: String::new(), keys: String::new() };
-    let usage_row = Row { go: Go::Usage, icon: "gauge", words: t!("Uso y tokens").into(), note: String::new(), keys: String::new() };
-    let can_archive = room.chat.as_ref().is_some_and(|id| room.desk.read(|s| s.chat(id).is_some_and(|c| !c.items.is_empty() && c.aside.is_none()) && s.status(id) != Status::Working));
-    let archive_current = can_archive.then(|| Row { go: Go::ArchiveCurrent, icon: "archive", words: t!("Archivar conversación").into(), note: String::new(), keys: String::new() });
-    // The open one is already in front.
-    let wrap = Row { go: Go::Wrap, icon: "text-wrap", words: if crate::cards::code::wraps() { t!("No ajustar las líneas") } else { t!("Ajustar las líneas") }.into(), note: String::new(), keys: String::new() };
-    if wanted.is_empty() { return chats.into_iter().filter(|r| !matches!(&r.go, Go::Chat(id) if room.chat.as_ref() == Some(id))).take(LAST).chain(acts).chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row]).collect(); }
-    let projects = room.desk.read(|s| s.prefs.projects.clone()).into_iter().map(|p| Row { icon: "folder", words: crate::remote::name_of(&p), note: t!("Conversación nueva en el proyecto").into(), keys: String::new(), go: Go::Project(p) });
-    let files = room.parts.outputs.files().into_iter().map(|p| Row { icon: "file-text", words: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), note: t!("Archivo").into(), keys: String::new(), go: Go::File(p) });
-    let pages = std::iter::once(settings::Page::Accounts).chain(settings::GROUPS.iter().flat_map(|g| g.1.iter().copied())).map(|p| Row { icon: p.symbol(), words: p.title().into(), note: t!("Ajustes").into(), keys: String::new(), go: Go::Page(p) })
-        .chain(settings::PARTS.map(|(name, icon, page, lit)| Row { icon, words: bruh_lang::tr(name).into(), note: page.title().into(), keys: String::new(), go: Go::Part(page, lit) }));
-    let named = acts.chain(archive_current).chain([usage_row, pulls_row, automations_row, archived_row, wrap]).chain(chats.iter().cloned()).chain(files).chain(projects).chain(pages).collect();
-    found(&wanted, named, chats)
-}
-/// What is said over the row at `i`, when it is the first of its group.
-fn heading(rows: &[Row], i: usize) -> Option<&'static str> {
-    let chat = |r: &Row| matches!(r.go, Go::Chat(_));
-    let now = chat(rows.get(i)?);
-    if i > 0 && chat(&rows[i - 1]) == now { return None; }
-    Some(if now { t!("Recientes") } else { t!("Acciones") })
-}
 /// How far down the list the row at `at` starts.
 fn place(rows: &[Row], at: usize, grouped: bool) -> f32 {
     let heads = if grouped { (0..=at).filter(|i| heading(rows, *i).is_some()).count() } else { 0 };
     at as f32 * TALL + heads as f32 * HEAD
-}
-fn symbol(act: Act) -> &'static str {
-    match act {
-        Act::New => "square-pen", Act::Stop => "circle-stop", Act::Done => "check", Act::Rail => "panel-left", Act::Panel => "panel-right", Act::Canvas => "shapes", Act::Inbox => "inbox",
-        Act::Changes => "diff", Act::Terminal => "terminal", Act::Settings => "settings", _ => "search",
-    }
 }
 
 pub fn install(cx: &mut App) { cx.on_action(|_: &Open, cx| crate::shortcuts::ask(cx, toggle)); }
 pub fn toggle(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     if leave(room, window, cx) { return; }
     room.body.chimes.play(bruh_system::chime::Chime::Search);
-    let field = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Busca conversaciones, archivos o acciones")));
-    cx.subscribe(&field, |room, field, e: &InputEvent, cx| if matches!(e, InputEvent::Change) {
-        let query = field.read(cx).value().to_string();
-        let all = rows(room, &query);
-        if let Some(s) = &mut room.parts.palette.open { (s.rows, s.at, s.grouped) = (all, 0, query.trim().is_empty()); s.spot.jump(place(&s.rows, 0, s.grouped)); s.list.scroll_to_item(1); }
-        cx.notify();
-    }).detach();
+    let field = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Busca hilos, acciones, ajustes…")));
+    cx.subscribe(&field, |room, _, e: &InputEvent, cx| if matches!(e, InputEvent::Change) { look(room, true, cx); }).detach();
     field.update(cx, |f, cx| f.focus(window, cx));
-    room.parts.palette.open = Some(Sheet { spot: Moving::new(HEAD), rows: rows(room, ""), grouped: true, field, at: 0, list: ScrollHandle::new() });
+    room.parts.palette.open = Some(Sheet { spot: Moving::new(HEAD), rows: vec![], tab: Tab::All, grouped: true, field, at: 0, list: ScrollHandle::new(), tabs: ScrollHandle::new(), files: Files::default(), had: (0, 0) });
+    look(room, true, cx);
+}
+/// Its rows, made again. `first` lights the one at the top; without it the light stays where it was.
+fn look(room: &mut Room, first: bool, cx: &mut Context<Room>) {
+    let Some(s) = &room.parts.palette.open else { return };
+    let (query, tab) = (s.field.read(cx).value().to_string(), s.tab);
+    let all = rows::rows(room, &query, tab, cx);
+    let had = had(room, cx);
+    let Some(s) = &mut room.parts.palette.open else { return };
+    (s.rows, s.grouped, s.had) = (all, query.trim().is_empty(), had);
+    if first { s.at = 0; s.spot.jump(place(&s.rows, 0, s.grouped)); s.list.scroll_to_item(1); } else { s.at = s.at.min(s.rows.len().saturating_sub(1)); }
     cx.notify();
+}
+fn had(room: &mut Room, cx: &mut Context<Room>) -> (usize, usize) {
+    let wanted = room.parts.palette.open.as_ref().is_some_and(|s| s.tab == Tab::Pulls || s.tab == Tab::All && !s.grouped);
+    (room.parts.palette.files().map_or(0, |f| f.turn), if wanted { crate::pulls::open_previews(room, cx).len() } else { 0 })
+}
+fn turn(room: &mut Room, tab: Tab, cx: &mut Context<Room>) {
+    let Some(s) = room.parts.palette.open.as_mut().filter(|s| s.tab != tab) else { return };
+    s.tab = tab;
+    // Where they do not all fit, they go along with the chosen one.
+    let along = Tab::ALL.iter().position(|t| *t == tab).unwrap_or(0) as f32 / (Tab::ALL.len() - 1) as f32;
+    s.tabs.set_offset(point(-s.tabs.max_offset().x * along, px(0.0)));
+    look(room, true, cx);
 }
 /// `true` when there was something to put away. The keyboard goes back to where one writes.
 pub fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> bool {
@@ -117,25 +82,58 @@ pub fn leave(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> bo
     cx.notify();
     true
 }
-fn take(room: &mut Room, at: usize, window: &mut Window, cx: &mut Context<Room>) {
+/// A new conversation that begins with what was written here.
+fn begin(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
+    let words = room.parts.palette.open.as_ref().map(|s| s.field.read(cx).value().trim().to_owned()).unwrap_or_default();
+    leave(room, window, cx);
+    uncover(room);
+    room.show(None, window, cx);
+    if !words.is_empty() { room.fields.text.update(cx, |f, cx| f.set_value(words, window, cx)); }
+}
+/// The settings cover the window, and what is asked for would stay behind them.
+fn uncover(room: &mut Room) { if room.side == Some(crate::room::Side::Settings) { room.side = None; } }
+/// `beside` leaves what is in front where it is, and opens the conversation next to it.
+fn take(room: &mut Room, at: usize, beside: bool, window: &mut Window, cx: &mut Context<Room>) {
+    use crate::stage::{self, Page};
     let Some(row) = room.parts.palette.open.as_ref().and_then(|s| s.rows.get(at)).cloned() else { return };
     leave(room, window, cx);
+    if !matches!(row.go, Go::Page(_) | Go::Part(..) | Go::Do(_) | Go::Wrap) { uncover(room); }
     match row.go {
-        Go::Chat(id) => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } room.show(Some(id), window, cx) }
+        Go::Agent(id) => crate::crew::open(room, id, window, cx),
+        Go::Chat(id) => if beside && splits(room, &id) { room.divide(Some(&id), Edge::Right, cx) } else { room.show(Some(id), window, cx) },
+        Go::Kept(id) => crate::archive::unarchive_chat(room, &id, true, window, cx),
+        Go::This(here) => if let Some(id) = room.chat.clone() { this(room, here, &id, window, cx) },
         Go::Do(act) => if let Some(action) = act.action() { window.dispatch_action(action, cx) },
         Go::Wrap => crate::cards::code::turn_wrap(room, cx),
         Go::Page(page) => room.configure(Some(page), window, cx),
         Go::Part(page, name) => room.configure_setting(name, page, window, cx),
         Go::Project(path) => { room.show(None, window, cx); crate::typing::additions::set_project(room, Some(path), window, cx) }
         Go::File(path) => crate::outputs::open_at(room, path, Default::default(), cx),
-        Go::Archived => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Archived, window, cx) }
-        Go::Automations => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Automations, window, cx) }
-        Go::Pulls => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Pulls, window, cx) }
-        Go::Usage => { if room.side == Some(crate::room::Side::Settings) { room.side = None; } crate::stage::open(room, crate::stage::Page::Usage, window, cx) }
-        Go::ArchiveCurrent => { if let Some(id) = room.chat.clone() { room.archive_chat(&id, false, window, cx); } }
+        Go::Pull(repo, number) => crate::pulls::links::visit(room, repo, number, window, cx),
+        Go::Routine(id) => { automations::page::visit(room, window, cx); let one = room.desk.found_routine(&id); room.open_form(one, window, cx); }
+        Go::NewRoutine => { automations::page::visit(room, window, cx); room.open_form(None, window, cx); }
+        Go::Archived => stage::open(room, Page::Archived, window, cx),
+        Go::Automations => stage::open(room, Page::Automations, window, cx),
+        Go::Pulls => stage::open(room, Page::Pulls, window, cx),
+        Go::Usage => stage::open(room, Page::Usage, window, cx),
     }
     cx.notify();
 }
+fn this(room: &mut Room, here: Here, id: &str, window: &mut Window, cx: &mut Context<Room>) {
+    match here {
+        Here::Pin => room.pin(id, cx),
+        // Where its name is in sight for sure: over the conversation.
+        Here::Rename => { room.rename_start(id, window, cx); room.parts.sides.heading = true; }
+        Here::Link => crate::shortcuts::copy(format!("bruh://thread/{id}"), cx),
+        Here::News => if room.desk.read(|s| s.chat(id).is_some_and(|c| c.news)) || room.parts.sides.unread.as_deref() == Some(id) { room.parts.sides.unread = None; room.desk.seen(id); }
+            else { room.parts.sides.unread = Some(id.into()); room.desk.edit(id, |c| c.news = true); },
+        Here::Title => crate::life::name_again(room, id, cx),
+        Here::Settle => { let done = room.entries("").iter().any(|e| e.id == id && e.done.is_some()); room.settle(id, !done, cx) }
+        Here::Archive => { room.archive_chat(id, false, window, cx); }
+    }
+}
+/// Whether that conversation can go beside what is in front.
+fn splits(room: &Room, id: &str) -> bool { room.parts.stage.roomy() && room.parts.stage.view() == crate::stage::View::Chat && room.chat.as_deref().is_some_and(|c| c != id) }
 fn step(room: &mut Room, back: bool, cx: &mut Context<Room>) {
     let Some(s) = room.parts.palette.open.as_mut().filter(|s| !s.rows.is_empty()) else { return };
     s.at = (s.at + if back { s.rows.len() - 1 } else { 1 }) % s.rows.len();
@@ -144,120 +142,117 @@ fn step(room: &mut Room, back: bool, cx: &mut Context<Room>) {
     cx.notify();
 }
 
+/// A key as the foot shows it.
+fn cap(words: impl Into<SharedString>, l: &Look) -> Div {
+    div().h(px(18.0)).min_w(px(20.0)).px(px(5.0)).flex().flex_none().items_center().justify_center().rounded(px(5.0)).bg(l.ink.opacity(0.07)).text_size(text::SMALL).line_height(px(14.0)).text_color(l.soft).child(words.into())
+}
+fn hint(keys: &[&'static str], words: &'static str, l: &Look) -> Div {
+    div().flex().flex_none().items_center().gap(px(6.0)).child(div().flex().gap(px(3.0)).children(keys.iter().map(|k| cap(*k, l)))).child(div().whitespace_nowrap().text_size(text::NOTE).text_color(l.soft).child(words))
+}
+/// One row: its picture, its name with what there is to say of it beside, and when it was.
+fn line(room: &mut Room, i: usize, r: &Row, lit: bool, window: &mut Window, cx: &mut Context<Room>) -> Stateful<Div> {
+    let l = Look::of(cx);
+    // A conversation at work says it beside its name, as in the bar.
+    let state = if let Go::Chat(id) = &r.go { Some(room.desk.read(|st| {
+        let status = room.parts.sides.fake.get(id).cloned().unwrap_or_else(|| st.status(id));
+        let shape = if status == Status::Working { crate::speech::matrix::Shape::from_chat(st, id) } else { crate::speech::matrix::Shape::Thinking };
+        (status, shape)
+    })).filter(|s| s.0 != Status::Idle) } else { None };
+    let picture: AnyElement = match r.tone { Some(tone) => crate::crew::face(room, tone, Mood::Calm, 22.0, None, window, cx), None => glyph(r.icon, 16.0, if lit { l.ink } else { l.soft }).into_any_element() };
+    div().id(("palette", i)).aria_label(r.words.clone()).h(px(TALL)).px(px(10.0)).flex().flex_none().items_center().gap(px(10.0)).cursor_pointer()
+        .child(div().w(px(22.0)).flex_none().flex().justify_center().items_center().child(picture))
+        .child(div().flex_1().min_w_0().flex().items_center().gap(px(8.0)).overflow_hidden()
+            .child(div().flex_shrink_0().max_w_full().min_w_0().overflow_hidden().text_size(text::BODY).line_height(px(18.0)).child(fading(r.words.clone())))
+            .children(state.map(|(st, shape)| div().flex_none().child(crate::sides::state_mark_shape(&format!("palette-{i}"), &st, shape, cx))))
+            .when(!r.note.is_empty(), |d| d.child(div().flex_1().min_w_0().overflow_hidden().text_size(text::BODY).line_height(px(18.0)).text_color(l.soft).child(fading(r.note.clone())))))
+        .when(!r.end.is_empty(), |d| d.child(div().flex_none().text_size(text::NOTE).text_color(l.soft).child(r.end.clone())))
+}
+
 pub fn over(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<AnyElement> {
+    let was = room.parts.palette.open.as_ref()?.had;
+    if had(room, cx) != was { look(room, false, cx); }
     let l = Look::of(cx);
     let s = room.parts.palette.open.as_mut()?;
     let goal = place(&s.rows, s.at, s.grouped);
     if cx.reduce_motion() { s.spot.jump(goal) } else { s.spot.to(goal, glide()) }
     if s.spot.moving() { window.request_animation_frame(); }
-    let (spot, at, field) = (s.spot.value(), s.at, s.field.clone());
-    let rows_snapshot = s.rows.clone();
-    let empty = rows_snapshot.is_empty();
-    let heads: Vec<Option<&str>> = (0..rows_snapshot.len()).map(|i| heading(&rows_snapshot, i).filter(|_| s.grouped)).collect();
-    let scroll = s.list.clone();
-    // Resolve live status and matrix shape for each conversation row so active threads show their monochrome state matrix.
-    let statuses: Vec<Option<(Status, crate::speech::matrix::Shape)>> = rows_snapshot.iter().map(|r| match &r.go {
-        Go::Chat(id) => Some(room.desk.read(|st| {
-            let status = room.parts.sides.fake.get(id).cloned().unwrap_or_else(|| st.status(id));
-            let shape = if status == Status::Working { crate::speech::matrix::Shape::from_chat(st, id) } else { crate::speech::matrix::Shape::Thinking };
-            (status, shape)
-        })),
-        _ => None,
-    }).collect();
-    let lines: Vec<AnyElement> = rows_snapshot.into_iter().enumerate().map(|(i, r)| {
-        let state = statuses[i].clone();
-        let status = state.as_ref().map(|(st, _)| st.clone());
-        let leading: AnyElement = match (&r.go, &state) {
-            (Go::Chat(id), Some((st, shape))) if *st != Status::Idle => crate::sides::state_mark_shape(&format!("palette-{id}"), st, *shape, cx),
-            _ => glyph(r.icon, 16.0, if i == at { l.ink } else { l.soft }).into_any_element(),
-        };
-        let (trailing, trailing_color) = if !r.keys.is_empty() {
-            (r.keys, l.soft)
-        } else if status == Some(Status::Working) {
-            let label = match r.note.split_once(" · ") {
-                Some((place, _)) if !place.is_empty() => tf!("{place} · en curso", place = place),
-                _ => t!("En curso").into(),
-            };
-            (label, l.good)
-        } else if status == Some(Status::Waiting) {
-            let label = match r.note.split_once(" · ") {
-                Some((place, _)) if !place.is_empty() => tf!("{place} · espera", place = place),
-                _ => t!("Espera respuesta").into(),
-            };
-            (label, l.ink)
-        } else {
-            (r.note, l.soft)
-        };
-        let row = crate::feel::stir(("palette", i), div().id(("palette", i)).h(px(TALL)).px(px(10.0)).flex().flex_none().items_center().gap(px(10.0)).cursor_pointer()
-            .child(div().w(px(18.0)).flex_none().flex().justify_center().items_center().child(leading))
-            .child(div().flex_1().min_w_0().truncate().text_size(text::BODY).child(r.words))
-            .child(div().flex_none().max_w(px(190.0)).truncate().text_size(text::NOTE).text_color(trailing_color).child(trailing))
+    let (spot, at, tab, field, scroll, pages, all) = (s.spot.value(), s.at, s.tab, s.field.clone(), s.list.clone(), s.tabs.clone(), s.rows.clone());
+    let heads: Vec<Option<&str>> = (0..all.len()).map(|i| heading(&all, i).filter(|_| s.grouped)).collect();
+    let empty = all.is_empty();
+    let (wide, high) = (f32::from(window.viewport_size().width) - 40.0, f32::from(window.viewport_size().height));
+    let (tight, top) = (wide < TIGHT, (high * 0.12).min(110.0));
+    let tall = LIST.min(high - top - FIELD - TABS - FOOT - 24.0).max(TALL * 2.0);
+    let lines: Vec<AnyElement> = all.iter().enumerate().map(|(i, r)| {
+        let row = line(room, i, r, i == at, window, cx)
             .on_mouse_move(cx.listener(move |room, _, _, cx| if let Some(s) = room.parts.palette.open.as_mut().filter(|s| s.at != i) { s.at = i; cx.notify(); }))
-            .on_click(cx.listener(move |room, _, window, cx| take(room, i, window, cx))));
+            .on_click(cx.listener(move |room, e: &ClickEvent, window, cx| { let beside = e.modifiers().secondary(cx); take(room, i, beside, window, cx) }));
         div().flex().flex_none().flex_col()
-            .children(heads[i].map(|words| div().h(px(HEAD)).flex_none().px(px(10.0)).pb(px(4.0)).flex().items_end().text_size(text::SMALL).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(words)))
-            .child(row).into_any_element()
+            .children(heads[i].map(|words| div().h(px(HEAD)).flex_none().px(px(10.0)).pb(px(6.0)).flex().items_end().text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(words)))
+            .child(crate::feel::stir(("palette", i), row)).into_any_element()
     }).collect();
-    let list = div().id("palette-list").w_full().max_h(px(TALL * 9.5)).overflow_y_scroll().track_scroll(&scroll).relative()
-        .when(!empty, |d| d.child(div().absolute().left_0().w_full().top(px(spot)).h(px(TALL)).rounded(corner::ROW).bg(l.ink.opacity(0.09))))
+    let list = div().id("palette-list").w_full().h(px(tall)).px(px(6.0)).overflow_y_scroll().track_scroll(&scroll).relative()
+        .when(!empty, |d| d.child(div().absolute().left(px(6.0)).right(px(6.0)).top(px(spot)).h(px(TALL)).rounded(corner::ROW).bg(l.ink.opacity(0.055))))
         .children(lines);
     // The row that does not fit whole fades, instead of being cut.
     let list = crate::frost::fade_edges(list, move |_| {
         let at = f32::from(-scroll.offset().y);
         (px(if at > 2.0 { 16.0 } else { 0.0 }), px(if f32::from(scroll.max_offset().y) - at > 2.0 { 28.0 } else { 0.0 }))
     });
-    let card = sheet(&l).w_full().max_w(px(560.0)).occlude()
-        .child(SearchField::new(&field, cx).sign(18.0).words(12.25).h(px(36.0)).gap(px(10.0)).bg(transparent_black()))
-        .child(div().h(px(1.0)).mx(px(-8.0)).bg(l.ink.opacity(0.08)))
-        .child(if empty { div().h(px(TALL * 2.0)).flex().items_center().justify_center().text_size(text::BODY).text_color(l.soft).child(t!("Nada con ese nombre")).into_any_element() } else { list.into_any_element() })
+    let rule = || div().h(px(1.0)).flex_none().bg(l.ink.opacity(0.08));
+    let begins = crate::feel::stir("palette-new", div().id("palette-new").aria_label(t!("Hilo nuevo")).flex_none().h(px(28.0)).px(px(6.0)).mr(px(-6.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::ROW).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.05)))
+        .child(div().text_size(text::BODY).text_color(l.soft).child(t!("Hilo nuevo"))).child(cap("⇥", &l)).on_click(cx.listener(|room, _, window, cx| begin(room, window, cx))));
+    let search = div().h(px(FIELD)).flex_none().px(px(16.0)).flex().items_center().gap(px(10.0))
+        .child(div().flex_1().min_w_0().text_size(px(15.0)).child(Input::new(&field).xsmall().appearance(false).bordered(false).px_0().text_size(px(15.0)).aria_label(t!("Buscar en todo")))).child(begins);
+    let tabs = div().id("palette-tabs").h(px(TABS)).flex_none().px(px(6.0)).flex().items_center().overflow_x_scroll().track_scroll(&pages)
+        .child(Choices::new(Tab::ALL.iter().map(|t| (SharedString::from(format!("palette-tab-{t:?}")), t.title().into(), *t == tab)).collect()).manner(Manner::Patched).air(10.0)
+            .on_change(cx.listener(|room, i: &usize, _, cx| turn(room, Tab::ALL[*i], cx))));
+    let apart = matches!(all.get(at).map(|r| &r.go), Some(Go::Chat(id)) if splits(room, id));
+    let mac = cfg!(target_os = "macos");
+    let foot = div().h(px(FOOT)).flex_none().pl(px(16.0)).pr(px(14.0)).flex().items_center().gap(px(16.0)).child(crate::room::bruh_face(18.0)).child(div().flex_1())
+        .when(apart && !tight, |d| d.child(hint(if mac { &["⌘ ↩"] } else { &["Ctrl ↩"] }, t!("Abrir al lado"), &l)))
+        .child(hint(&["↩"], t!("Abrir"), &l)).when(!tight, |d| d.child(hint(&["←", "→"], t!("Categoría"), &l))).child(hint(&["esc"], t!("Cerrar"), &l));
+    let none = match tab { Tab::Pulls => t!("No hay pull requests abiertas"), Tab::Agents => t!("No hay agentes con ese nombre"), _ => t!("Nada con ese nombre") };
+    // Solid and not of glass: what is behind is darkened, and it would darken the card too.
+    let card = div().w_full().max_w(px(WIDE)).flex().flex_col().rounded(px(15.0)).border_1().border_color(l.ink.opacity(0.10)).bg(ground(&l)).shadow(vec![shadow(0.28, 24.0, 10.0)]).text_color(l.ink).occlude()
+        .child(search).child(rule()).child(tabs)
+        .child(div().h(px(tall)).flex_none().child(if empty { div().size_full().flex().items_center().justify_center().text_size(text::BODY).text_color(l.soft).child(none).into_any_element() } else { list.into_any_element() }))
+        .child(rule()).child(foot)
         // Before the field, which has its own use for the arrows and Enter.
         .capture_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| {
+            let m = e.keystroke.modifiers;
             match e.keystroke.key.as_str() {
-                "down" => step(room, false, cx), "up" => step(room, true, cx), "tab" => step(room, e.keystroke.modifiers.shift, cx),
-                "enter" => { let at = room.parts.palette.open.as_ref().map_or(0, |s| s.at); take(room, at, window, cx) }
+                "down" => step(room, false, cx), "up" => step(room, true, cx),
+                // With a key held they still go through the words of the field.
+                "left" | "right" if !m.modified() => if let Some(s) = &room.parts.palette.open { let to = s.tab.next(e.keystroke.key == "left"); turn(room, to, cx) },
+                "tab" if m.shift => step(room, true, cx),
+                "tab" => begin(room, window, cx),
+                "enter" => { let at = room.parts.palette.open.as_ref().map_or(0, |s| s.at); let beside = m.secondary(cx); take(room, at, beside, window, cx) }
                 "escape" => { leave(room, window, cx); }
                 _ => return,
             }
             cx.stop_propagation();
         }));
-    let high = f32::from(window.viewport_size().height);
-    Some(Dialog::new("palette", card, cx).top(px((high * 0.14).min(120.0))).dim(0.0).on_leave(cx.listener(|room, _, window, cx| { leave(room, window, cx); })).into_any_element())
+    Some(Dialog::new("palette", card, cx).top(px(top)).dim(if l.paper.l < 0.5 { 0.42 } else { 0.24 }).on_leave(cx.listener(|room, _, window, cx| { leave(room, window, cx); })).into_any_element())
 }
 
-/// `palette` opens it and `palette texto` looks for that.
+/// `palette` opens it, `palette texto` looks for that and `palette tab 3` turns to a page.
 #[cfg(feature = "puppet")]
 pub fn order(room: &mut Room, what: &str, rest: &str, window: &mut Window, cx: &mut Context<Room>) -> bool {
     if what != "palette" { return false; }
     if room.parts.palette.open.is_none() { toggle(room, window, cx); }
-    if rest == "take" { take(room, 0, window, cx); return true; }
-    if !rest.is_empty() {
-        let all = rows(room, rest);
-        if let Some(s) = &mut room.parts.palette.open { s.rows = all; s.at = 0; s.grouped = false; s.field.clone().update(cx, |f, cx| f.set_value(rest.to_owned(), window, cx)); }
-    }
+    if rest == "take" { take(room, 0, false, window, cx); return true; }
+    if let Some(n) = rest.strip_prefix("tab ") { turn(room, Tab::ALL[n.parse::<usize>().unwrap_or(0) % Tab::ALL.len()], cx); return true; }
+    if !rest.is_empty() && let Some(s) = &room.parts.palette.open { s.field.clone().update(cx, |f, cx| f.set_value(rest.to_owned(), window, cx)); look(room, true, cx); }
     true
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Act, Go, HEAD, Row, TALL, found, heading, place, rank};
-    fn row(id: &str, words: &str) -> Row { Row { go: Go::Chat(id.into()), icon: "", words: words.into(), note: String::new(), keys: String::new() } }
+    use super::{Go, HEAD, TALL, place, rows::{Group, Row}};
     #[test]
-    fn what_begins_so_goes_before_what_has_it_inside() {
-        assert_eq!((rank("ter", "Terminal"), rank("ter", "Abrir Términal"), rank("min", "Terminal"), rank("zzz", "Terminal")), (Some(0), Some(1), Some(2), None));
-    }
-    #[test]
-    fn what_only_says_it_goes_last_and_nothing_comes_twice() {
-        let named = vec![row("a", "Mi paisaje"), row("b", "Paisajes"), row("c", "Otra")];
-        let said = vec![row("a", "Mi paisaje"), row("c", "Otra")];
-        assert_eq!(found("pais", named, said).iter().map(|r| match &r.go { Go::Chat(id) => id.as_str(), _ => "" }).collect::<String>(), "bac");
-    }
-    #[test]
-    fn each_group_says_its_name_once_and_moves_what_is_under_it() {
-        let act = Row { go: Go::Do(Act::New), icon: "", words: String::new(), note: String::new(), keys: String::new() };
-        let all = vec![row("a", "Una"), row("b", "Otra"), act.clone(), act.clone()];
-        assert_eq!((0..4).map(|i| heading(&all, i).is_some()).collect::<Vec<_>>(), [true, false, true, false]);
+    fn a_group_moves_what_is_under_it() {
+        let chat = |id: &str| Row::new(Group::Threads, Go::Chat(id.into()), "", "");
+        let all = vec![chat("a"), chat("b"), Row::new(Group::Actions, Go::Usage, "", ""), Row::new(Group::Actions, Go::Pulls, "", "")];
         assert_eq!((place(&all, 1, true), place(&all, 3, true), place(&all, 3, false)), (TALL + HEAD, 3.0 * TALL + 2.0 * HEAD, 3.0 * TALL));
-        // With no conversations yet there is only one.
-        assert_eq!(place(&[act], 0, true), HEAD);
     }
 }

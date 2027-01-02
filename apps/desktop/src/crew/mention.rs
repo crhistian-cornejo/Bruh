@@ -1,7 +1,7 @@
 //! «@» in the composer (`SuggestionList`, `Brain+Mentions.swift`): the agents as they are typed, and the message that names one
 //! goes to it.
 use super::{avatar, face};
-use crate::{feel::{Moving, glide}, look::*, room::Room, typing::menu};
+use crate::{look::*, room::Room, typing::{menu, offer}};
 use bruh_core::{connectors::Connector, crew, model::Client};
 use bruh_figure::Mood;
 use bruh_system::chime::Chime;
@@ -9,12 +9,21 @@ use gpui::{prelude::*, *};
 use gpui_component::input::{InlineToken, InlineTokenContext, InputContent, TextDecoration};
 
 #[derive(Default)]
-pub struct State { pub ids: Vec<String>, pub at: usize, spot: Moving, scroll: ScrollHandle, open: Option<String>, dismissed: Option<String>, /** The agents named in the field, with their faces. */ named: Vec<avatar::Named> }
+pub struct State { pub ids: Vec<String>, light: offer::Light, open: Option<String>, dismissed: Option<String>, files: Files, /** The agents named in the field, with their faces. */ named: Vec<avatar::Named> }
+impl State {
+    /// How many pills there are among the words.
+    pub fn pills(&self) -> usize { self.named.len() }
+}
+
+/// The files of the project as someone looks for them: the folder and the words they were asked with, what came and how many times.
+#[derive(Default)]
+pub struct Files { asked: Option<(std::path::PathBuf, String)>, found: Vec<String>, pub turn: usize }
 
 /// The word being typed at the end, if it starts with «@».
 pub fn token(text: &str) -> Option<&str> {
     let word = text.rsplit(char::is_whitespace).next()?;
-    word.strip_prefix('@').filter(|rest| !rest.contains(['@', '/', '#']))
+    // Only the path of a file goes on after a bar, and only where files are being asked for.
+    word.strip_prefix('@').filter(|rest| !rest.contains(['@', '#']) && (!rest.contains('/') || parted(rest).0 == Some(Kind::Files)))
 }
 /// The best matches first; names that only resemble what was typed appear when nothing else does (`CatalogEntry.search`).
 pub fn search(typed: &str, names: &[String]) -> Vec<usize> {
@@ -78,11 +87,14 @@ fn local_apps(room: &Room) -> (Vec<String>, Vec<std::path::PathBuf>) { room.body
 /// The names in the field: an agent as its pill, the rest in the accent colour. Called every time the composer is drawn.
 pub fn mark(room: &mut Room, cx: &mut Context<Room>) {
     let text = room.fields.text.read(cx).value().to_string();
-    let mut named = agents(&text, cx);
+    let mut named = crate::typing::images::named(&text, &room.files, cx);
+    let agents = agents(&text, cx);
+    named.extend(agents.into_iter().filter(|a| !named.iter().any(|n| n.range.start == a.range.start)).collect::<Vec<_>>());
     let mut found: Vec<std::ops::Range<usize>> = if text.contains('@') {
         let mut names: Vec<String> = vec![];
         names.extend(room.desk.connections.connectors().into_iter().map(|c| c.name));
         names.extend(local_apps(room).0);
+        names.extend(devices(room).into_iter().map(|d| d.1));
         // An agent goes before an app of the same name, as when it is sent.
         marks(&text, &names).into_iter().map(|m| m.0).filter(|r| !named.iter().any(|n| n.range.start == r.start)).collect()
     } else { vec![] };
@@ -121,7 +133,7 @@ pub fn mark(room: &mut Room, cx: &mut Context<Room>) {
 pub fn pieced(old: &InputContent, agents: impl Iterator<Item = (std::ops::Range<usize>, String)>) -> InputContent {
     let words = old.text().clone();
     let new = agents.map(|(range, id)| { let said = words[range.clone()].to_owned(); let name = said.trim_start_matches('@').to_owned(); (range, InlineToken::new(id, said).with_label(name)) });
-    let others = old.tokens().iter().filter(|t| !t.token().id().starts_with("agent ")).map(|t| (t.range(), t.token().clone()));
+    let others = old.tokens().iter().filter(|t| !t.token().id().starts_with("agent ") && !t.token().id().starts_with("image ")).map(|t| (t.range(), t.token().clone()));
     new.chain(others).fold(InputContent::new(words.clone()), |all, (range, one)| all.clone().with_token(range, one).unwrap_or(all))
 }
 /// Whether the field names an agent: its rows open for the pills.
@@ -174,22 +186,63 @@ fn mentioned_app(room: &Room, words: &str) -> Option<std::path::PathBuf> {
     let at = marks(words, &names).into_iter().map(|m| m.1).find(|&i| !taken.contains(&names[i].to_lowercase()))?;
     Some(paths.swap_remove(at))
 }
-/// What a row of the list is: one of yours, a document of the conversation, a tool of Bruh, a connector or an app of this computer.
+/// What a row of the list is: one of yours, a document, a tool of Bruh, a connector, an app of this computer and the rest.
 const APP: &str = "app:";
 const LOCAL: &str = "local:";
 const DOC: &str = "doc:";
 const TOOL: &str = "tool:";
 const THREAD: &str = "thread:";
+const SKILL: &str = "skill:";
+const PULL: &str = "pull:";
+const DEVICE: &str = "device:";
+const IMAGE: &str = "image:";
+
+/// The groups of the list. «@skills:» asks for one alone, and the «+» writes it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Kind { Images, Agents, Threads, Pulls, Skills, Devices, Files, Tools, Apps }
+impl Kind {
+    pub const ALL: [Kind; 9] = [Kind::Images, Kind::Agents, Kind::Threads, Kind::Pulls, Kind::Skills, Kind::Devices, Kind::Files, Kind::Tools, Kind::Apps];
+    pub fn title(self) -> &'static str {
+        match self { Kind::Images => t!("Imágenes"), Kind::Agents => t!("Agentes"), Kind::Threads => t!("Hilos"), Kind::Pulls => "Pull requests", Kind::Skills => "Skills", Kind::Devices => t!("Dispositivos"), Kind::Files => t!("Archivos"), Kind::Tools => t!("Funciones"), Kind::Apps => t!("Apps") }
+    }
+    pub fn icon(self) -> &'static str {
+        match self { Kind::Images => "image", Kind::Agents => "users", Kind::Threads => "message-circle", Kind::Pulls => "git-pull-request", Kind::Skills => "sparkles", Kind::Devices => "devices", Kind::Files => "files", Kind::Tools => "wand-sparkles", Kind::Apps => "plug" }
+    }
+    /// How it is written after the «@», and the other ways it is understood.
+    fn word(self) -> &'static str {
+        match self { Kind::Images => t!("imágenes"), Kind::Agents => t!("agentes"), Kind::Threads => t!("hilos"), Kind::Pulls => "pr", Kind::Skills => "skills", Kind::Devices => t!("dispositivos"), Kind::Files => t!("archivos"), Kind::Tools => t!("funciones"), Kind::Apps => "apps" }
+    }
+    fn others(self) -> [&'static str; 2] {
+        match self { Kind::Images => ["imagenes", "images"], Kind::Agents => ["agentes", "agents"], Kind::Threads => ["hilos", "threads"], Kind::Pulls => ["pr", "prs"], Kind::Skills => ["skills", "skill"], Kind::Devices => ["dispositivos", "devices"], Kind::Files => ["archivos", "files"], Kind::Tools => ["funciones", "tools"], Kind::Apps => ["apps", "app"] }
+    }
+}
+/// «skills:rev» is «rev» among the skills.
+fn parted(typed: &str) -> (Option<Kind>, &str) {
+    let Some((word, rest)) = typed.split_once(':') else { return (None, typed) };
+    let word = crew::key(word);
+    Kind::ALL.into_iter().find(|k| crew::key(k.word()) == word || k.others().contains(&word.as_str())).map_or((None, typed), |k| (Some(k), rest))
+}
+/// Writes «@skills:» at the end of what there is, which opens its list.
+pub fn begin(room: &mut Room, kind: Kind, window: &mut Window, cx: &mut Context<Room>) {
+    let mut text = room.fields.text.read(cx).value().to_string();
+    if token(&text).is_some() { text = crate::typing::suggest::without(&text).to_owned(); }
+    if text.chars().next_back().is_some_and(|c| !c.is_whitespace()) { text.push(' '); }
+    room.parts.crew.mention.dismissed = None;
+    room.fields.write(format!("{text}@{}:", kind.word()), window, cx);
+    room.fields.text.update(cx, |f, cx| f.focus(window, cx));
+    cx.notify();
+}
 
 /// What Bruh does with a message besides sending it: its key, its name and its icon. Two models are only compared from the start.
-fn tools(room: &Room) -> Vec<(&'static str, &'static str, &'static str)> {
-    let mut all = vec![("goal", t!("Objetivo"), "target"), ("dig", t!("Investigar a fondo"), "binoculars")];
-    if room.chat.is_none() { all.push(("compare", t!("Comparar modelos"), "scales")); }
-    all.push(("science", "Bruh Ciencia", "flask"));
+fn tools(room: &Room) -> Vec<(&'static str, &'static str, &'static str, &'static str)> {
+    let mut all = vec![("swarm", t!("Enjambre"), "layers", t!("Varios a la vez, con límites y una sola cola")), ("goal", t!("Objetivo"), "target", t!("Sigue por su cuenta hasta cumplirlo")), ("dig", t!("Investigar a fondo"), "binoculars", t!("Busca y contrasta muchas fuentes"))];
+    if room.chat.is_none() { all.push(("compare", t!("Comparar modelos"), "scales", t!("El mismo mensaje a varios a la vez"))); }
+    all.push(("science", "Bruh Ciencia", "flask", t!("Trabajos, citas y figuras")));
     all
 }
 fn use_tool(room: &mut Room, key: &str, window: &mut Window, cx: &mut Context<Room>) {
     match key {
+        "swarm" => if !room.parts.swarm.active { crate::swarm::toggle(room, window, cx) },
         "goal" => (room.goal, room.comparing, room.dig) = (true, false, false),
         "dig" => if !room.dig { crate::typing::dig::toggle(room, window, cx) },
         "compare" => if !room.comparing { crate::typing::additions::compare(room) },
@@ -197,7 +250,84 @@ fn use_tool(room: &mut Room, key: &str, window: &mut Window, cx: &mut Context<Ro
     }
 }
 
-/// The panel over the field, while an «@» word is being typed.
+/// What stands for it, made only for the rows in sight.
+#[derive(Clone)]
+enum Art { Picture(std::path::PathBuf), Face(usize, Client), Mark(std::path::PathBuf), Sign(&'static str), Logo, There(&'static str, bool) }
+struct One { kind: Kind, id: String, name: String, detail: String, art: Art }
+
+/// The devices: this one, and the phones that were linked to it.
+fn devices(room: &Room) -> Vec<(String, String, String, &'static str, bool)> {
+    let here = if cfg!(target_os = "macos") { t!("Este Mac") } else { t!("Este equipo") };
+    let now = bruh_core::model::now();
+    std::iter::once((String::new(), here.to_owned(), t!("Conectado").to_owned(), "laptop", true)).chain(room.remote.devices().into_iter().map(|(d, on)| {
+        let seen = if on { t!("Conectado").to_owned() } else if d.seen == 0 { t!("Sin conexión").to_owned() } else { tf!("Última vez: {ago}", ago = crate::sides::list::ago(d.seen as f64, now)) };
+        (d.id, d.name, seen, "smartphone", on)
+    })).collect()
+}
+/// How many of the project are offered beside the rest, and when they are what is asked for.
+const SOME: usize = 6;
+const MANY: usize = 80;
+/// The files of the project that answer to what was typed. The disk is asked apart, and what it said before stays until then.
+pub(crate) fn project_files(room: &mut Room, typed: &str, of: fn(&mut Room) -> Option<&mut Files>, cx: &mut Context<Room>) -> Vec<std::path::PathBuf> {
+    let Some(folder) = room.front().map_or_else(|| room.new.folder(), |c| c.copy.as_ref().map(|k| k.path.clone()).or_else(|| c.project.clone())).map(std::path::PathBuf::from) else { return vec![] };
+    let asked = (folder.clone(), typed.to_owned());
+    let Some(s) = of(room) else { return vec![] };
+    if s.asked.as_ref() != Some(&asked) {
+        if s.asked.as_ref().is_some_and(|a| a.0 != folder) { s.found.clear(); }
+        s.asked = Some(asked.clone());
+        cx.spawn(async move |this, cx| {
+            // Who types fast asks once.
+            cx.background_executor().timer(std::time::Duration::from_millis(70)).await;
+            if this.update(cx, |room, _| of(room).is_none_or(|s| s.asked.as_ref() != Some(&asked))).unwrap_or(true) { return; }
+            let (at, what) = asked.clone();
+            let found = cx.background_executor().spawn(async move { bruh_core::files::list(&at, &what, MANY) }).await;
+            let _ = this.update(cx, |room, cx| if let Some(s) = of(room).filter(|s| s.asked.as_ref() == Some(&asked)) { s.found = found; s.turn += 1; cx.notify(); });
+        }).detach();
+    }
+    let wanted = typed.to_lowercase();
+    s.found.iter().filter(|f| f.to_lowercase().contains(&wanted)).map(|f| folder.join(f)).collect()
+}
+
+/// Everything that can be named, by its groups. `only` leaves one, and then nothing of it is kept back.
+fn offered(room: &mut Room, only: Option<Kind>, typed: &str, cx: &mut Context<Room>) -> Vec<One> {
+    let wants = |k: Kind| only.is_none_or(|o| o == k);
+    // With nothing written, each group only shows some: the whole of one is asked for by its name.
+    let brief = only.is_none() && typed.is_empty();
+    let mut all: Vec<One> = vec![];
+    let mut add = |kind, id: String, name: String, detail: String, art| all.push(One { kind, id, name, detail, art });
+    if wants(Kind::Images) {
+        for (n, f) in crate::typing::images::of(&room.files).into_iter().enumerate() { let path = std::path::PathBuf::from(f); add(Kind::Images, format!("{IMAGE}{}", n + 1), crate::typing::images::label(n + 1), path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), Art::Picture(path)); }
+    }
+    if wants(Kind::Agents) {
+        let mut mates: Vec<(String, String, String, usize, Client)> = room.desk.read(|s| s.crew.members.iter().map(|m| { let p = &m.profile; (p.id.clone(), p.name.clone(), if p.role.trim().is_empty() { super::model_name(p.client, &p.model) } else { p.role.clone() }, avatar::guise(p), p.client) }).collect());
+        // In a group, those in it before the rest.
+        if let Some(band) = room.current().and_then(|c| c.band) { mates.sort_by_key(|a| band.members.iter().position(|m| *m == a.0).unwrap_or(usize::MAX)); }
+        for (id, name, role, tone, client) in mates { add(Kind::Agents, id, name, role, Art::Face(tone, client)); }
+    }
+    if wants(Kind::Threads) {
+        for t in crate::typing::linked::offered(room, if only.is_some() { "*" } else { typed }) { add(Kind::Threads, format!("{THREAD}{}", t.id), t.name, t.detail, Art::Sign("message-circle")); }
+    }
+    if wants(Kind::Files) {
+        for d in crate::typing::hand::documents(room).iter() { add(Kind::Files, format!("{DOC}{}", d.path.display()), d.name.clone(), crate::cards::files::facts(&d.path), Art::Mark(d.path.clone())); }
+    }
+    if only == Some(Kind::Pulls) || only.is_none() && typed.chars().count() > 1 {
+        for p in crate::pulls::open_previews(room, cx) { add(Kind::Pulls, format!("{PULL}{}", p.number), p.title, format!("#{} · {}", p.number, if p.draft { t!("Borrador") } else if p.failing { t!("Con comprobaciones en rojo") } else { t!("Abierta") }), Art::Sign("git-pull-request")); }
+    }
+    if only == Some(Kind::Skills) || only.is_none() && typed.chars().count() > 1 {
+        for s in crate::typing::skills(room) { let about = s.about.lines().next().unwrap_or("").trim(); let about = if about.is_empty() { s.detail().to_owned() } else { about.to_owned() }; add(Kind::Skills, format!("{SKILL}{}", s.short()), s.short().to_owned(), about, Art::Sign("sparkles")); }
+    }
+    if wants(Kind::Tools) { for (key, name, icon, about) in tools(room) { add(Kind::Tools, format!("{TOOL}{key}"), name.to_owned(), about.to_owned(), Art::Sign(icon)); } }
+    if wants(Kind::Devices) { for (id, name, seen, icon, on) in devices(room) { add(Kind::Devices, format!("{DEVICE}{id}"), name, seen, Art::There(icon, on)); } }
+    if wants(Kind::Apps) {
+        let apps = room.desk.connections.connectors();
+        let local: Vec<String> = room.body.hands.installed().into_iter().map(|a| a.name).filter(|n| !apps.iter().any(|c| c.name.eq_ignore_ascii_case(n))).collect();
+        for c in apps { add(Kind::Apps, format!("{APP}{}", c.id), c.name, t!("Conector").into(), Art::Logo); }
+        for name in local.into_iter().take(if brief { 12 } else { usize::MAX }) { add(Kind::Apps, format!("{LOCAL}{name}"), name, t!("Aplicación").into(), Art::Logo); }
+    }
+    all
+}
+
+/// The list by the word, while one with «@» is being typed.
 pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Option<Div> {
     let text = room.fields.text.read(cx).value().to_string();
     // After «el hilo» only the conversations are offered.
@@ -207,89 +337,86 @@ pub fn suggestions(room: &mut Room, window: &mut Window, cx: &mut Context<Room>)
         room.parts.crew.mention.ids.clear();
         return None;
     };
-    let (typed, only) = (typed.to_owned(), said.is_some());
-    let mut all: Vec<(String, String, String, usize, Client)> = room.desk.read(|s| s.crew.members.iter().map(|m| { let p = &m.profile; (p.id.clone(), p.name.clone(), p.model.clone(), avatar::guise(p), p.client) }).collect());
-    // In a group, those in it before the rest.
-    if let Some(band) = room.current().and_then(|c| c.band) { all.sort_by_key(|a| band.members.iter().position(|m| *m == a.0).unwrap_or(usize::MAX)); }
-    // The agents, then the documents of the conversation, the tools, the connectors and then the apps of this computer (`Brain.entries`).
-    let apps = if only { Default::default() } else { room.desk.connections.connectors() };
-    let mut local: Vec<String> = room.body.hands.installed().into_iter().map(|a| a.name).filter(|n| !apps.iter().any(|c| c.name.eq_ignore_ascii_case(n))).collect();
-    let docs = if only { Default::default() } else { crate::typing::hand::documents(room) };
-    let mut tools = tools(room);
-    if only { all.clear(); local.clear(); tools.clear(); }
-    let threads = crate::typing::linked::offered(room, &typed);
-    // Where the conversations begin, the tools, the connectors and the apps.
-    let talks = all.len() + docs.len();
-    let one = talks + threads.len();
-    let (mid, two) = (one + tools.len(), one + tools.len() + apps.len());
-    let names: Vec<String> = all.iter().map(|a| a.1.clone()).chain(docs.iter().map(|d| d.name.clone())).chain(threads.iter().map(|t| t.name.clone())).chain(tools.iter().map(|t| t.1.to_owned())).chain(apps.iter().map(|c| c.name.clone())).chain(local.iter().cloned()).collect();
-    let mut found = search(&typed, &names);
-    found.truncate(60);
-    let id_of = |i: usize| if i < all.len() { all[i].0.clone() } else if i < talks { format!("{DOC}{}", docs[i - all.len()].path.display()) } else if i < one { format!("{THREAD}{}", threads[i - talks].id) } else if i < mid { format!("{TOOL}{}", tools[i - one].0) } else if i < two { format!("{APP}{}", apps[i - mid].id) } else { format!("{LOCAL}{}", names[i]) };
+    let from = text.len() - typed.len() - usize::from(said.is_none());
+    let (kind, typed) = if said.is_some() { (Some(Kind::Threads), typed) } else { parted(typed) };
+    let typed = typed.to_owned();
+    if kind == Some(Kind::Skills) && room.parts.crew.mention.open.is_none() { crate::clients::load_skills(room, false, cx); }
+    let all = offered(room, kind, &typed, cx);
+    let names: Vec<String> = all.iter().map(|a| a.name.clone()).collect();
+    let mut rows: Vec<One> = { let mut all: Vec<Option<One>> = all.into_iter().map(Some).collect(); search(&typed, &names).into_iter().filter_map(|i| all[i].take()).collect() };
+    // Only some of the computer are brought at once, or there would be no end to them.
+    rows.truncate(400);
+    // The project goes after all that has a name of its own.
+    if kind == Some(Kind::Files) || kind.is_none() && typed.chars().count() > 1 {
+        for path in project_files(room, &typed, |room| Some(&mut room.parts.crew.mention.files), cx).into_iter().take(if kind.is_some() { MANY } else { SOME }) {
+            let id = format!("{DOC}{}", path.display());
+            if rows.iter().any(|r| r.id == id) { continue; }
+            let up = path.parent().map(|p| crate::typing::git::shortened(p, &bruh_core::process::home())).unwrap_or_default();
+            rows.push(One { kind: Kind::Files, id, name: path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), detail: up, art: Art::Mark(path) });
+        }
+    }
+    // What is found goes by how well it answers, and then the groups say nothing.
+    let grouped = typed.is_empty();
+    let title: SharedString = kind.map_or(t!("Coincidencias"), Kind::title).into();
+    let heads = (0..rows.len()).map(|i| if kind.is_some() || !grouped { (i == 0).then(|| title.clone()) } else { (i == 0 || rows[i - 1].kind != rows[i].kind).then(|| rows[i].kind.title().into()) }).collect();
     let s = &mut room.parts.crew.mention;
-    s.ids = found.iter().map(|&i| id_of(i)).collect();
-    if s.open.as_deref() != Some(typed.as_str()) { s.open = Some(typed.clone()); s.at = 0; s.scroll.scroll_to_item(0); }
-    s.at = s.at.min(s.ids.len().saturating_sub(1));
+    s.ids = rows.iter().map(|r| r.id.clone()).collect();
+    let now = text[from..].to_owned();
+    let mut light = std::mem::take(&mut s.light);
+    if s.open.as_deref() != Some(now.as_str()) { s.open = Some(now); light.first(); }
+    let foot = (said.is_none() && kind.is_none_or(|k| k == Kind::Agents)).then(|| (41.0, make(&typed, rows.is_empty(), cx)));
+    let empty = match kind { Some(Kind::Pulls) => t!("No hay pull requests abiertas"), Some(Kind::Skills) if room.parts.clients.loading_skills() => t!("Buscando…"), _ => t!("Sin coincidencias") };
     let l = Look::of(cx);
-    let at = s.at;
-    let place = at as f32 * 34.0;
-    if cx.reduce_motion() { s.spot.jump(place) } else { s.spot.to(place, glide()) }
-    if s.spot.moving() { window.request_animation_frame(); }
-    let (spot, scroll) = (s.spot.value(), s.scroll.clone());
-    let accent: Hsla = rgb(if avatar::dark(cx) { 0x0a84ff } else { 0x007aff }).into();
-    let rows: Vec<AnyElement> = found.iter().enumerate().map(|(n, &i)| {
-        let (id, name) = (id_of(i), names[i].clone());
-        let (picture, detail) = match all.get(i) {
-            Some((_, _, model, tone, client)) => (face(room, *tone, Mood::Warm, 24.0, Some(*client), window, cx).into_any_element(), tf!("Agente · {}", super::model_name(*client, model))),
-            None if i < talks => { let path = &docs[i - all.len()].path; (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(crate::cards::files::mark(path, 20.0, cx)).into_any_element(), crate::cards::files::facts(path)) }
-            None if i < one => (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(glyph("message-circle", 18.0, l.ink)).into_any_element(), threads[i - talks].detail.clone()),
-            None if i < mid => (div().size(px(24.0)).flex_none().flex().items_center().justify_center().child(glyph(tools[i - one].2, 18.0, l.ink)).into_any_element(), t!("Función").into()),
-            None => (crate::links::logo(&name, 24.0, &l).into_any_element(), if id.starts_with(APP) { t!("Conector").into() } else { t!("Aplicación").into() }),
+    let card = offer::card(room, from, title, empty.into(), heads, &mut light, foot, |room, i, window, cx| {
+        let r = &rows[i];
+        let picture = match &r.art {
+            Art::Face(tone, client) => div().ml(px(-2.0)).child(face(room, *tone, Mood::Warm, 22.0, Some(*client), window, cx)).into_any_element(),
+            Art::Picture(path) => div().size(px(20.0)).flex_none().rounded(px(4.0)).bg(l.ink.opacity(0.08)).child(img(crate::shown::at(path.clone(), 20.0, 20.0)).size_full().rounded(px(4.0)).object_fit(ObjectFit::Cover)).into_any_element(),
+            Art::Mark(path) => crate::cards::files::mark(path, 18.0, cx).into_any_element(),
+            Art::Sign(icon) => offer::sign(icon, &l),
+            Art::There(icon, on) => offer::there(icon, *on, &l),
+            Art::Logo => crate::links::logo(&r.name, 20.0, &l).into_any_element(),
         };
-        div().id(SharedString::from(format!("mention-{id}"))).relative().h(px(32.0)).px(px(8.0)).flex().flex_none().items_center().gap(px(8.0)).cursor_pointer()
-            .child(picture).child(div().min_w_0().truncate().text_size(px(13.0)).line_height(px(16.0)).child(name)).child(div().flex_1())
-            .child(div().flex_none().text_size(px(10.0)).line_height(px(13.0)).text_color(l.soft).child(detail))
-            .on_mouse_move(cx.listener(move |room, _, _, cx| if room.parts.crew.mention.at != n { room.parts.crew.mention.at = n; cx.notify(); }))
-            .on_click(cx.listener(move |room, _, window, cx| { room.parts.crew.mention.at = n; take(room, window, cx) })).into_any_element()
-    }).collect();
-    let empty = rows.is_empty();
-    let tall = (rows.len() as f32 * 34.0).min(186.0);
-    // What was typed is the name of the one that could be made.
-    let new = crew::handle(&typed);
-    let new = if empty { new } else { String::new() };
+        offer::Face { id: format!("mention-{}", r.id).into(), picture, name: r.name.clone().into(), detail: r.detail.clone().into() }
+    }, |room, i| std::mem::replace(&mut room.parts.crew.mention.light.at, i) != i, |room, i, window, cx| { room.parts.crew.mention.light.at = i; take(room, window, cx) }, window, cx);
+    room.parts.crew.mention.light = light;
+    Some(card)
+}
+/// What was typed is the name of the one that could be made.
+fn make(typed: &str, alone: bool, cx: &mut Context<Room>) -> AnyElement {
+    let l = Look::of(cx);
+    let new = if alone { crew::handle(typed) } else { String::new() };
     let words = if new.is_empty() { t!("Nuevo agente…").to_owned() } else { tf!("Crear el agente «{new}»…", new = new) };
-    let make = crate::feel::stir("mention-new", div().id("mention-new").h(px(30.0)).px(px(8.0)).flex().flex_none().items_center().gap(px(8.0)).rounded(px(9.0)).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.06)))
-        .child(div().w(px(24.0)).flex_none().flex().justify_center().child(glyph("plus", 16.0, l.ink))).child(div().min_w_0().truncate().text_size(px(13.0)).child(words))
+    crate::feel::stir("mention-new", div().id("mention-new").h(px(30.0)).px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(corner::ROW).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.06)))
+        .child(div().w(px(20.0)).flex_none().flex().justify_center().child(glyph("plus", 15.0, l.soft))).child(div().min_w_0().truncate().text_size(text::BODY).child(words))
         .on_click(cx.listener(move |room, _, window, cx| {
             // The «@» that brought here would be left alone in the message.
             let text = room.fields.text.read(cx).value().to_string();
-            if token(&text) == Some("") { let rest = text[..text.len() - 1].to_owned(); room.fields.text.update(cx, |f, cx| f.set_value(rest, window, cx)); }
+            if token(&text).is_some_and(|t| parted(t).1.is_empty()) { let rest = crate::typing::suggest::without(&text).to_owned(); room.fields.text.update(cx, |f, cx| f.set_value(rest, window, cx)); }
             room.parts.crew.mention.ids.clear();
             room.create_agent(window, cx);
             let profile = crew::Profile { name: new.clone(), ..Default::default() };
             super::edit(room, profile, window, cx);
-        })));
-    let list = div().relative().h(px(tall)).child(div().id("mentions").size_full().overflow_y_scroll().track_scroll(&scroll).flex().flex_col().gap(px(2.0))
-        .children(rows))
-        .child(div().absolute().left_0().right_0().top(px(spot + f32::from(scroll.offset().y))).h(px(32.0)).rounded(px(9.0)).bg(accent.opacity(0.19)).when(spot + f32::from(scroll.offset().y) > tall - 20.0 || spot + f32::from(scroll.offset().y) < -12.0, |d| d.invisible()));
-    Some(sheet(&l)
-        .child(div().px(px(6.0)).flex().items_center().justify_between()
-            .child(div().text_size(px(13.0)).line_height(px(16.0)).font_weight(FontWeight::BOLD).child(if only { t!("Hilos") } else if docs.is_empty() && !threads.is_empty() { t!("Agentes, hilos y aplicaciones") } else if docs.is_empty() { t!("Agentes y aplicaciones") } else { t!("Agentes, documentos y aplicaciones") }))
-            .child(div().text_size(px(10.0)).line_height(px(13.0)).text_color(l.soft).child(t!("↑ ↓  Elegir    ⇥  Añadir"))))
-        .child(if empty { div().py(px(8.0)).flex().justify_center().text_size(px(13.0)).text_color(l.soft).child(t!("Sin coincidencias")).into_any_element() } else { list.into_any_element() })
-        .when(!only, |d| d.child(div().h(px(1.0)).flex_none().bg(l.ink.opacity(0.1))).child(make)))
+        }))).into_any_element()
 }
 
 fn take(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     let s = &room.parts.crew.mention;
-    let Some(id) = s.ids.get(s.at).cloned() else { return };
-    if let Some(path) = id.strip_prefix(DOC) {
-        // Its sheet over the field says it: what was typed to find it goes.
+    let Some(id) = s.ids.get(s.light.at).cloned() else { return };
+    // What was typed to find it goes, and `put` takes its place.
+    let change = |room: &mut Room, put: String, window: &mut Window, cx: &mut Context<Room>| {
         room.body.chimes.play(Chime::Pick);
-        let text = room.fields.text.read(cx).value().to_string();
-        let rest = crate::typing::suggest::without(&text).to_owned();
+        let rest = crate::typing::suggest::without(&room.fields.text.read(cx).value()).to_owned();
         room.parts.crew.mention.ids.clear();
-        room.fields.write(rest, window, cx);
+        room.fields.write(format!("{rest}{put}"), window, cx);
+    };
+    if let Some(n) = id.strip_prefix(IMAGE).and_then(|n| n.parse().ok()) {
+        change(room, format!("@{} ", crate::typing::images::label(n)), window, cx);
+        return cx.notify();
+    }
+    if let Some(path) = id.strip_prefix(DOC) {
+        // Its sheet over the field says it.
+        change(room, String::new(), window, cx);
         crate::typing::hand::put(room, std::path::Path::new(path), window, cx);
         return crate::typing::touch::align();
     }
@@ -301,12 +428,15 @@ fn take(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         return cx.notify();
     }
     if let Some(key) = id.strip_prefix(TOOL) {
-        room.body.chimes.play(Chime::Pick);
-        // What was typed to find it goes: its chip over the field says it.
-        let rest = crate::typing::suggest::without(&room.fields.text.read(cx).value()).to_owned();
-        room.parts.crew.mention.ids.clear();
-        room.fields.write(rest, window, cx);
+        // Its chip over the field says it.
+        change(room, String::new(), window, cx);
         use_tool(room, key, window, cx);
+        crate::typing::touch::align();
+        return cx.notify();
+    }
+    // A skill and a pull request are written as they always are, and the field already knows how to paint them.
+    if let Some(put) = id.strip_prefix(SKILL).map(|name| format!("/{name} ")).or_else(|| id.strip_prefix(PULL).map(|n| format!("PR #{n} "))) {
+        change(room, put, window, cx);
         crate::typing::touch::align();
         return cx.notify();
     }
@@ -316,7 +446,10 @@ fn take(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
         let name = chosen.name.clone();
         crate::links::choose(room, chosen, window, cx);
         name
-    } else if let Some(local) = id.strip_prefix(LOCAL) { local.to_owned() } else {
+    } else if let Some(local) = id.strip_prefix(LOCAL) { local.to_owned() } else if let Some(device) = id.strip_prefix(DEVICE) {
+        let Some(name) = devices(room).into_iter().find(|d| d.0 == device).map(|d| d.1) else { return };
+        name
+    } else {
         let Some(name) = room.desk.read(|s| s.crew.member(&id).map(|m| m.profile.name.clone())) else { return };
         name
     };
@@ -334,13 +467,18 @@ pub fn key(room: &mut Room, stroke: &Keystroke, window: &mut Window, cx: &mut Co
     if room.parts.crew.mention.open.is_none() || token(&text).is_none() && crate::typing::linked::typed(room, &text).is_none() || menu::is_open(cx) || crate::typing::picker::is_open(room) || m.platform || m.control || m.alt || m.shift || !room.fields.text.focus_handle(cx).is_focused(window) { return false; }
     let s = &mut room.parts.crew.mention;
     // Offered without «@», Return still sends: the words may be an ordinary sentence. Tab or the arrows choose.
-    if stroke.key == "enter" && s.at == 0 && token(&text).is_none() { return false; }
+    if stroke.key == "enter" && s.light.at == 0 && token(&text).is_none() { return false; }
     let count = s.ids.len();
     match stroke.key.as_str() {
-        "up" if count > 0 => { s.at = (s.at + count - 1) % count; s.scroll.scroll_to_item(s.at); }
-        "down" if count > 0 => { s.at = (s.at + 1) % count; s.scroll.scroll_to_item(s.at); }
+        "up" if count > 0 => s.light.step(-1),
+        "down" if count > 0 => s.light.step(1),
         "tab" | "enter" if count > 0 => take(room, window, cx),
-        "escape" => { s.dismissed = Some(text); s.open = None; s.ids.clear(); }
+        "escape" => {
+            (s.open, s.dismissed) = (None, Some(text.clone()));
+            s.ids.clear();
+            // «@skills:» was written by the «+» and says nothing by itself.
+            if token(&text).is_some_and(|t| parted(t).0.is_some()) { let rest = crate::typing::suggest::without(&text).to_owned(); room.fields.write(rest, window, cx); }
+        }
         _ => return false,
     }
     cx.notify();
@@ -380,7 +518,7 @@ pub fn send(room: &mut Room, words: &str, window: &mut Window, cx: &mut Context<
 
 #[cfg(test)]
 mod tests {
-    use super::{Connector, marks, named, skills};
+    use super::{Connector, Kind, marks, named, parted, skills, token};
     #[test]
     fn the_skills_are_marked() {
         let one = |name: &str| bruh_core::skills::Skill { name: name.into(), path: String::new(), enabled: true, ..Default::default() };
@@ -388,6 +526,14 @@ mod tests {
         assert_eq!(skills("añade y /revisar, por favor", &all), [9..17]);
         assert_eq!(skills("usa /revisar y /dibujar", &all), [4..12, 15..23]);
         assert!(skills("src/revisar", &all).is_empty() && skills("/nada", &all).is_empty());
+    }
+    #[test]
+    fn a_group_is_asked_for_by_its_name() {
+        assert_eq!((token("mira @skills:"), token("@archivos:src/ma"), token("@src/ma")), (Some("skills:"), Some("archivos:src/ma"), None));
+        assert_eq!((parted("skills:rev"), parted("Archivos:"), parted("devices:mac")), ((Some(Kind::Skills), "rev"), (Some(Kind::Files), ""), (Some(Kind::Devices), "mac")));
+        assert_eq!((parted("revisor"), parted("nada:x")), ((None, "revisor"), (None, "nada:x")));
+        // What each one writes is what it is known by.
+        for k in Kind::ALL { assert_eq!(parted(&format!("{}:", k.word())), (Some(k), "")); }
     }
     #[test]
     fn whole_names_are_marked() {

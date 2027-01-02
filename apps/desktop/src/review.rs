@@ -12,7 +12,7 @@ use gpui::*;
 use gpui_component::input::{InputEvent, TextareaState};
 use std::{collections::{HashMap, HashSet}, ops::{Range, RangeInclusive}, path::{Path, PathBuf}, rc::Rc, sync::Arc};
 
-pub use page::{counts, header, page};
+pub use page::{counts, has_header, header, page};
 use list::Columns;
 /// The answer whose changes are on the page.
 pub fn answer(room: &Room) -> Option<String> { room.parts.review.source.as_ref().and_then(|s| s.answer.as_ref().map(|a| a.1.clone())) }
@@ -369,7 +369,7 @@ fn choose(room: &mut Room, next: Source, path: Option<String>, cx: &mut Context<
 /// Room for two columns of code: a panel narrower than this grows when they are asked for.
 const ROOMY: f32 = 760.0;
 /// One column or two, whatever the width. The panel makes room for two and gives it back.
-fn set_columns(room: &mut Room, to: Columns, cx: &mut Context<Room>) {
+pub(crate) fn set_columns(room: &mut Room, to: Columns, cx: &mut Context<Room>) {
     room.parts.review.columns = to;
     room.body.prefs.set("reviewColumns", to.key());
     let key = crate::sides::kind(Side::Changes);

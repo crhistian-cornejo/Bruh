@@ -12,7 +12,7 @@ pub(super) fn chip(room: &mut Room, named: bool, window: &mut Window, cx: &mut C
     let face = div().h(px(26.0)).px(px(8.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(l.ink.opacity(0.06)).child(logo(now.client, 13.0))
         .when(named, |d| d.child(div().whitespace_nowrap().text_size(px(12.0)).text_color(l.ink.opacity(0.75)).child(short.clone())).child(glyph("chevron-down", 12.0, l.soft)));
     let seen = window.use_keyed_state("music-family", cx, |_, _| None::<Client>);
-    let light = window.use_keyed_state("music-models-light", cx, |_, _| RowLight::new(8.0));
+    let light = window.use_keyed_state("music-models-light", cx, |_, _| RowLight::new(f32::from(crate::look::corner::ROW)));
     let knob = window.use_keyed_state("music-effort", cx, |_, _| effort::Knob::default());
     let act = cx.weak_entity();
     let closed = seen.clone();

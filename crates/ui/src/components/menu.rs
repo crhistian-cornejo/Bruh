@@ -76,6 +76,8 @@ pub struct Entry {
     pub picture: Option<Picture>,
     /// What stands at the right of the row and may change while the menu is open, such as a clock.
     pub tail: Option<Picture>,
+    /// The longest words its tail may say, when they are more than a clock: the menu is made wide enough for them.
+    pub widest: SharedString,
     pub on: bool,
     pub off: bool,
     pub danger: bool,
@@ -103,6 +105,8 @@ impl Entry {
     pub fn logo(mut self, draw: impl Fn(f32, &mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.logo = Some(Rc::new(draw)); self }
     pub fn picture(mut self, draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.picture = Some(Rc::new(draw)); self }
     pub fn tail(mut self, draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.tail = Some(Rc::new(draw)); self }
+    /// The same for a value in words with an arrow after it.
+    pub fn tail_as(mut self, widest: impl Into<SharedString>, draw: impl Fn(&mut Window, &mut App) -> AnyElement + 'static) -> Entry { self.widest = widest.into(); self.tail(draw) }
     /// A symbol resolved through the unified icon set.
     pub fn symbol(mut self, name: &str) -> Entry { self.art = Some(name.to_owned().into()); self }
     /// Unified icon entry (keeps the historical two-argument call site, resolving the canonical name).
@@ -151,7 +155,9 @@ impl Plan {
         if names > 0.0 { text = text.max(names + 16.0); }
         // The margins, the picture and what goes at the right: the check, the keys or the arrow.
         // A letter in its key and the air before it take more than an arrow does.
-        let right = if entries.iter().any(|e| e.tail.is_some()) { 80.0 } else if entries.iter().any(|e| !e.letter.is_empty()) { 48.0 } else if entries.iter().any(|e| e.on) { CHECK } else { 36.0 };
+        // Words at the right go with the arrow and the three gaps of the row.
+        let worded = entries.iter().filter(|e| !e.widest.is_empty()).map(|e| measure(&e.widest, 12.0).ceil() + 16.0 + 22.0).fold(0.0, f32::max);
+        let right = if entries.iter().any(|e| e.tail.is_some()) { worded.max(80.0) } else if entries.iter().any(|e| !e.letter.is_empty()) { 48.0 } else if entries.iter().any(|e| e.on) { CHECK } else { 36.0 };
         let wide = (text.ceil() + 24.0 + if pictures { 26.0 } else { 0.0 } + right).clamp(150.0, 340.0);
         Plan { names, tops, wide, whole: wide, tall: y + PAD, pictures }
     }
@@ -241,7 +247,7 @@ impl Lamp {
     pub fn sides(&self, y: f32) -> (f32, f32) {
         let start = self.neck.y + self.neck.h;
         let wide = mix(step((y - start) / (self.card.y + self.card.h - start)), 1.0, self.open);
-        let radius = CORNER.min((self.bottom - self.top) / 2.0).max(0.0);
+        let radius = crate::theme::corner::grown(CORNER).min((self.bottom - self.top) / 2.0).max(0.0);
         let near = (y - self.top).min(self.bottom - y).clamp(0.0, radius);
         let round = radius - (radius * radius - (radius - near) * (radius - near)).max(0.0).sqrt();
         (mix(self.neck.x, self.card.x, wide) + round, mix(self.neck.x + self.neck.w, self.card.x + self.card.w, wide) - round)
@@ -273,6 +279,12 @@ mod tests {
     use super::{arrival, beside, entrance, exit, place, room_beside, tall, Entry, Lamp, Plan, Rect};
     fn entries() -> Vec<Entry> {
         vec![Entry::header("Adjuntar"), Entry::row("Archivos…", |_, _| {}).note("PDF, Word").icon("paperclip"), Entry::line(), Entry::row("Ábaco", |_, _| {}).enabled(false), Entry::row("Skill", |_, _| {})]
+    }
+    #[test]
+    fn the_words_at_the_right_take_nothing_from_the_title() {
+        let wide = |said: &'static str| Plan::new(&[Entry::row("Modo", |_, _| {}).tail_as(said, |_, _| unreachable!())], |t, _| t.chars().count() as f32 * 8.0).wide;
+        assert_eq!(wide("Claro"), 150.0);
+        assert!(wide("Como el sistema") >= 24.0 + 4.0 * 8.0 + 22.0 + 15.0 * 8.0 + 16.0);
     }
     #[test]
     fn the_chosen_one_is_read_whole_beside_its_check() {

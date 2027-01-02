@@ -50,6 +50,23 @@ fn name(room: &mut Room, id: String, cx: &mut Context<Room>) {
     let desk = room.desk.clone();
     cx.background_executor().spawn(async move { if let Some(name) = ask(client, &model, &brief) { give(&desk, &id, name, true); } }).detach();
 }
+/// Another name for the one in front, asked for by the user: also if it was given by hand.
+pub fn again(room: &mut Room, id: &str, cx: &mut Context<Room>) {
+    let due = room.desk.read(|s| s.chat(id).and_then(|c| {
+        let client = titles::client(c);
+        Some((client, if c.engine.client == client { c.engine.model.clone() } else { String::new() }, titles::brief(&c.items, false)?))
+    }));
+    let Some((client, model, brief)) = due else { return };
+    if matches!(client, Client::Devin | Client::Cursor | Client::Perplexity) { room.notice = Some(t!("Este modelo no escribe títulos. Cámbialo a mano.").into()); cx.notify(); return; }
+    let (desk, id) = (room.desk.clone(), id.to_owned());
+    cx.spawn(async move |this, cx| {
+        let name = cx.background_executor().spawn(async move { ask(client, &model, &brief) }).await;
+        let _ = this.update(cx, |room, cx| {
+            match name { Some(name) => { desk.edit(&id, |c| c.named = false); give(&desk, &id, name, true) } None => room.notice = Some(t!("No pude generar otro título. Vuelve a probar en un momento.").into()) }
+            cx.notify();
+        });
+    }).detach();
+}
 /// The ones from before there were titles, once ever and one after another.
 pub fn old(room: &mut Room, cx: &mut Context<Room>) {
     if std::env::var_os("BRUH_SCRIPT").is_some() { return; }

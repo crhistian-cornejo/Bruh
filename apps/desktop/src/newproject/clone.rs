@@ -289,7 +289,7 @@ impl Render for Cloner {
         else { self.words(t!("Sin coincidencias").into(), t!("Escribe dueño/repositorio para traer otro."), l) };
 
         let ask = cx.listener(|c, _, _, cx| c.hub.update(cx, |hub, cx| hub.ask(true, cx)));
-        let again = div().size(px(24.0)).flex_none().flex().items_center().justify_center().rounded_full().when(self.hot == Some(Hot::Again), |d| d.bg(l.ink.opacity(0.10)))
+        let again = div().size(px(24.0)).flex_none().flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).when(self.hot == Some(Hot::Again), |d| d.bg(l.ink.opacity(0.10)))
             .child(if asking { Spinner::new(l.soft).sized(12.0, 1.6).into_any_element() } else { round("newproject-again", "rotate-cw", t!("Actualizar lista"), cx).size(px(24.0)).on_click(ask).into_any_element() });
         let me = cx.entity().downgrade();
         let way = Choices::new(vec![("newproject-ssh".into(), "SSH".into(), ssh), ("newproject-https".into(), "HTTPS".into(), !ssh)]).small().air(7.0).gap(px(4.0)).on_change(move |&i, _, cx| { let _ = me.update(cx, |c, cx| c.way(i == 0, cx)); });

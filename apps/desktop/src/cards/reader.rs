@@ -75,12 +75,59 @@ impl Render for Reader {
         let (lit, wraps) = (self.lit, code::wraps());
         if self.wrapped != wraps { (self.wrapped, self.across) = (wraps, 0.0); self.list.remeasure(); }
         let across = self.across;
-        let body = list(self.list.clone(), move |at, _, cx| div().w_full().flex().justify_center().px(px(6.0)).child(div().w_full().max_w(px(760.0)).when(lit == Some(at), |d| d.px(px(8.0)).mx(px(-8.0)).rounded(px(6.0)).bg(crate::outputs::find::marker(false).opacity(0.22)).border_l_2().border_color(crate::outputs::find::marker(true).opacity(1.0))).child(row(at, &parts[at], &base, across, cx))).into_any_element()).size_full();
+        let is_source = self.parts.first().is_some_and(|p| matches!(p.kind, Kind::Source));
+        let bare = self.bare;
+        let body = list(self.list.clone(), move |at, _, cx| {
+            let inner = div()
+                .w_full()
+                .when(!is_source, |d| d.max_w(px(760.0)))
+                .when(lit == Some(at), |d| {
+                    d.px(px(8.0))
+                        .mx(px(-8.0))
+                        .rounded(px(6.0))
+                        .bg(crate::outputs::find::marker(false).opacity(0.22))
+                        .border_l_2()
+                        .border_color(crate::outputs::find::marker(true).opacity(1.0))
+                })
+                .child(row(at, &parts[at], &base, across, cx));
+            let line = div().w_full().flex().when(!is_source, |d| d.justify_center());
+            // Source files without wrap run flush to the right divider (zero wasted margin); wrapped code & prose keep balanced padding.
+            let line = if is_source && bare {
+                if wraps { line.pl(px(10.0)).pr(px(12.0)) } else { line.pl(px(10.0)).pr_0() }
+            } else if bare {
+                line.px(px(14.0))
+            } else {
+                line.px(px(6.0))
+            };
+            line.child(inner).into_any_element()
+        })
+        .size_full();
         let fade = self.loaded;
         if self.bare {
+            let view_w = f32::from(self.list.viewport_bounds().size.width);
+            // Subtle right-edge fade when non-wrapping source code overflows past the pane edge.
+            let overflow_right = if is_source && !wraps && view_w > 1.0 {
+                (self.longest as f32 * 7.2 + 52.0 - view_w - across).max(0.0)
+            } else {
+                0.0
+            };
+            let right_fade = if overflow_right > 2.0 { (overflow_right * 0.9).min(24.0) } else { 0.0 };
             return match said {
                 Some(words) => div().size_full().flex().justify_center().pt(px(40.0)).text_size(px(13.0)).text_color(l.soft).child(words).into_any_element(),
-                None => div().id("reader-lines").size_full().text_color(l.ink).when(!wraps, |d| d.on_scroll(cx.listener(Reader::slide))).child(body).into_any_element(),
+                None => {
+                    let inner: AnyElement = if right_fade > 0.5 {
+                        crate::frost::fade_horizontal(body, 0.0, right_fade).size_full().into_any_element()
+                    } else {
+                        body.into_any_element()
+                    };
+                    div()
+                        .id("reader-lines")
+                        .size_full()
+                        .text_color(l.ink)
+                        .when(!wraps, |d| d.on_scroll(cx.listener(Reader::slide)))
+                        .child(inner)
+                        .into_any_element()
+                }
             };
         }
         let (rim, corner) = super::silhouette(cx);
@@ -105,7 +152,7 @@ impl Reader {
     fn slide(&mut self, e: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {
         let by = e.delta.pixel_delta(px(16.0));
         if by.x.abs() <= by.y.abs() { return; }
-        let most = (self.longest as f32 * 7.0 + 60.0 - f32::from(self.list.viewport_bounds().size.width)).max(0.0);
+        let most = (self.longest as f32 * 7.2 + 52.0 - f32::from(self.list.viewport_bounds().size.width)).max(0.0);
         let to = (self.across - f32::from(by.x)).clamp(0.0, most);
         if to != self.across { self.across = to; cx.notify(); }
     }
@@ -166,7 +213,7 @@ fn row(at: usize, part: &Part, base: &Path, across: f32, cx: &mut App) -> Div {
             let code = code::Code::new(part.text.clone(), language.trim());
             let group = SharedString::from(format!("code {at}"));
             div().relative().w_full().min_w_0().group(group.clone())
-                .child(div().w_full().min_w_0().rounded(px(12.0)).bg(l.ink.opacity(code::TINT)).border_1().border_color(l.ink.opacity(0.11)).px(px(9.0)).py(px(7.0)).font_family(code::mono()).text_size(px(12.0)).line_height(px(17.0)).child(code::coloured(code.text.clone(), &code.spans, cx)))
+                .child(div().w_full().min_w_0().rounded(px(12.0)).bg(l.ink.opacity(code::TINT)).border_1().border_color(l.ink.opacity(0.11)).px(px(9.0)).py(px(7.0)).font_family(code::mono()).text_size(px(crate::coding::sized(12.0))).line_height(px(crate::coding::sized(17.0))).child(code::coloured(code.text.clone(), &code.spans, cx)))
                 .child(copy::corner(format!("copy doc {at}"), group, t!("Copiar"), code.text.clone(), cx))
         }
         Kind::Math => div().w_full().child(math::display(format!("doc {at}"), &part.text, 13.5, cx)),
@@ -174,9 +221,28 @@ fn row(at: usize, part: &Part, base: &Path, across: f32, cx: &mut App) -> Div {
         Kind::Pictures(all) => div().w_full().flex().flex_col().items_center().gap(px(8.0)).children(all.iter().enumerate().map(|(i, p)| picture(at * 100 + i, p, base))),
         Kind::Rule => rule(),
         // The number stays beside its line even when a long line wraps.
-        Kind::Source => div().flex().gap(px(10.0)).py(px(0.5)).font_family(code::mono()).text_size(px(11.5)).line_height(px(16.0))
-            .child(div().flex_none().w(px(30.0)).flex().justify_end().text_color(l.faint).child(part.line.to_string()))
-            .child(div().flex_1().min_w_0().map(|d| if code::wraps() { d } else { d.overflow_hidden().whitespace_nowrap() }).child(div().ml(px(-across)).child(code::coloured(part.text.clone().into(), &part.spans, cx)))),
+        Kind::Source => {
+            let wraps = code::wraps();
+            let text_col = div()
+                .flex_1()
+                .min_w_0()
+                .map(|d| if wraps { d } else { d.overflow_hidden().whitespace_nowrap() })
+                .child(div().ml(px(-across)).child(code::coloured(part.text.clone().into(), &part.spans, cx)));
+            let text_col: AnyElement = if !wraps && across > 2.0 {
+                crate::frost::fade_horizontal(text_col, (across * 0.8).min(14.0), 0.0).flex_1().min_w_0().into_any_element()
+            } else {
+                text_col.into_any_element()
+            };
+            div()
+                .flex()
+                .gap(px(10.0))
+                .py(px(0.5))
+                .font_family(code::mono())
+                .text_size(px(crate::coding::sized(11.5)))
+                .line_height(px(crate::coding::sized(16.0)))
+                .child(div().flex_none().w(px(crate::coding::sized(30.0))).flex().justify_end().text_color(l.faint).child(part.line.to_string()))
+                .child(text_col)
+        }
     };
     div().relative().w_full().pt(px(gap)).pl(px(part.indent as f32 * 16.0 + if part.quoted { 12.0 } else { 0.0 }))
         .when(part.quoted, |d| d.text_color(l.soft).child(div().absolute().left_0().top(px(gap)).bottom_0().w(px(3.0)).rounded_full().bg(l.ink.opacity(0.22))))

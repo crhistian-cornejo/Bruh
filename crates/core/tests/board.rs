@@ -92,6 +92,25 @@ mod crew {
         p.until("que acabe", |s| !s.live.contains_key(&chat) && s.chat(&chat).unwrap().items.len() == 4);
         assert_eq!((p.last(&chat).text.as_str(), p.told("siguen sin respuesta final").len()), ("hola", 0));
     }
+    /// What cuts in is answered at once, before what was already waiting, and nothing goes back to where it was written.
+    #[test]
+    fn something_cuts_in() {
+        let p = Place::new("corta");
+        let chat = p.chat();
+        let after = |words: &str| p.desk.send_posts(&chat, words, vec![], vec![], None, true);
+        p.desk.send(&chat, "duerme");
+        p.chat_sleeps(&chat);
+        after("di segundo");
+        let turn = p.desk.read(|s| s.live[&chat].turn.clone());
+        p.desk.cut_in(&chat, "otro turno");
+        assert!(p.desk.read(|s| s.live.contains_key(&chat)), "ese turno ya acabó");
+        after("di primero");
+        p.desk.cut_in(&chat, &turn);
+        p.until("que acabe", |s| !s.live.contains_key(&chat) && s.chat(&chat).unwrap().items.len() == 6);
+        let (items, back) = p.desk.read(|s| (s.chat(&chat).unwrap().items.clone(), s.back.contains_key(&chat) || s.queue.contains_key(&chat)));
+        assert!(items[1].stopped && !back);
+        assert_eq!([&items[3], &items[5]].map(|i| i.text.as_str()), ["primero", "segundo"]);
+    }
     #[test]
     fn a_conversation_goes_to_another_model_with_what_was_behind() {
         let p = Place::new("modelo");

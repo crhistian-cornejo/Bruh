@@ -146,7 +146,7 @@ pub fn suited<'a>(role: &str, all: &'a [Skill]) -> Vec<&'a Skill> {
     ranked.sort_by(|a, b| b.0.cmp(&a.0));
     ranked.into_iter().take(SUITED).map(|(_, s)| s).collect()
 }
-/// The ones a message mentions as «/name», each a word of its own, in the order they are written and once each.
+/// The ones a message mentions as «/name» or «$name», as Codex writes them, each a word of its own, in the order they are written and once each.
 pub fn mentioned<'a>(words: &str, all: &'a [Skill]) -> Vec<&'a Skill> {
     let mut found: Vec<&Skill> = Vec::new();
     for skill in words.split_whitespace().filter_map(|w| written(w, all)) { if !found.contains(&skill) { found.push(skill); } }
@@ -154,7 +154,7 @@ pub fn mentioned<'a>(words: &str, all: &'a [Skill]) -> Vec<&'a Skill> {
 }
 /// The one a word names. A whole name wins over another that only ends the same; between two that only end the same, neither.
 pub fn written<'a>(word: &str, all: &'a [Skill]) -> Option<&'a Skill> {
-    let w = word.strip_prefix('/')?.trim_end_matches([',', '.', ';', ':', '!', '?', ')']).to_lowercase();
+    let w = word.strip_prefix(['/', '$'])?.trim_end_matches([',', '.', ';', ':', '!', '?', ')']).to_lowercase();
     if let Some(whole) = all.iter().find(|s| s.name.to_lowercase() == w) { return Some(whole); }
     let mut same = all.iter().filter(|s| s.short().to_lowercase() == w);
     same.next().filter(|_| same.next().is_none())
@@ -220,6 +220,7 @@ mod tests {
         assert_eq!(super::in_folder(&proj).iter().map(|s| s.short()).collect::<Vec<_>>(), ["local-only"]);
         let names = |text: &str, all: &[Skill]| mentioned(text, all).iter().map(|s| s.name.clone()).collect::<Vec<_>>();
         assert_eq!(names("usa /Revisar, por favor", &all), ["revisar"]);
+        assert_eq!(names("usa $revisar y cobra $5", &all), ["revisar"]);
         assert!(names("mira src/revisar", &all).is_empty() && names("/otra", &all).is_empty());
         let one = |name: &str| Skill { name: name.into(), ..Skill::default() };
         let several = [one("earshot"), one("cinetic"), one("otro:cinetic")];

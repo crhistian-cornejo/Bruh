@@ -27,7 +27,7 @@ fn read(room: &Room, list: &str) -> Seen {
         beat: s.beat_of(list), paused: s.paused(list), can: s.can_round(list),
     })
 }
-fn mark(d: &Duty) -> &'static str { match (&d.state, &d.on) { (Stage::Waiting, On::User) => "hand", (Stage::Waiting, _) => "hourglass", _ if d.every > 0 => "repeat", _ => "circle" } }
+fn mark(d: &Duty) -> &'static str { match (&d.state, &d.on) { (Stage::Claimed, _) => "play", (Stage::Waiting, On::User) => "hand", (Stage::Waiting, _) => "hourglass", _ if d.every > 0 => "repeat", _ => "circle" } }
 
 /// Nothing when nothing is left there.
 pub fn place(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
@@ -35,14 +35,14 @@ pub fn place(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let seen = read(room, &list);
     if seen.duties.is_empty() && seen.wakes.is_empty() { return None; }
     let l = Look::of(cx);
-    let light = room.parts.crew.duties.get_or_insert_with(|| cx.new(|_| RowLight::new(10.0))).clone();
+    let light = room.parts.crew.duties.get_or_insert_with(|| cx.new(|_| RowLight::new(f32::from(crate::look::corner::ROW)))).clone();
     let name = |id: &str| seen.names.iter().find(|n| n.0 == id).map(|n| n.1.clone()).unwrap_or_default();
     let now_list = list.clone();
     let head = div().h(px(29.0)).flex().items_center().px(px(8.0)).text_size(px(13.0)).line_height(px(17.0)).font_weight(FontWeight::SEMIBOLD).child(t!("Pendientes")).child(div().flex_1())
         .when(seen.can, |d| d.child(sides::action("pending-round", "refresh-cw", t!("Hacer una ronda ahora"), false, cx).size(px(24.0)).mr(px(-4.0)).on_click(cx.listener(move |room, _, _, cx| { room.desk.round_now(&now_list); cx.notify(); }))));
     let line = |id: SharedString, icon: &'static str, strong: bool, title: String, under: String, whole: String| {
         use crate::speech::tip::Named as _;
-        row(&light, id).w_full().flex_none().min_h(px(if under.is_empty() { 34.0 } else { 46.0 })).py(px(5.0)).px(px(8.0)).flex().items_start().gap(px(10.0)).rounded(px(10.0)).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
+        row(&light, id).w_full().flex_none().min_h(px(if under.is_empty() { 34.0 } else { 46.0 })).py(px(5.0)).px(px(8.0)).flex().items_start().gap(px(10.0)).rounded(crate::look::corner::ROW).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1)))
             .child(div().w(px(18.0)).h(px(18.0)).flex_none().flex().items_center().justify_center().child(glyph(icon, 15.0, if strong { l.ink } else { l.soft })))
             .child(div().flex_1().min_w_0().flex().flex_col()
                 .child(div().text_size(px(13.0)).line_height(px(17.0)).line_clamp(2).text_ellipsis().when(strong, |d| d.font_weight(FontWeight::MEDIUM)).child(title))
@@ -52,7 +52,11 @@ pub fn place(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let mut all: Vec<AnyElement> = vec![];
     for d in &seen.duties {
         let mine = d.needs_user();
+        let claimed = d.claimed();
         let state = match (&d.state, &d.on) {
+            (Stage::Claimed, _) if !d.review.is_empty() => tf!("En revisión por {who}", who = d.review),
+            (Stage::Claimed, _) if !d.owner.is_empty() => tf!("Reclamado por {who}", who = d.owner),
+            (Stage::Claimed, _) => t!("Reclamado").to_owned(),
             (Stage::Waiting, On::User) => t!("Te espera").to_owned(),
             (Stage::Waiting, On::Agent(a)) => tf!("Espera a {names}", names = name(a)),
             (Stage::Waiting, On::Outside) => t!("En espera").into(),
@@ -63,12 +67,13 @@ pub fn place(room: &mut Room, cx: &mut Context<Room>) -> Option<AnyElement> {
         let urgent = if d.high { t!("Urgente") } else { "" };
         let under = [who.as_str(), state.as_str(), urgent].into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
         let (to, key) = (list.clone(), d.id.clone());
-        all.push(line(SharedString::from(format!("duty-{}", d.id)), mark(d), mine || d.high, d.title.clone(), under, if d.title.chars().count() > 56 { format!("{}\n{}", d.title, d.note).trim().to_owned() } else { d.note.clone() }).on_click(cx.listener(move |_, e: &ClickEvent, window, cx| {
+        all.push(line(SharedString::from(format!("duty-{}", d.id)), mark(d), mine || claimed || d.high, d.title.clone(), under, if d.title.chars().count() > 56 { format!("{}\n{}", d.title, d.note).trim().to_owned() } else { d.note.clone() }).on_click(cx.listener(move |_, e: &ClickEvent, window, cx| {
             let me = cx.weak_entity();
             let set = |words: &'static str, icon: &'static str, state: Stage| { let (me, to, key) = (me.clone(), to.clone(), key.clone()); Entry::row(words, move |_, cx| { let _ = me.update(cx, |room, cx| { room.desk.settle_duty(&to, &key, state); cx.notify(); }); }).sf(icon, icon) };
             // What the user had to do is done by the user, and what it held up goes on.
             let goes = { let (me, to, key) = (me.clone(), to.clone(), key.clone()); Entry::row(t!("Ya lo hice, sigue"), move |_, cx| { let _ = me.update(cx, |room, cx| { room.desk.resume_duty(&to, &key); cx.notify(); }); }).sf("play", "play") };
-            let mut rows = if mine { vec![goes] } else { vec![] };
+            let release = { let (me, to, key) = (me.clone(), to.clone(), key.clone()); Entry::row(t!("Liberar"), move |_, cx| { let _ = me.update(cx, |room, cx| { room.desk.release_duty(&to, &key); cx.notify(); }); }).sf("undo", "rotate-ccw") };
+            let mut rows = if mine { vec![goes] } else if claimed { vec![release] } else { vec![] };
             rows.extend([set(t!("Hecho"), "check", Stage::Done), set(t!("Descartar"), "x", Stage::Dropped)]);
             menu::open(rows, Bounds::new(e.position(), size(px(1.0), px(1.0))), true, window, cx);
         })).into_any_element());

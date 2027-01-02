@@ -55,10 +55,10 @@ pub fn chip(room: &Room, cx: &mut Context<Room>) -> Option<AnyElement> {
     let p = get(room)?;
     let l = Look::of(cx);
     let words = if p.element.is_empty() { p.title.clone() } else { p.element.clone() };
-    let close = crate::feel::stir("unpoint", div().id("unpoint").size(px(18.0)).flex().items_center().justify_center().rounded_full().cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.10)))
+    let close = crate::feel::stir("unpoint", div().id("unpoint").size(px(18.0)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).cursor_pointer().hover(move |s| s.bg(l.ink.opacity(0.10)))
         .child(glyph("xmark", 10.0, l.soft)).aria_label(t!("Quitar la referencia"))
         .on_click(cx.listener(|room, _, _, cx| { if room.parts.canvas.ui.again.take().is_some() { return cx.notify(); } if let Some(s) = &mut room.parts.canvas.studio { s.select(None); } cx.notify(); })));
-    let chip = div().flex().flex_none().max_w_full().items_center().gap(px(7.0)).pl(px(10.0)).pr(px(5.0)).h(px(28.0)).rounded_full().bg(l.ink.opacity(0.08))
+    let chip = div().flex().flex_none().max_w_full().items_center().gap(px(7.0)).pl(px(10.0)).pr(px(5.0)).h(px(28.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08))
         .child(glyph(p.symbol, 14.0, l.ink))
         .child(div().flex_none().max_w(px(220.0)).truncate().text_size(px(12.5)).font_weight(FontWeight::MEDIUM).child(words))
         .when(!p.element.is_empty(), |d| d.child(div().min_w_0().truncate().text_size(px(12.0)).text_color(l.soft).child(tf!("en {name}", name = p.title))))

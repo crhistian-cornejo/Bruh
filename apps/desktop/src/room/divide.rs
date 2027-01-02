@@ -5,7 +5,7 @@ use crate::{sides::geometry, speech::tip::tip, stage::View};
 use std::cell::Cell;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Edge { Left, Right, Top, Bottom }
+pub(crate) enum Edge { Left, Right, Top, Bottom }
 
 impl Edge {
     fn first(self) -> bool { matches!(self, Self::Left | Self::Top) }
@@ -107,7 +107,7 @@ impl Room {
         self.join(cx);
     }
 
-    pub(super) fn divide(&mut self, id: Option<&str>, edge: Edge, cx: &mut Context<Self>) {
+    pub(crate) fn divide(&mut self, id: Option<&str>, edge: Edge, cx: &mut Context<Self>) {
         let target = id.filter(|id| Some(*id) != self.chat.as_deref());
         if let Some(other) = self.split.other.as_mut().filter(|o| target.is_none() || o.chat.as_deref() == target) {
             other.edge = edge;
@@ -124,7 +124,7 @@ impl Room {
         cx.notify();
     }
 
-    pub(super) fn join(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn join(&mut self, cx: &mut Context<Self>) {
         self.split.other = None;
         self.split.resizing = None;
         self.remeasure();
@@ -217,7 +217,7 @@ impl Room {
             id.as_ref().and_then(|id| self.desk.read(|s| s.chat(id).map(|c| c.title.clone())))
                 .unwrap_or_else(|| t!("Nueva conversación").to_owned())
         };
-        let left = if edge.first() && cfg!(target_os = "macos") { geometry::LIGHTS * (1. - self.parts.sides.rail.value().clamp(0., 1.)) } else { 0. };
+        let left = if edge.first() { crate::sides::shell::lead(self) } else { 0. };
         let right = if matches!(edge, Edge::Right | Edge::Top) { self.corner() } else { 0. };
         let close = tip("tip join-split", t!("Cerrar este lado")).below().child(
             crate::sides::bare("join-split", "x", t!("Cerrar este lado"), false, cx)

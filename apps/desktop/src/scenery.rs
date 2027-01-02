@@ -14,7 +14,7 @@ pub(crate) use bruh_ui::beat;
 pub mod emblem;
 pub(crate) mod cloth;
 mod illustration;
-pub(crate) use illustration::Illustration;
+pub(crate) use illustration::{Illustration, Scene};
 #[cfg_attr(not(feature = "puppet"), allow(dead_code))]
 pub mod loops;
 pub(crate) mod grain;
@@ -36,7 +36,14 @@ use bruh_core::{desk::Status, store};
 use bruh_system::prefs::Prefs;
 use gpui::{prelude::*, *};
 use gpui_component::{Root, Theme};
-use place::{Backdrop, Choice, Scheme, hsla};
+pub use place::{Backdrop, Scheme, colours};
+use place::{Choice, hsla};
+
+/// Current user-chosen light/dark appearance scheme.
+pub fn current_backdrop(cx: &App) -> Backdrop { cx.try_global::<Kept>().map_or(Backdrop::Natural, |k| k.choice.backdrop) }
+pub fn current_scheme(cx: &App) -> Scheme {
+    cx.try_global::<Kept>().map_or(Scheme::System, |k| k.choice.scheme)
+}
 use std::{sync::mpsc::{Sender, channel}, time::{Duration, Instant}};
 
 /// What is chosen, for the whole app.
@@ -146,7 +153,7 @@ fn tone(l: &mut Look, backdrop: Backdrop, dark: bool, solid: bool) {
             let [top, foot] = place::PALETTES[i].ground(dark);
             let mid = place::mix(top, foot, 0.5);
             (l.paper, l.card) = (hsla(mid), hsla(place::mix(mid, white, if dark { 0.07 } else { 0.55 })));
-            let (ink, under) = (if dark { 0xECECEC } else { 0x1B1B1B }, nearest(backdrop, dark));
+            let (ink, under) = (if dark { 0xECECEC } else { 0x1B1B1B }, closest(backdrop, dark));
             for c in [&mut l.hue, &mut l.good, &mut l.bad, &mut l.wait] { *c = legible(*c, hsla(under), dark); }
             (enough(ink, under, 0.72, 5.5), enough(ink, under, 0.62, 4.5))
         }
@@ -155,7 +162,7 @@ fn tone(l: &mut Look, backdrop: Backdrop, dark: bool, solid: bool) {
             l.ink = hsla(t.text());
             (l.paper, l.card) = (hsla(t.ground), hsla(place::mix(t.ground, t.text(), 0.07)));
             // The foot is where its own colour gets closest to the words.
-            let under = nearest(backdrop, dark);
+            let under = closest(backdrop, dark);
             l.hue = legible(l.hue, hsla(under), dark);
             (enough(t.text(), under, 0.78, 5.5), enough(t.text(), under, 0.66, 4.5))
         }
@@ -236,6 +243,11 @@ fn nearest(backdrop: Backdrop, dark: bool) -> u32 {
         }
     }
 }
+/// The same with the frame, whose bar has words too.
+fn closest(backdrop: Backdrop, dark: bool) -> u32 {
+    let (page, [frame, _]) = (nearest(backdrop, dark), frame_of(backdrop, dark));
+    if (place::light(frame) > place::light(page)) == dark { frame } else { page }
+}
 pub fn over_scene(colour: Hsla, cx: &App) -> Hsla {
     match cx.try_global::<Kept>() { Some(k) => code_over(colour, k.choice.backdrop, k.dark), None => colour }
 }
@@ -266,6 +278,42 @@ pub fn phone_theme(backdrop: Backdrop) -> Option<bruh_link::words::Theme> {
     });
     Some(bruh_link::words::Theme { light: tone(false)?, dark: tone(true)? })
 }
+/// The frame around the page with the bar in it, and the fine line between both. A theme or a palette gives it its own colour, a step
+/// from the one of the page; over a landscape or a picture it stays plain, as every other surface.
+fn frame_of(backdrop: Backdrop, dark: bool) -> [u32; 2] {
+    let (ground, ink) = match backdrop {
+        Backdrop::Theme(i) => (place::THEMES[i].wash(dark)[0], place::THEMES[i].tones(dark).text()),
+        Backdrop::Palette(i) => { let [top, foot] = place::PALETTES[i].ground(dark); (if dark { foot } else { place::mix(top, foot, 0.3) }, if dark { 0xECECEC } else { 0x1B1B1B }) }
+        _ => return if dark { [0x171719, 0x2b2b2f] } else { [0xf3f3f5, 0xe2e2e5] },
+    };
+    let frame = if dark { place::mix(ground, 0, 0.26) } else { place::mix(ground, ink, 0.04) };
+    [frame, place::mix(frame, ink, 0.10)]
+}
+fn framed(cx: &App) -> [u32; 2] {
+    cx.try_global::<Kept>().map_or_else(|| frame_of(Backdrop::Natural, Look::of(cx).paper.l < 0.5), |k| frame_of(k.choice.backdrop, k.dark))
+}
+pub fn shell_chrome(cx: &App) -> Hsla { hsla(framed(cx)[0]) }
+pub fn shell_line(cx: &App) -> Hsla { hsla(framed(cx)[1]) }
+/// The ground of the page with a theme or a palette, from top to foot: for a page that paints its own. None with any other background.
+pub fn page_wash(cx: &App) -> Option<[Hsla; 2]> { cx.try_global::<Kept>().and_then(|k| k.choice.backdrop.wash(k.dark)).map(|w| w.map(hsla)) }
+/// The fill and the line of the row that is open in the bar: by day a sheet over the frame, of the colour of the theme when it has one.
+pub fn picked(cx: &App) -> (Hsla, Hsla) {
+    let l = Look::of(cx);
+    if !crate::interface::new() { return (l.ink.opacity(0.09), transparent_black()); }
+    if l.paper.l < 0.5 { (l.ink.opacity(0.11), l.ink.opacity(0.14)) } else if page_wash(cx).is_some() { (l.float, l.ink.opacity(0.10)) } else { (white(), hsla(0xe5e5e7)) }
+}
+/// What is under the page before its background is printed, in the same colours: otherwise it would come in from white, or from the
+/// black of a window with no glass. None where what is behind the window has to show through.
+pub fn page_ground(framed: bool, cx: &App) -> Option<Background> {
+    let (choice, dark) = cx.try_global::<Kept>().map_or((Choice::default(), Look::of(cx).paper.l < 0.5), |k| (k.choice, k.dark));
+    let wash = choice.backdrop.wash(dark).or((choice.backdrop == Backdrop::Natural && choice.solid).then(|| place::plain_wash(dark)));
+    if !framed && !choice.solid { return None; }
+    match wash {
+        Some([top, foot]) => Some(linear_gradient(180.0, linear_color_stop(hsla(top), 0.0), linear_color_stop(hsla(foot), 1.0))),
+        None if choice.backdrop == Backdrop::Natural => Some(Look::of(cx).paper.into()),
+        None => ground_of(choice.backdrop, dark).map(|c| hsla(c).into()),
+    }
+}
 /// What a chat puts under itself (`ChatGround`): over plain glass the text needs some of the colour of the window; over
 /// anything painted, nothing.
 pub fn ground(cx: &App) -> Hsla {
@@ -293,8 +341,8 @@ pub fn field(strength: f32, cx: &App) -> Hsla {
     let plate = k.and_then(|k| match k.choice.backdrop { Backdrop::Picture(_) => Some(if k.dark { 0x2A2A2A } else { 0xFAFAFA }), _ => None });
     let (plain, over) = (Look::of(cx).ink.opacity(strength), OVER_LAND.get());
     if over > 0.0 && plate.is_none() { 
-        // The breath of ink over a sheet of the window's own colour that comes and goes: mixing the two colours would go through a dark grey.
-        let (ink, sheet) = (gpui::Rgba::from(plain), gpui::Rgba::from(window_colour(cx)));
+        // The breath of ink over a sheet of the window's own colour, or of the theme's, that comes and goes: mixing the two colours would go through a dark grey.
+        let (ink, sheet) = (gpui::Rgba::from(plain), gpui::Rgba::from(if page_wash(cx).is_some() { Look::of(cx).float } else { window_colour(cx) }));
         let (a, b) = (ink.a, over * (1.0 - ink.a));
         let mix = |i: f32, s: f32| (i * a + s * b) / (a + b);
         return gpui::Rgba { r: mix(ink.r, sheet.r), g: mix(ink.g, sheet.g), b: mix(ink.b, sheet.b), a: a + b }.into();
@@ -335,6 +383,7 @@ pub struct State {
     news: news::State,
     pub(crate) onboarding: Option<Entity<onboarding::Onboarding>>,
     main_window: Option<AnyWindowHandle>,
+    backdrop: Option<Entity<backdrop::Backdrop>>,
     looks: Option<Entity<looks::Looks>>, above: Option<Entity<looks::Above>>,
     /// The last message of the user and how each conversation was, to light the background when one leaves or an answer comes.
     mine: [Option<String>; 2],
@@ -532,7 +581,8 @@ pub fn behind(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> A
     let told = chat && (room.live() || room.front().is_some_and(|c| !c.items.is_empty()));
     // Held inside another: whoever keeps a state hears all of its news, and this one has some twenty four times a second. Told to the
     // window, they would lay out every column again for a background that only moves behind them.
-    let view = window.use_keyed_state("backdrop", cx, |window, cx| cx.new(|cx| backdrop::Backdrop::new(window, cx))).read(cx).clone();
+    // And it is the same one wherever it is drawn, so that changing the design or opening the settings does not print it again.
+    let view = match &room.parts.scenery.backdrop { Some(view) => view.clone(), None => { let view = cx.new(|cx| backdrop::Backdrop::new(window, cx)); room.parts.scenery.backdrop = Some(view.clone()); view } };
     // It is drawn right after this, so nobody has to be told.
     view.update(cx, |b, cx| {
         b.told = told;
@@ -804,11 +854,23 @@ mod tests {
             tone(&mut l, backdrop, dark, true);
             let grounds = match backdrop { Backdrop::Palette(i) => PALETTES[i].ground(dark).to_vec(), _ => [vec![super::ground_of(backdrop, dark).unwrap()], backdrop.wash(dark).unwrap().to_vec()].concat() };
             let hex = |c: gpui::Hsla| { let c: gpui::Rgba = c.into(); [c.r, c.g, c.b].into_iter().fold(0u32, |all, v| all << 8 | (v * 255.0).round() as u32) };
-            for ground in grounds { for (name, grey, least) in [("soft", l.soft, 5.3), ("faint", l.faint, 4.4), ("hue", l.hue, 3.0)] {
+            for ground in grounds.into_iter().chain([super::frame_of(backdrop, dark)[0]]) { for (name, grey, least) in [("soft", l.soft, 5.3), ("faint", l.faint, 4.4), ("hue", l.hue, 3.0)] {
                 let seen = super::place::contrast(super::place::mix(ground, hex(grey.opacity(1.0 / grey.a)), grey.a as f64), ground);
                 assert!(seen >= least, "{} {dark} {name}: {seen:.2}", backdrop.key());
             } }
         } }
+    }
+    /// The bar and the frame take the colour of the theme, apart from the page, and stay plain over what is drawn or a picture.
+    #[test]
+    fn the_frame_follows_every_theme_and_palette() {
+        let plain = |dark| super::frame_of(Backdrop::Natural, dark);
+        for dark in [true, false] {
+            for backdrop in super::place::colours().skip(1) {
+                let [frame, line] = super::frame_of(backdrop, dark);
+                assert!(frame != plain(dark)[0] && frame != line && !backdrop.wash(dark).unwrap().contains(&frame), "{} {dark}", backdrop.key());
+            }
+            for backdrop in PLACES.into_iter().map(Backdrop::Place).chain([Backdrop::OWN]) { assert_eq!(super::frame_of(backdrop, dark), plain(dark)); }
+        }
     }
     #[test]
     fn only_a_fresh_profile_gets_the_automatic_intro() {

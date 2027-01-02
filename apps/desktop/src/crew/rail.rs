@@ -57,17 +57,35 @@ pub(super) fn all(room: &Room) -> Vec<Row> {
         last: m.items.last().map(|i| (i.created, first_line(&i.text))), count: badge::of(s, &m.profile.id),
     }).collect())
 }
+/// One of them as it is named in a list elsewhere: what it needs, what it is at or the last thing said, and when.
+pub struct Mate { pub id: String, pub name: String, pub tone: usize, pub says: String, pub last: Option<f64> }
+/// All of them, the pinned ones first.
+pub fn mates(room: &Room) -> Vec<Mate> {
+    let mut all = all(room);
+    let pins = pins(room, &all);
+    all.sort_by_key(|r| (pins.iter().position(|id| id == &r.id).unwrap_or(MOST), !r.asks(), r.doing.is_none()));
+    all.into_iter().map(|r| {
+        let says = if r.asks() { if r.question.is_empty() { t!("Te necesita").to_owned() } else { r.question.clone() } } else if let Some(doing) = r.doing { if r.task.is_empty() { doing.to_owned() } else { r.task.clone() } } else { r.last.as_ref().map(|l| l.1.clone()).unwrap_or_default() };
+        Mate { tone: r.tone, says, last: r.last.map(|l| l.0), id: r.id, name: r.name }
+    }).collect()
+}
 /// The pinned ones, as the user has them.
 pub(super) fn pins(room: &Room, all: &[Row]) -> Vec<String> {
     let members: Vec<String> = all.iter().map(|r| r.id.clone()).collect();
     pinned(room.body.prefs.get::<Vec<String>>(PINS).as_deref(), &members)
 }
 
+/// `alone` in the bar, all of them are seen: the whole of it scrolls. With something `wanted`, only who is called that, one under
+/// another, and nothing when nobody is.
 /// Return the extra height with the rows so scrolling uses the same count as the rendered roster.
-pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> (AnyElement, f32) {
+pub fn section(room: &mut Room, alone: bool, wanted: &str, window: &mut Window, cx: &mut Context<Room>) -> (Option<AnyElement>, f32) {
     let l = Look::of(cx);
     let light = room.parts.sides.light("crew", cx);
     let mut all = all(room);
+    if !wanted.is_empty() {
+        all.retain(|r| sides::list::called(&r.name, wanted));
+        if all.is_empty() { return (None, 0.0); }
+    }
     let add = action("crew-add", "plus", t!("Nuevo agente"), false, cx).on_click(cx.listener(|room, _, window, cx| room.create_agent(window, cx)));
     let head = div().h(px(28.0)).mr(px(-crate::sides::geometry::OUT)).flex_none().flex().items_center().pl(px(EDGE))
         .child(div().flex_1().text_size(text::NOTE).line_height(px(16.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(t!("Agentes"))).children(busy(room, cx)).child(add)
@@ -87,16 +105,19 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
         let selected = |r: &Row| !open && front.as_ref() == Some(&r.id);
         all.sort_by_key(|r| (pins.iter().position(|id| id == &r.id).unwrap_or(MOST), !r.asks(),
             !selected(r), !open && r.doing.is_none(), !open && r.count.is_none()));
-        let last_name = (pins.len() == MOST).then(|| all[MOST - 1].name.clone());
+        let last_name = pins.last().filter(|_| pins.len() == MOST).and_then(|id| all.iter().find(|r| &r.id == id)).map(|r| r.name.clone());
         let says = |id: &str| pinning(&pins, id, last_name.as_deref());
         // The pinned ones have their own place, three to a line whoever they are, so nobody moves when one is taken away.
-        let rest = all.split_off(pins.len());
+        let rest = all.split_off(if wanted.is_empty() { pins.len() } else { 0 });
         if !all.is_empty() {
             height = TILE + 5.0;
             let tiles: Vec<AnyElement> = all.iter().map(|r| tile(room, r, says(&r.id), window, cx)).collect();
-            out = out.child(div().w_full().h(px(TILE)).mb(px(4.0)).flex_none().flex().gap(px(2.0)).children(tiles).children((all.len()..MOST).map(|_| div().flex_1())));
+            out = out.child(div().w_full().h(px(TILE)).mb(px(4.0)).flex_none().flex().gap(px(2.0)).map(|d| if crate::interface::new() {
+                // They grow from the middle, each as wide as with the line full.
+                d.justify_center().children(tiles.into_iter().map(|t| div().flex_1().min_w_0().max_w(relative(0.328)).h_full().flex().child(t)))
+            } else { d.children(tiles).children((all.len()..MOST).map(|_| div().flex_1())) }));
         } else { height = 0.0; }
-        let shown = rest.iter().rposition(|r| r.asks() || selected(r)).map_or(FEW, |i| FEW.max(i + 1)).min(rest.len());
+        let shown = if alone { rest.len() } else { rest.iter().rposition(|r| r.asks() || selected(r)).map_or(FEW, |i| FEW.max(i + 1)).min(rest.len()) };
         height += shown as f32 * LINE;
         out = out.children(rest.iter().take(shown).map(|r| line(room, r, says(&r.id), &light, window, cx)));
         if rest.len() > shown {
@@ -111,7 +132,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
         }
     }
     let section = div().flex_none().pt(px(8.0)).flex().flex_col().gap(px(2.0)).child(head).child(out).children(super::about::card(room, window, cx)).child(super::about::gate(cx)).into_any_element();
-    (section, height - 40.0)
+    (Some(section), height - 40.0)
 }
 
 /// How many are at work beside the name of the section, helpers and conversations too, and the way to all of them. Alone there

@@ -710,14 +710,6 @@
     "Disabled",
     "停用"
   ],
-  "Desvincular de {name}": [
-    "Unlink from {name}",
-    "取消与 {name} 的关联"
-  ],
-  "Asociar a {name}": [
-    "Link to {name}",
-    "关联到 {name}"
-  ],
   "Sacar una al lado": [
     "Place one beside",
     "在旁边放置版本"
@@ -1975,21 +1967,9 @@
     "Ctrl+Shift+T",
     "Ctrl+Shift+T"
   ],
-  "Cerrar la terminal": [
-    "Close terminal",
-    "关闭终端"
-  ],
   "Ya hay {n} terminales": [
     "There are already {n} terminals",
     "已有 {n} 个终端"
-  ],
-  "{name}, con algo en marcha": [
-    "{name}, something running",
-    "{name}，有内容正在运行"
-  ],
-  "Cerrar {name}": [
-    "Close {name}",
-    "关闭 {name}"
   ],
   "Se está ejecutando en la terminal de Bruh": [
     "Running in Bruh’s terminal",
@@ -2070,10 +2050,6 @@
   "Bruh consultará esta app solo para tu próximo mensaje.": [
     "Bruh will check this app only for your next message.",
     "Bruh 仅在你的下一条消息中查询此 App。"
-  ],
-  "Quitar conector": [
-    "Remove connector",
-    "移除连接器"
   ],
   "Ver todas…": [
     "See all…",

@@ -6,7 +6,6 @@ use crate::{feel::{Moving, ease_out, follow, smooth, tap, tint}, speech::{self, 
 use std::time::Instant;
 
 /// How wide the text of a conversation gets (`Readable`).
-const WIDE: f32 = 660.0;
 /// What the composer leaves between the list and the first thing over its field.
 const FIELD_AIR: f32 = 10.0;
 
@@ -24,7 +23,7 @@ fn shine(lit: f32, cx: &App) -> Div { if lit <= 0.0 { div() } else { div().round
 fn action(id: SharedString, icon: &'static str, strong: bool, cx: &App) -> crate::feel::Tap {
     let l = Look::of(cx);
     let ink = if strong { l.ink } else { l.soft };
-    tap(id, move |p, _, _| div().size(px(25.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(if p.held { 0.16 } else { 0.08 * p.light }))
+    tap(id, move |p, _, _| div().size(px(25.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if p.held { 0.16 } else { 0.08 * p.light }))
         // The filled square that stops the reading.
         .child(if icon == "stop" { div().size(px(9.0 * p.scale)).rounded(px(2.0)).bg(ink).into_any_element() } else { glyph(icon, 16.0 * p.scale, ink).into_any_element() })).size(px(25.0))
 }
@@ -130,12 +129,19 @@ impl Room {
         if moving { window.request_animation_frame(); }
         // A long pile reaches the middle: the arrow goes over it.
         let aside = follow("to-end-aside", cover.over_middle(f32::from(self.parts.typing.composer_at.get().size.width), 24.0), smooth(0.3), window, cx);
+        // How many messages there are from the last one in sight to the end. As it leaves it keeps saying what it said.
+        let left = if far { self.unseen() } else { 0 };
+        let said = window.use_keyed_state("to-end-said", cx, |_, _| 0usize);
+        let left = said.update(cx, |s, _| { if far { *s = left; } *s });
         let end = (shown > 0.001).then(|| {
-            // Glass over the words: its ground is made whole, so they do not show through the arrow.
-            let (fill, rim) = glass(&l);
-            let face = tap("to-end", move |p, _, _| div().size(px(32.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(crate::look::ground(&l).blend(tint(fill, l.ink.opacity(fill.a + 0.04), p.light))).border(px(0.5)).border_color(rim).child(glyph("arrow-down", 18.0 * p.scale, l.ink))).size(px(32.0))
-                .on_click(cx.listener(|room, _, _, cx| room.to_end(cx)));
-            div().absolute().bottom(px(2.0 + aside)).left_0().right_0().flex().justify_center().opacity(shown).child(tip("tip to-end", t!("Ir al final")).child(face))
+            let words = match left { 0 => t!("Ir al final").to_owned(), 1 => t!("1 mensaje").to_owned(), n => tf!("{n} mensajes", n = n) };
+            let label = SharedString::from(words.clone());
+            // Over the words: its ground is made whole, so they do not show through it.
+            let face = tap("to-end", move |p, _, _| div().h(px(30.0 * p.scale)).px(px(13.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::BUTTON).bg(crate::look::ground(&l).blend(l.ink.opacity(0.05 * p.light))).border_1().border_color(l.ink.opacity(0.1)).shadow(crate::finish::seated(shadow(0.1, 6.0, 2.0)))
+                .text_size(px(12.5)).line_height(px(16.0)).text_color(tint(l.soft, l.ink, 0.35 + 0.65 * p.light)).whitespace_nowrap()
+                .child(glyph("arrow-down", 14.0 * p.scale, tint(l.soft, l.ink, 0.35 + 0.65 * p.light))).child(words.clone())).h(px(30.0))
+                .aria_label(label).on_click(cx.listener(|room, _, _, cx| room.to_end(cx)));
+            div().absolute().bottom(px(4.0 + aside)).left_0().right_0().flex().justify_center().opacity(shown).child(face)
         });
         let guide = if roomy && f32::from(window.viewport_size().width) > 640.0 { self.guide(window, cx) } else { None };
         let floats = self.chat.as_ref().is_some_and(|id| self.desk.read(|s| crate::crew::bands::floats(self, s.chat(id), roomy)));
@@ -152,6 +158,15 @@ impl Room {
     fn keep_place(&mut self) {
         if !self.list.is_following_tail() { return; }
         if self.list.logical_scroll_top().item_ix < self.list.item_count() { self.list.pause_following_tail(); } else { self.list.scroll_by(-self.list.viewport_bounds().size.height); }
+    }
+    /// The messages that begin under what is seen: those of each side, and not the rows that only say something of the work.
+    fn unseen(&self) -> usize {
+        let foot = self.list.viewport_bounds().bottom() - px(24.0);
+        let (top, count) = (self.list.logical_scroll_top().item_ix, self.list.item_count());
+        // The first one that is not in sight: those that were never drawn have no place yet.
+        let next = (top..count).find(|i| *i > top && self.list.bounds_for_item(*i).is_none_or(|b| b.top() > foot)).unwrap_or(count);
+        let Some(id) = &self.chat else { return 0 };
+        self.desk.read(|s| s.chat(id).map_or(0, |c| c.items.iter().skip(next).filter(|i| !i.cut && !i.compacted && (!i.text.trim().is_empty() || !i.files.is_empty())).count()))
     }
     /// How much of the list is under what is seen.
     fn below(&self) -> f32 { f32::from(self.list.max_offset_for_scrollbar().y + self.list.scroll_px_offset_for_scrollbar().y) }
@@ -178,11 +193,11 @@ impl Room {
     /// The piece that goes with the next message, inside the field with what is written about it.
     pub(crate) fn quote_chip(&mut self, q: Quote, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
-        let close = tap("unquote", move |p, _, _| div().size(px(20.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.08 * p.light)).child(glyph("x", 14.0 * p.scale, l.soft))).size(px(20.0))
+        let close = tap("unquote", move |p, _, _| div().size(px(20.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.08 * p.light)).child(glyph("x", 14.0 * p.scale, l.soft))).size(px(20.0))
             .on_click(cx.listener(|room, _, _, cx| { room.parts.speech.quote = None; cx.notify(); }));
         let chip = div().flex().items_center().gap(px(8.0)).pl(px(10.0)).pr(px(5.0)).py(px(6.0)).rounded(px(14.0)).bg(l.ink.opacity(0.06)).child(glyph("reply", 14.0, l.ink))
             .child(div().flex_1().min_w_0().truncate().text_size(px(12.5)).text_color(l.soft).child(format!("“{}”", q.plain().replace('\n', " "))))
-            .child(div().flex_none().px(px(7.0)).py(px(3.0)).rounded_full().bg(l.ink.opacity(0.07)).text_size(px(10.5)).line_height(px(13.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(match q.author.as_str() { "Tú" => t!("Tú").to_owned(), "Lienzo" => t!("Lienzo").to_owned(), _ => crate::cards::files::middle(q.name(), 34) }))
+            .child(div().flex_none().px(px(7.0)).py(px(3.0)).rounded(crate::look::corner::SMALL).bg(l.ink.opacity(0.07)).text_size(px(10.5)).line_height(px(13.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(match q.author.as_str() { "Tú" => t!("Tú").to_owned(), "Lienzo" => t!("Lienzo").to_owned(), _ => crate::cards::files::middle(q.name(), 34) }))
             .child(tip("tip unquote", t!("Quitar la cita")).edge(Edge::Trailing).child(close));
         if cx.reduce_motion() { return chip.into_any_element(); }
         crate::feel::arrive("quote-chip", chip, 0.2, point(0.0, 4.0), ease_out).into_any_element()
@@ -232,13 +247,13 @@ impl Room {
         // Over what is of the thread, also when it knows what was said before.
         let from = self.desk.read(|s| s.chat(id).filter(|c| c.born.as_ref().is_some_and(|b| b.from.min(all) == at)).map(|c| Chat { parent: c.parent.clone(), born: c.born.clone(), ..Chat::default() })).and_then(|c| crate::threads::origin(self, &c, cx));
         let notice = project.filter(|_| at == 0 && !roomy).map(|p| div().w_full().flex().justify_center().py(px(2.0)).mb(px(10.0)).child(project_notice(&p, cx)));
-        div().w_full().flex().flex_col().items_center().px(px(14.0)).pt(px(if at == 0 { edge + over } else if what.is_some() { 10.0 } else { 0.0 }))
+        div().w_full().flex().flex_col().items_center().px(px(crate::dressing::chat_air(roomy))).pt(px(if at == 0 { edge + over } else if what.is_some() { 10.0 } else { 0.0 }))
             // After the last row, the mark of the end and the margin.
             .when(tail, |d| d.pb(px((11.0 + edge).max(self.parts.speech.foot))))
             .children(notice)
             .children(from)
-            .children(hand.map(|(client, name)| handoff(client, name, cx).max_w(px(if roomy { WIDE } else { 100_000.0 }))))
-            .children(what.map(|w| w.w_full().max_w(px(if roomy { WIDE } else { 100_000.0 })))).into_any_element()
+            .children(hand.map(|(client, name)| handoff(client, name, cx).max_w(px(if roomy { crate::dressing::chat_wide() } else { 100_000.0 }))))
+            .children(what.map(|w| w.w_full().max_w(px(if roomy { crate::dressing::chat_wide() } else { 100_000.0 })))).into_any_element()
     }
 
     /// Bruh closed half way through a turn: it is not a failure of anyone, so it is said quietly, and gone on with from here.
@@ -280,7 +295,7 @@ impl Room {
                     // In a row of its own, which lets it be narrower than its words.
                     d.child(div().max_w_full().min_w_0().flex().child(replies::piece(SharedString::from(format!("piece {key}")), crate::cards::files::middle(q.name(), 48), &q.text, l.ink, true).on_click(cx.listener(move |room, _, _, cx| room.go_to_piece(&here, "", &text, cx)))))
                 })
-                .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(self.said(&key, &words, cx))))
+                .when(!words.is_empty(), |d| d.child(div().my(px(-1.0)).child(self.said_with(&key, &words, &i.files, cx))))
                 .children(crate::waits::chips(&i, cx))
         });
 
@@ -567,9 +582,9 @@ impl Room {
                 .child(word(format!("yes {item}"), t!("Sí, deshacer"), l.wait, false).on_click(cx.listener(move |room, _, _, cx| room.undo_changes(&from, &undo, cx))))
         } else {
             let back = SharedString::from(format!("z{item}"));
-            let button = tap(back.clone(), move |p, _, _| div().size(px(22.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.08 * p.light)).opacity(if busy { 0.4 } else { 1.0 }).child(glyph("undo-2", 14.0 * p.scale, l.soft))).size(px(22.0))
+            let button = tap(back.clone(), move |p, _, _| div().size(px(22.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.08 * p.light)).opacity(if busy { 0.4 } else { 1.0 }).child(glyph("undo-2", 14.0 * p.scale, l.soft))).size(px(22.0))
                 .on_click(cx.listener(move |room, _, _, cx| { if !busy { room.parts.speech.asking_undo = Some(ask.clone()); cx.notify(); } }));
-            let see = tap(SharedString::from(format!("y{item}")), move |p, _, _| div().h(px(22.0 * p.scale)).px(px(10.0)).flex().items_center().rounded_full().bg(l.ink.opacity(0.09 + 0.05 * p.light)).font_weight(FontWeight::MEDIUM).child(t!("Revisar"))).h(px(22.0))
+            let see = tap(SharedString::from(format!("y{item}")), move |p, _, _| div().h(px(22.0 * p.scale)).px(px(10.0)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.09 + 0.05 * p.light)).font_weight(FontWeight::MEDIUM).child(t!("Revisar"))).h(px(22.0))
                 .on_click(cx.listener(move |room, _, _, cx| room.see_changes(&review, None, cx)));
             head.when(!c.mixed, |d| d.child(tip(back.clone(), if busy { t!("Tarea en curso") } else { t!("Deshacer estos cambios") }).edge(Edge::Trailing).child(button)))
                 .child(tip(format!("y{item}"), t!("Ver los cambios")).keys(crate::hotkeys::label(crate::hotkeys::Act::Changes)).edge(Edge::Trailing).child(see))
@@ -582,7 +597,7 @@ impl Room {
             let back = c.undone || c.back.contains(&f.path);
             let (kind, at) = (f.kind.clone(), std::path::Path::new(&c.folder).join(&f.path));
             // Inside of the card and with the corners it leaves: what lights never reaches its edge.
-            div().id(group.clone()).group(group.clone()).h(px(28.0)).mx(px(4.0)).px(px(7.0)).rounded(px(9.0)).flex().items_center().gap(px(6.0)).hover(|s| s.bg(l.ink.opacity(0.06)))
+            div().id(group.clone()).group(group.clone()).h(px(28.0)).mx(px(4.0)).px(px(7.0)).rounded(crate::look::corner::ROW).flex().items_center().gap(px(6.0)).hover(|s| s.bg(l.ink.opacity(0.06)))
                 .opacity(if back { 0.6 } else { 1.0 })
                 .child(brand::badge(&f.path, 15.0, cx))
                 .child(div().flex_none().max_w(relative(0.6)).truncate().font_weight(FontWeight::MEDIUM).when(back || kind == "D", |d| d.line_through()).child(name))
@@ -776,7 +791,7 @@ fn quick_card(chat: &str, q: &bruh_core::quick::QuickReply, cx: &mut Context<Roo
     let promote = can_promote.then(|| {
         let (chat, qid) = (chat.to_owned(), q.id.clone());
         tap(SharedString::from(format!("qpromote {}", q.id)), move |p, _, _| {
-            div().h(px(21.0)).px(px(7.0)).flex().items_center().gap(px(4.0)).rounded_full()
+            div().h(px(21.0)).px(px(7.0)).flex().items_center().gap(px(4.0)).rounded(crate::look::corner::SMALL)
                 .bg(l.ink.opacity(0.05 + 0.06 * p.light)).text_size(px(10.5)).line_height(px(13.0)).font_weight(FontWeight::MEDIUM)
                 .text_color(if p.light > 0.0 { l.ink } else { l.soft })
                 .child(glyph("corner-down-right", 12.0, l.soft))
@@ -903,15 +918,15 @@ pub(crate) fn attached(message: &str, files: &[String], n: usize, cx: &App) -> A
         })
         .into_any_element()
 }
-pub(super) fn count(added: u64, removed: u64, cx: &App) -> impl IntoElement { let l = Look::of(cx); div().flex().flex_none().gap(px(5.0)).text_size(px(12.0))
+pub(super) fn count(added: u64, removed: u64, cx: &App) -> impl IntoElement { let (more, less) = crate::coding::inks(&Look::of(cx)); div().flex().flex_none().gap(px(5.0)).text_size(px(12.0))
     // What did not happen is not said: no «−0».
-    .when(added > 0, |d| d.child(div().text_color(l.good).child(format!("+{added}")))).when(removed > 0, |d| d.child(div().text_color(l.bad).child(format!("−{removed}")))) }
+    .when(added > 0, |d| d.child(div().text_color(more).child(format!("+{added}")))).when(removed > 0, |d| d.child(div().text_color(less).child(format!("−{removed}")))) }
 /// The plan proposed waits for the yes (`AnswerRow`): with the access that was chosen, or looking at each change.
 fn accept(item: &str, cx: &mut Context<Room>) -> Div {
     let l = Look::of(cx);
     let one = |id: &str, main: bool, says: &'static str| {
         let ink = if main { white() } else { l.ink };
-        tap(SharedString::from(format!("{id} {item}")), move |p, _, _| div().h(px(26.0 * p.scale)).px(px(11.0 * p.scale)).flex().items_center().gap(px(5.0)).rounded(px(8.0))
+        tap(SharedString::from(format!("{id} {item}")), move |p, _, _| div().h(px(26.0 * p.scale)).px(px(11.0 * p.scale)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::ROW)
             .bg(if main { Hsla::from(rgb(0x0A84FF)).opacity(1.0 - 0.15 * p.light) } else { l.ink.opacity(0.07 + 0.05 * p.light) }).text_color(ink).text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM)
             .when(main, |d| d.child(glyph("check", 14.0, ink))).child(says)).h(px(26.0)).aria_label(says)
     };

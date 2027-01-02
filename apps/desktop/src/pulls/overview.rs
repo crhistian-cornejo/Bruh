@@ -66,7 +66,7 @@ fn facts(room: &Room, d: &Detail, cx: &mut Context<Room>) -> Div {
     if !d.checks.is_empty() { let (icon, ink, words) = tally(d, &l); all = all.child(fact("circle-check", t!("Comprobaciones"), with(icon, ink, words), cx)); }
     all = all.child(fact("git-branch", t!("Rama"), div().w_full().flex().flex_wrap().items_center().gap_x(px(8.0))
         .child(div().min_w_0().max_w(relative(1.0)).flex().items_center().gap(px(6.0)).child(div().min_w_0().truncate().child(p.branch.clone())).child(glyph("chevron.right", 9.0, l.soft)).child(div().flex_none().max_w(px(120.0)).truncate().child(p.base.clone())))
-        .child(div().flex_none().flex().gap(px(7.0)).child(div().text_color(l.good).child(format!("+{}", p.added))).child(div().text_color(l.bad).child(format!("−{}", p.removed)))), cx));
+        .child(div().flex_none().flex().gap(px(7.0)).child(div().text_color(crate::coding::inks(&l).0).child(format!("+{}", p.added))).child(div().text_color(crate::coding::inks(&l).1).child(format!("−{}", p.removed)))), cx));
     // Who said something and has the last word, each once.
     let mut who: Vec<&Said> = Vec::new();
     for r in &d.reviews { if r.verdict.is_empty() && who.iter().any(|w| w.author == r.author) { continue; } who.retain(|w| w.author != r.author); who.push(r); }
@@ -145,7 +145,7 @@ fn activity(room: &Room, key: &str, d: &Detail, cx: &mut Context<Room>) -> Div {
             .child(div().min_w_0().truncate().child(tf!("La abrió {name}", name = d.pull.author))).child(div().flex_none().text_size(text::NOTE).child(ago(d.created, now()))))
         .children(all.into_iter().enumerate().map(|(i, s)| card(cx).child(said(format!("{key} said {talk:?} {i}"), s, cx))))
         // It is written at the foot, where it is said that it goes out with the name of the user.
-        .child(press(div().id("pull-comment")).focusable().tab_stop(true).aria_label(t!("Comentar")).w_full().h(px(40.0)).px(px(12.0)).flex().items_center().rounded(px(10.0)).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11))
+        .child(press(div().id("pull-comment")).focusable().tab_stop(true).aria_label(t!("Comentar")).w_full().h(px(40.0)).px(px(12.0)).flex().items_center().rounded(crate::look::corner::ROW).bg(ground(&l)).border_1().border_color(l.ink.opacity(0.11))
             .hover(move |s| s.border_color(ring)).focus_visible(move |s| s.border_color(ring)).text_size(text::BODY).text_color(l.soft).child(t!("Escribe un comentario…"))
             .on_click(cx.listener(|room, _, window, cx| ask(room, Kind::Comment, window, cx))))
 }

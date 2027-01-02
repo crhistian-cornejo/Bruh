@@ -157,9 +157,9 @@ fn line(room: &mut Room, at: At, h: &Seen, guise: Guise, light: &Entity<RowLight
     let ring = ring.map(|t| {
         window.request_animation_frame();
         let seen = if cx.reduce_motion() { 1.0 } else { (t / 0.2).min(1.0) * (1.0 - ((t - 0.65) / 0.55).clamp(0.0, 1.0)) };
-        div().absolute().inset_0().rounded(px(10.0)).border(px(1.5)).border_color(l.ink.opacity(0.42 * seen))
+        div().absolute().inset_0().rounded(crate::look::corner::ROW).border(px(1.5)).border_color(l.ink.opacity(0.42 * seen))
     });
-    let body = row(light, id.clone()).relative().w_full().flex_none().flex().items_center().px(px(8.0)).rounded(px(10.0)).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1))).when(current, |d| d.bg(l.ink.opacity(0.09)));
+    let body = row(light, id.clone()).relative().w_full().flex_none().flex().items_center().px(px(8.0)).rounded(crate::look::corner::ROW).cursor_pointer().active(move |s| s.bg(l.ink.opacity(0.1))).when(current, |d| d.bg(l.ink.opacity(0.09)));
     let body = if big {
         body.h(px(46.0)).gap(px(10.0)).child(picture).child(div().flex_1().min_w_0().flex().flex_col()
             .child(div().truncate().text_size(px(13.0)).line_height(px(17.0)).font_weight(FontWeight::SEMIBOLD).child(h.name.clone()))
@@ -184,7 +184,7 @@ fn line(room: &mut Room, at: At, h: &Seen, guise: Guise, light: &Entity<RowLight
 }
 fn rows(room: &mut Room, at: At, all: &[Seen], window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
     let l = Look::of(cx);
-    let light = room.parts.crew.team.lamps[at as usize].get_or_insert_with(|| cx.new(|_| RowLight::new(10.0))).clone();
+    let light = room.parts.crew.team.lamps[at as usize].get_or_insert_with(|| cx.new(|_| RowLight::new(f32::from(crate::look::corner::ROW)))).clone();
     let whole: Vec<(&Seen, Guise)> = all.iter().zip(guises(all)).collect();
     let (ended, rest): (Vec<_>, Vec<_>) = whole.iter().copied().partition(|(h, _)| h.state == Work::Done);
     let mut lines = vec![];
@@ -194,7 +194,7 @@ fn rows(room: &mut Room, at: At, all: &[Seen], window: &mut Window, cx: &mut Con
             lines.extend(draw(room, &rest, window, cx));
             let shown = room.parts.crew.team.ended;
             let many = ended.len();
-            lines.push(tap("team-ended", move |p, _, _| div().w_full().h(px(30.0)).px(px(8.0)).flex().items_center().gap(px(6.0)).rounded(px(8.0)).bg(l.ink.opacity(0.06 * p.light)).text_size(px(12.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft)
+            lines.push(tap("team-ended", move |p, _, _| div().w_full().h(px(30.0)).px(px(8.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.06 * p.light)).text_size(px(12.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft)
                 .child(chevron("team-ended-arrow", shown, 8.5, l.soft, -90.0, 0.0)).child(tf!("{n} terminados", n = many))).w_full()
                 .on_click(cx.listener(|room, _, _, cx| { let t = &mut room.parts.crew.team; t.ended = !t.ended; cx.notify(); })).into_any_element());
             let folded = whole.iter().copied().filter(|(h, _)| h.state == Work::Done).collect::<Vec<_>>();
@@ -210,7 +210,7 @@ fn rows(room: &mut Room, at: At, all: &[Seen], window: &mut Window, cx: &mut Con
 
 /// The ones an agent of a group launched, in the narrow lines of the ones over a field: they go under it in the environment.
 pub fn under_agent(room: &mut Room, agent: &str, all: &[Seen], window: &mut Window, cx: &mut Context<Room>) -> Vec<AnyElement> {
-    let light = room.parts.crew.squads.entry(agent.to_owned()).or_insert_with(|| cx.new(|_| RowLight::new(10.0))).clone();
+    let light = room.parts.crew.squads.entry(agent.to_owned()).or_insert_with(|| cx.new(|_| RowLight::new(f32::from(crate::look::corner::ROW)))).clone();
     let l = Look::of(cx);
     let lines = all.iter().zip(guises(all)).map(|(h, g)| line(room, At::Dock, h, g, &light, window, cx)).collect::<Vec<_>>();
     vec![crate::feel::rows(&light, l.ink.opacity(0.06)).w_full().flex().flex_col().children(lines).into_any_element()]
@@ -297,7 +297,7 @@ pub fn aside(room: &mut Room, id: &str, cx: &mut Context<Room>) -> Option<AnyEle
     let l = Look::of(cx);
     let Notice { icon, words, about, .. } = notice(&all, Some(id));
     let ink = if about.is_some() { l.ink } else { l.soft };
-    let body = tap("team-notice", move |p, _, _| div().h(px(28.0)).max_w_full().px(px(9.0)).flex().items_center().gap(px(7.0)).rounded(px(9.0)).bg(l.ink.opacity(0.07 * p.light)).text_size(px(12.5)).font_weight(if about.is_some() { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM }).text_color(ink)
+    let body = tap("team-notice", move |p, _, _| div().h(px(28.0)).max_w_full().px(px(9.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.07 * p.light)).text_size(px(12.5)).font_weight(if about.is_some() { FontWeight::SEMIBOLD } else { FontWeight::MEDIUM }).text_color(ink)
         .child(glyph(icon, 14.0, ink)).child(div().min_w_0().truncate().child(words.clone())).child(glyph("chevron-right", 12.0, ink.opacity(0.7)))).h(px(28.0)).max_w_full();
     let about = notice(&all, Some(id)).about;
     Some(div().w_full().max_w(px(720.0)).mx_auto().flex().child(body.on_click(cx.listener(move |room, _, window, cx| point_at(room, about.clone(), window, cx)))).into_any_element())

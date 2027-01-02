@@ -159,9 +159,7 @@ fn install(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     bar::listen(tell);
     let s = &mut room.parts.usage;
     (s.bar, s.faces, s.drawn, s.menu) = (if shy() { None } else { bar::Bar::new() }, Some(icon::worker(drawn)), None, None);
-    // The system takes a while to say whether Bruh opens with the session, and the first window does not wait for it.
-    let asked = cx.background_spawn(async { bruh_system::login::state() != bruh_system::login::Login::Off });
-    cx.spawn(async move |this, cx| { let on = asked.await; let _ = this.update(cx, |room, cx| if room.parts.usage.login != on { room.parts.usage.login = on; draw(room, cx); }); }).detach();
+    ask_login(cx);
     cx.spawn_in(window, async move |this, cx| {
         while let Some(event) = heard.next().await {
             if this.back_in(cx, |room, window, cx| pressed(room, event, window, cx)).is_err() { return; }
@@ -179,11 +177,17 @@ fn install(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) {
     draw(room, cx);
 }
 
+/// Whether Bruh opens with the session. The system takes a tenth of a second to say it, and neither a window nor a click waits for it.
+fn ask_login(cx: &mut Context<Room>) {
+    let asked = cx.background_spawn(async { bruh_system::login::state() != bruh_system::login::Login::Off });
+    cx.spawn(async move |this, cx| { let on = asked.await; let _ = this.update(cx, |room, cx| if room.parts.usage.login != on { room.parts.usage.login = on; draw(room, cx); cx.notify(); }); }).detach();
+}
+
 fn pressed(room: &mut Room, event: bar::Event, window: &mut Window, cx: &mut Context<Room>) {
     match event {
         bar::Event::Click(x, y) => {
             // It may have been changed in the settings since the menu was made.
-            room.parts.usage.login = bruh_system::login::state() != bruh_system::login::Login::Off;
+            ask_login(cx);
             room.parts.usage.anchor = Some((x, y));
             // Put away in the bar, a click brings him back.
             if crate::float::hidden(room, cx) && room.body.prefs.text("hideout") == "bar" { crate::float::reveal(room, cx); } else { toggle(room, cx) }

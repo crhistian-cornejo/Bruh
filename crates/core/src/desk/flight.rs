@@ -5,7 +5,7 @@
 //! It never goes on alone with what could do harm twice: what a connector was asked, what the user had stopped, what is old, or a
 //! turn that has already been cut several times, which may be what makes Bruh fall. Those wait for the user, with a button.
 use super::*;
-use crate::{crew::{Task, member_task, routine_of, seat}, process};
+use crate::{crew::{Task, ask::Asked, member_task, routine_of, seat}, process};
 
 /// The chat keeps the times a turn was cut in a row: with more, it is not begun again without the user.
 const TRIES: u32 = 3;
@@ -51,6 +51,9 @@ struct Flight {
     queue: Vec<Extra>,
     /// Of an agent: what it was doing and what it had behind.
     task: Option<Task>, waiting: Vec<Task>,
+    /// What it had asked other agents, with what they had said and it had not read.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    asked: Vec<Asked>,
 }
 /// A turn that was cut and has not gone on yet.
 #[derive(Clone, Debug, Default)]
@@ -73,6 +76,7 @@ pub(super) fn mend(home: &Path, s: &mut State) -> Logbook {
     let log = Logbook(found.iter().map(|f| (f.who.clone(), Default::default())).collect(), false);
     let mut flights: HashMap<String, Flight> = found.into_iter().map(|f| (f.who.clone(), f)).collect();
     let mut asked: HashSet<String> = HashSet::new();
+    let requests: Vec<Asked> = flights.values_mut().flat_map(|f| std::mem::take(&mut f.asked)).collect();
     // Its own chat, and its place in each conversation that called it.
     for m in &mut s.crew.members { for place in std::iter::once(m.profile.id.clone()).chain(m.seats.iter().map(|t| seat(&m.profile.id, &t.talk))).collect::<Vec<_>>() {
         let who = format!("{ASKS}{place}");
@@ -129,6 +133,10 @@ pub(super) fn mend(home: &Path, s: &mut State) -> Logbook {
         }
         if !f.queue.is_empty() { if auto { s.queue.insert(chat.id.clone(), f.queue.clone()); } else { s.back.insert(chat.id.clone(), f.queue.clone()); } }
         s.cuts.insert(chat.id.clone(), f.cut(auto));
+    }
+    if !requests.is_empty() {
+        let given: HashSet<String> = s.cuts.values().filter(|c| c.auto).filter_map(Cut::task).chain(s.crew.waiting.values().flatten()).filter_map(|t| t.from.as_ref()).map(|f| f.id.clone()).collect();
+        s.crew.asked_before(requests, |one| given.contains(one));
     }
     log
 }
@@ -225,13 +233,14 @@ impl Desk {
     /// The same with one that was left half way in any manner, once what it left is owed (`relay`).
     pub(super) fn take_up(self: &Arc<Self>, who: &str) {
         if let Some(agent) = who.strip_prefix(ASKS) {
-            let (task, hint) = self.read(|s| {
+            let (task, hint, left) = self.read(|s| {
                 let halted = s.crew.halted.get(agent);
                 let hint = halted.filter(|h| !h.1.trim().is_empty()).map(|h| format!("Lo último que se había escrito antes de parar:\n{}", process::tail(h.1.trim(), OUTPUT))).unwrap_or_default();
-                (member_task(s.crew.member(agent), s.cuts.get(who).and_then(|c| c.task.clone()).or_else(|| halted.map(|h| h.0.clone()))), hint)
+                (member_task(s.crew.member(agent), s.cuts.get(who).and_then(|c| c.task.clone()).or_else(|| halted.map(|h| h.0.clone()))), hint, s.crew.asked_left(who))
             });
             // Of when a conversation had no place of its own: there nothing is owed yet, so it is asked again as it was.
             let text = if task.talk.is_some() && crate::crew::talk_of(agent).is_none() { task.text.clone() } else { bruh_lang::tr(crate::relay::GO).into() };
+            let hint = [Some(hint).filter(|h| !h.is_empty()), left].into_iter().flatten().collect::<Vec<_>>().join("\n\n");
             return self.agent_send(agent, Task { text, hint, ..task });
         }
         let found = self.change(|s| {
@@ -244,9 +253,12 @@ impl Desk {
             let (look, repair) = s.cuts.get(who).map_or((false, false), |c| (c.look, c.repair));
             if look { s.only_look.insert(who.into()); }
             if let Some(g) = s.chat_mut(who).and_then(|c| c.goal.as_mut()).filter(|g| g.state == goal::State::Paused && crate::said_as(&g.note, PAUSED)) { g.state = goal::State::Active; g.note.clear(); }
-            Some((one, repair))
+            Some((one, repair, s.crew.asked_left(who)))
         });
-        if let Some((one, repair)) = found { self.start_turn(who, one, true, repair); }
+        if let Some((one, repair, left)) = found {
+            if let Some(left) = left { self.brief(who, &one.text, left); }
+            self.start_turn(who, one, true, repair);
+        }
     }
 
     /// Writes down the turns at work, if there is something new to say of them, and forgets the ones that ended. A new turn, its
@@ -262,6 +274,8 @@ impl Desk {
             let mut fresh: Vec<(Flight, String, (usize, usize, usize))> = vec![];
             let mut keep: HashSet<String> = HashSet::new();
             let done = |steps: &[Step], draft: &str| (steps.len(), steps.iter().filter(|s| s.running).count(), draft.len());
+            // What it asked counts as new when it asks, when it is answered and when it reads it.
+            let of = |turn: &str| { let all = s.crew.asked_in(turn); let sign = all.iter().map(|a| a.sign()).collect::<String>(); (all, sign) };
             let short = |steps: &[Step]| steps.iter().map(|s| Step { output: process::tail(&s.output, OUTPUT), ..s.clone() }).collect::<Vec<_>>();
             for (id, l) in &s.live {
                 // Something that goes on after the answer, as leaving room in the head, is not a turn.
@@ -269,11 +283,12 @@ impl Desk {
                 keep.insert(id.clone());
                 let queue: Vec<&Extra> = s.adding.get(id).into_iter().chain(s.queue.get(id)).flatten().filter(|e| noticed(&e.id).is_none()).collect();
                 let (pid, stopped) = (*l.hand.child.lock().unwrap(), l.hand.stopped());
-                let key = format!("{} {:?} {pid:?} {stopped} {} {:?}", l.turn, l.flown.session, c.items.len(), queue.iter().map(|e| &e.id).collect::<Vec<_>>());
+                let (asked, sign) = of(&l.turn);
+                let key = format!("{} {:?} {pid:?} {stopped} {} {:?}{sign}", l.turn, l.flown.session, c.items.len(), queue.iter().map(|e| &e.id).collect::<Vec<_>>());
                 let did = done(&l.steps, &l.draft);
                 if !due(id, &key, did) { continue; }
                 let flight = Flight { who: id.clone(), seen: time, tries: l.flown.tries, quit, stopped, look: l.flown.look, repair: l.repair, client: l.engine.client, model: l.engine.model.clone(), session: l.flown.session.clone(), before: l.flown.before.clone(), folder: l.folder.to_string_lossy().into(), pid,
-                    steps: short(&l.steps), draft: l.draft.clone(), queue: queue.into_iter().cloned().collect(), task: None, waiting: vec![] };
+                    steps: short(&l.steps), draft: l.draft.clone(), queue: queue.into_iter().cloned().collect(), task: None, waiting: vec![], asked };
                 fresh.push((flight, key, did));
             }
             for (agent, r) in &s.crew.live {
@@ -283,11 +298,12 @@ impl Desk {
                 let queue = s.adding.get(&who).cloned().unwrap_or_default();
                 let waiting: Vec<Task> = s.crew.waiting.get(agent).into_iter().flatten().cloned().collect();
                 let (pid, stopped) = (*r.hand.child.lock().unwrap(), r.hand.stopped());
-                let key = format!("{} {:?} {pid:?} {stopped} {} {:?} {}", r.turn, r.flown.session, m.log(agent).len(), queue.iter().map(|e| &e.id).collect::<Vec<_>>(), waiting.len());
+                let (asked, sign) = of(&r.turn);
+                let key = format!("{} {:?} {pid:?} {stopped} {} {:?} {}{sign}", r.turn, r.flown.session, m.log(agent).len(), queue.iter().map(|e| &e.id).collect::<Vec<_>>(), waiting.len());
                 let did = done(&r.steps, &r.draft);
                 if !due(&who, &key, did) { continue; }
                 let flight = Flight { who, seen: time, tries: r.flown.tries, quit, stopped, look: false, repair: false, client: m.profile.client, model: m.profile.model.clone(), session: r.flown.session.clone(), before: r.flown.before.clone(), folder: r.folder().to_string_lossy().into(), pid,
-                    steps: short(&r.steps), draft: r.draft.clone(), queue, task: Some(r.task.clone()), waiting };
+                    steps: short(&r.steps), draft: r.draft.clone(), queue, task: Some(r.task.clone()), waiting, asked };
                 fresh.push((flight, key, did));
             }
             // What was cut and has not gone on is kept as it was, while it is still there to go on with.

@@ -12,7 +12,7 @@ impl Desk {
         if !self.read(|s| s.live.contains_key(chat)) { self.begin(chat, &tf!("Objetivo: {}", goal.aim), false, false); }
     }
     pub fn resume(self: &Arc<Self>, chat: &str) {
-        let goal = self.change(|s| s.chat_mut(chat).and_then(|c| { c.wake = None; let g = c.goal.as_mut()?; g.state = goal::State::Active; g.rounds = 0; g.note.clear(); g.until = None; Some(g.clone()) }));
+        let goal = self.change(|s| s.chat_mut(chat).and_then(|c| { c.wake = None; let g = c.goal.as_mut()?; g.revive(); Some(g.clone()) }));
         self.begin(chat, &goal.map(|g| tf!("Sigue con el objetivo: «{}».", g.aim)).unwrap_or(t!("Sigue donde lo dejaste.").into()), true, false);
     }
     pub fn unaim(&self, chat: &str) { self.edit(chat, |c| c.goal = None); }
@@ -31,12 +31,20 @@ impl Desk {
         // Nothing to ask to GitHub for a branch that is not there.
         let known = self.read(|s| s.chat(chat).filter(|c| c.copy.is_some() && c.ship.pull["state"] == "OPEN").and_then(|c| c.ship.pull["number"].as_u64()));
         let found = (text(&state, "remote").contains("github") && (known.is_some() || !state["upstream"].is_null() && state["branch"] != state["trunk"])).then(|| pull::answer("view", &json!({"folder": folder, "number": known})));
-        self.edit(chat, |c| { c.ship.git = state; match found { Some(Ok(pull)) => c.ship.pull = pull, Some(Err(why)) => c.ship.problem = why, None => {} } });
+        let fix = self.read(|s| s.prefs.git.fix);
+        self.edit(chat, |c| { c.ship.git = state; match found {
+            Some(Ok(pull)) => {
+                // Opened by its model in a terminal, it is as one that was opened with the button.
+                if fix && known.is_none() && pull["state"] == "OPEN" && c.ship.pull["number"] != pull["number"] && c.copy.as_ref().is_some_and(|k| !k.borrowed) { c.ship.fix = true; c.ship.tries = 0; c.ship.seen.clear(); }
+                c.ship.pull = pull;
+            }
+            Some(Err(why)) => c.ship.problem = why, None => {} } });
         self.merged(chat);
     }
     /// A copy whose pull request was merged, or that is already in the branch of the project, is over: it goes away with its
     /// branch, if nothing was done in it since.
     pub(super) fn merged(&self, chat: &str) {
+        let _turn = self.clearing.lock().unwrap_or_else(|e| e.into_inner());
         let Some(c) = self.read(|s| s.chat(chat).cloned()).filter(|c| c.copy.as_ref().is_some_and(|k| !k.borrowed && !self.busy(&k.root)) && c.ship.busy.is_empty()) else { return };
         let pulled = c.ship.pull["state"] == "MERGED" && worktree::spent(&json!(c.copy), text(&c.ship.pull, "head"));
         // With a pull request still open, it is there where it ends.

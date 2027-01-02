@@ -8,8 +8,8 @@ use gpui_component::input::Textarea;
 
 pub fn counts(added: u64, removed: u64, ink: &Ink) -> Div {
     div().flex().flex_none().gap(px(5.0)).font(ink.mono.clone()).text_size(text::SMALL).font_weight(FontWeight::MEDIUM)
-        .when(added > 0, |d| d.child(div().text_color(ink.l.good).child(format!("+{added}"))))
-        .when(removed > 0, |d| d.child(div().text_color(ink.l.bad).child(format!("−{removed}"))))
+        .when(added > 0, |d| d.child(div().text_color(ink.more).child(format!("+{added}"))))
+        .when(removed > 0, |d| d.child(div().text_color(ink.less).child(format!("−{removed}"))))
 }
 
 pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
@@ -67,7 +67,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
             .into_any_element()
     };
     let s = &room.parts.review;
-    let notice = (!s.problem.is_empty()).then(|| div().flex().items_center().gap(px(9.0)).px(px(14.0)).py(px(7.0)).rounded_full().bg(ink.ground).border_1().border_color(l.ink.opacity(0.1))
+    let notice = (!s.problem.is_empty()).then(|| div().flex().items_center().gap(px(9.0)).px(px(14.0)).py(px(7.0)).rounded(crate::look::corner::TILE).bg(ink.ground).border_1().border_color(l.ink.opacity(0.1))
         .text_size(text::NOTE).occlude().child(div().min_w_0().text_color(l.wait).line_clamp(3).child(s.problem.clone()))
         .child(crate::feel::stir("problem-x", div().id("problem-x").cursor_pointer().child(glyph("xmark", 14.0, l.soft)).on_click(cx.listener(|room, _, _, cx| { room.parts.review.problem.clear(); cx.notify(); })))));
     // Beside the chat, which has its own field, this one only comes with notes to send.
@@ -80,7 +80,7 @@ fn composer(room: &Room, ink: &Ink, cx: &mut Context<Room>) -> AnyElement {
     let s = &room.parts.review;
     let (l, can, count) = (ink.l, ready(room, cx), s.notes.len());
     let Some(field) = s.comment.clone() else { return div().into_any_element() };
-    let chip = crate::feel::stir("notes", div().id("notes").h(px(28.0)).flex_none().flex().items_center().gap(px(4.0)).px(px(9.0)).rounded_full().bg(l.ink.opacity(0.1)).cursor_pointer()
+    let chip = crate::feel::stir("notes", div().id("notes").h(px(28.0)).flex_none().flex().items_center().gap(px(4.0)).px(px(9.0)).rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.1)).cursor_pointer()
         .text_size(text::NOTE).font_weight(FontWeight::SEMIBOLD).child(glyph("text.bubble.fill", 14.0, l.ink)).child(count.to_string())
         .says(t!("Comentarios"), "")
         .on_click(cx.listener(|room, e: &ClickEvent, window, cx| {
@@ -94,7 +94,7 @@ fn composer(room: &Room, ink: &Ink, cx: &mut Context<Room>) -> AnyElement {
             entries.push(Entry::row(t!("Quitar todos"), move |_, cx| { let _ = me.update(cx, |room, cx| { let s = &mut room.parts.review; s.notes.clear(); s.stale = true; cx.notify(); }); }).icon("trash"));
             menu::open(entries, Bounds::new(e.position(), size(px(1.0), px(1.0))), false, window, cx);
         })));
-    let send_button = div().id("send-notes").size(px(28.0)).flex_none().flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(if can { 1.0 } else { 0.10 }))
+    let send_button = div().id("send-notes").size(px(28.0)).flex_none().flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(if can { 1.0 } else { 0.10 }))
         .child(glyph("arrow.up", 16.0, if can { ink.ground } else { l.soft })).when(can, |d| d.cursor_pointer())
         .says(if room.live() { t!("Tarea en curso") } else { t!("Enviar a Bruh") }, if cfg!(windows) { t!("Ctrl+Intro") } else { t!("⌘ Intro") })
         .on_click(cx.listener(|room, _, window, cx| send(room, window, cx)));
@@ -104,6 +104,12 @@ fn composer(room: &Room, ink: &Ink, cx: &mut Context<Room>) -> AnyElement {
         .child(chip)
         .child(div().flex_1().min_w_0().text_size(text::BODY).child(Textarea::new(&field).appearance(false)))
         .child(send_button).into_any_element()
+}
+
+/// Whether `review::header` has meaningful controls to show (avoids rendering an empty `Cambios ⌄` bar over the empty state).
+pub fn has_header(room: &Room) -> bool {
+    let s = &room.parts.review;
+    s.shipping || !s.files.is_empty() || s.sources.len() > 1 || git(room)
 }
 
 /// The answer on the page, its files and what else can be done, at the right of the tabs.
@@ -213,9 +219,9 @@ fn more_menu(room: &mut Room, at: Point<Pixels>, window: &mut Window, cx: &mut C
         Entry::line(),
     ];
     match &source.changes {
-        Some(changes) => entries.push(Entry::row(if changes.undone { t!("Ya está deshecho") } else { t!("Deshacer todo…") }, does(Box::new(|_, window, cx| {
-            let yes = window.prompt(PromptLevel::Warning, t!("¿Dejar los archivos como estaban antes de esta respuesta?"), None, &[t!("Deshacer todo"), t!("Cancelar")], cx);
-            cx.spawn(async move |this, cx| { if yes.await == Ok(0) { let _ = this.update(cx, |room, cx| undo(room, None, cx)); } }).detach();
+        Some(changes) => entries.push(Entry::row(if changes.undone { t!("Ya está deshecho") } else { t!("Deshacer todo…") }, does(Box::new(|room, window, cx| {
+            let asked = crate::question::Asked::new("undo", t!("¿Dejar los archivos como estaban antes de esta respuesta?"), t!("Deshacer todo"), |room, _, cx| undo(room, None, cx)).loses();
+            crate::question::ask(room, asked, window, cx);
         }))).icon("undo").enabled(!working(room, &source.folder) && !changes.undone)),
         None => { let again = s.sources.iter().find(|n| n.id == source.id).unwrap_or(&source).clone(); entries.push(Entry::row(t!("Actualizar"), does(Box::new(move |room, _, cx| choose(room, again.clone(), None, cx)))).icon("rotate-cw")) }
     }

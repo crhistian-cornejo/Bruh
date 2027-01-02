@@ -180,7 +180,7 @@ fn drawn(shown: &Shown, piece: Piece, key: &str, l: &Look, cx: &mut App) -> AnyE
         Piece::Day(date) => {
             let pill = div().px(px(10.0)).py(px(3.0)).text_size(text::SMALL).line_height(px(14.0)).font_weight(FontWeight::MEDIUM).text_color(l.soft).child(day_words(date));
             let skin = skin(style, false, false, l, cx);
-            let pill = if style == Style::WhatsApp { pill.rounded(px(style.corner())).bg(skin.fill) } else { pill.rounded_full().bg(l.ink.opacity(0.055)) };
+            let pill = if style == Style::WhatsApp { pill.rounded(px(style.corner())).bg(skin.fill) } else { pill.rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.055)) };
             return div().w_full().pt(px(14.0)).pb(px(6.0)).child(between(pill, l)).into_any_element();
         }
         Piece::Said { at, first, last } => { let m = &shown.all[at]; let inside = balloon_of(shown, m, &format!("{key}-{}", m.id), first, last, l, cx); (at, row(shown, m, first, last, m.media.as_ref().is_some_and(|f| f.form == Form::Sticker && !f.path.is_empty()), inside, l, cx)) }
@@ -333,7 +333,7 @@ fn balloon_of(shown: &Shown, m: &Message, key: &str, first: bool, last: bool, l:
 
 /// «0:12» over a picture or a film.
 fn pill(words: String) -> Div {
-    div().px(px(7.0)).py(px(2.0)).rounded_full().bg(black().opacity(0.55)).text_color(white()).text_size(text::SMALL).line_height(px(13.0)).font_weight(FontWeight::SEMIBOLD).flex().items_center().gap(px(3.0)).child(words)
+    div().px(px(7.0)).py(px(2.0)).rounded(crate::look::corner::SMALL).bg(black().opacity(0.55)).text_color(white()).text_size(text::SMALL).line_height(px(13.0)).font_weight(FontWeight::SEMIBOLD).flex().items_center().gap(px(3.0)).child(words)
 }
 /// Where a file is not: what to do about it.
 fn absent(shown: &Shown, key: &str) -> &'static str {
@@ -412,7 +412,7 @@ fn plated(shown: &Shown, media: &Media, key: &str, ink: Hsla, cx: &mut App) -> A
             let link = (shown.source == Source::WhatsApp && shown.direct.is_none()).then(|| shown.link.clone().unwrap_or_else(|| "whatsapp://".into()));
             plate("falta").child(disc(if media.form == Form::Video { "film" } else { "image" })).child(two(media.form.name().into(), absent(shown, key).into()))
                 .when_some(bring(shown, key), |d, bring| d.cursor_pointer().on_click(bring))
-                .children(link.map(|url| div().id(SharedString::from(format!("bandeja-ir-{key}"))).flex_none().px(px(9.0)).py(px(3.0)).rounded_full().bg(ink.opacity(0.12)).text_size(text::SMALL).font_weight(FontWeight::MEDIUM).cursor_pointer()
+                .children(link.map(|url| div().id(SharedString::from(format!("bandeja-ir-{key}"))).flex_none().px(px(9.0)).py(px(3.0)).rounded(crate::look::corner::SMALL).bg(ink.opacity(0.12)).text_size(text::SMALL).font_weight(FontWeight::MEDIUM).cursor_pointer()
                     .child(t!("Abrir en WhatsApp")).on_click(move |_, _, cx| cx.open_url(&url))))
                 .into_any_element()
         }

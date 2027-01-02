@@ -1,5 +1,6 @@
 //! The groups of agents: their cover, their rows in the bar and in the page of the agents, and their form. What a group does with a
 //! message is in `core/src/crew/bands.rs`; its chat is that of any conversation.
+use bruh_ui::components::{Cut, Key, Question, key};
 use super::{At, avatar, bits::{self, hairline, inset}, go, rail::first_line};
 use crate::{feel::{ease_in_out, row, rows as lit}, look::*, pane::spark, room::Room, scenery::cloth::{Cloth, fold}, sides::{self, action, geometry::{EDGE, OUT, PAIR, PART}}, speech::{shimmer, tip::tip}, typing::menu::{self, Entry}};
 use bruh_core::{crew::{Profile, bands::LEAST}, desk::{State as Desk, Status}, model::{Band, Chat, now}};
@@ -228,8 +229,9 @@ pub(super) fn all(room: &Room) -> Vec<Row> {
 }
 
 /// «Grupos» in the bar, with as much as it takes. With none there is no section: making the first is in the menu of the agents.
-pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> (Option<AnyElement>, f32) {
-    let rows = all(room);
+pub fn section(room: &mut Room, alone: bool, wanted: &str, window: &mut Window, cx: &mut Context<Room>) -> (Option<AnyElement>, f32) {
+    let mut rows = all(room);
+    if !wanted.is_empty() { rows.retain(|r| sides::list::called(&r.name, wanted)); }
     if rows.is_empty() { return (None, 0.0); }
     let l = Look::of(cx);
     let light = room.parts.sides.light("bands", cx);
@@ -239,7 +241,7 @@ pub fn section(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> 
     let front = room.parts.stage.view() == crate::stage::View::Chat;
     let on = |room: &Room, r: &Row| front && room.chat.as_ref() == Some(&r.id);
     // The one that is open and those that need the user are never behind the way to the rest.
-    let shown = rows.iter().rposition(|r| r.asks || on(room, r)).map_or(FEW, |i| FEW.max(i + 1)).min(rows.len());
+    let shown = if alone { rows.len() } else { rows.iter().rposition(|r| r.asks || on(room, r)).map_or(FEW, |i| FEW.max(i + 1)).min(rows.len()) };
     let mut out = lit(&light, l.ink.opacity(0.055)).flex().flex_col().gap(px(1.0));
     for r in &rows[..shown] {
         let on = on(room, r);
@@ -450,9 +452,9 @@ pub fn form(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let problem = room.parts.crew.problem.clone();
     let mut foot = div().flex_none().w_full().flex().items_center().gap(px(8.0));
     if let Some(id) = chat.clone().filter(|_| room.parts.crew.removing) {
-        foot = foot.child(div().text_size(px(12.0)).line_height(px(15.0)).child(t!("¿Borrar el grupo y su chat?"))).child(div().flex_1())
-            .child(bits::button("band-no", t!("No"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = false; cx.notify(); })))
-            .child(super::form::destructive("band-gone", t!("Borrar")).on_click(cx.listener(move |room, _, window, cx| { go(room, At::List, window, cx); room.erase_band(&id, window, cx); })));
+        foot = foot.child(Question::new("trash", t!("¿Borrar el grupo y su chat?")).ink(l.bad).says(t!("No se puede deshacer."))
+            .key(key("band-no", t!("Cancelar"), Key::Keep, Cut::FULL, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = false; cx.notify(); })))
+            .key(key("band-gone", t!("Borrar"), Key::Loses, Cut::FULL, cx).on_click(cx.listener(move |room, _, window, cx| { go(room, At::List, window, cx); room.erase_band(&id, window, cx); }))));
     } else {
         if chat.is_some() { foot = foot.child(bits::button("band-remove", t!("Borrar grupo…"), l.ink, cx).on_click(cx.listener(|room, _, _, cx| { room.parts.crew.removing = true; cx.notify(); }))); }
         let back = chat.clone();

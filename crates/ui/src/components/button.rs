@@ -13,11 +13,11 @@ impl Frame {
     /// On its own, as the ones that answer a card.
     pub const REGULAR: Frame = Frame { tall: 30.0, least: 0.0, pad: 13.0, words: 13.0, line: None, weight: Some(FontWeight::MEDIUM), corner: None, icon: 16.0, edge: false, sinks: true };
     /// At the right of a row.
-    pub const ROW: Frame = Frame { tall: 28.0, least: 28.0, pad: 11.0, words: 12.5, line: None, weight: Some(FontWeight::MEDIUM), corner: Some(7.0), icon: 14.0, edge: false, sinks: false };
+    pub const ROW: Frame = Frame { tall: 28.0, least: 28.0, pad: 11.0, words: 12.5, line: None, weight: Some(FontWeight::MEDIUM), corner: Some(9.0), icon: 14.0, edge: false, sinks: false };
     /// The one that ends a form.
     pub const DONE: Frame = Frame { pad: 13.0, weight: Some(FontWeight::SEMIBOLD), ..Frame::ROW };
     /// In a line of tools.
-    pub const TOOL: Frame = Frame { tall: 28.0, least: 0.0, pad: 10.0, words: 12.5, line: None, weight: Some(FontWeight::MEDIUM), corner: Some(8.0), icon: 14.0, edge: true, sinks: true };
+    pub const TOOL: Frame = Frame { tall: 28.0, least: 0.0, pad: 10.0, words: 12.5, line: None, weight: Some(FontWeight::MEDIUM), corner: Some(9.0), icon: 14.0, edge: true, sinks: true };
     /// Inside a dense panel.
     pub const SMALL: Frame = Frame { tall: 20.0, least: 0.0, pad: 10.0, words: 11.0, line: Some(14.0), weight: None, corner: Some(5.0), icon: 12.0, edge: false, sinks: false };
     /// Under a message.
@@ -75,7 +75,7 @@ impl Button {
     /// It is reached with Tab, and says so around it.
     pub fn reached(mut self, cx: &App) -> Button {
         let ring = Look::of(cx).ink.opacity(0.18);
-        let corner = self.frame.corner.map_or(px(9999.0), px);
+        let corner = self.frame.corner.map_or(crate::theme::corner::BUTTON, px);
         self.tap = self.tap.rounded(corner).focusable().tab_stop(true).focus_visible(move |s| s.bg(ring));
         self
     }
@@ -94,7 +94,7 @@ impl RenderOnce for Button {
             div().flex().items_center().justify_center().whitespace_nowrap().bg(ground).text_color(ink).text_size(px(f.words * s))
                 .map(|d| if f.sinks { d.h(px(f.tall * s)) } else { d.size_full() })
                 .map(|d| if words.is_empty() { d.w(px(f.tall * whole)) } else { d.px(px(f.pad * whole)) })
-                .map(|d| match f.corner { Some(c) => d.rounded(px(c)), None => d.rounded_full() })
+                .map(|d| match f.corner { Some(c) => d.rounded(px(c)), None => d.rounded(crate::theme::corner::BUTTON) })
                 .when_some(f.weight, |d, weight| d.font_weight(weight))
                 .when_some(f.line, |d, line| d.line_height(px(line)))
                 .when(f.edge, |d| d.border_1().border_color(edge))
@@ -128,8 +128,8 @@ impl RenderOnce for IconButton {
         l.ink = ink.unwrap_or(l.ink);
         tap.faced(move |p, _, _| {
             let lit = l.ink.opacity((if on { 0.09 } else { 0.0 }) * (1.0 - p.light) + 0.13 * p.light);
-            div().size(relative(p.scale)).relative().flex().items_center().justify_center().rounded_full()
-                .map(|d| if over { let (fill, rim) = glass(&l); d.bg(fill).border(px(0.5)).border_color(rim).child(div().absolute().inset_0().rounded_full().bg(l.ink.opacity(0.13 * p.light))) } else { d.bg(lit) })
+            div().size(relative(p.scale)).relative().flex().items_center().justify_center().rounded(crate::theme::corner::BUTTON)
+                .map(|d| if over { let (fill, rim) = glass(&l); d.bg(fill).border(px(0.5)).border_color(rim).child(div().absolute().inset_0().rounded(crate::theme::corner::BUTTON).bg(l.ink.opacity(0.13 * p.light))) } else { d.bg(lit) })
                 .child(icon(&name).size(px(18.0 * p.scale)).text_color(l.ink.opacity(if on || over { 1.0 } else { 0.82 + 0.18 * p.light })))
         })
     }
@@ -138,7 +138,7 @@ impl RenderOnce for IconButton {
 /// What a menu shows closed: the chosen one and its arrow, with nothing around them until the pointer comes.
 pub fn chosen(id: impl Into<ElementId>, words: impl Into<SharedString>, sign: Option<&'static str>, cx: &App) -> Tap {
     let (l, words) = (Look::of(cx), words.into());
-    tap(id, move |p, _, _| div().h_full().px(px(8.0)).flex().items_center().gap(px(6.0)).rounded(px(7.0)).bg(l.ink.opacity(if p.held { 0.12 } else { 0.07 * p.light }))
+    tap(id, move |p, _, _| div().h_full().px(px(8.0)).flex().items_center().gap(px(6.0)).rounded(crate::theme::corner::ROW).bg(l.ink.opacity(if p.held { 0.12 } else { 0.07 * p.light }))
         .children(sign.map(|name| icon(name).size(px(18.0)).text_color(l.ink)))
         .child(div().text_size(px(13.0)).whitespace_nowrap().child(words)).child(icon("chevron-down").size(px(12.0)).text_color(l.soft))).h(px(28.0)).flex_none()
 }

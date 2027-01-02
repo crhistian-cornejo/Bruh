@@ -3,6 +3,75 @@
 use bruh_core::{desk::Status, model::Client};
 use std::collections::{HashMap, HashSet};
 
+/// Pull-request status of a thread for Capy-style filtering (`Filters -> PR status`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum PrState { #[default] None, Ready, Pending, Draft, Merged, Failed, Closed }
+impl PrState {
+    pub const ALL: [PrState; 7] = [PrState::Ready, PrState::Pending, PrState::Draft, PrState::Merged, PrState::Failed, PrState::Closed, PrState::None];
+    pub fn from_pull(pull: &serde_json::Value) -> Self {
+        match pull["state"].as_str().unwrap_or("") {
+            "MERGED" => Self::Merged,
+            "CLOSED" => Self::Closed,
+            "OPEN" => {
+                if pull["draft"] == true { Self::Draft }
+                else if pull["verdict"] == "failed" || pull["conflict"] == true { Self::Failed }
+                else if pull["verdict"] == "running" { Self::Pending }
+                else { Self::Ready }
+            }
+            _ => Self::None,
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Ready => t!("Lista"),
+            Self::Pending => t!("Pendiente"),
+            Self::Draft => t!("Borrador"),
+            Self::Merged => t!("Fusionada"),
+            Self::Failed => t!("Con fallo"),
+            Self::Closed => t!("Cerrada"),
+            Self::None => t!("Sin PR"),
+        }
+    }
+}
+
+/// How Settled (`Resueltos`) threads appear in the sidebar.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum SettledFilter { #[default] Show, Hide, Only }
+impl SettledFilter {
+    pub const ALL: [SettledFilter; 3] = [SettledFilter::Show, SettledFilter::Hide, SettledFilter::Only];
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Show => t!("Mostrar"),
+            Self::Hide => t!("Ocultar"),
+            Self::Only => t!("Solo resueltos"),
+        }
+    }
+}
+
+/// Active sidebar thread filters (`Filters -> Project / PR status / Settled`).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ThreadFilters {
+    /// `None` = all projects, `Some(Some(path))` = specific project, `Some(None)` = threads without a project.
+    pub project: Option<Option<String>>,
+    pub pr: Option<PrState>,
+    pub settled: SettledFilter,
+}
+impl ThreadFilters {
+    pub fn is_empty(&self) -> bool {
+        self.project.is_none() && self.pr.is_none() && self.settled == SettledFilter::Show
+    }
+    pub fn clear(&mut self) { *self = Self::default(); }
+    pub fn matches_meta(&self, e: &Entry) -> bool {
+        if let Some(proj) = &self.project {
+            if e.project.as_deref() != proj.as_deref() { return false; }
+        }
+        if let Some(pr) = self.pr {
+            if e.pr != pr { return false; }
+        }
+        true
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub id: String, pub title: String, pub project: Option<String>, pub status: Status, pub client: Option<Client>,
@@ -15,6 +84,12 @@ pub struct Entry {
     pub awaits: Option<String>,
     /// It is a group of agents, which has its own place in the bar.
     pub band: bool,
+    /// Pull request status derived from `chat.ship.pull`.
+    pub pr: PrState,
+    /// Custom sidebar folder id, when assigned.
+    pub folder: Option<String>,
+    /// Worktree branch name for Detailed metadata line.
+    pub branch: Option<String>,
 }
 /// Each thread right under its conversation, when that one is in the same list. One that waits for an answer keeps its place, which
 /// is before everything else.
@@ -91,12 +166,31 @@ pub fn part_name(key: &str) -> &'static str {
         "part:waiting" => t!("Esperan tu respuesta"), "part:working" => t!("En curso"), "part:failed" => t!("Con error"), "part:ready" => t!("Sin leer"), _ => t!("Terminadas"),
     }
 }
-/// The done ones, the last one first.
-#[cfg_attr(not(test), allow(dead_code))]
+/// The done/settled ones, the most recently settled first.
 pub fn done(all: &[Entry]) -> Vec<Entry> {
     let mut out: Vec<Entry> = all.iter().filter(|e| e.done.is_some()).cloned().collect();
-    out.sort_by(|a, b| b.done.unwrap_or(0.0).total_cmp(&a.done.unwrap_or(0.0)));
+    out.sort_by(|a, b| b.done.unwrap_or(0.0).total_cmp(&a.done.unwrap_or(0.0)).then(b.updated.total_cmp(&a.updated)));
     out
+}
+
+/// Group active unpinned threads into custom sidebar folders plus remaining ungrouped threads.
+pub fn by_folder(all: &[Entry], folders: &[super::marks::SidebarFolder]) -> (Vec<(String, String, Vec<Entry>)>, Vec<Entry>) {
+    let mut active: Vec<Entry> = all.iter().filter(|e| !e.pinned && e.done.is_none()).cloned().collect();
+    active.sort_by(|a, b| (a.status != Status::Waiting).cmp(&(b.status != Status::Waiting)).then(b.updated.total_cmp(&a.updated)));
+    let mut grouped: Vec<(String, String, Vec<Entry>)> = folders.iter().map(|f| (f.id.clone(), f.name.clone(), Vec::new())).collect();
+    let index: HashMap<&str, usize> = folders.iter().enumerate().map(|(i, f)| (f.id.as_str(), i)).collect();
+    let mut rest = Vec::new();
+    for e in active {
+        if let Some(fid) = e.folder.as_deref().and_then(|id| index.get(id).copied()) {
+            grouped[fid].2.push(e);
+        } else {
+            rest.push(e);
+        }
+    }
+    for g in &mut grouped {
+        g.2 = nested(std::mem::take(&mut g.2));
+    }
+    (grouped, nested(rest))
 }
 /// The page's parts: the open project first, the rest by the last time they were used, each in the order of `rank`.
 pub fn parts(mut all: Vec<Entry>, open: Option<&str>, rank: impl Fn(&Entry) -> (u8, usize)) -> Vec<(Option<String>, Vec<Entry>)> {
@@ -204,6 +298,8 @@ pub fn finds<'a>(query: &str, title: &str, project: Option<&str>, mut said: impl
     let q = fold(query.trim());
     q.is_empty() || fold(title).contains(&q) || project.is_some() && fold(&place(project)).contains(&q) || said.any(|s| fold(s).contains(&q))
 }
+/// Whether somebody is found by their name alone.
+pub fn called(name: &str, query: &str) -> bool { fold(name).contains(&fold(query.trim())) }
 /// Without capitals or accents, as the Mac compares.
 pub fn fold(text: &str) -> String {
     text.to_lowercase().chars().map(|c| match c { 'á' | 'à' | 'ä' => 'a', 'é' | 'è' | 'ë' => 'e', 'í' | 'ì' | 'ï' => 'i', 'ó' | 'ò' | 'ö' => 'o', 'ú' | 'ù' | 'ü' => 'u', c => c }).collect()

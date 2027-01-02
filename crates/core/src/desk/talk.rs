@@ -149,7 +149,7 @@ impl Desk {
         // While a turn is working, fast mid-turn replies answer read-only questions without interrupting the main agent,
         // and immediately acknowledge steered requests in parallel (0 ms delay on steering).
         let live_turn = self.read(|s| s.live.get(chat).filter(|l| l.turn != "pretend").map(|l| l.turn.clone()));
-        let plain_mid = live_turn.is_some() && one.source.is_none() && self.named_skills(&one.text).is_empty() && command(&one.text).0.is_none();
+        let plain_mid = live_turn.is_some() && one.source.is_none() && self.named_skills(chat, &one.text).is_empty() && command(&one.text).0.is_none();
         if plain_mid {
             let turn = live_turn.unwrap();
             if self.may_inspect(chat, &one) {
@@ -173,7 +173,7 @@ impl Desk {
             };
             // Turn finished right before `add`: proceed with a normal new turn.
             let one = self.change(|s| match s.queue.get_mut(chat) { Some(q) if !q.is_empty() => { q.push(left); q.remove(0) } _ => left });
-            self.edit(chat, |c| { c.wake = None; if let Some(g) = &mut c.goal { if g.state != goal::State::Done { g.state = goal::State::Active; g.rounds = 0; g.note.clear(); g.until = None; } } });
+            self.edit(chat, |c| { c.wake = None; if let Some(g) = &mut c.goal { if g.state != goal::State::Done { g.revive(); } } });
             self.start_turn(chat, one, false, false);
             return;
         }
@@ -181,7 +181,7 @@ impl Desk {
         // What was kept waiting by a client with no quota was said before this.
         let one = self.change(|s| match s.queue.get_mut(chat) { Some(q) if !q.is_empty() => { q.push(one); q.remove(0) } _ => one });
         // What the user writes himself starts the count of the goal again.
-        self.edit(chat, |c| { c.wake = None; if let Some(g) = &mut c.goal { if g.state != goal::State::Done { g.state = goal::State::Active; g.rounds = 0; g.note.clear(); g.until = None; } } });
+        self.edit(chat, |c| { c.wake = None; if let Some(g) = &mut c.goal { if g.state != goal::State::Done { g.revive(); } } });
         self.start_turn(chat, one, false, false);
     }
     /// Updates resolved metadata of an attached social post in an already-sent or queued message.
@@ -380,13 +380,13 @@ impl Desk {
             && one.files.is_empty()
             && one.posts.is_empty()
             && one.threads.is_empty()
-            && self.named_skills(&one.text).is_empty()
+            && self.named_skills(chat, &one.text).is_empty()
             && command(&one.text).0.is_none()
             && crate::quick::classify(&one.text, false) == crate::quick::MidRoute::Inspect
     }
     /// Whether that one could go into the task. A skill, an order or a connector cannot go in the middle of it: they only wait.
     pub fn may_go(&self, chat: &str, one: &Extra) -> bool {
-        self.read(|s| s.live.get(chat).is_some_and(|l| l.engine.client.steers() && !l.compacting && l.hand.can_steer() && (l.phase.is_empty() || l.phase == t!("Preparando…") || l.phase == t!("Espera a sus agentes…")))) && one.source.is_none() && self.named_skills(&one.text).is_empty() && command(&one.text).0.is_none()
+        self.read(|s| s.live.get(chat).is_some_and(|l| l.engine.client.steers() && !l.compacting && l.hand.can_steer() && (l.phase.is_empty() || l.phase == t!("Preparando…") || l.phase == t!("Espera a sus agentes…")))) && one.source.is_none() && self.named_skills(chat, &one.text).is_empty() && command(&one.text).0.is_none()
     }
     /// What went back to the user when he stopped it, once.
     pub fn take_back(&self, place: &str) -> Vec<Extra> { if self.read(|s| s.back.contains_key(place)) { self.change(|s| s.back.remove(place)).unwrap_or_default() } else { vec![] } }
@@ -394,6 +394,8 @@ impl Desk {
     pub fn send_reading(self: &Arc<Self>, chat: &str, words: &str, files: Vec<String>) {
         if self.read(|s| s.live.contains_key(chat)) { return; }
         self.change(|s| s.only_look.insert(chat.into()));
+        // What was held back behind a failure stays there: sent before this, it would take the mark of this one.
+        if self.read(|s| s.queue.get(chat).is_some_and(|q| !q.is_empty())) { self.start_turn(chat, Extra::new(words.trim(), files), false, false); return; }
         self.send_with(chat, words, files);
     }
     /// What the user said in a call that the chat answers. Its permissions are those of any message.
@@ -501,6 +503,7 @@ impl Desk {
             let mut live = Live { turn: turn.clone(), started: now(), draft: String::new(), steps: vec![], sketches: vec![], found: vec![], phase: t!("Preparando…").into(), hand: hand.clone(), folder: PathBuf::new(), writes: !c.access.looks() && c.aside.is_none(), writable: false, edits: false, engine: c.engine.clone(), repair, mixed: false, met: false, compacting: false, summed: None, trying: String::new(), flown: Default::default() };
             // Told by the user, it is another turn; gone on with, it remembers how many times it was cut.
             if let Some(c) = s.cuts.remove(chat).filter(|_| auto) { (live.flown.tries, live.flown.by) = (c.tries, c.by()); }
+            s.crew.asked_again(chat, auto.then_some(turn.as_str()));
             s.live.insert(chat.into(), live);
             s.todos.remove(chat);
             s.handed.remove(chat);

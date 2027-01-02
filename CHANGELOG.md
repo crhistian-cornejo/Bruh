@@ -4,6 +4,24 @@ Changes in each version, newest first. Versions follow [Semantic Versioning](htt
 
 ## Unreleased
 
+- Bruh has a new design: a solid frame round the chat, pages that open as tabs, and back and forward beside the buttons of the window (⌘[ and ⌘]). The classic one is still there; change it in **Settings → General** or in the menu of your profile.
+- The sidebar can show agents and threads together or one at a time, with a switch at the top or ⌥S. Each half has only its own pages, and the row of a thread says how its pull request is.
+- **Threads** is a page with all your conversations, with filters and groups. What is over can be marked as resolved: it folds away, and comes back if something new arrives.
+- ⌘K searches threads, actions, settings, agents, pull requests and archived conversations in one place, and each has its own page.
+- The side panel keeps its own tabs for each conversation and agent, in one piece or split in two.
+- The tasks of an answer are a small pill over the message field that says what it does now. A click opens it into a card with each step, what was done for it and how long it took. In the small chat the last steps show whether they are done, and the files of one folder go together.
+- The message field is one line with the model, the permissions and how full the conversation is under it. Keep your favourite models at hand with their effort, name the images you attach, and choose how wide the chat is and what Return does while a task is working.
+- A new chat offers what was left half way in the project and a few things to ask for.
+- `/swarm` shares a big goal among several subagents with limits you set: how many at once, how many in all and how much they can spend.
+- What an agent asks another is not lost when Bruh closes, and a task that is reviewed is only done once its review ends.
+- A command left in the background that is cut when Bruh closes is told to the model that waited for it, and is never run again by itself.
+- A goal pauses after asking you three times with no answer, and goes on when you write.
+- Reviews of a pull request no longer repeat what was already settled in it. Checks that fail later on the same commit are also fixed when you asked for it, and a pull request goes to the branch its conversation began from.
+- When an account runs out of quota and another takes the turn, Bruh comes back to yours once it has some again.
+- Codex also reads the `CLAUDE.md` of a project, and a skill can be called with `$name` as well as `/name`.
+- An automation that failed is tried again with the event that set it off.
+- Code has its settings: the size of the letter, one or two columns, blue and orange for the changes, and what comes folded in a pull request.
+- Changing page, opening a conversation and typing take less work from the computer. Corners are the same in everything that lights up under the pointer, and follow the ones you chose.
 - When a model needs a key or a password it asks for it in a private card. What you write is not in the conversation: the model gets the path of a file that only you can read, which goes away when the turn ends.
 - Groups of agents can use a computer in the cloud with your InstaBox account. With the free plan, which has one machine, they take turns, and who leads a group can pause the others for an analysis. With a paid plan nobody waits.
 - Messages say when they were sent and answered: always in groups and with agents, and under the pointer in the other conversations.

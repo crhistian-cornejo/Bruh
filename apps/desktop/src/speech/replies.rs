@@ -59,7 +59,7 @@ pub fn row(room: &Room, item: &str, light: Hsla, cx: &mut Context<Room>) -> Div 
     let chosen = room.desk.read(|s| s.chats.iter().flat_map(|c| &c.items).chain(s.crew.members.iter().flat_map(|m| m.everything())).find(|i| i.id == item).and_then(|i| i.reactions.iter().find(|r| r.by.is_empty()).map(|r| r.emoji.clone())));
     div().h(px(36.0)).px(px(6.0)).flex().items_center().justify_between().children(reply::EMOJI.iter().map(|e| {
         let (item, on) = (item.to_owned(), chosen.as_deref() == Some(*e));
-        tap(SharedString::from(format!("react {e}")), move |p, _, _| div().size(px(30.0)).flex().items_center().justify_center().rounded_full().bg(light.opacity(if on { 0.16 } else { 0.10 * p.light })).text_size(px(17.0 * p.scale * (1.0 + 0.14 * p.light))).line_height(px(22.0)).child(*e)).size(px(30.0))
+        tap(SharedString::from(format!("react {e}")), move |p, _, _| div().size(px(30.0)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(light.opacity(if on { 0.16 } else { 0.10 * p.light })).text_size(px(17.0 * p.scale * (1.0 + 0.14 * p.light))).line_height(px(22.0)).child(*e)).size(px(30.0))
             .on_click(cx.listener(move |room, _, _, cx| { room.close_menu(cx); room.desk.react(&item, e); room.body.chimes.play(bruh_system::chime::Chime::React); room.remeasure(); cx.notify(); }))
     }))
 }

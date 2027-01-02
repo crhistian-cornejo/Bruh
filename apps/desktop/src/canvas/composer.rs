@@ -295,7 +295,7 @@ fn top(room: &mut Room, piece: &Piece, window: &mut Window, cx: &mut Context<Roo
             let (a, of) = (me.clone(), id.clone());
             row = row.child(menu_button("box-version", t!("Volver a otra versión o compararlas"), Edge::Center, true, cx,
                 move |_, cx| a.update(cx, |room, cx| menus::versions(room, &of, cx)).unwrap_or_default(),
-                div().h(px(20.0)).px(px(7.0)).flex().items_center().gap(px(3.0)).rounded_full().bg(p.accent.opacity(0.12)).text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).text_color(p.accent)
+                div().h(px(20.0)).px(px(7.0)).flex().items_center().gap(px(3.0)).rounded(crate::look::corner::SMALL).bg(p.accent.opacity(0.12)).text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).text_color(p.accent)
                     .child(piece.label()).child(glyph("chevron.down", 10.0, p.accent).bold(true))));
         }
         if piece.kind == Kind::Page && !piece.empty() {
@@ -326,7 +326,7 @@ fn s_hop(room: &Room, pick: &super::studio::Pick) -> bool { room.parts.canvas.st
 fn pill(id: &'static str, title: String, icon: &'static str, name: &'static str, cx: &App, entries: impl Fn(&mut Window, &mut App) -> Vec<Entry> + 'static) -> AnyElement {
     let ink = Look::of(cx).ink;
     let bare = title.is_empty();
-    let face = crate::feel::tap(SharedString::from(format!("{id}-face")), move |p, _, _| div().relative().h(px(28.0 * p.scale)).flex().items_center().justify_center().gap(px(5.0)).rounded_full()
+    let face = crate::feel::tap(SharedString::from(format!("{id}-face")), move |p, _, _| div().relative().h(px(28.0 * p.scale)).flex().items_center().justify_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON)
         .map(|d| if bare { d.w(px(28.0 * p.scale)) } else { d.px(px(9.0)) }).text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(ink)
         .when(!icon.is_empty(), |d| d.child(glyph(icon, if bare { 18.0 } else { 16.0 } * p.scale, ink)))
         .when(!bare, |d| d.child(div().whitespace_nowrap().child(title)))
@@ -404,7 +404,7 @@ fn with(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyEle
             .map(|d| match picture { Some(f) => d.child(img(crate::shown::at(folder.join(f), 26.0, 26.0)).size_full().object_fit(ObjectFit::Cover)), None => d.child(glyph(one.kind.symbol(), 14.0, l.soft)) });
         let role = part.filter(|_| video).and_then(|c| match (c.role, c.kind) { (Role::First, Kind::Video) => Some(t!("Antes")), (Role::Last, Kind::Video) => Some(t!("Después")), (Role::First, _) => Some(t!("Inicio")), (Role::Last, _) => Some(t!("Final")), _ => None });
         let name = part.map_or_else(|| if one.prompt.is_empty() { one.name.clone() } else { one.prompt.chars().take(24).collect() }, |c| c.name.clone());
-        let face = div().h(px(34.0)).pl(px(4.0)).pr(px(9.0)).rounded(px(10.0)).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0)).child(thumb)
+        let face = div().h(px(34.0)).pl(px(4.0)).pr(px(9.0)).rounded(crate::look::corner::ROW).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0)).child(thumb)
             .child(div().max_w(px(104.0)).truncate().text_size(px(11.5)).font_weight(FontWeight::MEDIUM).child(name))
             .children(role.map(|r| div().text_size(px(10.5)).text_color(l.soft).child(r)));
         let (at, of, from) = (me.clone(), piece.id.clone(), one.id.clone());
@@ -414,7 +414,7 @@ fn with(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyEle
     if others {
         let of = piece.id.clone();
         row = row.child(menu_button("box-join", t!("Conectar otra pieza"), Edge::Leading, false, cx, move |_, cx| me.update(cx, |room, cx| menus::feeders(room, &of, cx)).unwrap_or_default(),
-            div().h(px(26.0)).min_w(px(26.0)).when(alone, |d| d.px(px(9.0))).rounded_full().bg(p.primary.opacity(0.06)).flex().items_center().justify_center().gap(px(5.0)).text_size(px(11.5)).font_weight(FontWeight::MEDIUM)
+            div().h(px(26.0)).min_w(px(26.0)).when(alone, |d| d.px(px(9.0))).rounded(crate::look::corner::BUTTON).bg(p.primary.opacity(0.06)).flex().items_center().justify_center().gap(px(5.0)).text_size(px(11.5)).font_weight(FontWeight::MEDIUM)
                 .child(glyph("link", 14.0, p.primary)).when(alone, |d| d.child(t!("Conectar")))));
     }
     Some(row.into_any_element())
@@ -446,7 +446,7 @@ fn ideas(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> Option<AnyEl
     // In one row that moves, faded where it goes on: the box stays small.
     let scroll = room.parts.canvas.ui.ideas.clone();
     Some(crate::frost::fade_sides(div().id("box-ideas").size_full().flex().items_center().gap(px(6.0)).overflow_x_scroll().track_scroll(&scroll).children(some.into_iter().enumerate().map(|(i, words)| {
-        div().id(("box-idea", i)).flex_none().h(px(24.0)).px(px(9.0)).flex().items_center().rounded_full().bg(p.primary.opacity(0.06)).text_size(px(11.5)).whitespace_nowrap().cursor_pointer()
+        div().id(("box-idea", i)).flex_none().h(px(24.0)).px(px(9.0)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(p.primary.opacity(0.06)).text_size(px(11.5)).whitespace_nowrap().cursor_pointer()
             .hover(move |s| s.bg(p.primary.opacity(0.11))).child(words)
             .on_click({ let into = into.clone(); cx.listener(move |_, _, window, cx| into.update(cx, |f, cx| { f.set_value(words, window, cx); f.focus(window, cx) })) })
     })), scroll).w_full().h(px(24.0)).flex_none().into_any_element())
@@ -484,7 +484,7 @@ fn who(room: &mut Room, piece: &Piece, cx: &mut Context<Room>) -> AnyElement {
     let kind = piece.kind;
     let writer = super::making::writer(room);
     let maker = super::making::maker(room, kind);
-    let face = |label: &'static str, mark: Option<bruh_core::model::Client>, name: String| div().h(px(26.0)).px(px(9.0)).min_w_0().flex().items_center().gap(px(5.0)).rounded_full().bg(p.primary.opacity(0.06)).text_size(px(11.5)).whitespace_nowrap()
+    let face = |label: &'static str, mark: Option<bruh_core::model::Client>, name: String| div().h(px(26.0)).px(px(9.0)).min_w_0().flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(p.primary.opacity(0.06)).text_size(px(11.5)).whitespace_nowrap()
         .child(div().flex_none().text_color(l.soft).child(label))
         .children(mark.map(|c| svg().data(crate::speech::brand::drawing(c)).size(px(12.0)).flex_none().text_color(p.primary)))
         .child(div().min_w_0().max_w(px(104.0)).truncate().font_weight(FontWeight::MEDIUM).child(name))
@@ -507,7 +507,7 @@ pub fn group(room: &mut Room, cx: &mut Context<Room>) -> Div {
     for (i, (kind, title, icon)) in together.into_iter().enumerate() {
         let ids = ids.clone();
         row = row.child(hover(SharedString::from(format!("group-{i}")), if kind == Kind::Video { t!("Un vídeo donde salen todos") } else if kind == Kind::Image { t!("Una imagen donde salen todos") } else { t!("Uno detrás de otro") }, "", Edge::Center, cx,
-            move |s| div().h(px(28.0 * s)).px(px(11.0 * s)).flex().items_center().gap(px(6.0)).rounded_full().map(|d| if i == 0 { d.bg(p.accent).text_color(white()) } else { d.bg(p.primary.opacity(0.06)) }).text_size(px(12.0 * s)).font_weight(FontWeight::MEDIUM)
+            move |s| div().h(px(28.0 * s)).px(px(11.0 * s)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::BUTTON).map(|d| if i == 0 { d.bg(p.accent).text_color(white()) } else { d.bg(p.primary.opacity(0.06)) }).text_size(px(12.0 * s)).font_weight(FontWeight::MEDIUM)
                 .child(glyph(icon.0, 14.0 * s, if i == 0 { white() } else { p.primary })).child(title))
             .click(cx.listener(move |room, _, _, cx| { if let Some(s) = &mut room.parts.canvas.studio { s.join(kind, &ids); } cx.notify(); })).done());
     }
@@ -518,7 +518,7 @@ pub fn group(room: &mut Room, cx: &mut Context<Room>) -> Div {
 fn button(room: &mut Room, piece: Option<&Piece>, window: &mut Window, cx: &mut Context<Room>) -> AnyElement {
     let p = paint(cx);
     let none = nothing(room, piece, cx);
-    let capsule = move |words: String, fill: Hsla, s: f32| div().h(px(28.0 * s)).px(px(12.0 * s)).flex().items_center().rounded_full().bg(fill).text_color(white()).text_size(px(12.0 * s)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(words);
+    let capsule = move |words: String, fill: Hsla, s: f32| div().h(px(28.0 * s)).px(px(12.0 * s)).flex().items_center().rounded(crate::look::corner::BUTTON).bg(fill).text_color(white()).text_size(px(12.0 * s)).font_weight(FontWeight::SEMIBOLD).whitespace_nowrap().child(words);
     if let Some(piece) = piece.filter(|p| p.kind == Kind::Film) {
         let id = piece.id.clone();
         return hover("box-send", t!("Ordenar, recortar y exportar el vídeo final"), "↩", Edge::Trailing, cx, move |s| capsule(t!("Editar").into(), p.accent, s))
@@ -562,7 +562,7 @@ pub fn welcome(room: &mut Room, size: (f32, f32), cx: &mut Context<Room>) -> Any
         .child(div().text_size(px(13.0)).line_height(px(18.0)).text_color(p.soft).child(under))
         .when(!live, |d| d.child(div().pt(px(10.0)).flex().flex_wrap().justify_center().gap(px(8.0)).children(ideas.into_iter().map(|(name, icon, words)| {
             hover(SharedString::from(format!("starter-{icon}")), words, "", Edge::Center, cx, move |s| {
-                div().h(px(28.0 * s)).px(px(11.0 * s)).flex().items_center().gap(px(6.0)).rounded_full().bg(p.primary.opacity(0.06)).whitespace_nowrap().text_size(px(12.0 * s)).font_weight(FontWeight::MEDIUM)
+                div().h(px(28.0 * s)).px(px(11.0 * s)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::BUTTON).bg(p.primary.opacity(0.06)).whitespace_nowrap().text_size(px(12.0 * s)).font_weight(FontWeight::MEDIUM)
                     .child(glyph(icon, 14.0 * s, p.primary)).child(name)
             }).click(cx.listener(move |room, _, window, cx| { room.fields.write(words, window, cx); room.fields.text.update(cx, |f, cx| f.focus(window, cx)); cx.notify(); })).done()
         }))));

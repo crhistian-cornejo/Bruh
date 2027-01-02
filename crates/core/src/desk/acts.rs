@@ -29,6 +29,13 @@ impl Desk {
     }
     /// What was being done with git ended, well or not: the conversation says it no more, and its pull request is looked at again.
     pub fn shipping_over(self: &Arc<Self>, chat: &str) { self.edit(chat, |c| c.ship.busy.clear()); self.look(chat); self.hurry(chat); }
+    /// The branch a conversation began from, where its pull request goes. Nothing when it is the main one, or the server does not have it.
+    fn onto(&self, chat: &str, folder: &Path) -> String {
+        let base = self.read(|s| s.chat(chat).filter(|c| c.copy.is_some()).map(|c| c.base.clone())).unwrap_or_default();
+        let base = base.strip_prefix("origin/").unwrap_or(&base);
+        let there = !base.is_empty() && base != git::branch(folder) && git::say(folder, &["rev-parse", "-q", "--verify", &format!("refs/remotes/origin/{base}")]).is_ok();
+        if there { base.to_owned() } else { String::new() }
+    }
     /// Does it, and says what was done. `words` are for what writes a commit or opens a pull request.
     pub fn act(&self, folder: &Path, chat: Option<&str>, act: Act, words: &Words, draft: bool) -> Done<String> {
         // What only sends does not touch the files.
@@ -64,7 +71,7 @@ impl Desk {
         phase(t!("Abriendo la pull request…"));
         let old = pull::answer("view", &ask)?;
         if old["state"] == "OPEN" { return Ok(tf!("Subí los cambios a la pull request #{n}.", n = old["number"])); }
-        let new = pull::answer("create", &json!({"folder": folder, "title": words.title, "body": chat.map_or_else(|| words.body.clone(), |c| options.body(c, &words.body)), "draft": draft}))?;
+        let new = pull::answer("create", &json!({"folder": folder, "title": words.title, "body": chat.map_or_else(|| words.body.clone(), |c| options.body(c, &words.body)), "draft": draft, "base": chat.map(|c| self.onto(c, folder)).unwrap_or_default()}))?;
         let said = tf!("Abrí la pull request #{n}.", n = new["number"]);
         if let Some(chat) = chat { self.edit(chat, |c| { c.ship.pull = new; c.ship.fix = options.fix; c.ship.tries = 0; c.ship.seen.clear(); }); }
         Ok(said)

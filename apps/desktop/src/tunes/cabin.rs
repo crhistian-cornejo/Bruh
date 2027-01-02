@@ -58,7 +58,9 @@ pub fn picture(art: Option<Art>, side: f32, radius: f32, what: &'static str, ink
 /// The colours of the page, taken from its picture.
 #[derive(Clone)]
 pub struct Paint { pub base: Hsla, pub ink: Hsla, pub soft: Hsla, pub lift: Hsla, pub glow: Hsla, pub dark: bool, pub photo: Photo, /// It is the face of whoever the page is about.
-    pub portrait: bool, plain: bool }
+    pub portrait: bool, /// The button that is expected, and what is over it.
+    pub main: (Hsla, Hsla), /// The ground of the theme from top to foot, when the user has one: it goes before the picture.
+    themed: Option<[Hsla; 2]>, plain: bool }
 /// The dark one keeps its hue and lets little light in; the clear one is almost paper. Grey stays grey.
 pub fn base(mean: Hsla, dark: bool) -> Hsla { if dark { hsla(mean.h, (mean.s * 1.5).min(0.42), 0.115, 1.0) } else { hsla(mean.h, (mean.s * 1.4).min(0.3), 0.885, 1.0) } }
 pub fn paint(room: &mut Room, now: &Now, cx: &mut App) -> Paint {
@@ -74,13 +76,19 @@ pub fn paint(room: &mut Room, now: &Now, cx: &mut App) -> Paint {
     // With nothing playing there is no colour to take.
     let plain = now.song.is_none() && own.is_none() && !portrait;
     let photo = own.or(face).unwrap_or_else(|| { let (key, art) = now.art(0.3, cx); art::from_cover(&key, &art, cx) });
+    // With a theme the page is the one of the rest of the window: the pictures keep their colours, and what is under them does not.
+    if let Some([top, foot]) = crate::scenery::page_wash(cx) {
+        let l = Look::of(cx);
+        return Paint { base: foot, ink: l.ink, soft: l.soft, lift: l.ink.opacity(if dark { 0.1 } else { 0.075 }), glow: l.hue, dark, photo, portrait, main: crate::scenery::main_colours_of(&l, cx), themed: Some([top, foot]), plain };
+    }
     let m = if plain { hsla(0.0, 0.0, 0.3, 1.0) } else { photo.mean };
     let tone = art::color(now.tones.glow(), 1.0);
     let ink = if dark { white() } else { hsla(0.0, 0.0, 0.1, 1.0) };
-    Paint { base: base(m, dark), ink, soft: ink.opacity(if dark { 0.66 } else { 0.68 }), lift: ink.opacity(if dark { 0.1 } else { 0.075 }), glow: if dark { tone } else { ink }, dark, photo, portrait, plain }
+    Paint { base: base(m, dark), ink, soft: ink.opacity(if dark { 0.66 } else { 0.68 }), lift: ink.opacity(if dark { 0.1 } else { 0.075 }), glow: if dark { tone } else { ink }, dark, photo, portrait, main: if dark { (white(), black().opacity(0.86)) } else { (ink, white()) }, themed: None, plain }
 }
 /// The colour under the page: the picture far out of focus with much of its own ground over it. A new song goes through.
 fn wash(p: &Paint, size: Size<Pixels>, window: &mut Window, cx: &mut App) -> Div {
+    if let Some([top, foot]) = p.themed { return div().absolute().inset_0().bg(linear_gradient(180.0, linear_color_stop(top, 0.0), linear_color_stop(foot, 1.0))) }
     let (base, dark, photo) = (p.base, p.dark, p.photo.clone());
     let picture = swap("music-wash", photo.key.clone(), 0.7, window, cx, {
         // The one that goes out is still kept for as long as it is seen.
@@ -374,7 +382,7 @@ pub fn page(room: &mut Room, now: &Now, flight: &Where, flying: bool, size: Size
         let inner = (wide - if wide < NARROW { 20.0 } else { 48.0 }).min(1120.0);
         // What goes under the bar fades before it gets there.
         all = all.child(div().absolute().left_0().right_0().bottom_0().h(px(foot)).bg(linear_gradient(180.0, linear_color_stop(p.base.opacity(0.0), 0.0), linear_color_stop(p.base.opacity(0.92), 0.8))));
-        let bar = player::bar(now, room.parts.tunes.view.look, if p.dark { hsla(p.base.h, p.base.s * 0.8, p.base.l + 0.055, 0.86) } else { p.base.opacity(0.8) }, p.glow, &act, flight, flying, inner, wanted, window, cx);
+        let bar = player::bar(now, room.parts.tunes.view.look, if p.dark { hsla(p.base.h, p.base.s * 0.8, p.base.l + 0.055, 0.86) } else if p.themed.is_some() { Look::of(cx).float.opacity(0.86) } else { p.base.opacity(0.8) }, p.glow, &act, flight, flying, inner, wanted, window, cx);
         let bar = if still { bar.into_any_element() } else { feel::arrive("music-bar", bar, 0.38, point(0.0, 30.0), feel::ease_out).into_any_element() };
         all = all.child(div().absolute().left_0().right_0().bottom(px(if wide < NARROW { 10.0 } else { 18.0 })).flex().justify_center().child(div().w(px(inner)).child(bar)));
     }
@@ -434,8 +442,7 @@ fn top(room: &mut Room, now: &Now, p: &Paint, shelf: &Shelf, wide: f32, gone: f3
     let source = now.song.is_none().then(|| player::sources(now, !small, &act, window, cx));
     div().absolute().top_0().left_0().right_0().children(veil).child(div().id("music-head").absolute().top_0().left_0().right_0().h(px(geometry::HEAD)).pl(px(left + if small { 12.0 } else { 20.0 })).pr(px(right + edge)).flex().items_center().gap(px(8.0)).text_color(ink)
         .when(roomy, |d| d.window_control_area(WindowControlArea::Drag).on_mouse_down(MouseButton::Left, |e, window, _| if e.click_count == 2 { window.titlebar_double_click() } else { window.start_window_move() }))
-        .when(roomy && away > 0.5, |d| d.child(round("music-rail-back", "panel-left", if cfg!(target_os = "macos") { t!("Mostrar la barra  ⌘B") } else { t!("Mostrar la barra  Ctrl+B") }).on_click(cx.listener(|room, _, _, cx| crate::sides::toggle_rail(room, cx)))))
-        .child(back)
+        .when(!crate::sides::trail::alone(room), |d| d.child(back))
         .when(!roomy || away > 0.5, |d| d.child(shelves(room, ink, ground, window, cx)))
         .child(div().flex_1().min_w_0().flex().justify_center().children(field))
         .children(source)

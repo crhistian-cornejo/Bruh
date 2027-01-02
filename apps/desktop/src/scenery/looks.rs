@@ -3,6 +3,7 @@ mod gallery;
 #[cfg(target_os = "macos")]
 pub(super) mod desktop;
 mod preview;
+pub(crate) mod themes;
 use gallery::{Gallery, card, grid};
 use super::{Kept, choose, dither, disintegrate::{self, Part, Scrap}, emblem, loops, photo::Photo, picture_file, place::{self, Backdrop, Choice, Landscape, PLACES, Scheme, hsla}, press::{self, Done, Job, Sight}};
 use bruh_ui::components::Tone;
@@ -25,8 +26,9 @@ fn faded(colour: u32, alpha: f32) -> Hsla { hsla(colour).opacity(alpha) }
 /// The buttons at the right of the rows: grey, in the ink of the text.
 fn setting_button(id: &'static str, words: &'static str, cx: &App) -> Button { Button::new(id, words).frame(Frame::ROW).tone(Tone::Grey).reached(cx) }
 /// The ring of the chosen one, which closes around it; a faint one under the pointer. `scale` is how far it still is.
-pub(super) fn ringed(group: SharedString, on: bool, radius: f32, scale: f32, what: impl IntoElement, cx: &App) -> Div {
-    let (l, ink) = (Look::of(cx), accent(cx));
+pub(super) fn ringed(group: SharedString, on: bool, radius: f32, scale: f32, what: impl IntoElement, cx: &App) -> Div { ringed_in(accent(cx), group, on, radius, scale, what, cx) }
+fn ringed_in(ink: Hsla, group: SharedString, on: bool, radius: f32, scale: f32, what: impl IntoElement, cx: &App) -> Div {
+    let l = Look::of(cx);
     let out = px(-(scale - 1.0) * 60.0);
     let ring = div().absolute().top(out).left(out).right(out).bottom(out).rounded(px(radius))
         .map(|d| if on { d.border_2().border_color(ink) } else { d.border_1().border_color(transparent_black()).group_hover(group.clone(), move |s| s.border_color(l.ink.opacity(0.25))) });
@@ -205,13 +207,7 @@ impl Looks {
     }
     /// Set the sample type in the actual foreground, alongside the original accent.
     fn palette_card(&mut self, backdrop: Backdrop, choice: Choice, dark: bool, cx: &mut Context<Self>) -> AnyElement {
-        let ink = match backdrop {
-            Backdrop::Theme(i) => hsla(place::THEMES[i].tones(dark).text()),
-            _ => if dark { white() } else { black() },
-        };
-        let face = div().w_full().h(px(72.0)).px(px(16.0)).flex().items_center().rounded(px(8.0)).bg(wash(backdrop, dark))
-            .child(div().text_size(px(24.0)).font_weight(FontWeight::MEDIUM).text_color(ink).child("Aa"))
-            .child(div().flex_1()).child(div().size(px(16.0)).rounded_full().bg(hsla(backdrop.light(dark))));
+        let face = themes::face(backdrop, dark, 72.0, 16.0, 24.0, 16.0);
         card(backdrop.key().into(), backdrop.title(), choice.backdrop == backdrop, face, cx)
             .on_hover(cx.listener(move |me, over: &bool, _, cx| me.hover(backdrop, *over, cx)))
             .on_click(cx.listener(move |me, _, window, cx| me.pick(backdrop, window, cx))).into_any_element()
@@ -259,7 +255,7 @@ impl Looks {
         let l = Look::of(cx);
         let ink = if on { l.ink } else { l.soft };
         let symbol = if solid { crate::symbols::icon("square").weight(crate::symbols::Weight::Fill).size(px(16.0)).text_color(ink) } else { crate::look::glyph("droplet", 16.0, ink) };
-        div().id(if solid { "material-solid" } else { "material-glass" }).h(px(28.0)).px(px(10.0)).flex().items_center().gap(px(6.0)).rounded(px(7.0)).text_size(px(12.5)).text_color(ink)
+        div().id(if solid { "material-solid" } else { "material-glass" }).h(px(28.0)).px(px(10.0)).flex().items_center().gap(px(6.0)).rounded(crate::look::corner::ROW).text_size(px(12.5)).text_color(ink)
             .when(on, |d| d.bg(l.ink.opacity(0.11)))
             .child(symbol).child(if solid { t!("Sólido") } else { "Liquid Glass" })
     }

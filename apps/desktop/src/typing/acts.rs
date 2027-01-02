@@ -122,33 +122,100 @@ fn entries(room: &Entity<Room>, folder: &Path, cx: &App) -> Vec<Entry> {
     }
     all
 }
-/// What the button of the bar says, to know what it takes.
-pub fn said(room: &Room, head: &Head, folder: &Path) -> Option<String> {
-    if let Some(now) = busy(room, folder) { return Some(now); }
-    let s = stand(room, head);
-    s.next().map(|act| brief(act, &s))
-}
 /// The next step, and its menu beside it. With nothing left to do only the menu stays.
-pub fn chip(room: &Room, head: &Head, folder: &Path, worded: bool, l: &Look, cx: &mut Context<Room>) -> Option<AnyElement> {
+fn chip_as(prefix: &'static str, room: &Room, head: &Head, folder: &Path, worded: bool, l: &Look, cx: &mut Context<Room>) -> Option<AnyElement> {
     if head.branch.is_empty() && head.paused.is_none() || !head.born { return None; }
     let (ink, soft) = (l.ink, l.soft);
     let s = stand(room, head);
     let now = busy(room, folder);
     let me = cx.entity().downgrade();
     let place = folder.to_owned();
-    let more = menu::trigger("pill-acts", false, move |_, cx| me.upgrade().map(|room| entries(&room, &place, cx)).unwrap_or_default(),
-        div().w(px(20.0)).h(px(22.0)).flex().items_center().justify_center().rounded(px(7.0)).cursor_pointer().hover(move |d| d.bg(ink.opacity(0.08))).child(controls::sym(if s.next().is_none() && now.is_none() { "ellipsis" } else { "chevron-down" }, 12.0, soft))).flex_none().aria_label(t!("Más acciones de git"));
+    let more_id = SharedString::from(format!("{prefix}-acts"));
+    let act_id = SharedString::from(format!("{prefix}-act"));
+    let more = menu::trigger(more_id, false, move |_, cx| me.upgrade().map(|room| entries(&room, &place, cx)).unwrap_or_default(),
+        div().w(px(20.0)).h(px(22.0)).flex().items_center().justify_center().rounded(crate::look::corner::SMALL).cursor_pointer().hover(move |d| d.bg(ink.opacity(0.08))).child(controls::sym(if s.next().is_none() && now.is_none() { "ellipsis" } else { "chevron-down" }, 12.0, soft))).flex_none().aria_label(t!("Más acciones de git"));
     let main = now.map(|now| div().h(px(22.0)).px(px(6.0)).flex().items_center().gap(px(5.0)).text_color(soft).child(Spinner::new(soft)).when(worded, |d| d.child(now)).into_any_element()).or_else(|| {
         let act = s.next()?;
         let off = held(room, act);
         let (words, sign, to) = (brief(act, &s), icon(act), folder.to_owned());
         let tip = off.map(str::to_owned).unwrap_or_else(|| { let t = tells(act, &s); if t.is_empty() { label(act, &s) } else { t } });
-        Some(tap("pill-act", move |p, _, _| {
+        Some(tap(act_id, move |p, _, _| {
             let tone = tint(ink.opacity(0.85), ink, p.light);
-            div().h(px(22.0)).px(px(if worded { 7.0 } else { 4.0 })).flex().items_center().gap(px(4.0)).rounded(px(7.0)).bg(ink.opacity(0.07 + 0.06 * p.light)).when(off.is_some(), |d| d.opacity(0.5)).text_color(tone).child(controls::sym(sign, 13.0 * p.scale, tone)).when(worded, |d| d.font_weight(FontWeight::MEDIUM).whitespace_nowrap().child(words.clone()))
+            div().h(px(22.0)).px(px(if worded { 7.0 } else { 4.0 })).flex().items_center().gap(px(4.0)).rounded(crate::look::corner::SMALL).bg(ink.opacity(0.07 + 0.06 * p.light)).when(off.is_some(), |d| d.opacity(0.5)).text_color(tone).child(controls::sym(sign, 13.0 * p.scale, tone)).when(worded, |d| d.font_weight(FontWeight::MEDIUM).whitespace_nowrap().child(words.clone()))
         }).flex_none().says(tip, "").aria_label(SharedString::from(label(act, &s))).when(off.is_none(), |d| d.on_click(cx.listener(move |room, _, _, cx| run(room, to.clone(), act, cx)))).into_any_element())
     });
     Some(div().flex().flex_none().items_center().gap(px(1.0)).children(main).child(more).into_any_element())
+}
+/// Inline status pill for the Entorno branch row when the repo is clean («Todo al día · ⋯»).
+/// Opening its menu stops propagation so clicking the pill doesn't navigate away from the branch row.
+pub fn clean_pill(room: &Room, head: &Head, folder: &Path, l: &Look, cx: &mut Context<Room>) -> Option<AnyElement> {
+    if head.branch.is_empty() || head.paused.is_some() || !head.born { return None; }
+    if room.parts.typing.clash.as_ref().is_some_and(|c| c.0 == folder) { return None; }
+    let s = stand(room, head);
+    if s.next().is_some() || busy(room, folder).is_some() { return None; }
+    let (ink, soft) = (l.ink, l.soft);
+    let me = cx.entity().downgrade();
+    let place = folder.to_owned();
+    let face = div()
+        .h(px(22.0))
+        .px(px(8.0))
+        .flex()
+        .items_center()
+        .gap(px(5.0))
+        .rounded(crate::look::corner::BUTTON)
+        .bg(ink.opacity(0.06))
+        .hover(move |d| d.bg(ink.opacity(0.11)))
+        .cursor_pointer()
+        .text_size(px(11.5))
+        .line_height(px(14.0))
+        .text_color(soft)
+        .whitespace_nowrap()
+        .child(t!("Todo al día"))
+        .child(controls::sym("ellipsis", 11.0, soft));
+    Some(
+        div()
+            .flex_none()
+            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .child(
+                menu::trigger("place-acts-clean", false, move |_, cx| me.upgrade().map(|room| entries(&room, &place, cx)).unwrap_or_default(), face)
+                    .aria_label(t!("Más acciones de git")),
+            )
+            .into_any_element(),
+    )
+}
+/// Compact inline git row under the Entorno branch row: omitted when clean (covered by `clean_pill`),
+/// otherwise shows status text and the action pill side-by-side on one row (plus any clash card below).
+pub fn place_card(room: &Room, head: &Head, folder: &Path, l: &Look, cx: &mut Context<Room>) -> Option<AnyElement> {
+    if head.branch.is_empty() && head.paused.is_none() || !head.born { return None; }
+    let s = stand(room, head);
+    let has_clash = room.parts.typing.clash.as_ref().is_some_and(|c| c.0 == folder);
+    if s.next().is_none() && busy(room, folder).is_none() && !has_clash && head.paused.is_none() {
+        return None;
+    }
+    let words = standing(&s);
+    let chip = chip_as("place", room, head, folder, true, l, cx);
+    Some(
+        div()
+            .pl(px(36.0))
+            .pr(px(8.0))
+            .pt(px(2.0))
+            .pb(px(6.0))
+            .flex()
+            .flex_col()
+            .gap(px(6.0))
+            .child(
+                div()
+                    .w_full()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(6.0))
+                    .child(div().flex_1().min_w_0().truncate().text_size(px(12.0)).line_height(px(16.0)).text_color(l.soft).child(words))
+                    .children(chip),
+            )
+            .children(clash(room, folder, l, cx))
+            .into_any_element(),
+    )
 }
 /// How it stands in one line, for the surroundings: only what is not where it should be.
 pub fn standing(s: &Stand) -> String {

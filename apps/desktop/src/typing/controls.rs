@@ -6,7 +6,7 @@ use gpui::{prelude::*, *};
 
 /// What goes over the face of a control: lit under the pointer, more when pressed.
 pub use crate::speech::tip::fit;
-pub fn glow(p: Press, ink: Hsla) -> Div { div().absolute().inset_0().rounded_full().bg(ink.opacity(if p.held { 0.20 } else { 0.12 * p.light })) }
+pub fn glow(p: Press, ink: Hsla) -> Div { div().absolute().inset_0().rounded(crate::look::corner::BUTTON).bg(ink.opacity(if p.held { 0.20 } else { 0.12 * p.light })) }
 /// One of the composer icons, rendered through the global Phosphor set at a uniform square size.
 pub fn sym(name: &str, size: f32, color: Hsla) -> crate::symbols::Symbol { crate::look::glyph(name, size, color) }
 /// The logo of a client, as `Logo` draws it.
@@ -16,7 +16,7 @@ pub fn maker(client: bruh_core::model::Client, model: &str, size: f32) -> Div { 
 /// A button that sinks and lights, `w` by 28, with subtle hover microinteraction.
 pub fn hover<E: IntoElement>(id: impl Into<ElementId>, w: f32, ground: Hsla, face: impl FnOnce(Press) -> E + 'static, cx: &App) -> Tap {
     let ink = Look::of(cx).ink;
-    tap(id, move |p, _, _| div().relative().w(px(w * p.scale)).h(px(28.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(ground).child(face(p)).child(glow(p, ink))).w(px(w)).h(px(28.0))
+    tap(id, move |p, _, _| div().relative().w(px(w * p.scale)).h(px(28.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(ground).child(face(p)).child(glow(p, ink))).w(px(w)).h(px(28.0))
 }
 
 #[cfg(test)]

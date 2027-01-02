@@ -24,9 +24,13 @@ impl Desk {
             }
         }
         let words = c.items[at].text.clone();
+        // Without this the model finds the work done and takes it for somebody else's.
+        let mut stayed: Vec<String> = if files { vec![] } else { c.items[at..].iter().filter_map(|i| i.changes.as_ref()).filter(|c| !c.undone).flat_map(|c| c.files.iter().map(|f| f.path.clone())).chain(c.stayed.iter().cloned()).collect() };
+        stayed.sort();
+        stayed.dedup();
         // Undoing files may have taken a while, and something could have been said meanwhile: that is not thrown away.
         let mut same = true;
-        self.edit(chat, |cur| { same = cur.items.len() == c.items.len(); if same { cur.items.truncate(at); cur.awaits.clear(); cur.sessions.clear(); (cur.context, cur.makeup) = (None, None); cur.news = false; cur.updated = now(); } });
+        self.edit(chat, |cur| { same = cur.items.len() == c.items.len(); if same { cur.items.truncate(at); cur.awaits.clear(); cur.sessions.clear(); (cur.context, cur.makeup) = (None, None); cur.news = false; cur.updated = now(); cur.stayed = std::mem::take(&mut stayed); } });
         if same { clients::forget(&c.sessions); self.clear_prompts(chat); }
         if !same { return Err(t!("Llegó un mensaje mientras volvía. Los archivos ya están como antes; la conversación no la toqué.").into()); }
         Ok((words, undone))

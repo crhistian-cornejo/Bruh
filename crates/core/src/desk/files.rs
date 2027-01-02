@@ -124,7 +124,7 @@ impl Desk {
     pub fn shows(&self, sieve: Sieve) { let _ = self.sieve.set(sieve); }
     /// The `show_files` tool of Bruh. A helper hands over in the name of its conversation.
     pub(super) fn show_files(&self, who: &str, input: &Value) -> Done<Vec<Part>> {
-        let who = who.strip_prefix(helpers::PASS).unwrap_or(who);
+        let who = helpers::owner_of(who);
         let here = self.read(|s| s.live.contains_key(who) || who.strip_prefix(ASKS).is_some_and(|a| s.crew.live.contains_key(a)));
         let Some(sieve) = self.sieve.get().filter(|_| here) else { return Err("Aquí no hay un chat donde mostrarlo.".into()) };
         let (mut shown, mut problems) = (Vec::<PathBuf>::new(), Vec::new());

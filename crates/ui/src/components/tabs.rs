@@ -34,12 +34,12 @@ impl RenderOnce for Tabs {
                     if !s.placed || still { s.from.jump(x); s.width.jump(w); s.placed = true } else { s.from.to(x, spring(0.2, 0.18)); s.width.to(w, spring(0.2, 0.18)) }
                     (s.from.value(), s.width.value(), s.from.moving() || s.width.moving())
                 });
-                if w > 0.0 { window.paint_quad(fill(Bounds::new(point(b.origin.x + px(x), b.origin.y + px(2.5)), size(px(w), px(26.0))), l.ink.opacity(drop_ink)).corner_radii(px(13.0))); }
+                if w > 0.0 { window.paint_quad(fill(Bounds::new(point(b.origin.x + px(x), b.origin.y + px(2.5)), size(px(w), px(26.0))), l.ink.opacity(drop_ink)).corner_radii(crate::theme::corner::BUTTON)); }
                 if moving { window.request_animation_frame(); }
             }).absolute().inset_0()
         };
         if spots < count { window.request_animation_frame(); }
-        let mut strip = div().id(id).relative().flex().w_full().p(px(2.5)).rounded_full().border_1().border_color(l.ink.opacity(0.075)).bg(l.ink.opacity(under)).child(drop);
+        let mut strip = div().id(id).relative().flex().w_full().p(px(2.5)).rounded(crate::theme::corner::TILE).border_1().border_color(l.ink.opacity(0.075)).bg(l.ink.opacity(under)).child(drop);
         for (i, name) in names.into_iter().enumerate() {
             let (seen, hover, down, up, pick) = (state.clone(), state.clone(), state.clone(), state.clone(), pick.clone());
             let on = i == chosen;

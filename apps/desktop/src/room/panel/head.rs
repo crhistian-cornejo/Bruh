@@ -302,7 +302,7 @@ impl RenderOnce for Head {
         board.style().aspect_ratio = Some(252.0 / 38.6);
 
         // The same by name, the biggest first.
-        let light = window.use_keyed_state(key("light"), cx, |_, _| RowLight::new(7.0));
+        let light = window.use_keyed_state(key("light"), cx, |_, _| RowLight::new(f32::from(crate::look::corner::ROW)));
         let mut order = self.parts.clone();
         order.sort_by_key(|p| std::cmp::Reverse(p.tokens));
         let (all, limit, used) = (self.window, self.limit, self.used);
@@ -366,10 +366,10 @@ impl RenderOnce for Head {
             let mut all = vec![Entry::header(t!("Compactar el contexto"))];
             all.extend(choices().into_iter().map(|(value, title)| { let (room, on) = (room.clone(), *value == *now); Entry::row(title, move |_, cx| { let _ = room.update(cx, |room, cx| choose(room, &value, cx)); }).on(on) }));
             all
-        }, feel::tap("place-autocompact-face", move |p, _, _| div().h_full().max_w_full().px(px(6.0)).flex().items_center().gap(px(4.0)).rounded(px(7.0)).bg(l.ink.opacity(0.07 * p.light))
+        }, feel::tap("place-autocompact-face", move |p, _, _| div().h_full().max_w_full().px(px(6.0)).flex().items_center().gap(px(4.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.07 * p.light))
             .text_size(px(12.0)).text_color(tint(l.soft, l.ink, p.light)).child(div().min_w_0().truncate().child(words.clone())).when(!busy, |d| d.child(glyph("chevron-down", 10.0, l.soft)))).h(px(22.0)).min_w_0()) };
         let (room, chat, ready) = (self.room.clone(), self.chat.clone(), self.ready);
-        let now = div().id("place-compact-now").flex_none().h(px(22.0)).px(px(7.0)).rounded(px(7.0)).flex().items_center().gap(px(5.0)).text_size(px(12.0)).font_weight(FontWeight::MEDIUM)
+        let now = div().id("place-compact-now").flex_none().h(px(22.0)).px(px(7.0)).rounded(crate::look::corner::SMALL).flex().items_center().gap(px(5.0)).text_size(px(12.0)).font_weight(FontWeight::MEDIUM)
             .bg(l.ink.opacity(if ready { if dark(&l) { 0.09 } else { 0.06 } } else { 0.025 })).text_color(l.ink.opacity(if ready { 1.0 } else { 0.38 }))
             .when(ready, |d| d.cursor_pointer().hover(move |s| s.bg(l.ink.opacity(if dark(&l) { 0.15 } else { 0.1 }))).active(|s| s.opacity(0.75))
                 .on_click(move |_, _, cx| { let _ = room.update(cx, |room, cx| { let done = room.desk.compact(&chat); room.say(done, cx); }); }))

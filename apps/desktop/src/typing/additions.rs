@@ -26,30 +26,29 @@ pub fn set_project(room: &mut Room, path: Option<String>, window: &mut Window, c
 /// Comparing starts with one of each family.
 pub fn compare(room: &mut Room) {
     room.comparing = !room.comparing;
-    (room.goal, room.dig) = (false, false);
+    (room.goal, room.dig, room.parts.swarm.active) = (false, false, false);
     if room.compare.len() < 2 { room.compare = vec![Engine::new(Client::Claude, "claude-opus-5-6", "high"), Engine::new(Client::Codex, "gpt-6.3-astra", "high")]; }
 }
 
-/// What is made or looked into, and what is attached. Whatever is called by its name is in the list of «@» (`crew::mention`), and only there.
+/// What is attached, and the groups of what can be named: each one writes its «@» and opens its list (`crew::mention`).
 fn entries(room: &Entity<Room>, cx: &App) -> Vec<Entry> {
+    use crate::crew::mention::{Kind, begin};
     let weak = room.downgrade();
+    let mut all = vec![
+        Entry::row(t!("Adjuntar archivos…"), does(&weak, |room, window, cx| room.choose_files(window, cx))).icon("paperclip"),
+        Entry::row(t!("La ventana de delante"), does(&weak, crate::life::attach_window)).icon("app-window"),
+        Entry::line(),
+    ];
+    let pictured = !super::images::of(&room.read(cx).files).is_empty();
+    all.extend(Kind::ALL.into_iter().filter(|k| *k != Kind::Images || pictured).map(|kind| Entry::row(kind.title(), does(&weak, move |room, window, cx| begin(room, kind, window, cx))).icon(kind.icon())));
+    all.push(Entry::line());
+    if crate::canvas::wanted(room.read(cx)).is_some() { all.push(Entry::row(t!("Salir del lienzo"), does(&weak, crate::canvas::toggle)).icon("shapes")); }
     // The field of a group has nothing around it: its project is chosen here.
     if crate::crew::bands::speaking(room.read(cx)) {
         let now = room.read(cx).front().and_then(|c| c.project.clone());
-        return vec![
-            Entry::row(t!("Archivos…"), does(&weak, |room, window, cx| room.choose_files(window, cx))).icon("paperclip"),
-            Entry::row(t!("La ventana de delante"), does(&weak, crate::life::attach_window)).sf("macwindow", "app-window"),
-            Entry::line(),
-            Entry::more(t!("Proyecto"), super::pill::projects(room, now.as_deref(), cx)).art("folder"),
-        ];
-    }
-    vec![
-        super::create::menu(&weak),
-        Entry::row(t!("Investigar a fondo"), does(&weak, |room, window, cx| if !room.dig { super::dig::toggle(room, window, cx) })).icon("binoculars"),
-        Entry::line(),
-        Entry::row(t!("Archivos…"), does(&weak, |room, window, cx| room.choose_files(window, cx))).icon("paperclip"),
-        Entry::row(t!("La ventana de delante"), does(&weak, crate::life::attach_window)).sf("macwindow", "app-window"),
-    ]
+        all.push(Entry::more(t!("Proyecto"), super::pill::projects(room, now.as_deref(), cx)).icon("folder"));
+    } else { all.push(super::create::menu(&weak)); }
+    all
 }
 
 /// The round «+».
@@ -103,12 +102,12 @@ pub fn access(now: Access, level: Access, tight: bool, cx: &mut Context<Room>) -
     let ground = if full { l.bad.opacity(if l.paper.l < 0.5 { 0.18 } else { 0.12 }) } else { transparent_black() };
     let face = if tight {
         crate::feel::tap("access-face", move |p, _, _| {
-            div().relative().w(px(28.0 * p.scale)).h(px(28.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(ground)
+            div().relative().w(px(28.0 * p.scale)).h(px(28.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(ground)
                 .child(glyph(symbol, 18.0 * p.scale, ink)).child(controls::glow(p, ink))
         }).w(px(28.0)).h(px(28.0))
     } else {
         crate::feel::tap("access-face", move |p, _, _| {
-            div().relative().h(px(28.0 * p.scale)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded_full().bg(ground)
+            div().relative().h(px(28.0 * p.scale)).px(px(9.0)).flex().items_center().gap(px(5.0)).rounded(crate::look::corner::BUTTON).bg(ground)
                 .text_size(px(12.0 * p.scale)).font_weight(FontWeight::MEDIUM).text_color(ink)
                 .child(glyph(symbol, 16.0 * p.scale, ink))
                 .child(div().whitespace_nowrap().child(name))
@@ -123,14 +122,6 @@ pub fn access(now: Access, level: Access, tight: bool, cx: &mut Context<Room>) -
         all
     }, face).when(!open, |d| d.says(tip, "")).aria_label(SharedString::from(tf!("Acceso: {name}", name = name)))
 }
-/// Turns the canvas of the conversation on and off, beside what Bruh may do.
-pub fn draws(on: bool, cx: &mut Context<Room>) -> impl IntoElement + use<> {
-    let l = Look::of(cx);
-    let ground = if on { l.ink.opacity(0.12) } else { transparent_black() };
-    let name = if on { t!("Salir del lienzo") } else { t!("Diseñar en el lienzo") };
-    controls::hover("canvas-mode", 28.0, ground, move |p| controls::sym("shapes", 18.0 * p.scale, l.ink), cx).aria_label(name)
-        .on_click(cx.listener(|room, _, window, cx| crate::canvas::toggle(room, window, cx))).says(name, "")
-}
 /// The levels there are, with the one of now marked: the menu of its button and the one of the title.
 pub fn levels(room: &WeakEntity<Room>, level: Access, planning: bool) -> Vec<Entry> {
     let row = |one: Access, on: bool, run: Box<dyn Fn(&mut Room, &mut Window, &mut Context<Room>)>| {
@@ -144,11 +135,13 @@ pub fn levels(room: &WeakEntity<Room>, level: Access, planning: bool) -> Vec<Ent
 }
 
 /// How full the memory of the model is, as a ring beside its name (from Monocode): quiet until there is little left. A click
-/// offers summing up. On the small card it only appears once it matters.
-pub fn memory(room: &Room, tight: bool, window: &mut Window, cx: &mut Context<Room>) -> Option<Stateful<Div>> {
+/// offers summing up. On the small card it only appears once it matters. `worded` says beside it how much there is.
+pub fn memory(room: &Room, tight: bool, worded: bool, window: &mut Window, cx: &mut Context<Room>) -> Option<Stateful<Div>> {
     let chat = room.front()?;
-    let head = chat.context.filter(|c| c.window > 0 && c.used > 0)?;
-    let part = head.part();
+    let (used, counted) = bruh_core::compact::held(&chat)?;
+    // Who does not say how much it holds may have said it in another conversation.
+    let size = chat.context.map(|c| c.window).filter(|w| *w > 0).unwrap_or_else(|| room.desk.room_of(&chat.engine));
+    let part = if size == 0 { 0.0 } else { (used as f32 / size as f32).min(1.0) };
     if tight && part < 0.5 { return None; }
     let l = Look::of(cx);
     let compacting = room.desk.read(|s| s.live.get(&chat.id).is_some_and(|live| live.compacting));
@@ -157,19 +150,28 @@ pub fn memory(room: &Room, tight: bool, window: &mut Window, cx: &mut Context<Ro
     let grown = crate::feel::follow("memory-part", part, crate::feel::smooth(0.5), window, cx);
     let me = cx.entity().downgrade();
     let ready = !room.live() && bruh_core::compact::can_compact(&chat);
-    let face = controls::hover("memory-face", 28.0, transparent_black(), move |p| canvas(|_, _, _| (), move |b, _, window, _| {
+    let drawn = move |size: f32| canvas(|_, _, _| (), move |b, _, window, _| {
         ring(b, 1.0, ink.opacity(0.25), window);
         ring(b, grown, ink, window);
-    }).size(px(14.0 * p.scale)), cx);
-    let words = if compacting { t!("Compactando el contexto…").into() } else { tf!("Contexto al {} %", format!("{:.0}", part * 100.0)) };
+    }).size(px(size));
+    let about = if counted { "" } else { "~" };
+    let said: SharedString = format!("{about}{}", thousands(used)).into();
+    let filled = (size > 0).then(|| SharedString::from(format!("{about}{:.0} %", part * 100.0)));
+    let face: AnyElement = if worded {
+        div().h(px(28.0)).px(px(8.0)).flex().items_center().gap(px(7.0)).rounded(crate::look::corner::BUTTON).cursor_pointer().hover(move |d| d.bg(l.ink.opacity(0.06))).text_size(px(12.0)).line_height(px(16.0)).whitespace_nowrap().font_features(FontFeatures(std::sync::Arc::new(vec![("tnum".into(), 1)])))
+            .when_some(filled, |d, filled| d.child(drawn(13.0)).child(div().mr(px(5.0)).font_weight(FontWeight::MEDIUM).text_color(ink).child(filled)))
+            .child(div().flex().gap(px(4.0)).child(div().font_weight(FontWeight::MEDIUM).text_color(l.ink).child(said)).child(div().text_color(l.soft).child("tokens"))).into_any_element()
+    } else { controls::hover("memory-face", 28.0, transparent_black(), move |p| drawn(14.0 * p.scale), cx).into_any_element() };
+    let words = if compacting { t!("Compactando el contexto…").into() } else if !counted { t!("Contexto aproximado: este modelo no lo dice").into() } else { tf!("Contexto al {} %", format!("{:.0}", part * 100.0)) };
     let open = menu::is_open(cx);
-    let used = head.clamped_used();
-    let header = if compacting {
-        tf!("{} de {} · compactando", thousands(used), thousands(head.window))
+    let header = if size == 0 {
+        tf!("Unos {} tokens en la conversación", thousands(used))
+    } else if compacting {
+        tf!("{} de {} · compactando", thousands(used), thousands(size))
     } else if limit > 0 {
-        tf!("{} de {} · compacta en {}", thousands(used), thousands(head.window), thousands(limit))
+        tf!("{} de {} · compacta en {}", thousands(used), thousands(size), thousands(limit))
     } else {
-        tf!("{} de {}", thousands(used), thousands(head.window))
+        tf!("{} de {}", thousands(used), thousands(size))
     };
     Some(menu::trigger("memory", false, move |_, _| vec![
         Entry::header(header.clone()),

@@ -95,7 +95,7 @@ pub(super) fn paper(backdrop: super::place::Backdrop, dark: bool, grain: u8, rad
 }
 
 /// Builds a subtle three-stop tonal ramp from a single hue/colour so single-tint washes still feel rich and dimensional.
-#[inline]
+#[cfg(test)]
 pub(crate) fn triad(ink: Hsla, dark: bool) -> [[f32; 3]; 3] {
     let sat = ink.s;
     let pick = |turn: f32, s_scale: f32, l: f32| {

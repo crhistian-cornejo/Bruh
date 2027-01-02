@@ -158,7 +158,7 @@ pub fn page(room: &mut Room, window: &mut Window, cx: &mut Context<Room>) -> Any
     let s = &room.parts.library;
     let field = s.field.as_ref().expect("made above").0.clone();
     let (docs, found, p, asked) = (s.docs.clone(), s.found.clone(), s.progress, !s.said.is_empty());
-    let search = div().flex_none().px(px(12.0)).pt(px(2.0)).child(SearchField::new(&field, cx).h(px(34.0)).rounded(px(10.0)).bg(l.ink.opacity(0.055)).clearable("library-unsearch").escapes());
+    let search = div().flex_none().px(px(12.0)).pt(px(2.0)).child(SearchField::new(&field, cx).h(px(34.0)).rounded(crate::look::corner::ROW).bg(l.ink.opacity(0.055)).clearable("library-unsearch").escapes());
     let words = match &found {
         Some(f) if asked => {
             let mut words = if f.total == 0 { String::new() } else { format!("{} · {}", if f.total == 1 { t!("1 resultado").to_owned() } else { tf!("{} resultados", f.total) }, if f.docs == 1 { t!("1 documento").to_owned() } else { tf!("{} documentos", f.docs) }) };
@@ -190,7 +190,7 @@ fn list(room: &Room, docs: Rc<Vec<Doc>>, cx: &mut Context<Room>) -> AnyElement {
             let inside = doc.path.parent().and_then(|p| p.strip_prefix(&root).ok()).map(|p| p.display().to_string()).unwrap_or_default();
             let under = [state(doc), inside].into_iter().filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" · ");
             let lost = !matches!(doc.state, How::Ready { .. } | How::Seen { .. } | How::Reading { .. } | How::Waiting);
-            div().w_full().h(px(DOC)).px(px(8.0)).child(crate::feel::stir(SharedString::from(format!("doc {n}")), div().id(("doc", n)).size_full().px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(px(9.0)).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.06)))
+            div().w_full().h(px(DOC)).px(px(8.0)).child(crate::feel::stir(SharedString::from(format!("doc {n}")), div().id(("doc", n)).size_full().px(px(8.0)).flex().items_center().gap(px(10.0)).rounded(crate::look::corner::ROW).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.06)))
                 .child(crate::cards::files::mark(&doc.path, 22.0, cx))
                 .child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0))
                     .child(div().truncate().text_size(px(13.0)).line_height(px(17.0)).when(lost, |d| d.text_color(l.ink.opacity(0.7))).child(doc.name.clone()))
@@ -215,7 +215,7 @@ fn hits(room: &Room, found: Rc<Found>, cx: &mut Context<Room>) -> AnyElement {
     uniform_list("library-hits", rows.len(), cx.processor(move |_, range: Range<usize>, _, cx| {
         let l = Look::of(cx);
         range.map(|n| {
-            let line = || div().id(("found", n)).size_full().px(px(8.0)).flex().items_center().gap(px(9.0)).rounded(px(8.0)).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.07)));
+            let line = || div().id(("found", n)).size_full().px(px(8.0)).flex().items_center().gap(px(9.0)).rounded(crate::look::corner::ROW).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.07)));
             let what = match rows[n] {
                 Row::Doc(g) => {
                     let (group, path) = (&found.groups[g], found.groups[g].path.clone());

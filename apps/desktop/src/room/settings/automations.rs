@@ -25,7 +25,18 @@ pub struct Auto {
     pub removing: Option<String>,
     /// The one open in its form.
     pub form: Option<Form>,
+    /// Which of them are seen, and the search while it is open.
+    pub tab: Tab,
+    pub search: Option<Entity<InputState>>,
     pub places: Places,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+pub enum Tab { #[default] All, Timed, Events }
+impl Tab {
+    pub const ALL: [Tab; 3] = [Tab::All, Tab::Timed, Tab::Events];
+    pub fn title(self) -> &'static str { match self { Tab::All => t!("Todas"), Tab::Timed => t!("Con horario"), Tab::Events => t!("Por evento") } }
+    fn takes(self, one: &Routine) -> bool { match self { Tab::All => true, Tab::Timed => one.timed(), Tab::Events => !one.timed() } }
 }
 
 /// Aggregated snapshot of automation state fetched in a single `Desk::read` pass.
@@ -92,6 +103,16 @@ impl Room {
         }
         // Making one is one thing to do: the rest of the page waits until it ends.
         if form_open { out.extend(self.routine_form(window, cx)); return out; }
+        if crate::interface::new() {
+            if snap.rows.is_empty() { out.push(self.blank(snap.has_agents, window, cx)); return out; }
+            let (tab, asked) = { let auto = &self.parts.sides.nav.auto; (auto.tab, auto.search.as_ref().map(|f| bruh_core::crew::key(&f.read(cx).value())).unwrap_or_default()) };
+            let seen: Vec<&RoutineRow> = snap.rows.iter().filter(|r| tab.takes(&r.routine) && (asked.is_empty() || bruh_core::crew::key(&format!("{} {} {}", r.routine.title(), r.routine.prompt, r.member.as_ref().map_or("", |m| &m.0))).contains(&asked))).collect();
+            if seen.is_empty() { out.push(kit::empty(if asked.is_empty() { "calendar-clock" } else { "search" }, if asked.is_empty() { t!("Ninguna de este tipo") } else { t!("Sin coincidencias") }, "", cx)); return out; }
+            let last = seen.len();
+            let rows = seen.into_iter().enumerate().map(|(n, row)| self.routine_row(n, n + 1 == last, row, window, cx)).collect();
+            out.push(kit::group("", None, rows, t!("Con acceso total: no se paran a pedirte permiso."), cx).into_any_element());
+            return out;
+        }
         let total = snap.rows.len();
         let mut rows: Vec<AnyElement> = snap.rows.iter().enumerate().map(|(n, row)| self.routine_row(n, n + 1 == total, row, window, cx)).collect();
         let agents = snap.has_agents;
@@ -99,7 +120,7 @@ impl Room {
             let make = kit::button("new-agent", t!("Crear un agente"), false, cx).on_click(cx.listener(|room, _, window, cx| room.create_agent(window, cx))).into_any_element();
             rows.push(kit::row(t!("Primero, un agente"), t!("Hace el trabajo a la hora que elijas."), None, Some(make), self.lit("Programadas"), cx));
         } else if rows.is_empty() {
-            rows.extend((0..form::IDEAS.len()).map(|n| self.idea_row(n, cx)));
+            rows.extend((0..form::FIRST).map(|n| self.idea_row(n, cx)));
         }
         let new = agents.then(|| kit::strong("new-routine", t!("Nueva"), cx).on_click(cx.listener(|room, _, window, cx| room.open_form(None, window, cx))).into_any_element());
         let title = if agents && total == 0 { t!("Ideas para empezar") } else { t!("Programadas") };
@@ -107,12 +128,46 @@ impl Room {
         out
     }
 
+    /// With none yet, the whole page: the cat asleep, the button that makes the first one and some already written.
+    fn blank(&mut self, agents: bool, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let l = Look::of(cx);
+        let low = crate::scenery::cloth::low(window);
+        let make = if agents { kit::button("new-routine", t!("Nueva automatización"), false, cx).on_click(cx.listener(|room, _, window, cx| room.open_form(None, window, cx))) }
+            else { kit::button("new-agent", t!("Crear un agente"), false, cx).on_click(cx.listener(|room, _, window, cx| room.create_agent(window, cx))) };
+        let top = div().pt(px(if low { 8.0 } else { 44.0 })).flex().flex_col().items_center().gap(px(14.0))
+            .child(crate::scenery::Scene::Sleep.draw(if low { 130.0 } else { 190.0 }, l.ink))
+            .child(div().flex().flex_col().items_center().gap(px(4.0)).child(div().text_size(text::LEAD).line_height(px(18.0)).text_color(l.soft).child(t!("Aún no hay automatizaciones")))
+                .when(!agents, |d| d.child(div().text_size(text::NOTE).line_height(px(16.0)).text_color(l.faint).child(t!("Las hace un agente a la hora que elijas.")))))
+            .child(make);
+        let rows = (0..form::IDEAS.len()).map(|n| {
+            let idea = &form::IDEAS[n];
+            let sign = if idea.logo.is_empty() { glyph(idea.symbol, 18.0, l.ink).into_any_element() } else { crate::links::loose(idea.logo, 18.0, &l).into_any_element() };
+            let when = form::idea(n).summary();
+            crate::feel::stir(("template", n), div().id(("template", n)).w_full().px(px(10.0)).flex().items_center().gap(px(12.0)).rounded(corner::ROW).cursor_pointer().hover(|s| s.bg(l.ink.opacity(0.04))).active(|s| s.bg(l.ink.opacity(0.07)))
+                .child(div().w(px(20.0)).flex_none().flex().justify_center().child(sign))
+                // The line is of the words, as in a list: what lights covers the whole row.
+                .child(div().flex_1().min_w_0().py(px(10.0)).flex().items_center().gap(px(12.0)).when(n > 0, |d| d.border_t_1().border_color(l.ink.opacity(0.07)))
+                    .child(div().flex_1().min_w_0().flex().flex_col().gap(px(1.0))
+                        .child(div().truncate().text_size(text::BODY).line_height(px(17.0)).font_weight(FontWeight::MEDIUM).child(bruh_lang::tr(idea.name)))
+                        .child(div().w_full().min_w_0().flex().text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(bruh_ui::components::fading(bruh_lang::tr(idea.prompt)))))
+                    .child(div().flex_none().text_size(text::SMALL).text_color(l.faint).child(when)))
+                .on_click(cx.listener(move |room, _, window, cx| {
+                    let one = form::idea(n);
+                    // One with an hour is the work of an agent: with none, that is what is made first.
+                    if one.timed() && room.desk.read(|s| s.crew.members.is_empty()) { room.create_agent(window, cx) } else { room.open_form(Some(one), window, cx) }
+                })))
+        }).collect::<Vec<_>>();
+        div().w_full().flex().flex_col().gap(px(if low { 16.0 } else { 30.0 })).child(top)
+            .child(div().w_full().max_w(px(520.0)).mx_auto().flex().flex_col()
+                .child(div().px(px(10.0)).pb(px(4.0)).text_size(text::NOTE).line_height(px(16.0)).text_color(l.soft).child(t!("Plantillas"))).children(rows))
+            .into_any_element()
+    }
     /// With none yet: one already written, to change or to keep as it is.
     fn idea_row(&mut self, n: usize, cx: &mut Context<Self>) -> AnyElement {
         let l = Look::of(cx);
         let idea = &form::IDEAS[n];
         let words = line_words(bruh_lang::tr(idea.name).into(), form::idea(n).summary(), None, l.ink, &l);
-        shell(("idea", n), n == 0, n + 1 == form::IDEAS.len(), self.lit("Programadas") && n == 0, cx).cursor_pointer().active(|s| s.bg(l.ink.opacity(0.07)))
+        shell(("idea", n), n == 0, n + 1 == form::FIRST, self.lit("Programadas") && n == 0, cx).cursor_pointer().active(|s| s.bg(l.ink.opacity(0.07)))
             .child(seat().child(glyph(idea.symbol, 20.0, l.ink))).child(words).child(glyph("plus", 16.0, l.soft))
             .on_click(cx.listener(move |room, _, window, cx| room.open_form(Some(form::idea(n)), window, cx))).into_any_element()
     }
@@ -161,7 +216,7 @@ impl Room {
         let slot = tip(SharedString::from(format!("tip routine-when-{id}")), upcoming(one, now).unwrap_or_default()).quiet(runs || !one.on || working || one.next(now).is_none()).child(slot);
 
         let entries = actions(one, working, member.is_some(), false, cx.entity().downgrade());
-        let dots = div().size(px(28.0)).flex().items_center().justify_center().rounded(px(7.0)).hover(|s| s.bg(l.ink.opacity(0.08))).child(glyph("ellipsis", 18.0, l.soft));
+        let dots = div().size(px(28.0)).flex().items_center().justify_center().rounded(crate::look::corner::ROW).hover(|s| s.bg(l.ink.opacity(0.08))).child(glyph("ellipsis", 18.0, l.soft));
         let key = id.clone();
         let switch = kit::switch(SharedString::from(format!("routine-turn-{id}")), one.on, window, cx, move |room, on, _, cx| { cx.stop_propagation(); room.desk.turn_routine(&key, on) });
         let controls = div().flex().flex_none().items_center().gap(px(8.0)).when(syncing, |d| d.opacity(0.4))
@@ -243,7 +298,7 @@ fn ended(one: &Routine) -> String {
     format!("{when}{}", one.outcome)
 }
 /// «En 22 h»: how long until it works again. Nothing for one that waits for something to happen.
-fn soon(one: &Routine, working: bool, now: f64) -> Option<String> {
+pub(crate) fn soon(one: &Routine, working: bool, now: f64) -> Option<String> {
     if working { return Some(t!("Trabajando").into()); }
     if !one.on { return Some(t!("En pausa").into()); }
     let left = ((one.next(now)? - now) / 60.0).ceil() as i64;

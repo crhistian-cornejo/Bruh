@@ -143,7 +143,7 @@ fn tools(r: &Row, id: &str, roomy: bool, offer: &Rc<Offer>, cx: &mut Context<Roo
     if roomy && can.tell { all.push(tool("tell", "message-circle", t!("Decirle algo"), Act::Tell, cx)); wide += TOOL; }
     if roomy && (can.models || can.agents) {
         let (row, offer, me) = (r.clone(), offer.clone(), me.clone());
-        let given = menu::trigger(key("pass"), true, move |_, _| pass(&me, &row, &offer), div().size(px(TOOL)).flex().items_center().justify_center().rounded_full().hover(|s| s.bg(l.ink.opacity(0.1))).child(glyph("arrow-left-right", 16.0, l.ink.opacity(0.82)))).aria_label(t!("Pasar a otro"));
+        let given = menu::trigger(key("pass"), true, move |_, _| pass(&me, &row, &offer), div().size(px(TOOL)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).hover(|s| s.bg(l.ink.opacity(0.1))).child(glyph("arrow-left-right", 16.0, l.ink.opacity(0.82)))).aria_label(t!("Pasar a otro"));
         all.push(tip(SharedString::from(format!("tip board-pass-{id}")), t!("Pasar a otro")).edge(Edge::Trailing).child(given).into_any_element());
         wide += TOOL;
     }
@@ -154,33 +154,33 @@ fn tools(r: &Row, id: &str, roomy: bool, offer: &Rc<Offer>, cx: &mut Context<Roo
     if let Some((words, act)) = pill {
         let strong = matches!(r.stand, Stand::Asks | Stand::Broken);
         let (who, queued) = (r.who.clone(), r.queued.clone());
-        all.push(tap(key("main"), move |p, _, _| div().h(px(24.0)).px(px(11.0)).ml(px(4.0)).flex().items_center().rounded_full().text_size(text::NOTE).line_height(px(15.0)).font_weight(FontWeight::MEDIUM)
+        all.push(tap(key("main"), move |p, _, _| div().h(px(24.0)).px(px(11.0)).ml(px(4.0)).flex().items_center().rounded(crate::look::corner::BUTTON).text_size(text::NOTE).line_height(px(15.0)).font_weight(FontWeight::MEDIUM)
             .map(|d| if strong { d.bg(l.ink.opacity(1.0 - 0.14 * p.light)).text_color(l.paper) } else { d.bg(l.ink.opacity(0.09 + 0.06 * p.light)).text_color(l.ink) }).child(words)).h(px(24.0)).aria_label(words)
             .on_click(cx.listener(move |room, _, window, cx| { cx.stop_propagation(); act_on(room, act, &who, queued.as_deref(), window, cx) })).into_any_element());
         wide += 34.0 + 7.0 * words.chars().count() as f32;
     }
     if !roomy && (can.tell || can.models || can.agents) {
         let (row, offer) = (r.clone(), offer.clone());
-        all.push(menu::trigger(key("more"), true, move |_, _| options(&me, &row, &offer, false), div().size(px(TOOL)).flex().items_center().justify_center().rounded_full().hover(|s| s.bg(l.ink.opacity(0.1))).child(glyph("ellipsis", 16.0, l.ink.opacity(0.82)))).aria_label(t!("Más opciones")).into_any_element());
+        all.push(menu::trigger(key("more"), true, move |_, _| options(&me, &row, &offer, false), div().size(px(TOOL)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).hover(|s| s.bg(l.ink.opacity(0.1))).child(glyph("ellipsis", 16.0, l.ink.opacity(0.82)))).aria_label(t!("Más opciones")).into_any_element());
         wide += TOOL;
     }
     // The drawing of a button ends where the clock over it does, and not its round.
     let ends = if !roomy || pill.is_none() { px(-5.0) } else { px(0.0) };
     (div().mr(ends).flex().items_center().gap(px(2.0)).children(all).into_any_element(), if wide > 0.0 { wide + 10.0 } else { 0.0 })
 }
-fn disc(light: f32, scale: f32, art: &str, l: &Look) -> Div { div().size(px(TOOL * scale)).flex().items_center().justify_center().rounded_full().bg(l.ink.opacity(0.1 * light)).child(glyph(art, 16.0 * scale, l.ink.opacity(0.82 + 0.18 * light))) }
+fn disc(light: f32, scale: f32, art: &str, l: &Look) -> Div { div().size(px(TOOL * scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(l.ink.opacity(0.1 * light)).child(glyph(art, 16.0 * scale, l.ink.opacity(0.82 + 0.18 * light))) }
 
 /// Where the word to one is written: in the place of what it does, which goes on behind.
 fn field(room: &mut Room, left: Pixels, cx: &mut Context<Room>) -> Option<AnyElement> {
     let l = Look::of(cx);
     let field = room.parts.crew.fields.as_ref()?.tell.clone();
     let ready = !field.read(cx).value().trim().is_empty();
-    let send = tap("board-send", move |p, _, _| div().size(px(22.0 * p.scale)).flex().items_center().justify_center().rounded_full().bg(if ready { l.ink } else { l.ink.opacity(0.12) }).child(glyph("arrow-up", 14.0, if ready { l.paper } else { l.soft }))).size(px(22.0)).aria_label(t!("Enviar"))
+    let send = tap("board-send", move |p, _, _| div().size(px(22.0 * p.scale)).flex().items_center().justify_center().rounded(crate::look::corner::BUTTON).bg(if ready { l.ink } else { l.ink.opacity(0.12) }).child(glyph("arrow-up", 14.0, if ready { l.paper } else { l.soft }))).size(px(22.0)).aria_label(t!("Enviar"))
         .when(ready, |d| d.on_click(cx.listener(|room, _, window, cx| tell(room, window, cx))));
     let close = tap("board-untell", move |p, _, _| disc(p.light, p.scale, "x", &l)).size(px(TOOL)).aria_label(t!("Cancelar")).on_click(cx.listener(|room, _, window, cx| leave(room, window, cx)));
     Some(div().id("board-tell").absolute().left(left).right(px(8.0)).bottom(px(4.0)).h(px(30.0)).flex().items_center().gap(px(4.0))
         .on_key_down(cx.listener(|room, e: &KeyDownEvent, window, cx| if e.keystroke.key == "escape" { cx.stop_propagation(); leave(room, window, cx); }))
-        .child(div().flex_1().min_w_0().h(px(30.0)).pl(px(9.0)).pr(px(4.0)).flex().items_center().gap(px(4.0)).rounded_full().bg(l.ink.opacity(0.07))
+        .child(div().flex_1().min_w_0().h(px(30.0)).pl(px(9.0)).pr(px(4.0)).flex().items_center().gap(px(4.0)).rounded(crate::look::corner::TILE).bg(l.ink.opacity(0.07))
             .child(div().flex_1().min_w_0().child(plain_input(&field).text_size(px(12.5)).aria_label(t!("Decirle algo")))).child(send))
         .child(close).into_any_element())
 }

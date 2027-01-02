@@ -358,7 +358,7 @@ pub fn shelf(room: &mut Room, cx: &mut Context<Room>) -> Div {
             };
             let id = r.id.clone();
             let name = if looking { tf!("Mirando {what}…", what = r.name()) } else { r.name() };
-            row = row.child(div().flex_none().h(px(34.0)).pl(px(4.0)).pr(px(5.0)).rounded(px(10.0)).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0))
+            row = row.child(div().flex_none().h(px(34.0)).pl(px(4.0)).pr(px(5.0)).rounded(crate::look::corner::ROW).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0))
                 .child(thumb)
                 .child(div().max_w(px(120.0)).truncate().text_size(px(11.5)).font_weight(FontWeight::MEDIUM).when(r.failed, |d| d.text_color(l.wait)).child(name))
                 .child(tip(format!("tip ref-off {n}"), t!("Quitar")).edge(Edge::Center).child(crate::feel::stir(("ref-x", n), div().id(("ref-x", n)).size(px(16.0)).flex().items_center().justify_center().cursor_pointer()
@@ -368,7 +368,7 @@ pub fn shelf(room: &mut Room, cx: &mut Context<Room>) -> Div {
     }
     if room.parts.canvas.ui.linking {
         if let Some(fields) = &room.parts.canvas.ui.fields {
-            all = all.child(div().h(px(30.0)).px(px(9.0)).rounded(px(9.0)).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0))
+            all = all.child(div().h(px(30.0)).px(px(9.0)).rounded(crate::look::corner::ROW).bg(p.primary.opacity(0.05)).flex().items_center().gap(px(6.0))
                 .child(glyph("link", 14.0, l.soft))
                 .child(div().flex_1().min_w_0().child(bruh_ui::components::plain_input(&fields.link).text_size(px(12.5))))
                 .child(crate::feel::stir("link-off", div().id("link-off").size(px(18.0)).flex().items_center().justify_center().cursor_pointer().child(glyph("xmark", 12.0, l.soft).bold(true))

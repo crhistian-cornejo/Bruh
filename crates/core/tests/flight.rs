@@ -20,7 +20,7 @@ fn home(name: &str) -> PathBuf { let at = base().join(name); fs::create_dir_all(
 fn until(desk: &Desk, what: &str, ok: impl Fn(&State) -> bool) {
     let start = Instant::now();
     while !desk.read(&ok) {
-        assert!(start.elapsed() < Duration::from_secs(25), "no llegó: {what}\n{:#?}", desk.read(|s| s.chats.iter().map(|c| c.items.iter().map(|i| (i.mine, i.cut, i.text.clone())).collect::<Vec<_>>()).collect::<Vec<_>>()));
+        assert!(start.elapsed() < Duration::from_secs(25), "no llegó: {what}\n{:#?}", desk.read(|s| s.chats.iter().map(|c| &c.items).chain(s.crew.members.iter().map(|m| &m.items)).map(|all| all.iter().map(|i| (i.mine, i.cut, i.text.clone())).collect::<Vec<_>>()).collect::<Vec<_>>()));
         std::thread::sleep(Duration::from_millis(15));
     }
 }
@@ -275,5 +275,36 @@ fn an_automation_that_was_cut_is_told() {
         desk.save();
         desk.close();
         std::thread::sleep(Duration::from_millis(400));
+    }
+}
+/// One asked another and Bruh closed: both go on, and the answer still finds who asked. If the other cannot go on, that is said.
+#[test]
+fn what_an_agent_asked_another_is_not_lost() {
+    for lost in [false, true] {
+        let home = home(if lost { "pregunta-perdida" } else { "pregunta" });
+        let (desk, project) = (open(&home), home.join("proyecto").to_string_lossy().into_owned());
+        for (id, name) in [("a1", "Ana"), ("b1", "Beto")] { desk.put_agent(Profile { id: id.into(), name: name.into(), client: Client::Claude, model: "claude-opus-5-6".into(), folder: Some(project.clone()), ..Profile::default() }).unwrap(); }
+        desk.agent_say("a1", "duerme diez", vec![], None);
+        until(&desk, "que Ana trabaje", |s| s.crew.live.get("a1").is_some_and(|r| r.draft == "Zzz"));
+        let asks = desk.clone();
+        let waits = std::thread::spawn(move || asks.ask_agent("agente:a1", &serde_json::json!({"agent": "Beto", "message": "duerme hallazgo-beto"})));
+        until(&desk, "que Beto trabaje", |s| s.crew.live.get("b1").is_some_and(|r| r.draft == "Zzz"));
+        desk.close();
+        assert!(waits.join().unwrap().is_err());
+        std::thread::sleep(Duration::from_millis(600));
+        let of = |who: &str| flights(&home).into_iter().find(|f| f["who"] == who).unwrap();
+        assert_eq!((of("agente:a1")["asked"].as_array().unwrap().len(), of("agente:b1")["asked"].is_null()), (1, true));
+        if lost { let mut flight = of("agente:b1"); flight["tries"] = serde_json::json!(9); fs::write(home.join("en-curso/agente-b1.json"), flight.to_string()).unwrap(); }
+        let desk = open(&home);
+        desk.revive();
+        until(&desk, "que Ana cierre", |s| s.crew.live.is_empty() && s.crew.member("a1").unwrap().items.last().is_some_and(|i| !i.mine && !i.cut && i.text.starts_with("cierro")));
+        assert!(told("1. duerme diez").iter().any(|v| v["words"].as_str().unwrap().contains(if lost { "Ya contestaron: @Beto" } else { "Aún trabajan: @Beto" })));
+        let said = desk.read(|s| s.crew.member("a1").unwrap().items.last().unwrap().text.clone());
+        assert_eq!(said.contains("hallazgo-beto"), !lost, "{said}");
+        assert_eq!(told("Ya acabaron los agentes").iter().any(|v| v["words"].as_str().unwrap().contains("@Beto no pudo\nBruh se cerró")), lost);
+        desk.save();
+        // The one that did not go on keeps its button.
+        assert_eq!(flights(&home).len(), usize::from(lost));
+        desk.close();
     }
 }

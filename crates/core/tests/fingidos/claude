@@ -75,7 +75,7 @@ if words.startswith("Eres «") and "Pedido del usuario:" in words:
 if "Contesta al usuario en una sola voz" in words:
     t = "Validado: " + " y ".join(n for n in ("hecho alfa", "hecho beta") if n in words); text(t); end(t); sys.exit()
 # What another model left with no answer: it says what it was told of it.
-if "siguen sin respuesta final" in words:
+if "siguen sin respuesta final" in words and not words.startswith("Ya acabaron"):
     owed = words.split("en su orden:\n")[1].split("\n\nAtiéndelos")[0].replace("\n\n", " ")
     said = "retomo: " + owed + (" | " + words.split("antes del corte:\n")[1].split("\n")[0] if "antes del corte:" in words else "") + " | " + asked.split("Mensaje actual del usuario:\n")[-1]
     text(said); end(said); sys.exit()
